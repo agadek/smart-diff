@@ -26,7 +26,6 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Relationship recall](#relationship-recall) | [relationships/03](specs/relationships/03-relationship-matching.md), [relationships/05](specs/relationships/05-inlining-detection.md) |
 | [Moves inside declarations in Tree-sitter languages](#moves-inside-declarations-in-tree-sitter-languages) | [engines/05](specs/engines/05-tree-sitter.md), [relationships/08](specs/relationships/08-moves-inside-declarations.md) |
 | [Ruby](#ruby) | [Format coverage plan](FORMAT-COVERAGE.md) phase B5; not specified yet |
-| [Rename grouping in more languages](#rename-grouping-in-more-languages) | [relationships/04](specs/relationships/04-rename-grouping.md) |
 | [Later](#later) | Not specified yet |
 
 ### Close the open manual checks
@@ -56,10 +55,6 @@ Decided 2026-11-01 as the check that the outline meets its main goal. A small, r
 
 Phase B5 of the [format coverage plan](FORMAT-COVERAGE.md#5-phases): a Ruby provider on the JetBrains Ruby plugin's PSI (`org.jetbrains.plugins.ruby`), bundled in RubyMine, built on the paid-IDE pattern the other B phases use, with a RubyMine verifier family. Modules, classes, methods, singleton methods and constants are declarations; `attr_*` and DSL calls stay content. RubyMine's licensing is open question F5.
 
-### Rename grouping in more languages
-
-Renames are grouped with their usages for Java, Kotlin K2, Scala 2, Scala 3 and Python. Rust, JavaScript and TypeScript, Go, PHP, CSS and SQL pair renames as rename candidates but leave usages as ordinary changes. The Rust, Go and PHP spikes showed that in-file references resolve without an SDK, so each needs only its own reference resolver for [relationships/04](specs/relationships/04-rename-grouping.md). The Tree-sitter languages have no reference resolution, so they stay out.
-
 ### Later
 
 - **Relationships across files and cross-file extraction:** not specified; only if the product scope is extended, with a separate design and benchmark ([extraction detection §11](EXTRACTION-DETECTION.md#11-later)).
@@ -81,7 +76,7 @@ A removed and an added declaration of the same kind in the same container, with 
 
 ### Rename grouping across usages
 
-*(gap review)* A rename is read once with every usage it changed, each rename with its own highlight colour, for Java, Kotlin K2, Scala 2, Scala 3 and Python ([relationships/04](specs/relationships/04-rename-grouping.md), 0.3.0 and 0.4.0). Other languages are [open](#rename-grouping-in-more-languages).
+*(gap review)* A rename is read once with every usage it changed, each rename with its own highlight colour, for Java, Kotlin K2, Scala 2, Scala 3 and Python ([relationships/04](specs/relationships/04-rename-grouping.md), 0.3.0 and 0.4.0), and Go, Rust, PHP, SQL, and JavaScript and TypeScript (R20, next release). The Tree-sitter languages have no reference resolution, so they stay out.
 
 ### Extraction detection
 
