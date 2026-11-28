@@ -97,7 +97,7 @@ S8 (2026-11-13, `com.jetbrains.rust` 251.26927.79 on IU 2025.1.3) confirmed thes
 ## 9. Relationships, merges and the Changes tree
 
 - **Extraction, inlining, rename candidates and kind changes (R15):** they work on the declaration model and need no Rust code.
-- **Rename grouping:** out of R1 scope, but the blocker S8 looked for is gone. S8 (2026-11-13) showed that a path expression calling a function in the same file resolves on a light copy without a Cargo project: the `RsPath` for `callee` resolves to the `RsFunctionImpl` named `callee`. A `RustReferenceResolver` can therefore follow as its own change to [relationships/04](../relationships/04-rename-grouping.md); until it does, Rust renames show no usage count, as for a language without a resolver.
+- **Rename grouping (R18):** S8 (2026-11-13) showed that a path expression calling a function in the same file resolves on a light copy without a Cargo project: the `RsPath` for `callee` resolves to the `RsFunctionImpl` named `callee`. `RustReferenceResolver` registers next to the provider and follows paths, method calls and field lookups ([relationships/04 details](../relationships/04-rename-grouping-details.md#more-languages-r20-to-r24)). A method call does not resolve without the standard library, so it stays ordinary.
 - **Merges and Changes tree (R16):** both use the engine's result and need no Rust code.
 
 ## 10. Phases

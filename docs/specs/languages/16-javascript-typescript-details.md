@@ -93,7 +93,7 @@ This follows [ADR 0011](../../adr/0011-rust-provider-build-target-spike.md), who
 ## 9. Relationships, merges and the Changes tree
 
 - **Extraction, inlining, rename candidates and kind changes (R17):** they work on the declaration model and need no JavaScript code.
-- **Rename grouping:** out of scope. Until a `JavaScriptReferenceResolver` exists, renames show no usage count, as for a language without a resolver.
+- **Rename grouping (R20):** `JavaScriptReferenceResolver` registers next to the provider and follows unqualified references and `this.` members, with every plugin call in `JavaScriptInterop` ([relationships/04 details](../relationships/04-rename-grouping-details.md#more-languages-r20-to-r24)). Until the relationship benchmark phase, the resolver test checks its usages.
 - **Merges and the Changes tree (R18):** both use the engine's result and need no JavaScript code.
 
 ## 10. Phases
