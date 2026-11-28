@@ -37,6 +37,32 @@ The Tree-sitter languages have their own run, with the same list format and the 
 
 Its report is written to `build/reports/smartdiff-treesitter-validation/`.
 
+## 2026-11-28: short extraction helpers and label fixes
+
+The [roadmap's relationship recall item](ROADMAP.md#relationship-recall) works through the 12 misses of the [0.5.0 run](#2026-11-25-050-release-validation). [declarations/05](specs/declarations/05-extraction-detection.md) R18 links a helper of 5 to 9 tokens to a source when at least half of its body, in one run, is code removed from the source and the source's new version calls the helper in that place ([extraction detection §4.4a](EXTRACTION-DETECTION.md#44a-short-helpers-that-replace-their-code)). The engine is `smartdiff.declarations` **27**.
+
+`RelationshipBenchmarkTest` on `relationships-corpus-full.txt` (623 cases, corpus revision `a317b6110906`) with `no-new-wrong-pairs` against the checked-in baseline: the gate **passes**, with no wrong pair, no wrong usage and 0 forced pairs.
+
+| | Main (engine 26) | Engine 27 |
+| --- | --- | --- |
+| Precision | 1.000 | 1.000 |
+| Recall | 0.966 (345 of 357) | 0.992 (351 of 354) |
+| Held-out recall | 0.924 | 0.981 |
+| Usages | 78 matched, 0 wrong | 78 matched, 0 wrong |
+
+**Recovered.** The 6 commons-lang `CharRange` extractions (commit `e66ad3d`): `isStartMin` and `isEndMax`, 9-token bodies such as `{ return end == Character.MAX_VALUE; }`, each linked to the three methods whose comparison a call to them replaced. This case showed the gap, so R18 was designed on the held-out split; `MIN_SHORT_SHARE` (0.5) comes from the wrapper sizes of Java, Kotlin and Scala, not from tuning against the case, and `ShortExtractionTest` checks the rule on cases of its own.
+
+**Label fixes.** Three labels contradicted the specification and were corrected; the engine was right in each. A second review of these labels is asked for in the pull request ([relationship benchmark §8](RELATIONSHIP-BENCHMARK.md#8-labelling-protocol)).
+
+- cats `e74b301` `apply.scala`: `ApplyOps2` moves after `IfApplyOps` and `ApplyOps`. Only `ApplyOps2` leaves the longest common order, so only it is moved ([declarations/01](specs/declarations/01-declaration-matching.md) R11); the label also listed `IfApplyOps` and `ApplyOps` as moved.
+- cats `9bd7dce` `parallel.scala`: `ParallelApOps` already had `parReplicateA` on the old side, unchanged; `ParallelApOps1` and its copy are removed. The label read the removed copy as a move.
+
+**Still missed (3).** Each needs evidence the engine does not use, and none was changed:
+
+- Exposed `deb65b9` `H2.kt`: a condition extracted into the extension property `isH2Oracle`, with `!=` turned into `==`. Properties are not extraction targets ([extraction detection §4.1](EXTRACTION-DETECTION.md#41-candidates)).
+- moshi `5a46cd6` `JsonUtf8Reader.java`: `skipTo(String)` is renamed to `skipToEndOfBlockComment()` with a new body; only its one call site links the two.
+- okhttp `7ef4fb4` `CallTest.kt`: a new test takes the old name `httpWithExcessiveHeaders`, so the same-name rule pairs them first ([relationships/03](specs/relationships/03-relationship-matching.md) R1).
+
 ## 2026-11-26: C and C++ macro recovery
 
 [C and C++ macro recovery](specs/engines/06-c-cpp-macro-recovery.md) on the engine `smartdiff.treesitter` 3, with the
