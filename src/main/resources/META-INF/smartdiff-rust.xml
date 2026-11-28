@@ -1,6 +1,7 @@
-<!-- Loaded when the Rust plugin is present. The Rust declaration provider registers here. -->
+<!-- Loaded when the Rust plugin is present. The Rust declaration provider and reference resolver register here. -->
 <idea-plugin>
     <extensions defaultExtensionNs="io.github.agadek.smartdiff">
         <declarationProvider implementation="io.github.agadek.smartdiff.engine.declarations.psi.rust.RustDeclarationProvider"/>
+        <referenceResolver implementation="io.github.agadek.smartdiff.engine.declarations.psi.rust.RustReferenceResolver"/>
     </extensions>
 </idea-plugin>

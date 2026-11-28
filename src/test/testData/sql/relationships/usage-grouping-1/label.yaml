@@ -1,0 +1,22 @@
+case: usage-grouping-1
+language: SQL
+corpus: sql
+category: usage-grouping
+split: held-out
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "", kind: TABLE, name: "customers", signature: null }
+      new: { path: "", kind: TABLE, name: "clients", signature: null }
+      usages:
+        - old: "193..202"
+          new: "191..198"
+  changes:
+    - subject: { path: "", kind: TABLE, name: "clients", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VIEW, name: "reachable", signature: null }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A renamed table with one view that changed to follow the rename."

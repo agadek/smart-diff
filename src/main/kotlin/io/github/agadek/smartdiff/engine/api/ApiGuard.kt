@@ -20,6 +20,11 @@ enum class GuardedFeature(val displayName: String, val api: String) {
     KOTLIN_REFERENCES("Kotlin rename usages", "the Kotlin plugin PSI"),
     SCALA_REFERENCES("Scala rename usages", "the Scala plugin PSI"),
     PYTHON_REFERENCES("Python rename usages", "the Python plugin PSI"),
+    RUST_REFERENCES("Rust rename usages", "the Rust plugin PSI"),
+    JAVASCRIPT_REFERENCES("JavaScript and TypeScript rename usages", "the JavaScript plugin PSI"),
+    GO_REFERENCES("Go rename usages", "the Go plugin PSI"),
+    PHP_REFERENCES("PHP rename usages", "the PHP plugin PSI"),
+    SQL_REFERENCES("SQL rename usages", "the Database Tools and SQL plugin PSI"),
     CHANGES_TREE_HOOK("the Changes tree summaries", "the experimental Changes view API"),
     REVIEW_TREE_HOOK("the Git log and pull request tree summaries", "the changes tree, Git or collaboration tools API"),
 }

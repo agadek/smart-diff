@@ -1,0 +1,22 @@
+case: usage-grouping-1
+language: go
+corpus: go
+category: usage-grouping
+split: held-out
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "", kind: FUNCTION, name: "Total", signature: "[]int" }
+      new: { path: "", kind: FUNCTION, name: "Sum", signature: "[]int" }
+      usages:
+        - old: "151..156"
+          new: "149..152"
+  changes:
+    - subject: { path: "", kind: FUNCTION, name: "Sum", signature: "[]int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "Report", signature: "[]int" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A renamed function with one call that changed to follow the rename."
