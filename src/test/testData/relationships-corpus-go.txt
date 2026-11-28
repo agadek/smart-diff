@@ -6,3 +6,4 @@ src/test/testData/go/relationships/kind-change-1
 src/test/testData/go/relationships/method-rename-1
 src/test/testData/go/relationships/move-in-file-1
 src/test/testData/go/relationships/rename-with-body-change-1
+src/test/testData/go/relationships/usage-grouping-1
