@@ -21,6 +21,24 @@ class SqlReferenceResolverTest : BasePlatformTestCase() {
         assertEquals(listOf<String>(), spans(old, new))
     }
 
+    fun `test relationships 04 R23 a quoted usage and one in another letter case stay ordinary`() {
+        val table = "CREATE TABLE orders (\n    id INTEGER PRIMARY KEY,\n    total INTEGER NOT NULL\n);\n\n"
+        val old = table + "CREATE VIEW quoted AS SELECT id FROM \"orders\";\n\nCREATE VIEW upper AS SELECT id FROM ORDERS;\n"
+        val new = table.replace("orders", "purchases") +
+            "CREATE VIEW quoted AS SELECT id FROM \"purchases\";\n\nCREATE VIEW upper AS SELECT id FROM PURCHASES;\n"
+
+        assertEquals(listOf<String>(), spans(old, new))
+    }
+
+    fun `test relationships 04 R6 R13 an unknown table and a built-in function stay ordinary`() {
+        val table = "CREATE TABLE orders (\n    id INTEGER PRIMARY KEY,\n    total INTEGER NOT NULL\n);\n\n"
+        val old = table + "CREATE VIEW big AS SELECT max(total) FROM orders JOIN orders_archive USING (id);\n"
+        val new = table.replace("orders", "purchases") +
+            "CREATE VIEW big AS SELECT max(total) FROM purchases JOIN purchases_archive USING (id);\n"
+
+        assertEquals(listOf("orders -> purchases"), spans(old, new))
+    }
+
     private fun outcome(old: String, new: String): ReferencePass.Outcome =
         ReferenceTestSupport.outcome(project, SqlReferenceResolver(), "SQL", "a.sql", old, new)
 

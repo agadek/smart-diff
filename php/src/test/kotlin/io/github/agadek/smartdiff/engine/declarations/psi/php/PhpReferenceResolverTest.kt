@@ -35,6 +35,25 @@ class PhpReferenceResolverTest : BasePlatformTestCase() {
         assertEquals(listOf<String>(), spans(old, new))
     }
 
+    fun `test relationships 04 R21 R22 a class name call groups and a self call does not resolve and stays ordinary`() {
+        val old = "<?php\n\nclass Order\n{\n    public static function total(): int\n    {\n        return 2;\n    }\n\n" +
+            "    public static function twice(): int\n    {\n        return self::total() * 2;\n    }\n\n" +
+            "    public static function thrice(): int\n    {\n        return Order::total() * 3;\n    }\n}\n"
+        val new = old.replace("total", "sum")
+
+        val references = ReferenceTestSupport.references(outcome(old, new))
+
+        assertEquals(listOf(old.indexOf("total() * 3")), references.map { it.oldRange.start })
+    }
+
+    fun `test relationships 04 R6 R13 a built-in call and an unresolved name stay ordinary`() {
+        val old = "<?php\n\nfunction total(): int\n{\n    return 2;\n}\n\n" +
+            "function show(): int\n{\n    return max(total(), total2());\n}\n"
+        val new = old.replace("total", "sum")
+
+        assertEquals(listOf("total -> sum"), spans(old, new))
+    }
+
     private fun outcome(old: String, new: String): ReferencePass.Outcome =
         ReferenceTestSupport.outcome(project, PhpReferenceResolver(), "PHP", "a.php", old, new)
 
