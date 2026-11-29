@@ -25,7 +25,7 @@ Status: implemented, 2026-10-23; R17 added 2026-11-13; R18 added 2026-11-28
 - **R15** Detection works the same way for Java, Kotlin and Scala.
 - **R16** A file that would take too much work is not checked for extractions.
 - **R17** Code still counts as removed when the source's new version keeps only scattered tokens of it, such as the call that replaced it; a run of at least 5 tokens the new version still has stays kept.
-- **R18** A body with 5 to 9 tokens is an extraction from a source when at least half of it, in one run of at least 5 tokens, is code removed from the source, and the source's new version calls it in that place.
+- **R18** A body with 5 to 9 tokens is an extraction from a source when a run of at least 5 of its tokens is code removed from the source, and the source's new version calls it in that place.
 
 ## Out of scope
 

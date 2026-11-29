@@ -33,6 +33,10 @@ class ShortExtractionTest : BasePlatformTestCase() {
                 boolean touchesTop(Range other) {
                     return other.end == Character.MAX_VALUE;
                 }
+                boolean isTop() {
+                    if (end == Character.MAX_VALUE) return true;
+                    return false;
+                }
             }
         """.trimIndent()
         val new = """
@@ -45,13 +49,29 @@ class ShortExtractionTest : BasePlatformTestCase() {
                 boolean touchesTop(Range other) {
                     return other.isEndMax();
                 }
+                boolean isTop() {
+                    if (isEndMax()) return true;
+                    return false;
+                }
                 private boolean isEndMax() {
                     return end == Character.MAX_VALUE;
                 }
             }
         """.trimIndent()
 
-        assertEquals(listOf("isFull -> isEndMax", "touchesTop -> isEndMax"), extractions("JAVA", "Range.java", old, new))
+        assertEquals(
+            listOf("isFull -> isEndMax", "isTop -> isEndMax", "touchesTop -> isEndMax"),
+            extractions("JAVA", "Range.java", old, new),
+        )
+    }
+
+    fun `test R18 a short helper called where its code went stays added when its removed run is under a tile`() {
+        // declarations/05-extraction-detection R5, R18: the run of removed code must have at least 5 tokens
+        val old = "class Range {\n    int end;\n    boolean full() {\n        return end > 9;\n    }\n}\n"
+        val new = "class Range {\n    int end;\n    boolean full() {\n        return isTop();\n    }\n" +
+            "    private boolean isTop() {\n        return end > 9;\n    }\n}\n"
+
+        assertEquals(emptyList<String>(), extractions("JAVA", "Range.java", old, new))
     }
 
     fun `test R5 R18 a short helper that is not called where the code went stays added`() {

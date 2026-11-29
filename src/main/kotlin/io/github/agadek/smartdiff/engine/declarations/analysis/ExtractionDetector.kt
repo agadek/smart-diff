@@ -94,9 +94,6 @@ object ExtractionDetector {
     /** The shortest run of tokens a tile may have. */
     const val MIN_TILE = 5
 
-    /** The share of a short helper's body (§4.4a) that its run of removed code must cover. */
-    const val MIN_SHORT_SHARE = 0.5
-
     /** The share of the moved body (an extraction target or a removed declaration) that must be tiled. */
     const val MIN_SHARE = 0.65
 
@@ -303,8 +300,8 @@ object ExtractionDetector {
 
     /**
      * §4.4a: the links of short helpers (declarations/05 R18). A helper links to a source when one run of its body, at
-     * least [MIN_TILE] tokens and [MIN_SHORT_SHARE] of the body, is removed code of the source, and the source's new
-     * version has the helper's name in the gap that run left.
+     * least [MIN_TILE] tokens, is removed code of the source, and the source's new version has the helper's name in the
+     * gap that run left. A run of [MIN_TILE] tokens is always more than half of a body under [MIN_TOKENS].
      */
     private fun shortLinks(short: List<Target>, sources: List<Source>, keys: Keys, budget: Budget): List<Extraction> {
         val found = mutableListOf<Extraction>()
@@ -315,7 +312,7 @@ object ExtractionDetector {
                 val names = keys.ids(target.declaration.name)
                 if (names.isEmpty()) continue
                 val run = removedRun(target.tokens.keys, source, budget) ?: continue
-                if (run.length < MIN_TILE || run.length < MIN_SHORT_SHARE * target.tokens.size) continue
+                if (run.length < MIN_TILE) continue
                 if (!calledInGap(run, alignedNew, new.keys, names)) continue
                 found += Extraction(
                     target = target.declaration,
