@@ -26,7 +26,7 @@ Status: implemented, 2026-11-24
 
 ## Out of scope
 
-- Grouping a member usage on a variable other than `$this`, such as `$o->total()` ([relationships/04](../relationships/04-rename-grouping.md) R22).
+- Grouping a member usage on a variable other than `$this`, such as `$o->total()`, or on `self` or `static` ([relationships/04](../relationships/04-rename-grouping.md) R22).
 - Blade, Twig and other template languages, and files that are mostly inline HTML; their HTML is content of the file region.
 - Conditional declarations, such as a function declared inside `if (!function_exists(…))`; they are content of the code around them.
 
