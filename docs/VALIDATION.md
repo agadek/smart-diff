@@ -50,7 +50,7 @@ The [roadmap's relationship recall item](ROADMAP.md#relationship-recall) works t
 | Held-out recall | 0.924 | 0.981 |
 | Usages | 78 matched, 0 wrong | 78 matched, 0 wrong |
 
-**Recovered.** The 6 commons-lang `CharRange` extractions (commit `e66ad3d`): `isStartMin` and `isEndMax`, 9-token bodies such as `{ return end == Character.MAX_VALUE; }`, each linked to the three methods whose comparison a call to them replaced. This case showed the gap, so R18 was designed on the held-out split; `MIN_SHORT_SHARE` (0.5) comes from the wrapper sizes of Java, Kotlin and Scala, not from tuning against the case, and `ShortExtractionTest` checks the rule on cases of its own.
+**Recovered.** The 6 commons-lang `CharRange` extractions (commit `e66ad3d`): `isStartMin` and `isEndMax`, 9-token bodies such as `{ return end == Character.MAX_VALUE; }`, each linked to the three methods whose comparison a call to them replaced. This case showed the gap, so R18 was designed on the held-out split. It adds no threshold: a run of 5 tokens is always more than half of a body under 10, so the existing `MIN_TILE` and `MIN_TOKENS` bound it, and `ShortExtractionTest` checks the rule on cases of its own.
 
 **Label fixes.** Three labels contradicted the specification and were corrected; the engine was right in each. A second review of these labels is asked for in the pull request ([relationship benchmark §8](RELATIONSHIP-BENCHMARK.md#8-labelling-protocol)).
 
