@@ -37,4 +37,5 @@ Status: implemented, 2026-11-15
 
 - [Details](05-rust-details.md)
 - [ADR 0003](../../adr/0003-conservative-classification.md)
+- [Rust equivalence rules](../declarations/12-rust-equivalence-rules.md), the opt-in rewrite-only rules for Rust
 - [Roadmap: Rust](../../ROADMAP.md#rust)
