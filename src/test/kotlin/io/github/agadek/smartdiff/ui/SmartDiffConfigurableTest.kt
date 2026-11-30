@@ -112,6 +112,29 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 16 R1 the review navigation checkbox is in the Interface group and is stored`() {
+        // outline/16-review-navigation R1; settings/01-settings-page R30
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Review navigation in the outline")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            val first = boxes.indexOf("Compact outline header")
+            assertEquals(listOf("Compact outline header", "Quieter outline rows", "Review navigation in the outline"), boxes.subList(first, first + 3))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.reviewNavigation)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test engines 04 R17 the default engine table has no Lines row`() {
         // engines/04-moved-lines R17: the line engine is not registered on the extension point.
         val engines = EngineRegistry.getInstance(ProjectManager.getInstance().defaultProject).engines()

@@ -148,6 +148,27 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.quieterOutlineRows)
     }
 
+    // outline/16-review-navigation R1, R15; settings/01-settings-page R30
+    fun `test outline 16 R1 review navigation is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("review navigation is on by default", settings.reviewNavigation)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.reviewNavigation = false
+
+        assertFalse(settings.state.reviewNavigation)
+        assertFalse(settings.reviewNavigation)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.reviewNavigation)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { reviewNavigation = false })
+        assertFalse("a stored false value is read back", settings.reviewNavigation)
+    }
+
     // outline/13 R1, R13; settings/01 R20
     fun `test outline 13 R13 the settings page has the checkbox`() {
         settings.loadState(SmartDiffSettings.SettingsState())
