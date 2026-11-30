@@ -49,7 +49,9 @@ side-by-side viewer can fade them, and formatting-only changes stay apart from c
 
 Local Changes, the Commit tool window, the Git log's commit details and the changes of a GitHub pull request or GitLab
 merge request show each changed file's summary, such as `2 changed · 1 added`. Expand a file to see its changed
-declarations, and double-click one to open the diff with that declaration selected.
+declarations, and double-click one to open the diff with that declaration selected. Lock files, files with a
+generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`
+show `generated` instead, and are not compared there.
 
 ### Merge and three-sided diffs
 

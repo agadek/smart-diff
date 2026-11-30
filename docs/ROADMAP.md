@@ -94,6 +94,10 @@ An added method linked to the code it was extracted from, labelled "extracted fr
 
 A summary line and expandable declaration rows for each file in Local Changes and the Commit tool window, through the public `changesViewModifier` extension point ([changes-tree/01](specs/changes-tree/01-changes-tree-summary.md), [changes-tree/02](specs/changes-tree/02-changes-tree-declarations.md), [ADR 0006](adr/0006-changes-tree-summary-through-changes-view-modifier.md), 0.1.0 and 0.2.0), with hide and filter ([changes-tree/04](specs/changes-tree/04-hide-and-filter.md)) and caret follow ([changes-tree/05](specs/changes-tree/05-changes-tree-caret-follow.md)) in 0.3.0. The modal commit dialog has no hook and shows no summary.
 
+### Generated files
+
+*(gap review)* Lock files, files with a generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated` show `generated` in the Changes tree and the review trees instead of a summary, and are not compared there; the outline still compares them and ends its summary line with `· generated` ([changes-tree/08](specs/changes-tree/08-generated-files.md), next release).
+
 ### Summaries for added and deleted files
 
 Added and deleted files get a summary and declaration rows, as every declaration added or removed ([changes-tree/06](specs/changes-tree/06-added-deleted-file-summaries.md), 0.4.0).
