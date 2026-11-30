@@ -123,6 +123,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [05 Changes tree caret follow](changes-tree/05-changes-tree-caret-follow.md) | implemented, 2026-11-07 |
 | [06 Summaries for added and deleted files](changes-tree/06-added-deleted-file-summaries.md) | implemented, 2026-11-15 |
 | [07 Summaries in the Git log and pull requests](changes-tree/07-review-tree-summaries.md) | implemented, 2026-11-17 |
+| [08 Generated files](changes-tree/08-generated-files.md) | proposed, 2026-11-30 |
 
 ## Settings
 

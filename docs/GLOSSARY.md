@@ -413,6 +413,11 @@ _Avoid_: filtering viewer, custom viewer
 The tree of changed files in the Local Changes view and the Commit tool window.
 _Avoid_: change list, commit tree
 
+### Generated file
+
+A file that a tool writes, such as a lock file, a file whose header says it is generated, or a path that `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`. The trees show `generated` for it instead of its summary.
+_Avoid_: auto-generated file, machine file, ignored file
+
 ### Review tree
 
 A tree of changed files outside the [Changes tree](#changes-tree): the Git log's commit details, or the changes of a GitHub pull request or a GitLab merge request.

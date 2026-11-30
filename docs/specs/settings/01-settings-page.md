@@ -1,6 +1,6 @@
 # Settings page
 
-Status: implemented, 2026-10-22; the outline view and relationship kind settings (R16 and R17) arrive with the [refactorings view](../relationships/06-refactorings-view.md), 2026-11-09; the structure-view fallback setting (R18) arrives with the [structure-view fallback](../languages/06-structure-view-fallback.md), 2026-11-13; the comment-only setting (R19) is implemented with [comment-only changes](../outline/11-comment-only-changes.md), 2026-11-16; the moved-code marker setting (R20) is implemented with [moved-code markers](../outline/13-moved-code-markers.md), 2026-11-16; the rewrite-only setting (R22) is implemented with [opt-in equivalence rules](../declarations/08-equivalence-rules.md), 2026-11-17; the changed-token setting (R23) is implemented with [fine-grained differencing](../declarations/10-fine-grained-differencing.md), 2026-11-17; the code move setting (R24) is implemented with [moves inside declarations](../relationships/08-moves-inside-declarations.md), 2026-11-23; one change type filter for the outline and the Changes tree (R11 retired, R26), implemented 2026-11-25.
+Status: implemented, 2026-10-22; the outline view and relationship kind settings (R16 and R17) arrive with the [refactorings view](../relationships/06-refactorings-view.md), 2026-11-09; the structure-view fallback setting (R18) arrives with the [structure-view fallback](../languages/06-structure-view-fallback.md), 2026-11-13; the comment-only setting (R19) is implemented with [comment-only changes](../outline/11-comment-only-changes.md), 2026-11-16; the moved-code marker setting (R20) is implemented with [moved-code markers](../outline/13-moved-code-markers.md), 2026-11-16; the rewrite-only setting (R22) is implemented with [opt-in equivalence rules](../declarations/08-equivalence-rules.md), 2026-11-17; the changed-token setting (R23) is implemented with [fine-grained differencing](../declarations/10-fine-grained-differencing.md), 2026-11-17; the code move setting (R24) is implemented with [moves inside declarations](../relationships/08-moves-inside-declarations.md), 2026-11-23; one change type filter for the outline and the Changes tree (R11 retired, R26), implemented 2026-11-25; the generated file settings (R27, R28) arrive with [generated files](../changes-tree/08-generated-files.md), proposed 2026-11-30.
 
 **Description:** A settings page under Settings | Tools | SMART Diff holds the plugin's options, for all projects.
 
@@ -34,6 +34,8 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R24** "Detect code moved inside declarations" is on by default.
 - **R25** "Compare languages the IDE cannot parse with Tree-sitter" is on by default.
 - **R26** "Hide from the outline and the Changes tree" is the one group of change type checkboxes, and matches both the outline's filter and the tree's "Hide Change Types" menu.
+- **R27** "Mark generated files" is on by default.
+- **R28** "Summarize generated files in the Changes tree" is off by default, and is enabled only while "Mark generated files" is on.
 
 ## References
 
@@ -45,6 +47,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [Fine-grained differencing](../declarations/10-fine-grained-differencing.md) (R23)
 - [Moves inside declarations](../relationships/08-moves-inside-declarations.md) (R24, and the `Moved code` entry of R17)
 - [Tree-sitter engine](../engines/05-tree-sitter.md) (R25)
+- [Generated files](../changes-tree/08-generated-files.md) (R27, R28)
 - [Moved-code markers](../outline/13-moved-code-markers.md) (R20)
 - [Moved lines in unsupported files](../engines/04-moved-lines.md) (R21)
 - [Technical specification §11](../../TECHNICAL-SPECIFICATION.md#11-settings)
