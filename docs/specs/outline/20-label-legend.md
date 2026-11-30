@@ -1,0 +1,35 @@
+# Label legend
+
+Status: accepted, 2026-11-30
+
+**Description:** A help button in the [structural outline](../../GLOSSARY.md#structural-outline)'s header opens the [label legend](../../GLOSSARY.md#label-legend), a short popup that explains each [label](../../GLOSSARY.md#label), colour and [confidence](../../GLOSSARY.md#confidence) word. The first time an outline shows rows, a one-time hint points to it. A setting turns both off.
+
+**Use case:** A developer installs SMART Diff and opens a diff. Rows say `formatting-only`, `rewrite-only` and `rename candidate`. A hint under the header offers to explain the labels; one click shows what each means, without leaving the IDE.
+
+## Requirements
+
+- **R1** "Show label legend and first-run hint" on the settings page is on by default.
+- **R2** While it is on, the outline's header has a help button with the tooltip "What the labels mean".
+- **R3** The help button opens the label legend, which closes with Esc or a click outside it.
+- **R4** The legend has one line for each label the outline can show, drawn as the rows draw it, followed by a one-sentence explanation.
+- **R5** The legend also explains the confidence words and the colours of changed, added and removed rows.
+- **R6** Opt-in labels are listed with "(opt-in)" while their setting is off.
+- **R7** Each explanation agrees with the label's entry in the dictionary.
+- **R8** The legend ends with a link to the documentation, which opens in the browser.
+- **R9** The first time an outline shows rows, a notice under the header offers "New to SMART Diff? See what the labels mean", with a link that opens the legend and a close button.
+- **R10** The notice shows once for the IDE installation and never again after it is closed or the legend is opened.
+- **R11** With the setting off, no help button, legend or notice shows, and the header is the same as before this feature.
+- **R12** Changing the setting updates open outlines without reopening the diff and without comparing again.
+
+## Out of scope
+
+- Tours, tutorials and videos.
+- Changing label texts.
+- The Changes tree, the review trees and the merge outline.
+
+## References
+
+- [Details: design and tests](20-label-legend-details.md)
+- [Change labels](../declarations/06-change-labels.md), [labels in the product scope](../README.md#product-scope), [dictionary](../../GLOSSARY.md)
+- [Compact outline header](15-compact-outline-header.md), for where the button sits
+- [Settings page](../settings/01-settings-page.md) R34

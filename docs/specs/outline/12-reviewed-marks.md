@@ -23,6 +23,7 @@ Status: implemented, 2026-11-16
 - **R13** The [refactorings view](../../GLOSSARY.md#refactorings-view) shows the same marks, and marking a relationship row marks every declaration it links.
 - **R14** Marking or unmarking a row never compares the file again, keeps the selection, and updates every open outline of the same file.
 - **R15** Marks never change how a declaration is matched, classified or labelled, and are never sent outside the IDE.
+- **R16** While "Review navigation in the outline" is on, the context menu also has "Mark Reviewed and Go to Next Unreviewed", "Next Change" and "Previous Change" ([outline/16](16-review-navigation.md)).
 
 ## Out of scope
 
