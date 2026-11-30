@@ -1,6 +1,6 @@
 # Rust equivalence rules
 
-Status: proposed, 2026-11-30
+Status: implemented, 2026-11-30
 
 **Description:** Adds Rust [equivalence rules](../../GLOSSARY.md#equivalence-rule) to the opt-in "Mark rewrite-only changes" option of [declarations/08](08-equivalence-rules.md), so a [changed](../../GLOSSARY.md#changed) Rust [declaration](../../GLOSSARY.md#declaration) or file region whose only differences are literal, trailing comma, parenthesis or `use` order rewrites can be [rewrite-only](../../GLOSSARY.md#rewrite-only), as Java, Kotlin, Scala, JavaScript, Python and Go ones can.
 

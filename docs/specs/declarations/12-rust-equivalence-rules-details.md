@@ -1,6 +1,6 @@
 # Rust equivalence rules: details
 
-Status: proposed, 2026-11-30
+Status: implemented, 2026-11-30
 
 **Feature:** [Rust equivalence rules](12-rust-equivalence-rules.md)
 
