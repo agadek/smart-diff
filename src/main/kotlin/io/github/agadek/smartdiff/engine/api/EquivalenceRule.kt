@@ -79,4 +79,19 @@ enum class EquivalenceRule(
 
     /** declarations/11 R19: the specs of one parenthesized import block in another order. */
     GO_IMPORT_ORDER("Go", "Import order in an import block"),
+
+    /** declarations/12 R4, R5: a Rust integer or float literal in another base or format, same suffix and exact value. */
+    RUST_NUMERIC_LITERALS("Rust", "Numeric literals in another base or format"),
+
+    /** declarations/12 R6, R7: a Rust string, character, byte or C string literal for the same characters or bytes. */
+    RUST_STRING_LITERALS("Rust", "Strings and characters with other escapes or quotes"),
+
+    /** declarations/12 R8, R9: a Rust trailing comma that does not make a one-element tuple. */
+    RUST_TRAILING_COMMAS("Rust", "Trailing commas"),
+
+    /** declarations/12 R10, R11: Rust parentheses around a whole expression where they cannot change its grouping. */
+    RUST_REDUNDANT_PARENTHESES("Rust", "Redundant parentheses"),
+
+    /** declarations/12 R12 to R14: the `use` declarations of one module scope, and a `use` brace group, in another order. */
+    RUST_USE_ORDER("Rust", "Order of use declarations"),
 }

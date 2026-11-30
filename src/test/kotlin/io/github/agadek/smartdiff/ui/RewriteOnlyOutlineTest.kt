@@ -124,6 +124,32 @@ class RewriteOnlyOutlineTest {
         )
     }
 
+    // declarations/12-rust-equivalence-rules R2
+    @Test
+    fun `a disabled Rust rule keeps a Rust row changed and leaves Java, Python and Go rows rewrite-only`() {
+        val mixed = result.copy(
+            fileRegion = null,
+            changes = listOf(
+                node("java", setOf(JAVA_REDUNDANT_PARENTHESES)),
+                node("python", setOf(EquivalenceRule.PYTHON_TRAILING_COMMAS)),
+                node("go", setOf(EquivalenceRule.GO_TRAILING_COMMAS)),
+                node("rust", setOf(EquivalenceRule.RUST_TRAILING_COMMAS)),
+                node("rustUse", setOf(EquivalenceRule.RUST_USE_ORDER)),
+            ),
+        )
+        val rows = render(OutlineModel.build(mixed, "", "", formattingInline = true, rewriteOnly = all - EquivalenceRule.RUST_TRAILING_COMMAS))
+        assertEquals(
+            """
+            method java()  rewrite-only
+            method python()  rewrite-only
+            method go()  rewrite-only
+            method rust()  changed
+            method rustUse()  rewrite-only
+            """.trimIndent(),
+            rows,
+        )
+    }
+
     // declarations/08-equivalence-rules R15
     @Test
     fun `the summary counts rewrite-only after comment-only`() {
