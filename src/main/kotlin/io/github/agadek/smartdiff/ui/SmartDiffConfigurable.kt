@@ -172,6 +172,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::compactOutlineHeader)
                         .comment("Show the outline's summary on its own line, and keep Refresh, Settings, Minimise and Hide in one menu.")
                 }
+                row {
+                    checkBox("Quieter outline rows")
+                        .bindSelected(settings::quieterOutlineRows)
+                        .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and shorten rows that are too long for the outline.")
+                }
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
