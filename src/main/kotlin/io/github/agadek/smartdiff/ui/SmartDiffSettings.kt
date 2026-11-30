@@ -58,6 +58,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show evidence in tooltips and shorten long outline rows (outline/17 R1, settings/01 R31). */
         var quieterOutlineRows: Boolean = true
 
+        /** Offer the review navigation actions and the outline's status line (outline/16 R1, settings/01 R30). */
+        var reviewNavigation: Boolean = true
+
         /** Open a find field with the Find shortcut in the outline (outline/18 R1, settings/01 R32). */
         var findInOutline: Boolean = true
 
@@ -207,6 +210,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         set(value) = update { quieterOutlineRows = value }
 
     /**
+     * Whether the review navigation actions and the outline's status line are there (outline/16 R1). Display-only:
+     * applying it updates open outlines without rebuilding their rows or comparing again (R15).
+     */
+    var reviewNavigation: Boolean
+        get() = current.reviewNavigation
+        set(value) = update { reviewNavigation = value }
+
+    /**
      * Whether the Find shortcut opens a find field in the outline (outline/18 R1). Display-only: applying it updates open
      * outlines without comparing again (R15).
      */
@@ -348,6 +359,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.disabledEquivalenceRules = old.disabledEquivalenceRules
             it.compactOutlineHeader = old.compactOutlineHeader
             it.quieterOutlineRows = old.quieterOutlineRows
+            it.reviewNavigation = old.reviewNavigation
             it.findInOutline = old.findInOutline
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode

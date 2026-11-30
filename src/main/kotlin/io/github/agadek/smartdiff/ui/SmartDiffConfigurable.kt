@@ -178,6 +178,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and shorten rows that are too long for the outline.")
                 }
                 row {
+                    checkBox("Review navigation in the outline")
+                        .bindSelected(settings::reviewNavigation)
+                        .comment("Step through the changes with \"Mark Reviewed and Go to Next Unreviewed\", \"Next Change\" and \"Previous Change\", with the progress and the shortcuts at the bottom of the outline.")
+                }
+                row {
                     checkBox("Find in the outline")
                         .bindSelected(settings::findInOutline)
                         .comment("The Find shortcut in the outline opens a field that keeps only the rows whose text matches.")

@@ -1,6 +1,6 @@
 # Find in the outline: details
 
-Status: implemented, 2026-11-30; R16 is checked once [review navigation](16-review-navigation.md) is merged too
+Status: implemented, 2026-11-30
 
 **Feature:** [Find in the outline](18-find-in-outline.md)
 
@@ -44,7 +44,7 @@ In the field: Up and Down move the tree selection among matching rows (rows with
 | R17 | `OutlineIntegrationTest` `test outline 18 R8 R9 R10 Up Down Enter and Esc` |
 | R18 | `OutlineIntegrationTest` `test outline 18 R18 the caret and markers do not select hidden rows` |
 | R12 | `OutlineIntegrationTest` `test outline 18 R12 a new result is filtered again` |
-| R16 | `OutlineIntegrationTest` `test outline 16 R16 the actions step through the find field's rows` (shared with outline/16; added with whichever of the two is merged second) |
+| R16 | `OutlineIntegrationTest` `test outline 16 R16 the actions step through the find field's rows` (shared with outline/16) |
 | R14, R15 | `OutlineIntegrationTest` `test outline 18 R14 R15 the setting off removes the field and switching does not compare` |
 
 Manual check: in a large Kotlin diff, Ctrl+F (Cmd+F on macOS) in the outline, type part of a name, step with the arrows, Esc.

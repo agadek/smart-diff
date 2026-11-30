@@ -112,6 +112,29 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 16 R1 the review navigation checkbox is in the Interface group and is stored`() {
+        // outline/16-review-navigation R1; settings/01-settings-page R30
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Review navigation in the outline")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            val first = boxes.indexOf("Compact outline header")
+            assertEquals(listOf("Compact outline header", "Quieter outline rows", "Review navigation in the outline"), boxes.subList(first, first + 3))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.reviewNavigation)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 18 R1 the find checkbox is in the Interface group and is stored`() {
         // outline/18-find-in-outline R1; settings/01-settings-page R32
         val configurable = SmartDiffConfigurable()
@@ -122,6 +145,8 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
             assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals("the settings are in order", boxes.indexOf("Review navigation in the outline") + 1, boxes.indexOf("Find in the outline"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)

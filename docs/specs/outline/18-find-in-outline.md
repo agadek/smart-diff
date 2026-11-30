@@ -1,6 +1,6 @@
 # Find in the outline
 
-Status: implemented, 2026-11-30; R16 is checked once [review navigation](16-review-navigation.md) is merged too
+Status: implemented, 2026-11-30
 
 **Description:** The platform's Find shortcut, pressed in the [structural outline](../../GLOSSARY.md#structural-outline), opens a find field that keeps only the rows whose text matches and the rows above them, highlights the matches and closes with Esc. A setting turns it off.
 
