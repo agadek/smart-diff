@@ -26,7 +26,7 @@ The summary component is a `SimpleColoredComponent` wrapped so it wraps lines: i
 
 ### Width (R8)
 
-Row 1 holds at most five buttons and the engine dropdown, narrower than today's single row. `outlineMinimumWidth()` already counts the toolbar's preferred width; it takes the visible header's toolbar.
+Row 1 holds at most six buttons (view toggle, two filters, the [label legend](../../GLOSSARY.md#label-legend)'s help button from [outline/20](20-label-legend.md) and the overflow button) and the engine dropdown, narrower than today's single row of seven buttons. `outlineMinimumWidth()` already counts the toolbar's preferred width; it takes the visible header's toolbar.
 
 ### Setting (R1, R10, R11)
 
@@ -40,7 +40,7 @@ Row 1 holds at most five buttons and the engine dropdown, narrower than today's 
 | R2, R6, R7 | `OutlineIntegrationTest` `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu`: the compact toolbar lists the view toggle, both filters and the overflow group; the overflow group lists Refresh, Settings, Minimise and Hide; the union equals the classic toolbar's actions |
 | R3 | `OutlineIntegrationTest` `test outline 15 R3 the summary wraps instead of being cut off`: at the minimum width, the summary component's preferred height grows and its text has no ellipsis |
 | R4, R5 | `OutlineModelTest` `test outline 15 R4 R5 summary parts keep the text and carry their colours`: the joined parts equal `summary`; `changed`, `added`, `removed` parts carry their tag, the rest none |
-| R8 | `OutlineIntegrationTest` `test outline 15 R8 row 1 fits the minimum width` |
+| R8 | `OutlineIntegrationTest` `test outline 15 R8 row 1 fits the minimum width`: in the refactorings view, with the engine dropdown shown and, once outline/20 is built, its help button present |
 | R9 | `OutlineIntegrationTest` `test outline 15 R9 usage note and banner stay under the summary` |
 | R10 | `OutlineIntegrationTest` `test outline 15 R10 with the setting off the header is unchanged`: the classic toolbar's action list and the summary label's text are as on main |
 | R11 | `OutlineIntegrationTest` `test outline 15 R11 switching the setting swaps the header without comparing again`: the comparison count is unchanged |

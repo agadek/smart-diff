@@ -23,6 +23,7 @@ Status: accepted, 2026-11-30
 - **R13** The field works the same way in the [container tree](../../GLOSSARY.md#container-tree) and the [refactorings view](../../GLOSSARY.md#refactorings-view).
 - **R14** With the setting off, the Find shortcut in the outline does what it did before this feature and no field exists.
 - **R15** Changing the setting updates open outlines without reopening the diff and without comparing again.
+- **R16** Review navigation's actions step through the rows the field leaves shown ([outline/16](16-review-navigation.md) R16).
 
 ## Out of scope
 

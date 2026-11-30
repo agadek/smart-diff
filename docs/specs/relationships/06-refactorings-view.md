@@ -27,6 +27,7 @@ Status: implemented, 2026-11-09
 - **R17** The [summary line](../../GLOSSARY.md#summary-line) is the same in both views.
 - **R18** The [outline toggle](../../GLOSSARY.md#outline-toggle) and the native diff work as before in both views.
 - **R19** The [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter)'s toolbar button has its own icon, so it is never mistaken for the [change type filter](../../GLOSSARY.md#change-type-filter)'s button.
+- **R20** While "Quieter outline rows" is on, R7 and R9 work as [quieter outline rows](../outline/17-quieter-outline-rows.md) defines: `high` is not shown and the evidence is in the row's tooltip.
 
 ## Out of scope
 

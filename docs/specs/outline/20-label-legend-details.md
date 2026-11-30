@@ -19,7 +19,7 @@ The panel is a grid with one line per entry: the label drawn by `appendItem`'s o
 - every `Tag` the outline renderer can produce (`changed`, `signature changed`, `added`, `removed`, `moved`, `formatting-only`, `comment-only`, `rewrite-only`, `rename candidate`, `usages renamed`, `uncertain`, `unanalyzed` and any others in the enum), the relationship words of the [refactorings view](../../GLOSSARY.md#refactorings-view) rows (`extracted … from …`, `inlined`, `moved`, `rename … → …`, `kind change`, `moved code lines`), and `reviewed` (R4);
 - `high`, `medium` and `low`, and the three row colours (R5).
 
-The entries are keyed by the same enums and constants the renderer uses (`Tag`, `RelationshipKind`, `Confidence`), and `LabelLegendTest` fails when a value of those enums has no entry, so a new label can't ship without a legend line. `comment-only` and `rewrite-only` get "(opt-in)" while their setting is off (R6). The explanation texts are in `LabelLegend` and match the dictionary entries' first sentence in plain words; the test checks each explanation against a fixed list copied from `docs/GLOSSARY.md` (R7), so a dictionary change that should change the legend is caught in review.
+The entries are keyed by the same enums and constants the renderer uses (`Tag`, `RelationshipKind`, `Confidence`), and `LabelLegendTest` fails when a value of those enums has no entry, so a new label can't ship without a legend line. `comment-only` and `rewrite-only` get "(opt-in)" while their setting is off (R6). The explanation texts are in `LabelLegend`, written from the dictionary entries' first sentence in plain words. Each entry also names its dictionary term: the label itself where the names match (`changed` → Changed, `formatting-only` → Formatting-only), and an explicit mapping where they differ (`usages renamed` → Usage, `reviewed` → Reviewed mark, `high`, `medium` and `low` → Confidence, `signature changed` → Signature changed, the row colours → Change type). `LabelLegendTest` reads `docs/GLOSSARY.md` from the repository at test time, collects its `###` headings, and fails when an entry's term has no heading (R7), so renaming or removing a dictionary entry fails the build. Whether an explanation still agrees in meaning with its entry is a review check, not a test.
 
 The last line is a `HyperlinkLabel` "More in the documentation" that calls `BrowserUtil.browse` with the project README's feature section URL on GitHub (R8). The plugin itself makes no network request.
 
@@ -39,7 +39,7 @@ An `EditorNotificationPanel`-style banner (`com.intellij.ui.EditorNotificationPa
 | R2, R11 | `OutlineIntegrationTest` `test outline 20 R2 R11 the help button shows only while the setting is on`, in both header variants |
 | R3 | `OutlineIntegrationTest` `test outline 20 R3 the legend opens and closes` |
 | R4, R5, R6 | `LabelLegendTest`: every `Tag`, `RelationshipKind` and `Confidence` has an entry; colours listed; opt-in marked while off |
-| R7 | `LabelLegendTest` `test outline 20 R7 explanations agree with the dictionary` |
+| R7 | `LabelLegendTest` `test outline 20 R7 each entry names a dictionary heading`: reads `docs/GLOSSARY.md` and checks every entry's term against its `###` headings |
 | R8 | `LabelLegendTest` `test outline 20 R8 the documentation link` (URL, no request made) |
 | R9, R10 | `OutlineIntegrationTest` `test outline 20 R9 R10 the notice shows once` |
 | R12 | `OutlineIntegrationTest` `test outline 20 R12 switching does not compare again` |

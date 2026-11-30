@@ -14,7 +14,7 @@ Status: accepted, 2026-11-30
 - **R4** The legend has one line for each label the outline can show, drawn as the rows draw it, followed by a one-sentence explanation.
 - **R5** The legend also explains the confidence words and the colours of changed, added and removed rows.
 - **R6** Opt-in labels are listed with "(opt-in)" while their setting is off.
-- **R7** Each explanation agrees with the label's entry in the dictionary.
+- **R7** Each legend entry names an existing entry of the dictionary.
 - **R8** The legend ends with a link to the documentation, which opens in the browser.
 - **R9** The first time an outline shows rows, a notice under the header offers "New to SMART Diff? See what the labels mean", with a link that opens the legend and a close button.
 - **R10** The notice shows once for the IDE installation and never again after it is closed or the legend is opened.
