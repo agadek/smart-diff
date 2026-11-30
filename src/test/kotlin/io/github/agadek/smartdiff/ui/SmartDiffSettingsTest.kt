@@ -106,6 +106,27 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue("applying the page keeps the option", settings.markCommentOnly)
     }
 
+    // outline/15-compact-outline-header R1, R11; settings/01-settings-page R29
+    fun `test outline 15 R1 the compact header is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("the compact header is on by default", settings.compactOutlineHeader)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.compactOutlineHeader = false
+
+        assertFalse(settings.state.compactOutlineHeader)
+        assertFalse(settings.compactOutlineHeader)
+        assertEquals("the header does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("the header does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.compactOutlineHeader)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { compactOutlineHeader = false })
+        assertFalse("a stored false value is read back", settings.compactOutlineHeader)
+    }
+
     // outline/17-quieter-outline-rows R1, R13; settings/01-settings-page R31
     fun `test outline 17 R1 quieter rows are on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

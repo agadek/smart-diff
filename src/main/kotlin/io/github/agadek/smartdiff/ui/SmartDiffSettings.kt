@@ -52,6 +52,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
          */
         var disabledEquivalenceRules: String = ""
 
+        /** Show the outline's header in two rows, with the summary on its own (outline/15 R1, settings/01 R29). */
+        var compactOutlineHeader: Boolean = true
+
         /** Show evidence in tooltips and shorten long outline rows (outline/17 R1, settings/01 R31). */
         var quieterOutlineRows: Boolean = true
 
@@ -183,6 +186,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
      */
     val rewriteOnlyRules: Set<EquivalenceRule>
         get() = if (markRewriteOnly) enabledEquivalenceRules else emptySet()
+
+    /**
+     * Whether the outline's header has two rows, with the summary on its own (outline/15 R1). Display-only: applying it
+     * swaps the header of open outlines without rebuilding their rows or comparing again (R11).
+     */
+    var compactOutlineHeader: Boolean
+        get() = current.compactOutlineHeader
+        set(value) = update { compactOutlineHeader = value }
 
     /**
      * Whether the outline's rows carry less text (outline/17 R1). Display-only: applying it rebuilds open outlines from
@@ -324,6 +335,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.markCommentOnly = old.markCommentOnly
             it.markRewriteOnly = old.markRewriteOnly
             it.disabledEquivalenceRules = old.disabledEquivalenceRules
+            it.compactOutlineHeader = old.compactOutlineHeader
             it.quieterOutlineRows = old.quieterOutlineRows
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode

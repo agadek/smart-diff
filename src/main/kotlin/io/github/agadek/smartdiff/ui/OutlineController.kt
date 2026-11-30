@@ -11,6 +11,8 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.colors.EditorColorsListener
+import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.event.CaretEvent
 import com.intellij.openapi.editor.event.CaretListener
 import com.intellij.openapi.editor.event.DocumentEvent
@@ -63,14 +65,17 @@ sealed interface OutlineState {
     /** [hiddenCount] changes of the result are left out of [items] by the change type filter. */
     data class Shown(
         val result: ComparisonResult,
-        val summary: String,
+        /** The summary line's parts; [summary] is their text (outline/15 R4). */
+        val summaryParts: List<SummaryPart>,
         val items: List<OutlineItem>,
         val hiddenCount: Int = 0,
         /** The grey note under the summary, such as `Resolving usages…`; null when there is none. */
         val usageNote: String? = null,
         /** The policy the compare used for `usages renamed`; Scala 2 and Scala 3 differ (R10). */
         val whitespacePolicy: WhitespacePolicy = WhitespacePolicy.INSIGNIFICANT,
-    ) : OutlineState
+    ) : OutlineState {
+        val summary: String get() = OutlineModel.summaryText(summaryParts)
+    }
 }
 
 /**
@@ -246,6 +251,8 @@ class OutlineController internal constructor(
             analysisSnapshot = analysisSnapshot(settings)
             ApplicationManager.getApplication().messageBus.connect(this)
                 .subscribe(SmartDiffSettings.CHANGED, SmartDiffSettings.Listener { settingsChanged() })
+            ApplicationManager.getApplication().messageBus.connect(this)
+                .subscribe(EditorColorsManager.TOPIC, EditorColorsListener { panel.updateSummaryColors() })
             project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { key ->
                 if (key == fileKey && !disposed) rebuild()
             })
@@ -300,6 +307,8 @@ class OutlineController internal constructor(
     private fun settingsChanged() {
         if (disposed) return
         val settings = SmartDiffSettings.getInstance()
+        // The header is not part of the rows, so it is swapped in every state and nothing is rebuilt (outline/15 R11).
+        panel.useCompactHeader(settings.compactOutlineHeader)
         panel.quietRows = settings.quieterOutlineRows
         val newAnalysis = analysisSnapshot(settings)
         val newDisplay = displaySnapshot(settings)
@@ -672,8 +681,8 @@ class OutlineController internal constructor(
         show(
             OutlineState.Shown(
                 result,
-                OutlineModel.summary(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly) +
-                    generatedSuffix(request, settings),
+                OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly) +
+                    listOfNotNull(generatedPart(request, settings)),
                 items,
                 OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly),
                 note,
@@ -856,15 +865,15 @@ class OutlineController internal constructor(
     }
 
     /**
-     * ` · generated` for a generated file while "Mark generated files" is on, else nothing (changes-tree/08 R16, R17).
+     * The part `generated` for a generated file while "Mark generated files" is on, else null (changes-tree/08 R16, R17).
      * The file is compared as any other; only its summary line says so.
      */
-    private fun generatedSuffix(request: ComparisonRequest, settings: SmartDiffSettings): String {
-        if (!settings.markGeneratedFiles) return ""
-        val name = fileName ?: file?.name ?: return ""
+    private fun generatedPart(request: ComparisonRequest, settings: SmartDiffSettings): SummaryPart? {
+        if (!settings.markGeneratedFiles) return null
+        val name = fileName ?: file?.name ?: return null
         val text = if (request.newText.isNotEmpty()) request.newText else request.oldText
         val source = GeneratedFiles.getInstance(project).source(file?.path, name) { text }
-        return if (source != null) " · generated" else ""
+        return if (source != null) SummaryPart("generated") else null
     }
 
     /**

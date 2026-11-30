@@ -59,6 +59,37 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 15 R1 the compact header checkbox is in the Interface group and is stored`() {
+        // outline/15-compact-outline-header R1; settings/01-settings-page R29
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Compact outline header")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val separators = UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).map { it.text }
+            assertTrue("the Interface group comes before the engines: $separators", separators.indexOf("Interface") in 0 until separators.indexOf("Default Comparison Engine"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.compactOutlineHeader)
+        } finally {
+            configurable.disposeUIResources()
+        }
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { compactOutlineHeader = false })
+        val reopened = SmartDiffConfigurable()
+        try {
+            val panel = reopened.createComponent()!!
+            reopened.reset()
+            assertFalse("the checkbox reads the stored value", findBox(panel, "Compact outline header").isSelected)
+        } finally {
+            reopened.disposeUIResources()
+        }
+    }
+
     fun `test outline 17 R1 the quieter rows checkbox is in the Interface group and is stored`() {
         // outline/17-quieter-outline-rows R1; settings/01-settings-page R31
         val configurable = SmartDiffConfigurable()
@@ -68,7 +99,9 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             val box = findBox(panel, "Quieter outline rows")
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
-            assertTrue(UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).any { it.text == "Interface" })
+            assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals("the settings are in task order", boxes.indexOf("Compact outline header") + 1, boxes.indexOf("Quieter outline rows"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)

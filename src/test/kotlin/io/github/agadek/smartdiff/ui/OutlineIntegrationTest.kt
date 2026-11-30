@@ -19,6 +19,7 @@ import com.intellij.diff.tools.util.DiffDataKeys
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.diff.util.Side
 import com.intellij.diff.tools.util.base.HighlightPolicy
+import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.lang.Language
@@ -29,6 +30,7 @@ import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.KeyboardShortcut
+import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ToggleAction
 import com.intellij.openapi.actionSystem.impl.ActionToolbarImpl
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
@@ -47,7 +49,9 @@ import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
+import com.intellij.ui.SimpleColoredComponent
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ChangeNode
@@ -74,8 +78,10 @@ import io.github.agadek.smartdiff.engine.lines.TestLineEngineFactory
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.references.ReferencePass
+import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Container
+import java.awt.Rectangle
 import java.awt.event.ActionEvent
 import java.awt.event.FocusEvent
 import java.awt.event.KeyEvent
@@ -85,6 +91,10 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.JScrollPane
 import javax.swing.KeyStroke
+import javax.swing.SwingUtilities
+import javax.swing.plaf.basic.BasicHTML
+import javax.swing.text.Position
+import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.TreePath
 
@@ -870,6 +880,228 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu`() {
+        // outline/15-compact-outline-header R2, R6, R7; outline/10-outline-settings-button R10
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        assertTrue(panel.compactHeader.isVisible)
+        assertFalse(panel.classicHeader.isVisible)
+
+        val buttons = actionsOf(panel.compactToolbar)
+        assertEquals(listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "More"), buttons.map { it.templatePresentation.text })
+        assertSame(panel.overflowAction, buttons.last())
+        assertTrue("the overflow opens as a menu", panel.overflowAction.isPopup)
+        assertEquals(AllIcons.Actions.More, panel.overflowAction.templatePresentation.icon)
+
+        val overflow = panel.overflowAction.childActionsOrStubs.toList()
+        assertEquals(listOf("Refresh", "SMART Diff Settings", null, "Minimise", "Hide"), overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } })
+        assertTrue(overflow[2] is Separator)
+        assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[1] as OpenSmartDiffSettingsAction).templatePresentation.icon)
+        assertEquals(
+            "every classic action is reachable, as the same instance",
+            actionsOf(panel.classicToolbar).toSet(),
+            (buttons.dropLast(1) + overflow.filter { it !is Separator }).toSet(),
+        )
+
+        assertTrue("the dropdown is on the first row", SwingUtilities.isDescendingFrom(panel.engines, panel.compactToolbar.component.parent))
+    }
+
+    fun `test outline 15 R2 R6 R7 the overflow menu's actions work`() {
+        // outline/15-compact-outline-header R6, R7
+        val engine = CountingEngine()
+        maskEngines(engine)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        fun perform(text: String) {
+            val action = outline.panel.overflowAction.childActionsOrStubs.first { it !is Separator && it.templatePresentation.text == text }
+            action.actionPerformed(TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project)))
+        }
+        perform("Refresh")
+        awaitCallCount(engine, 2, outline)
+        perform("Minimise")
+        assertTrue(outline.isMinimised)
+        outline.setMinimised(false)
+        perform("Hide")
+        assertFalse(outline.isOutlineVisible)
+    }
+
+    fun `test outline 15 R3 the summary wraps instead of being cut off`() {
+        // outline/15-compact-outline-header R3, R12
+        maskEngines(manyChangesEngine())
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val text = (outline.state as OutlineState.Shown).summary
+        assertEquals("1 changed · 1 added · 1 removed · 1 moved · 1 formatting-only", text)
+
+        panel.setSize(1000, 600)
+        layOut(panel)
+        val wide = panel.compactSummary.height
+        assertTrue("one line in a wide panel", wide > 0)
+
+        panel.setSize(panel.minimumSize.width, 600)
+        layOut(panel)
+        assertTrue("the summary takes more lines: $wide, ${panel.compactSummary.height}", panel.compactSummary.height >= 2 * wide - 2)
+        assertEquals(panel.compactSummary.preferredSize, panel.compactSummary.size)
+        assertTrue("the tree starts below the header", panel.compactHeader.height >= panel.compactSummary.y + panel.compactSummary.height)
+
+        // R12: at every width a part's first and last characters are on the same line.
+        val parts = (outline.state as OutlineState.Shown).summaryParts.map { it.text }
+        val lineCounts = mutableSetOf<Int>()
+        for (width in panel.minimumSize.width..700 step 5) {
+            panel.setSize(width, 600)
+            layOut(panel)
+            val label = panel.compactSummary
+            val view = label.getClientProperty(BasicHTML.propertyKey) as View
+            val shape = Rectangle(0, 0, label.width - label.insets.left - label.insets.right, label.height)
+            val shown = view.document.getText(0, view.document.length)
+            fun line(position: Int) = view.modelToView(position, shape, Position.Bias.Forward).bounds.y
+            var from = 0
+            val lines = mutableSetOf<Int>()
+            for (part in parts) {
+                val start = shown.indexOf(part, from)
+                assertTrue("'$part' with normal spaces is in '$shown'", start >= 0)
+                from = start + part.length
+                assertEquals("'$part' stays on one line at width $width", line(start), line(from - 1))
+                val end = view.modelToView(from - 1, shape, Position.Bias.Forward).bounds
+                assertTrue("'$part' is not cut off at width $width: $end in $shape", end.x + end.width <= shape.width && end.y + end.height <= shape.height)
+                lines += line(start)
+            }
+            lineCounts += lines.size
+        }
+        assertTrue("the widths cover one line and several: $lineCounts", 1 in lineCounts && lineCounts.any { it > 1 })
+        panel.setSize(panel.minimumSize.width, 600)
+        layOut(panel)
+
+        val html = panel.compactSummary.text
+        assertEquals(text, html.replace(Regex("<[^>]*>"), ""))
+        assertFalse("no ellipsis", html.contains("…") || html.contains("..."))
+        assertEquals("the accessible name is the plain text", text, panel.compactSummary.accessibleContext.accessibleName)
+
+        panel.setSize(1000, 600)
+        layOut(panel)
+        assertEquals("a wider panel needs one line again", wide, panel.compactSummary.height)
+    }
+
+    fun `test outline 15 R4 R5 the compact summary has the rows' colours`() {
+        // outline/15-compact-outline-header R4, R5
+        maskEngines(manyChangesEngine())
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        fun span(color: java.awt.Color, text: String) = "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>$text</span>"
+        val grey = UIUtil.getContextHelpForeground()
+        assertEquals(
+            listOf(
+                span(TextDiffType.MODIFIED.getMarkerColor(null)!!, "1 changed"),
+                span(TextDiffType.INSERTED.getMarkerColor(null)!!, "1 added"),
+                span(TextDiffType.DELETED.getMarkerColor(null)!!, "1 removed"),
+                span(grey, "1 moved"),
+                span(grey, "1 formatting-only"),
+            ).joinToString(" · ", "<html>", "</html>"),
+            panel.compactSummary.text,
+        )
+        assertEquals("both headers have the same text", panel.summary.text, panel.compactSummary.accessibleContext.accessibleName)
+        for (tag in OutlineModel.COLORED_TAGS) {
+            val row = SimpleColoredComponent()
+            appendItem(row, OutlineItem(ItemKind.CHANGE, "row", listOf(tag)))
+            val attributes = row.iterator().also { it.next(); it.next(); it.next() }.textAttributes
+            assertEquals("the row of $tag has the summary's color", tagColor(tag), attributes.fgColor)
+        }
+    }
+
+    fun `test outline 15 R8 row 1 fits the minimum width`() {
+        // outline/15-compact-outline-header R8
+        settings.outlineView = OutlineView.REFACTORINGS
+        val first = CountingEngine(id = EngineId("smartdiff.test.counting.a"), name = "Declarations")
+        val second = CountingEngine(id = EngineId("smartdiff.test.counting.b"), name = "Tree-sitter")
+        maskEngines(first, second)
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        assertTrue("the dropdown shows", panel.engines.isVisible)
+        val toolbar = panel.compactToolbar as ActionToolbarImpl
+        UIUtil.markAsShowing(panel, true)
+        PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
+        assertEquals("view toggle, two filters and the overflow", 4, toolbar.components.count { it.isVisible })
+
+        assertTrue(panel.minimumSize.width >= outlineMinimumWidth())
+        panel.setSize(panel.minimumSize.width, 600)
+        layOut(panel)
+        for (part in listOf(panel.engines) + toolbar.components) {
+            val bounds = SwingUtilities.convertRectangle(part.parent, part.bounds, panel)
+            assertTrue("$bounds is inside ${panel.size}", bounds.width > 0 && bounds.x >= 0 && bounds.x + bounds.width <= panel.width)
+        }
+    }
+
+    fun `test outline 15 R9 usage note and banner stay under the summary`() {
+        // outline/15-compact-outline-header R9
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val result = ComparisonResult(EngineId("smartdiff.test"), "1", Status.PARTIAL, changes = emptyList())
+        panel.show(OutlineState.Shown(result, listOf(SummaryPart("1 changed", Tag.CHANGED)), emptyList(), usageNote = "Resolving usages…"))
+        panel.setSize(600, 600)
+        layOut(panel)
+        fun top(component: Component) = SwingUtilities.convertPoint(component, 0, 0, panel.compactHeader).y
+        assertTrue(panel.usageNote.isVisible && panel.banner.isVisible)
+        assertTrue("the summary is under the buttons", top(panel.compactSummary) >= top(panel.compactToolbar.component) + panel.compactToolbar.component.height)
+        assertTrue("the note is under the summary", top(panel.usageNote) >= top(panel.compactSummary) + panel.compactSummary.height)
+        assertTrue("the banner is under the note", top(panel.banner) >= top(panel.usageNote) + panel.usageNote.height)
+    }
+
+    fun `test outline 15 R10 with the setting off the header is unchanged`() {
+        // outline/15-compact-outline-header R10; settings/01-settings-page R35
+        settings.compactOutlineHeader = false
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        assertTrue(panel.classicHeader.isVisible)
+        assertFalse(panel.compactHeader.isVisible)
+
+        assertEquals(
+            listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "Refresh", "SMART Diff Settings", "Minimise", "Hide"),
+            actionsOf(panel.classicToolbar).map { it.templatePresentation.text },
+        )
+        assertEquals("1 changed · 1 added", panel.summary.text)
+
+        // The component tree of the header before this feature: summary and usage note, dropdown and toolbar, banner.
+        val layout = panel.classicHeader.layout as BorderLayout
+        val centre = layout.getLayoutComponent(BorderLayout.CENTER) as Container
+        assertSame(panel.summary, (centre.layout as BorderLayout).getLayoutComponent(BorderLayout.NORTH))
+        assertSame(panel.usageNote, (centre.layout as BorderLayout).getLayoutComponent(BorderLayout.SOUTH))
+        assertEquals(listOf(panel.engines, panel.classicToolbar.component), (layout.getLayoutComponent(BorderLayout.EAST) as Container).components.toList())
+        assertSame(panel.banner, layout.getLayoutComponent(BorderLayout.SOUTH))
+
+        panel.setSize(600, 600)
+        layOut(panel)
+        assertEquals("the hidden header takes no room", panel.classicHeader.preferredSize.height, panel.classicHeader.parent.height)
+        assertEquals(panel.classicHeader.parent.height, panel.classicHeader.height)
+        assertEquals(outlineMinimumWidth(), panel.minimumSize.width)
+    }
+
+    fun `test outline 15 R11 switching the setting swaps the header without comparing again`() {
+        // outline/15-compact-outline-header R11
+        val engine = CountingEngine()
+        maskEngines(engine)
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val panel = outline.panel
+        val calls = engine.calls
+        val state = outline.state
+        val model = panel.tree.model
+
+        for (compact in listOf(false, true, false)) {
+            settings.compactOutlineHeader = compact
+            publishSettingsChanged()
+            assertEquals(compact, panel.compactHeader.isVisible)
+            assertEquals(!compact, panel.classicHeader.isVisible)
+            val header = if (compact) panel.compactHeader else panel.classicHeader
+            for (part in listOf(panel.engines, panel.usageNote, panel.banner)) assertTrue(UIUtil.isAncestor(header, part))
+        }
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", state, outline.state)
+        assertSame("the rows are not rebuilt", model, panel.tree.model)
+        assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
+
+        // A hidden outline swaps too, and shows the chosen header when it is shown again.
+        outline.setOutlineVisible(false)
+        settings.compactOutlineHeader = true
+        publishSettingsChanged()
+        assertTrue(panel.compactHeader.isVisible)
+    }
+
     fun `test outline 17 R3 R8 the tooltip holds the evidence, confidence and full text`() {
         // outline/17-quieter-outline-rows R3, R4, R8
         val outline = openLongRows()
@@ -940,6 +1172,32 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("a long row is not shortened", long.label, full.getCharSequence(false).toString())
         assertFalse(tree.scrollableTracksViewportWidth)
         assertTrue("the rows scroll sideways", UIUtil.getParentOfType(JScrollPane::class.java, tree)!!.horizontalScrollBar.isVisible)
+    }
+
+    fun `test outline 15 R3 and outline 17 R9 R10 the compact header and quieter rows work together`() {
+        // outline/15-compact-outline-header R3, R8; outline/17-quieter-outline-rows R4, R9, R10; settings/01 R35
+        assertTrue("both are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows)
+        val outline = openLongRows()
+        val panel = outline.panel
+        val scrollPane = UIUtil.getParentOfType(JScrollPane::class.java, panel.tree)!!
+        fun assertTogether(compact: Boolean, quiet: Boolean) {
+            fitPanel(outline, 240)
+            assertEquals(compact, panel.compactHeader.isVisible)
+            assertEquals(!compact, panel.classicHeader.isVisible)
+            assertTrue("the rows start below the header", scrollPane.height < panel.height - panel.compactHeader.parent.height + 1)
+            assertEquals(quiet, !scrollPane.horizontalScrollBar.isVisible)
+            assertEquals(quiet, render(outline) { it.kind == ItemKind.RELATIONSHIP }.first.children.isEmpty())
+            val row = render(outline) { it.title.startsWith("method applyDiscount") }.second.getCharSequence(false).toString()
+            assertEquals(row, quiet, row.contains("…"))
+            if (compact) assertEquals("the summary is not cut off", panel.compactSummary.preferredSize.height, panel.compactSummary.height)
+        }
+        assertTogether(compact = true, quiet = true)
+        for ((compact, quiet) in listOf(false to true, false to false, true to false, true to true)) {
+            settings.compactOutlineHeader = compact
+            settings.quieterOutlineRows = quiet
+            publishSettingsChanged()
+            assertTogether(compact, quiet)
+        }
     }
 
     fun `test outline 17 R13 switching the setting does not compare again`() {
@@ -2460,6 +2718,30 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
     private fun maskEngines(vararg engines: ComparisonEngine) {
         ExtensionTestUtil.maskExtensions(ComparisonEngineFactory.EP_NAME, engines.map(::factory), testRootDisposable)
+    }
+
+    /** One change of each kind the summary colors, and two it leaves grey (outline/15 R5). */
+    private fun manyChangesEngine() = ResultEngine().apply {
+        status = Status.ANALYZED
+        fun declaration(name: String, old: TextRange?, new: TextRange?, presence: Presence, content: Content = Content.UNCHANGED, moved: Boolean = false) =
+            ChangeNode(Subject.Declaration(DeclarationKind.METHOD, name, ""), old, new, presence, content = content, moved = moved)
+        val range = TextRange(0, 5)
+        changes = listOf(
+            declaration("a", range, range, Presence.MATCHED, Content.CHANGED),
+            declaration("b", null, range, Presence.ADDED),
+            declaration("c", range, null, Presence.REMOVED),
+            declaration("d", range, range, Presence.MATCHED, moved = true),
+            declaration("e", range, range, Presence.MATCHED, Content.FORMATTING_ONLY),
+        )
+    }
+
+    private fun actionsOf(toolbar: ActionToolbar): List<AnAction> = toolbar.actionGroup.let { it as DefaultActionGroup }.childActionsOrStubs.toList()
+
+    /** Lays out [component] and everything in it; a test component has no peer, so `validate` would not. */
+    private fun layOut(component: Component) {
+        if (component !is Container) return
+        component.doLayout()
+        component.components.forEach(::layOut)
     }
 
     /** A relationship with evidence, and a declaration whose row is longer than a narrow outline (outline/17). */

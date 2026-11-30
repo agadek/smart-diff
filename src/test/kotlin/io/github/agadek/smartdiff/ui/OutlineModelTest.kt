@@ -39,6 +39,31 @@ class OutlineModelTest {
         assertEquals("section", OutlineModel.kindName(DeclarationKind.SECTION))
     }
 
+    // outline/15-compact-outline-header R4, R5
+    @Test
+    fun `test outline 15 R4 R5 summary parts keep the text and carry their colours`() {
+        val changed = node("changed", content = Content.CHANGED)
+        val moved = node("moved", moved = true)
+        val formatting = node("formatting", content = Content.FORMATTING_ONLY)
+        val added = node("added", presence = Presence.ADDED)
+        val removed = node("removed", presence = Presence.REMOVED)
+        val result = result(changed, moved, formatting, added, removed).copy(analysisNote = AnalysisNote.STRUCTURE_VIEW)
+        val hidden = setOf(ChangeType.MOVED)
+        val reviewed = setOf(changed)
+
+        val parts = OutlineModel.summaryParts(result, hidden, reviewed = reviewed)
+
+        val text = "1 changed · 1 added · 1 removed · 1 moved · 1 formatting-only · 1 hidden · 1 of 5 reviewed · structure view"
+        assertEquals(text, OutlineModel.summary(result, hidden, reviewed = reviewed))
+        assertEquals(text, parts.joinToString(" · ") { it.text })
+        assertEquals(
+            mapOf("1 changed" to Tag.CHANGED, "1 added" to Tag.ADDED, "1 removed" to Tag.REMOVED),
+            parts.filter { it.tag != null }.associate { it.text to it.tag },
+        )
+        assertEquals(listOf(SummaryPart("No structural changes")), OutlineModel.summaryParts(result()))
+        assertEquals("No structural changes", OutlineModel.summary(result()))
+    }
+
     private fun fragments(item: OutlineItem, quiet: Boolean): List<Pair<String, SimpleTextAttributes>> {
         val component = SimpleColoredComponent()
         appendItem(component, item, quiet)

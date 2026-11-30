@@ -4,6 +4,7 @@ import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.ActionToolbar
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.Separator
@@ -11,6 +12,7 @@ import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.util.IconLoader
+import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.DoubleClickListener
@@ -31,6 +33,7 @@ import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import java.awt.BorderLayout
 import java.awt.CardLayout
+import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.event.ComponentAdapter
@@ -48,10 +51,13 @@ import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
 import javax.swing.ToolTipManager
 import javax.swing.plaf.basic.BasicTreeUI
+import javax.swing.plaf.basic.BasicHTML
+import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
 import javax.swing.tree.TreeSelectionModel
+import kotlin.math.ceil
 
 /**
  * The structural outline beside the diff editors (technical specification §10): a file summary, the engine dropdown
@@ -59,7 +65,11 @@ import javax.swing.tree.TreeSelectionModel
  */
 class OutlinePanel internal constructor(private val controller: OutlineController) : JPanel(BorderLayout()) {
 
+    /** The classic header's summary line. */
     internal val summary = JBLabel()
+
+    /** The compact header's summary line: the same text, wrapped and colored (outline/15 R3 to R5). */
+    internal val compactSummary = SummaryLabel()
     internal val usageNote = JBLabel()
     internal val banner = JBLabel("Some source was not analyzed; see the Unanalyzed group.", AllIcons.General.Warning, SwingConstants.LEADING)
     internal val engines = ComboBox<ComparisonEngine>()
@@ -149,6 +159,30 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         markReviewedAction, unmarkReviewedAction, Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
 
+    /** The header with one row of buttons beside the summary, shown while the compact header is off (outline/15 R10). */
+    internal lateinit var classicHeader: JPanel
+        private set
+    internal lateinit var classicToolbar: ActionToolbar
+        private set
+
+    /** The header with the buttons on its first row and the summary on its second (outline/15 R2, R3). */
+    internal lateinit var compactHeader: JPanel
+        private set
+    internal lateinit var compactToolbar: ActionToolbar
+        private set
+
+    /** The compact header's "More" menu (outline/15 R6). */
+    internal lateinit var overflowAction: DefaultActionGroup
+        private set
+
+    private val classicActions = JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply { isOpaque = false }
+    private val classicText = JPanel(BorderLayout()).apply { isOpaque = false }
+    private val compactActions = JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply { isOpaque = false }
+    private val compactText = JPanel(BorderLayout()).apply { isOpaque = false }
+
+    /** The width [compactSummary] was last wrapped for. */
+    private var wrappedWidth = -1
+
     /** Whether rows are drawn quieter, with their evidence in tooltips (outline/17 R1). */
     internal var quietRows: Boolean = SmartDiffSettings.getInstance().quieterOutlineRows
         set(value) {
@@ -198,12 +232,22 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             isPopup = true
         }
         val settingsAction = OpenSmartDiffSettingsAction()
-        val toolbar = ActionManager.getInstance().createActionToolbar(
+        classicToolbar = ActionManager.getInstance().createActionToolbar(
             "SmartDiffOutline",
             DefaultActionGroup(viewAction, filter, kindsAction, refresh, settingsAction, minimiseAction, hideAction),
             true,
         )
-        toolbar.targetComponent = this
+        classicToolbar.targetComponent = this
+        overflowAction = DefaultActionGroup("More", listOf(refresh, settingsAction, Separator.getInstance(), minimiseAction, hideAction)).apply {
+            templatePresentation.icon = AllIcons.Actions.More
+            isPopup = true
+        }
+        compactToolbar = ActionManager.getInstance().createActionToolbar(
+            "SmartDiffOutlineCompact",
+            DefaultActionGroup(viewAction, filter, kindsAction, overflowAction),
+            true,
+        )
+        compactToolbar.targetComponent = this
 
         engines.renderer = object : SimpleListCellRenderer<ComparisonEngine>() {
             override fun customize(list: JList<out ComparisonEngine>, value: ComparisonEngine?, index: Int, selected: Boolean, hasFocus: Boolean) {
@@ -217,21 +261,36 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             if (!updatingEngines && engine != null) controller.chooseEngine(engine.id)
         }
 
-        val actions = JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply {
-            isOpaque = false
-            add(engines)
-            add(toolbar.component)
-        }
-        val header = JPanel(BorderLayout()).apply {
+        // useCompactHeader() adds the engine dropdown, the usage note and the banner to the header that is shown.
+        classicActions.add(classicToolbar.component)
+        classicText.add(summary, BorderLayout.NORTH)
+        classicHeader = JPanel(BorderLayout()).apply {
             border = JBUI.Borders.empty(2, 6, 2, 0)
-            add(JPanel(BorderLayout()).apply {
-                isOpaque = false
-                add(summary, BorderLayout.NORTH)
-                add(usageNote, BorderLayout.SOUTH)
-            }, BorderLayout.CENTER)
-            add(actions, BorderLayout.EAST)
-            add(banner, BorderLayout.SOUTH)
+            add(classicText, BorderLayout.CENTER)
+            add(classicActions, BorderLayout.EAST)
         }
+
+        compactActions.add(compactToolbar.component)
+        compactText.add(compactSummary, BorderLayout.NORTH)
+        compactSummary.border = JBUI.Borders.emptyRight(6)
+        // The first row's minimum is its whole width, so the panel never gets too narrow for its buttons (outline/15 R8).
+        val firstRow = object : JPanel(BorderLayout()) {
+            override fun getMinimumSize(): Dimension = preferredSize
+        }.apply {
+            isOpaque = false
+            add(compactActions, BorderLayout.EAST)
+        }
+        compactHeader = JPanel(BorderLayout()).apply {
+            border = JBUI.Borders.empty(2, 6, 2, 0)
+            add(firstRow, BorderLayout.NORTH)
+            add(compactText, BorderLayout.CENTER)
+        }
+        // A border layout leaves out a hidden component, so only the header that is shown takes part in the size.
+        val headers = JPanel(BorderLayout()).apply {
+            add(classicHeader, BorderLayout.NORTH)
+            add(compactHeader, BorderLayout.CENTER)
+        }
+        useCompactHeader(SmartDiffSettings.getInstance().compactOutlineHeader)
         banner.isVisible = false
         banner.border = JBUI.Borders.emptyTop(2)
         usageNote.foreground = UIUtil.getContextHelpForeground()
@@ -281,7 +340,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         body.add(scrollPane, TREE)
         body.add(message, MESSAGE)
-        add(header, BorderLayout.NORTH)
+        add(headers, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
         add(absence, BorderLayout.SOUTH)
     }
@@ -293,6 +352,74 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     override fun getMinimumSize(): Dimension {
         val computed = super.getMinimumSize()
         return Dimension(maxOf(computed.width, outlineMinimumWidth()), computed.height)
+    }
+
+    /** Swaps the header without touching the rows; does nothing when it is already shown (outline/15 R10, R11). */
+    internal fun useCompactHeader(compact: Boolean) {
+        val header = if (compact) compactHeader else classicHeader
+        if (banner.parent === header) return
+        (if (compact) compactActions else classicActions).add(engines, 0)
+        (if (compact) compactText else classicText).add(usageNote, BorderLayout.SOUTH)
+        header.add(banner, BorderLayout.SOUTH)
+        classicHeader.isVisible = !compact
+        compactHeader.isVisible = compact
+        revalidate()
+        repaint()
+    }
+
+    /** Colors the compact summary again after the editor color scheme changed (outline/15 R5). */
+    internal fun updateSummaryColors() = compactSummary.render()
+
+    /** Wraps the compact summary for a new width before the header's height is asked for (outline/15 R3). */
+    override fun doLayout() {
+        if (width != wrappedWidth) {
+            wrappedWidth = width
+            compactSummary.invalidate()
+        }
+        super.doLayout()
+    }
+
+    /** The width the compact summary has in this panel, or 0 before the panel is laid out. */
+    private fun summaryWidth(): Int =
+        (width - insets.left - insets.right - compactHeader.insets.left - compactHeader.insets.right).coerceAtLeast(0)
+
+    /** The compact header's summary line. Its height follows the panel's width, so a long line wraps (outline/15 R3). */
+    internal inner class SummaryLabel : JBLabel() {
+        // Nullable: the superclass constructor calls updateUI() before this class's fields are set.
+        private var parts: List<SummaryPart>? = null
+
+        init {
+            setAllowAutoWrapping(true)
+        }
+
+        fun show(parts: List<SummaryPart>) {
+            this.parts = parts
+            render()
+        }
+
+        fun render() {
+            val parts = parts.orEmpty()
+            foreground = UIUtil.getContextHelpForeground()
+            text = if (parts.isEmpty()) "" else summaryHtml(parts)
+            getAccessibleContext().accessibleName = OutlineModel.summaryText(parts)
+        }
+
+        override fun updateUI() {
+            super.updateUI()
+            if (parts != null) render()
+        }
+
+        override fun getPreferredSize(): Dimension {
+            val view = getClientProperty(BasicHTML.propertyKey) as? View
+            val available = summaryWidth() - insets.left - insets.right
+            if (view == null || available <= 0) return super.getPreferredSize()
+            // Height 0 lets the view choose its own; the spans are then those of the wrapped lines.
+            view.setSize(available.toFloat(), 0f)
+            return Dimension(available + insets.left + insets.right, ceil(view.getPreferredSpan(View.Y_AXIS)).toInt() + insets.top + insets.bottom)
+        }
+
+        /** The summary wraps, so its text never widens the panel's minimum (outline/09 R1, outline/15 R8). */
+        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
     }
 
     /**
@@ -346,18 +473,18 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         usageNote.isVisible = false
         when (state) {
             OutlineState.Hidden -> {
-                summary.text = ""
+                showSummary(emptyList())
                 setTree(emptyList())
             }
-            OutlineState.Loading -> showMessage("", "Comparing…")
-            is OutlineState.NoEngine -> showMessage("", "No comparison engine supports ${state.languageName} files. The native diff shows every change.")
-            OutlineState.NoMovedLines -> showMessage("", "No moved lines found. The native diff shows every change.")
+            OutlineState.Loading -> showMessage("Comparing…")
+            is OutlineState.NoEngine -> showMessage("No comparison engine supports ${state.languageName} files. The native diff shows every change.")
+            OutlineState.NoMovedLines -> showMessage("No moved lines found. The native diff shows every change.")
             is OutlineState.Shown -> when (state.result.status) {
                 Status.UNSUPPORTED -> showFallback("Not supported", state)
                 Status.TOO_LARGE -> showFallback("Too large to analyze", state)
                 Status.FAILED -> showFallback("Analysis failed", state)
                 Status.ANALYZED, Status.PARTIAL -> {
-                    summary.text = state.summary
+                    showSummary(state.summaryParts)
                     banner.isVisible = state.result.status == Status.PARTIAL
                     usageNote.text = state.usageNote.orEmpty()
                     usageNote.isVisible = state.usageNote != null
@@ -375,11 +502,16 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     private fun showFallback(title: String, state: OutlineState.Shown) {
         val reason = state.result.fallbackReason?.let { ": $it" } ?: ""
-        showMessage("", "$title$reason. The native diff shows every change.")
+        showMessage("$title$reason. The native diff shows every change.")
     }
 
-    private fun showMessage(summaryText: String, text: String) {
-        summary.text = summaryText
+    private fun showSummary(parts: List<SummaryPart>) {
+        summary.text = OutlineModel.summaryText(parts)
+        compactSummary.show(parts)
+    }
+
+    private fun showMessage(text: String) {
+        showSummary(emptyList())
         setTree(emptyList())
         message.text = "<html><div style='text-align:center'>${escape(text)}</div></html>"
         message.accessibleContext.accessibleName = text
@@ -613,6 +745,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** The filter menu checkbox for outline/12 R12. */
         const val HIDE_REVIEWED = "Hide Reviewed"
 
+        /**
+         * [parts] as HTML, each in the color of its label's rows; the separators and the rest stay grey. A line breaks
+         * only at a separator, never inside a part (outline/15 R12).
+         */
+        fun summaryHtml(parts: List<SummaryPart>): String = parts.joinToString(" · ", "<html>", "</html>") { part ->
+            val color = if (part.tag == null) UIUtil.getContextHelpForeground() else tagColor(part.tag) ?: UIUtil.getLabelForeground()
+            "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>${escape(part.text)}</span>"
+        }
+
         fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     }
 }
@@ -692,12 +833,13 @@ private fun appendRow(component: SimpleColoredComponent, item: OutlineItem, row:
     }
 }
 
-private fun attributes(tag: Tag): SimpleTextAttributes {
-    val type = when (tag) {
-        Tag.ADDED -> TextDiffType.INSERTED
-        Tag.REMOVED -> TextDiffType.DELETED
-        Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED
-        else -> return SimpleTextAttributes.GRAYED_ATTRIBUTES
-    }
-    return SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, type.getMarkerColor(null))
-}
+private fun attributes(tag: Tag): SimpleTextAttributes =
+    if (tag in OutlineModel.COLORED_TAGS) SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, tagColor(tag)) else SimpleTextAttributes.GRAYED_ATTRIBUTES
+
+/** The IDE's diff color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one (outline/15 R5). */
+internal fun tagColor(tag: Tag): Color? = when (tag) {
+    Tag.ADDED -> TextDiffType.INSERTED
+    Tag.REMOVED -> TextDiffType.DELETED
+    Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED
+    else -> null
+}?.getMarkerColor(null)

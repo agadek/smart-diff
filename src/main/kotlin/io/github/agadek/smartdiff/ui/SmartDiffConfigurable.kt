@@ -168,6 +168,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
             // settings/01 R29 to R35.
             group("Interface") {
                 row {
+                    checkBox("Compact outline header")
+                        .bindSelected(settings::compactOutlineHeader)
+                        .comment("Show the outline's summary on its own line, and keep Refresh, Settings, Minimise and Hide in one menu.")
+                }
+                row {
                     checkBox("Quieter outline rows")
                         .bindSelected(settings::quieterOutlineRows)
                         .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and shorten rows that are too long for the outline.")
