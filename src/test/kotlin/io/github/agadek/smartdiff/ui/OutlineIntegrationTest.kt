@@ -52,6 +52,7 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.ColorUtil
+import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
@@ -65,6 +66,7 @@ import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.Evidence
 import io.github.agadek.smartdiff.engine.api.Limits
+import io.github.agadek.smartdiff.engine.api.Origin
 import io.github.agadek.smartdiff.engine.api.Presence
 import io.github.agadek.smartdiff.engine.api.RangePair
 import io.github.agadek.smartdiff.engine.api.Relationship
@@ -89,6 +91,7 @@ import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import javax.swing.JScrollPane
 import javax.swing.KeyStroke
 import javax.swing.SwingUtilities
 import javax.swing.plaf.basic.BasicHTML
@@ -1101,6 +1104,129 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(panel.compactHeader.isVisible)
     }
 
+    fun `test outline 17 R3 R8 the tooltip holds the evidence, confidence and full text`() {
+        // outline/17-quieter-outline-rows R3, R4, R8
+        val outline = openLongRows()
+        val panel = outline.panel
+        fitPanel(outline, 1000)
+
+        val (row, rendered) = render(outline) { it.kind == ItemKind.RELATIONSHIP }
+        assertTrue("a row with only evidence has no expand arrow", row.children.isEmpty())
+        assertEquals("the row is drawn in full, without high", row.title, rendered.getCharSequence(false).toString())
+        assertEquals(
+            "<html>${row.title}<br>Evidence<br>content  43 of 43 tokens<br>container  Order → Service<br>confidence high</html>",
+            rendered.toolTipText,
+        )
+        assertEquals("${row.title}\nEvidence\ncontent  43 of 43 tokens\ncontainer  Order → Service\nconfidence high", rendered.accessibleContext.accessibleName)
+        // What the tree shows for the pointer, over the row and beside the rows.
+        val rowBounds = panel.tree.getPathBounds(path(outline) { it.kind == ItemKind.RELATIONSHIP })!!
+        fun tooltipAt(x: Int, y: Int) = panel.tree.getToolTipText(java.awt.event.MouseEvent(panel.tree, java.awt.event.MouseEvent.MOUSE_MOVED, 0L, 0, x, y, 0, false))
+        assertEquals(rendered.toolTipText, tooltipAt(rowBounds.x + 2, rowBounds.y + 2))
+        panel.tree.toolTipText = "fallback"
+        assertEquals("the tree's own tooltip stays the fallback", "fallback", tooltipAt(rowBounds.x + 2, 5000))
+        assertEquals(rendered.toolTipText, tooltipAt(rowBounds.x + 2, rowBounds.y + 2))
+
+        val (plain, fitting) = render(outline) { it.title.startsWith("method applyDiscount") }
+        assertEquals(plain.label, fitting.getCharSequence(false).toString())
+        assertNull("a row that fits has no tooltip", fitting.toolTipText)
+        assertEquals(plain.label, fitting.accessibleContext.accessibleName)
+
+        fitPanel(outline, 260)
+        val (long, shortened) = render(outline) { it.title.startsWith("method applyDiscount") }
+        assertTrue(shortened.getCharSequence(false).toString(), shortened.getCharSequence(false).contains("…"))
+        assertEquals("<html>${OutlinePanel.escape(long.label)}</html>", shortened.toolTipText)
+        assertEquals(long.label, shortened.accessibleContext.accessibleName)
+    }
+
+    fun `test outline 17 R9 R10 rows fit after a resize and no horizontal scrollbar shows`() {
+        // outline/17-quieter-outline-rows R9, R10
+        val outline = openLongRows()
+        val tree = outline.panel.tree
+        val scrollPane = UIUtil.getParentOfType(JScrollPane::class.java, tree)!!
+        val shownAt = LinkedHashMap<Int, String>()
+        for (width in listOf(1000, 400, 300, 240, 1000)) {
+            fitPanel(outline, width)
+            assertFalse("no horizontal scrollbar at $width", scrollPane.horizontalScrollBar.isVisible)
+            assertEquals("the tree is as wide as the viewport", scrollPane.viewport.width, tree.width)
+            for (row in 0 until tree.rowCount) {
+                val bounds = tree.getRowBounds(row)
+                assertTrue("row $row fits at $width: $bounds in ${scrollPane.viewport.width}", bounds.x + bounds.width <= scrollPane.viewport.width)
+            }
+            shownAt[width] = render(outline) { it.title.startsWith("method applyDiscount") }.second.getCharSequence(false).toString()
+        }
+        assertTrue("a narrower outline shows less: $shownAt", shownAt.getValue(240).length < shownAt.getValue(400).length)
+        assertFalse("a wide outline shows the whole row again", shownAt.getValue(1000).contains("…"))
+    }
+
+    fun `test outline 17 R12 with the setting off rows are unchanged`() {
+        // outline/17-quieter-outline-rows R12; settings/01-settings-page R35
+        settings.quieterOutlineRows = false
+        val outline = openLongRows()
+        val tree = outline.panel.tree
+        fitPanel(outline, 260)
+
+        val (row, rendered) = render(outline) { it.kind == ItemKind.RELATIONSHIP }
+        assertEquals(listOf("content  43 of 43 tokens", "container  Order → Service"), row.children.map { it.label })
+        assertEquals("${row.title}  high", rendered.getCharSequence(false).toString())
+        assertNull(rendered.toolTipText)
+        assertEquals(row.label, rendered.accessibleContext.accessibleName)
+        val (long, full) = render(outline) { it.title.startsWith("method applyDiscount") }
+        assertEquals("a long row is not shortened", long.label, full.getCharSequence(false).toString())
+        assertFalse(tree.scrollableTracksViewportWidth)
+        assertTrue("the rows scroll sideways", UIUtil.getParentOfType(JScrollPane::class.java, tree)!!.horizontalScrollBar.isVisible)
+    }
+
+    fun `test outline 15 R3 and outline 17 R9 R10 the compact header and quieter rows work together`() {
+        // outline/15-compact-outline-header R3, R8; outline/17-quieter-outline-rows R4, R9, R10; settings/01 R35
+        assertTrue("both are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows)
+        val outline = openLongRows()
+        val panel = outline.panel
+        val scrollPane = UIUtil.getParentOfType(JScrollPane::class.java, panel.tree)!!
+        fun assertTogether(compact: Boolean, quiet: Boolean) {
+            fitPanel(outline, 240)
+            assertEquals(compact, panel.compactHeader.isVisible)
+            assertEquals(!compact, panel.classicHeader.isVisible)
+            assertTrue("the rows start below the header", scrollPane.height < panel.height - panel.compactHeader.parent.height + 1)
+            assertEquals(quiet, !scrollPane.horizontalScrollBar.isVisible)
+            assertEquals(quiet, render(outline) { it.kind == ItemKind.RELATIONSHIP }.first.children.isEmpty())
+            val row = render(outline) { it.title.startsWith("method applyDiscount") }.second.getCharSequence(false).toString()
+            assertEquals(row, quiet, row.contains("…"))
+            if (compact) assertEquals("the summary is not cut off", panel.compactSummary.preferredSize.height, panel.compactSummary.height)
+        }
+        assertTogether(compact = true, quiet = true)
+        for ((compact, quiet) in listOf(false to true, false to false, true to false, true to true)) {
+            settings.compactOutlineHeader = compact
+            settings.quieterOutlineRows = quiet
+            publishSettingsChanged()
+            assertTogether(compact, quiet)
+        }
+    }
+
+    fun `test outline 17 R13 switching the setting does not compare again`() {
+        // outline/17-quieter-outline-rows R13
+        val engine = longRowsEngine()
+        maskEngines(engine)
+        settings.outlineView = OutlineView.REFACTORINGS
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val result = (outline.state as OutlineState.Shown).result
+        val calls = engine.calls
+        select(outline, "method applyDiscount(BigDecimal,Map<String,BigDecimal>,Customer)  added, extracted from calculateInvoiceTotal()")
+
+        for (quiet in listOf(false, true, false)) {
+            settings.quieterOutlineRows = quiet
+            publishSettingsChanged()
+            assertEquals(quiet, render(outline) { it.kind == ItemKind.RELATIONSHIP }.first.children.isEmpty())
+            assertEquals(quiet, outline.panel.tree.scrollableTracksViewportWidth)
+            assertTrue("the selection stays", outline.panel.selectedItem()!!.title.startsWith("method applyDiscount"))
+        }
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", result, (outline.state as OutlineState.Shown).result)
+        assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
+    }
+
     fun `test outline 16 R2 R3 R4 mark and next steps through the unreviewed changes`() {
         // outline/16-review-navigation R2, R3, R4, R12
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
@@ -1311,6 +1437,58 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("the line wraps", line.preferredSize.height, line.height)
         assertTrue(line.height > line.getFontMetrics(line.font).height * 3 / 2)
         assertEquals("it does not widen the outline", outlineMinimumWidth(), outline.panel.minimumSize.width)
+    }
+
+    fun `test outline 16 R11 and outline 17 R4 review navigation steps over quiet relationship rows`() {
+        // outline/16-review-navigation R2, R5, R11; outline/17-quieter-outline-rows R2, R4; outline/15 R3
+        fun method(name: String) = Subject.Declaration(DeclarationKind.METHOD, name, "")
+        maskEngines(
+            CountingEngine(resultFactory = { _, _ ->
+                ComparisonResult(
+                    EngineId("smartdiff.test.nav"), "1", Status.ANALYZED,
+                    changes = listOf(
+                        ChangeNode(method("source"), TextRange(0, 5), TextRange(0, 5), Presence.MATCHED, content = Content.CHANGED),
+                        ChangeNode(method("other"), TextRange(6, 9), TextRange(6, 9), Presence.MATCHED, content = Content.CHANGED),
+                        ChangeNode(method("target"), null, TextRange(10, 14), Presence.ADDED),
+                    ),
+                    relationships = listOf(
+                        Relationship(
+                            setOf(RelationshipKind.EXTRACT),
+                            listOf(RelationshipEndpoint(method("source"), TextRange(0, 5))),
+                            listOf(RelationshipEndpoint(method("target"), TextRange(10, 14))),
+                            Confidence.HIGH,
+                            listOf(Evidence.Content(4, 5, TextRange(1, 4), TextRange(11, 13))),
+                        ),
+                    ),
+                )
+            }),
+        )
+        settings.outlineView = OutlineView.REFACTORINGS
+        assertTrue("all three are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows && settings.reviewNavigation)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        fun step(id: String): String? {
+            perform(id, outline)
+            return panel.selectedItem()?.title
+        }
+        for (quiet in listOf(true, false, true)) {
+            settings.quieterOutlineRows = quiet
+            publishSettingsChanged()
+            panel.tree.clearSelection()
+            assertEquals("extracted target from source", step("SmartDiff.NextChange"))
+            assertEquals("the evidence is in the tooltip", quiet, panel.selectedItem()!!.children.isEmpty())
+            assertEquals("method source()", step("SmartDiff.NextChange"))
+            assertEquals("method other()", step("SmartDiff.NextChange"))
+            assertEquals("method other()", step("SmartDiff.NextChange"))
+            assertEquals("method source()", step("SmartDiff.PreviousChange"))
+            assertEquals("extracted target from source", step("SmartDiff.PreviousChange"))
+            assertEquals("extracted target from source", step("SmartDiff.PreviousChange"))
+        }
+        assertEquals("marking the relationship marks both its declarations", "method other()", step("SmartDiff.MarkReviewedAndNext"))
+        assertEquals("<html>2 of 3 reviewed", panel.statusLine.text.substringBefore(" · "))
+        assertEquals("extracted target from source, reviewed", render(outline) { it.kind == ItemKind.RELATIONSHIP }.second.getCharSequence(false).toString().replace("  ", ", "))
+        step("SmartDiff.MarkReviewedAndNext")
+        assertEquals("All changes reviewed", panel.statusLine.text)
     }
 
     fun `test outline 16 R14 R15 the setting off hides everything and switching does not compare`() {
@@ -2868,6 +3046,66 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         if (component !is Container) return
         component.doLayout()
         component.components.forEach(::layOut)
+    }
+
+    /** A relationship with evidence, and a declaration whose row is longer than a narrow outline (outline/17). */
+    private fun longRowsEngine() = CountingEngine(resultFactory = { _, _ ->
+        fun method(name: String, signature: String) = Subject.Declaration(DeclarationKind.METHOD, name, signature)
+        val source = method("calculateInvoiceTotal", "")
+        val target = method("describe", "")
+        val added = method("applyDiscount", "BigDecimal,Map<String,BigDecimal>,Customer")
+        ComparisonResult(
+            EngineId("smartdiff.test.rows"), "1", Status.ANALYZED,
+            changes = listOf(
+                ChangeNode(
+                    added, null, TextRange(0, 5), Presence.ADDED,
+                    extractedFrom = listOf(Origin(source, TextRange(10, 14), TextRange(11, 13))),
+                ),
+            ),
+            relationships = listOf(
+                Relationship(
+                    setOf(RelationshipKind.EXTRACT),
+                    listOf(RelationshipEndpoint(source, TextRange(6, 9))),
+                    listOf(RelationshipEndpoint(target, TextRange(6, 9))),
+                    Confidence.HIGH,
+                    listOf(Evidence.Content(43, 43, TextRange(6, 9), TextRange(6, 9)), Evidence.Structure("Order", "Service")),
+                ),
+            ),
+        )
+    })
+
+    private fun openLongRows(): OutlineController {
+        maskEngines(longRowsEngine())
+        settings.outlineView = OutlineView.REFACTORINGS
+        return open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+    }
+
+    /** Lays the outline out at [width] and lets the resize reach the rows. */
+    private fun fitPanel(outline: OutlineController, width: Int) {
+        fun layOut(component: Component) {
+            if (component !is Container) return
+            component.doLayout()
+            component.components.forEach(::layOut)
+        }
+        outline.panel.setSize(width, 600)
+        repeat(2) {
+            layOut(outline.panel)
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        }
+    }
+
+    private fun path(outline: OutlineController, condition: (OutlineItem) -> Boolean): TreePath {
+        val root = outline.panel.tree.model.root as DefaultMutableTreeNode
+        return TreePath(root.preorderEnumeration().toList().map { it as DefaultMutableTreeNode }.first { (it.userObject as? OutlineItem)?.let(condition) == true }.path)
+    }
+
+    /** The first row for which [condition] holds, with the component that draws it. */
+    private fun render(outline: OutlineController, condition: (OutlineItem) -> Boolean): Pair<OutlineItem, ColoredTreeCellRenderer> {
+        val tree = outline.panel.tree
+        val path = path(outline, condition)
+        val node = path.lastPathComponent as DefaultMutableTreeNode
+        val component = tree.cellRenderer.getTreeCellRendererComponent(tree, node, false, false, node.isLeaf, tree.getRowForPath(path), false)
+        return (node.userObject as OutlineItem) to (component as ColoredTreeCellRenderer)
     }
 
     /** What the focus in the outline gives an action. */

@@ -127,6 +127,27 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.compactOutlineHeader)
     }
 
+    // outline/17-quieter-outline-rows R1, R13; settings/01-settings-page R31
+    fun `test outline 17 R1 quieter rows are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("quieter rows are on by default", settings.quieterOutlineRows)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.quieterOutlineRows = false
+
+        assertFalse(settings.state.quieterOutlineRows)
+        assertFalse(settings.quieterOutlineRows)
+        assertEquals("the rows do not compare files again", analysis, settings.analysisRevision)
+        assertEquals("the rows do not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.quieterOutlineRows)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { quieterOutlineRows = false })
+        assertFalse("a stored false value is read back", settings.quieterOutlineRows)
+    }
+
     // outline/16-review-navigation R1, R15; settings/01-settings-page R30
     fun `test outline 16 R1 review navigation is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

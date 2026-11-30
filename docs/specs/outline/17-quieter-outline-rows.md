@@ -1,6 +1,6 @@
 # Quieter outline rows
 
-Status: accepted, 2026-11-30
+Status: implemented, 2026-11-30
 
 **Description:** Rows of the [structural outline](../../GLOSSARY.md#structural-outline) carry less text: a [relationship](../../GLOSSARY.md#relationship)'s [evidence](../../GLOSSARY.md#evidence) moves from child rows into the row's tooltip, `high` [confidence](../../GLOSSARY.md#confidence) is no longer written on rows, and a row too long for the panel is shortened with `…` instead of scrolling sideways. A setting turns it off.
 

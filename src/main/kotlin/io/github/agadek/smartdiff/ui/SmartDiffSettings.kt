@@ -55,6 +55,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show the outline's header in two rows, with the summary on its own (outline/15 R1, settings/01 R29). */
         var compactOutlineHeader: Boolean = true
 
+        /** Show evidence in tooltips and shorten long outline rows (outline/17 R1, settings/01 R31). */
+        var quieterOutlineRows: Boolean = true
+
         /** Offer the review navigation actions and the outline's status line (outline/16 R1, settings/01 R30). */
         var reviewNavigation: Boolean = true
 
@@ -194,6 +197,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var compactOutlineHeader: Boolean
         get() = current.compactOutlineHeader
         set(value) = update { compactOutlineHeader = value }
+
+    /**
+     * Whether the outline's rows carry less text (outline/17 R1). Display-only: applying it rebuilds open outlines from
+     * the kept result without comparing again (R13).
+     */
+    var quieterOutlineRows: Boolean
+        get() = current.quieterOutlineRows
+        set(value) = update { quieterOutlineRows = value }
 
     /**
      * Whether the review navigation actions and the outline's status line are there (outline/16 R1). Display-only:
@@ -336,6 +347,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.markRewriteOnly = old.markRewriteOnly
             it.disabledEquivalenceRules = old.disabledEquivalenceRules
             it.compactOutlineHeader = old.compactOutlineHeader
+            it.quieterOutlineRows = old.quieterOutlineRows
             it.reviewNavigation = old.reviewNavigation
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode

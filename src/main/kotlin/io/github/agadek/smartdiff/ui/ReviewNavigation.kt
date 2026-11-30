@@ -12,11 +12,13 @@ internal object ReviewNavigation {
     /** [items] and everything under them, depth first; a relationship row's usages and evidence are not changes (R11). */
     fun rows(items: List<OutlineItem>): List<Row> = buildList {
         fun visit(item: OutlineItem) {
-            add(Row(item, isChange(item)))
+            add(row(item))
             item.children.forEach(::visit)
         }
         items.forEach(::visit)
     }
+
+    fun row(item: OutlineItem): Row = Row(item, isChange(item))
 
     private fun isChange(item: OutlineItem): Boolean =
         !item.isGroup && !item.isContainerOnly && item.kind != ItemKind.EVIDENCE && item.kind != ItemKind.USAGE

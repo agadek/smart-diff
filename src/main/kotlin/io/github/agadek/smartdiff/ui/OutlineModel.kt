@@ -129,6 +129,8 @@ class OutlineItem(
     var reviewed: Boolean = false,
     /** Whether this row is a move, so it gets a marker in both editors (outline/13 R2). */
     val moved: Boolean = false,
+    /** A relationship row's evidence for its tooltip, one line each, when it is not in [children] (outline/17 R2, R3). */
+    val evidence: List<String> = emptyList(),
 ) {
     val isGroup: Boolean
         get() = kind == ItemKind.FORMATTING_GROUP || kind == ItemKind.UNCERTAIN_GROUP ||
@@ -171,7 +173,7 @@ class OutlineItem(
     private val ChangeNode.isCallable: Boolean
         get() = (subject as? Subject.Declaration)?.kind in CALLABLE_KINDS
 
-    /** The row's text, which is also its accessible name: the title, the labels, the note, the confidence and its mark. */
+    /** The row's text, which is also its accessible name unless the row is drawn quieter (outline/17): the title, the labels, the note, the confidence and its mark. */
     val label: String get() {
         val labels = tags.map { it.text } + listOfNotNull(note, confidence?.name?.lowercase()) +
             if (reviewed) listOf("reviewed") else emptyList()
@@ -180,11 +182,11 @@ class OutlineItem(
 
     /** A copy of this row with new children, which keeps every other field. */
     internal fun withChildren(children: List<OutlineItem>): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved, evidence)
 
     /** A copy without the move marker, for a container tree row shown under the refactorings view's Other changes. */
     internal fun withoutMoved(): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, evidence = evidence)
 
     /** A copy of this row without its own labels or details, as a container of the rows that remain. */
     internal fun asContainer(children: List<OutlineItem>): OutlineItem =

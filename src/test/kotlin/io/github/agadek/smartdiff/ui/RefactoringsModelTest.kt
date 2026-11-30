@@ -166,6 +166,49 @@ class RefactoringsModelTest {
         assertFalse("the score is debug data, not a percentage", labels.any { it.contains("0.91") || it.contains('%') })
     }
 
+    // outline/17-quieter-outline-rows R2, R4, R5
+    @Test
+    fun `test outline 17 R2 R4 R5 evidence leaves the children and usages stay`() {
+        val rows = RefactoringsModel.build(evidenceResult(), LINE_TEXT, LINE_TEXT, formattingInline = false, evidenceInTooltip = true)
+
+        val (rename, extraction) = refactorings(rows).children.sortedBy { it.title.startsWith("extracted") }
+        assertEquals("the usage row stays", listOf("usage  line 2  resolves to method sum()"), rename.children.map { it.label })
+        assertEquals(listOf("name  total → sum"), rename.evidence)
+        assertTrue("a row with only evidence is a leaf", extraction.children.isEmpty())
+        assertEquals(listOf("content  4 of 5 tokens", "container  Order → Service"), extraction.evidence)
+        assertEquals("a copy keeps the evidence", extraction.evidence, extraction.withChildren(emptyList()).evidence)
+        assertEquals("the labels are the same", listOf("high", "high"), listOf(rename, extraction).map { it.label.substringAfter("  ") })
+
+        val none = RefactoringsModel.build(ComparisonResult(EngineId("e"), "1", Status.ANALYZED), "", "", formattingInline = false, evidenceInTooltip = true)
+        assertEquals("the placeholder stays", listOf(RefactoringsModel.NO_REFACTORINGS), refactorings(none).children.map { it.label })
+    }
+
+    // outline/17-quieter-outline-rows R12
+    @Test
+    fun `test outline 17 R12 with the setting off rows are unchanged`() {
+        val rows = RefactoringsModel.build(evidenceResult(), LINE_TEXT, LINE_TEXT, formattingInline = false, evidenceInTooltip = false)
+
+        val (rename, extraction) = refactorings(rows).children.sortedBy { it.title.startsWith("extracted") }
+        assertEquals("rename total → sum, 1 usage  high", rename.label)
+        assertEquals(listOf("usage  line 2  resolves to method sum()", "name  total → sum"), rename.children.map { it.label })
+        assertEquals(listOf("content  4 of 5 tokens", "container  Order → Service"), extraction.children.map { it.label })
+        assertTrue(extraction.children.all { it.kind == ItemKind.EVIDENCE })
+        assertTrue(rename.evidence.isEmpty() && extraction.evidence.isEmpty())
+    }
+
+    private fun evidenceResult() = ComparisonResult(
+        EngineId("e"), "1", Status.ANALYZED,
+        relationships = listOf(
+            rename("total", 0, 5, "sum", 0, 3).copy(
+                evidence = listOf(Evidence.Name("total", "sum"), Evidence.Reference(method("sum"), TextRange(7, 12), TextRange(7, 10))),
+            ),
+            relationship(
+                EnumSet.of(RelationshipKind.EXTRACT), method("summarize"), 20, 29, method("describeItems"), 30, 38,
+                evidence = listOf(Evidence.Content(4, 5, TextRange(21, 25), TextRange(31, 35)), Evidence.Structure("Order", "Service")),
+            ),
+        ),
+    )
+
     @Test
     fun `R10 all endpoints are framed and every grouped usage is a detail`() {
         val oldA = method("first")

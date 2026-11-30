@@ -116,6 +116,8 @@ class RefactoringsScreenshotTest : BasePlatformTestCase() {
     /** Each image starts from the settings it was opened with, so one filter does not change the next image. */
     private fun withSettings(render: () -> Unit) {
         val before = settings.state
+        // outline/17 R12: the checked-in images show the rows with the setting off.
+        settings.quieterOutlineRows = false
         try {
             render()
         } finally {
