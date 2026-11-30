@@ -24,6 +24,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Close the open manual checks](#close-the-open-manual-checks) | Each feature's details file |
 | [Usability study sessions](#usability-validation) | [outline/06](specs/outline/06-usability-validation.md) (accepted) |
 | [Relationship recall](#relationship-recall) | [relationships/03](specs/relationships/03-relationship-matching.md), [relationships/05](specs/relationships/05-inlining-detection.md) |
+| [Interface improvements](#interface-improvements) | [outline/15](specs/outline/15-compact-outline-header.md) to [outline/20](specs/outline/20-label-legend.md) (accepted) |
 | [Ruby](#ruby) | [Format coverage plan](FORMAT-COVERAGE.md) phase B5; not specified yet |
 | [Later](#later) | Not specified yet |
 
@@ -45,6 +46,10 @@ Decided 2026-11-01 as the check that the outline meets its main goal. A small, r
 ### Relationship recall
 
 *(weak-point review)* The 0.5.0 benchmark run reported precision 1.000 and recall 0.966 (0.924 held-out), with 12 labelled relationships missed. The [2026-11-28 run](VALIDATION.md#2026-11-28-short-extraction-helpers-and-label-fixes) links short helpers that replaced their code with a call ([declarations/05](specs/declarations/05-extraction-detection.md) R18) and fixes three labels, for recall 0.992 (0.981 held-out) with no wrong pair. The 3 misses left need evidence the engine does not use: a condition extracted into a Kotlin property, a rename known only from its call site, and a new declaration that takes the old one's name. Each would be its own change, under the benchmark's `no-new-wrong-pairs` gate.
+
+### Interface improvements
+
+*(UI review)* A review of the outline's interface on 2026-11-30 found six changes, each behind its own setting in a new "Interface" group, on by default, and each restoring today's interface when turned off ([settings/01](specs/settings/01-settings-page.md) R29 to R35): a compact header with the summary on its own line ([outline/15](specs/outline/15-compact-outline-header.md)), keyboard review navigation ([outline/16](specs/outline/16-review-navigation.md)), quieter rows ([outline/17](specs/outline/17-quieter-outline-rows.md)), find in the outline ([outline/18](specs/outline/18-find-in-outline.md)), one relationship marker per declaration in the gutter ([outline/19](specs/outline/19-relationship-gutter-marker.md)) and a label legend ([outline/20](specs/outline/20-label-legend.md)). They are built one at a time in the order 15, 17, 16, 18, 20, 19.
 
 ### Ruby
 
