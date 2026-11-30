@@ -177,6 +177,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::quieterOutlineRows)
                         .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and shorten rows that are too long for the outline.")
                 }
+                row {
+                    checkBox("Find in the outline")
+                        .bindSelected(settings::findInOutline)
+                        .comment("The Find shortcut in the outline opens a field that keeps only the rows whose text matches.")
+                }
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
