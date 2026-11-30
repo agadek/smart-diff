@@ -6,6 +6,7 @@
 
 - A short helper that names one condition or expression, such as `isEndMax()` for `end == Character.MAX_VALUE`, is shown as extracted from each method where a call to it replaced that code.
 - "Mark rewrite-only changes" has rules for JavaScript and TypeScript, Python and Go: numeric literals in another base or format, strings with other quotes or escapes, trailing commas, redundant parentheses, and in Go the order of the imports in an import block. A function a formatter or a clean-up pass touched, such as Prettier, Black or `gofmt -s`, can show as `rewrite-only` instead of `changed`. Each rule has its own checkbox on the settings page, on by default.
+- Renames in Go, Rust, PHP, SQL, and JavaScript and TypeScript are grouped with the usages in the same file that changed only to follow them, as in Java, Kotlin, Scala and Python: the rename shows `rename candidate, 12 usages`, and selecting it frames every usage. Method calls on a value in Go and Rust, and member usages on a value other than `this` or `$this` in JavaScript, TypeScript and PHP, stay ordinary changes.
 
 ### Changed
 

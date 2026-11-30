@@ -1,6 +1,7 @@
-<!-- Loaded when the PHP plugin is present. The PHP declaration provider registers here. -->
+<!-- Loaded when the PHP plugin is present. The PHP declaration provider and reference resolver register here. -->
 <idea-plugin>
     <extensions defaultExtensionNs="io.github.agadek.smartdiff">
         <declarationProvider implementation="io.github.agadek.smartdiff.engine.declarations.psi.php.PhpDeclarationProvider"/>
+        <referenceResolver implementation="io.github.agadek.smartdiff.engine.declarations.psi.php.PhpReferenceResolver"/>
     </extensions>
 </idea-plugin>
