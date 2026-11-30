@@ -1,6 +1,6 @@
 # Compact outline header
 
-Status: accepted, 2026-11-30
+Status: implemented, 2026-11-30
 
 **Description:** The [structural outline](../../GLOSSARY.md#structural-outline)'s header gets two rows: the buttons on the first, and the [summary line](../../GLOSSARY.md#summary-line) on its own on the second, with each count in its [change type](../../GLOSSARY.md#change-type)'s colour. Refresh, Settings, Minimise and Hide move into an overflow menu. A setting turns it off.
 
