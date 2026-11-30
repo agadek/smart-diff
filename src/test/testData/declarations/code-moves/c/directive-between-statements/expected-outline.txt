@@ -1,0 +1,17 @@
+status: ANALYZED
+summary: 2 changed · tree-sitter
+container tree:
+  function process(struct order*)  changed, code moved to finish(struct order*)
+  function finish(struct order*)  changed
+    moved code line 10 → 14  moved, from process(struct order*)
+    moved code line 12 → 16  moved, from process(struct order*)
+refactorings:
+  moved code process → finish  high
+  moved code process → finish  high
+code moves:
+  moved code process → finish  high
+    - "audit_record(order->id, order->customer, order->total, "processed");"
+    + "audit_record(order->id, order->customer, order->total, "processed");"
+  moved code process → finish  high
+    - "metrics_count(order->id, order->customer, order->item_count, "orders");"
+    + "metrics_count(order->id, order->customer, order->item_count, "orders");"

@@ -1,6 +1,6 @@
 # Wheel steps through rows: details
 
-Status: implemented, 2026-11-14
+Status: implemented, 2026-11-14; R9 implemented with [quieter outline rows](17-quieter-outline-rows.md), 2026-11-30
 
 Feature: [Wheel steps through rows](08-wheel-steps-through-rows.md)
 
@@ -46,6 +46,7 @@ platform's normal and smooth scrolling (R5, R7).
 | R6 | `OutlineWheelTest` `test small precise wheel events move one row per full notch` |
 | R7 | `OutlineWheelTest` `test a horizontal or shift wheel scroll does not change the selection` |
 | R8 | `OutlineWheelTest` `test stepping does not move focus` |
+| R9 | `OutlineWheelTest` `test a horizontal or shift wheel scroll leaves quiet rows as they are` |
 
 Tests dispatch real `MouseWheelEvent`s to the tree with `BasePlatformTestCase` and a real two-sided diff viewer, as
 `OutlineIntegrationTest` does.

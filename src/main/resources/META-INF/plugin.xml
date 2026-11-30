@@ -125,6 +125,28 @@
                 description="Expand the collapsed unchanged fragments of the declaration at the caret">
             <add-to-group group-id="Diff.EditorPopupMenu" anchor="first"/>
         </action>
+        <!-- Review navigation (outline/16): in the outline's context menu and in Keymap. The shortcuts are free in the
+             platform's default, macOS, GNOME and KDE keymaps, which inherit them from $default. -->
+        <group id="SmartDiff.ReviewNavigation">
+            <action id="SmartDiff.MarkReviewedAndNext"
+                    class="io.github.agadek.smartdiff.ui.MarkReviewedAndNextAction"
+                    text="Mark Reviewed and Go to Next Unreviewed"
+                    description="Mark the selected change as reviewed and show the next one that is not">
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt shift SPACE"/>
+            </action>
+            <action id="SmartDiff.NextChange"
+                    class="io.github.agadek.smartdiff.ui.NextChangeAction"
+                    text="Next Change"
+                    description="Show the next change of the structural outline">
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt shift PERIOD"/>
+            </action>
+            <action id="SmartDiff.PreviousChange"
+                    class="io.github.agadek.smartdiff.ui.PreviousChangeAction"
+                    text="Previous Change"
+                    description="Show the previous change of the structural outline">
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt shift COMMA"/>
+            </action>
+        </group>
     </actions>
 
     <extensions defaultExtensionNs="io.github.agadek.smartdiff">

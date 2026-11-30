@@ -1,0 +1,7 @@
+status: ANALYZED
+summary: 1 changed · tree-sitter
+container tree:
+  function OrderService::process(Order&)  changed
+refactorings:
+  No refactorings found
+code moves:

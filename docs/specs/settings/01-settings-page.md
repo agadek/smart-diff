@@ -1,6 +1,6 @@
 # Settings page
 
-Status: implemented, 2026-10-22; the outline view and relationship kind settings (R16 and R17) arrive with the [refactorings view](../relationships/06-refactorings-view.md), 2026-11-09; the structure-view fallback setting (R18) arrives with the [structure-view fallback](../languages/06-structure-view-fallback.md), 2026-11-13; the comment-only setting (R19) is implemented with [comment-only changes](../outline/11-comment-only-changes.md), 2026-11-16; the moved-code marker setting (R20) is implemented with [moved-code markers](../outline/13-moved-code-markers.md), 2026-11-16; the rewrite-only setting (R22) is implemented with [opt-in equivalence rules](../declarations/08-equivalence-rules.md), 2026-11-17; the changed-token setting (R23) is implemented with [fine-grained differencing](../declarations/10-fine-grained-differencing.md), 2026-11-17; the code move setting (R24) is implemented with [moves inside declarations](../relationships/08-moves-inside-declarations.md), 2026-11-23; one change type filter for the outline and the Changes tree (R11 retired, R26), implemented 2026-11-25.
+Status: implemented, 2026-10-22; the outline view and relationship kind settings (R16 and R17) arrive with the [refactorings view](../relationships/06-refactorings-view.md), 2026-11-09; the structure-view fallback setting (R18) arrives with the [structure-view fallback](../languages/06-structure-view-fallback.md), 2026-11-13; the comment-only setting (R19) is implemented with [comment-only changes](../outline/11-comment-only-changes.md), 2026-11-16; the moved-code marker setting (R20) is implemented with [moved-code markers](../outline/13-moved-code-markers.md), 2026-11-16; the rewrite-only setting (R22) is implemented with [opt-in equivalence rules](../declarations/08-equivalence-rules.md), 2026-11-17; the changed-token setting (R23) is implemented with [fine-grained differencing](../declarations/10-fine-grained-differencing.md), 2026-11-17; the code move setting (R24) is implemented with [moves inside declarations](../relationships/08-moves-inside-declarations.md), 2026-11-23; one change type filter for the outline and the Changes tree (R11 retired, R26), implemented 2026-11-25; the generated file settings (R27, R28) are implemented with [generated files](../changes-tree/08-generated-files.md), 2026-11-30; the "Interface" settings (R29 to R35) are accepted with outline/15 to outline/20, 2026-11-30, and each is implemented with its feature; the compact header setting (R29) is implemented with the [compact outline header](../outline/15-compact-outline-header.md), 2026-11-30; the quieter rows setting (R31) is implemented with [quieter outline rows](../outline/17-quieter-outline-rows.md), 2026-11-30; the review navigation setting (R30) is implemented with [review navigation](../outline/16-review-navigation.md), 2026-11-30.
 
 **Description:** A settings page under Settings | Tools | SMART Diff holds the plugin's options, for all projects.
 
@@ -34,6 +34,15 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R24** "Detect code moved inside declarations" is on by default.
 - **R25** "Compare languages the IDE cannot parse with Tree-sitter" is on by default.
 - **R26** "Hide from the outline and the Changes tree" is the one group of change type checkboxes, and matches both the outline's filter and the tree's "Hide Change Types" menu.
+- **R27** "Mark generated files" is on by default.
+- **R28** "Summarize generated files in the Changes tree" is off by default, and is enabled only while "Mark generated files" is on.
+- **R29** An "Interface" group holds the settings of R29 to R34, and "Compact outline header" is on by default ([outline/15](../outline/15-compact-outline-header.md)).
+- **R30** "Review navigation in the outline" is on by default ([outline/16](../outline/16-review-navigation.md)).
+- **R31** "Quieter outline rows" is on by default ([outline/17](../outline/17-quieter-outline-rows.md)).
+- **R32** "Find in the outline" is on by default ([outline/18](../outline/18-find-in-outline.md)).
+- **R33** "Group relationship markers in the editor gutter" is on by default and is enabled only while "Mark moved code in the editors" is on ([outline/19](../outline/19-relationship-gutter-marker.md)).
+- **R34** "Show label legend and first-run hint" is on by default ([outline/20](../outline/20-label-legend.md)).
+- **R35** Turning off any setting of R29 to R34 restores that part of the interface exactly as it was before the feature.
 
 ## References
 
@@ -45,6 +54,8 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [Fine-grained differencing](../declarations/10-fine-grained-differencing.md) (R23)
 - [Moves inside declarations](../relationships/08-moves-inside-declarations.md) (R24, and the `Moved code` entry of R17)
 - [Tree-sitter engine](../engines/05-tree-sitter.md) (R25)
+- [Generated files](../changes-tree/08-generated-files.md) (R27, R28)
 - [Moved-code markers](../outline/13-moved-code-markers.md) (R20)
 - [Moved lines in unsupported files](../engines/04-moved-lines.md) (R21)
+- [Compact outline header](../outline/15-compact-outline-header.md), [review navigation](../outline/16-review-navigation.md), [quieter outline rows](../outline/17-quieter-outline-rows.md), [find in the outline](../outline/18-find-in-outline.md), [relationship gutter marker](../outline/19-relationship-gutter-marker.md) and [label legend](../outline/20-label-legend.md) (R29 to R35)
 - [Technical specification §11](../../TECHNICAL-SPECIFICATION.md#11-settings)

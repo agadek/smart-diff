@@ -17,6 +17,9 @@
     <applicationListeners>
         <listener class="io.github.agadek.smartdiff.ui.changes.ChangesSummarySettingsListener"
                   topic="io.github.agadek.smartdiff.ui.SmartDiffSettings$Listener"/>
+        <!-- changes-tree/08 R18: an attribute file change recomputes the trees' summaries. -->
+        <listener class="io.github.agadek.smartdiff.ui.changes.GeneratedAttributesListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
     </applicationListeners>
     <actions>
         <action id="SmartDiff.ChangesTree.StructuralSummary"
@@ -37,6 +40,22 @@
             <reference ref="SmartDiff.ChangesTree.StructuralSummary"/>
             <reference ref="SmartDiff.ChangesTree.Declarations"/>
             <reference ref="SmartDiff.ChangesTree.HideChangeTypes"/>
+        </group>
+        <!-- changes-tree/09 R6, R8: added at runtime to the context menus of the trees the IDE has. No shortcut (R11). -->
+        <group id="SmartDiff.ChangesTree.Reviewed" text="Reviewed Marks" popup="false">
+            <separator/>
+            <action id="SmartDiff.ChangesTree.MarkReviewed"
+                    class="io.github.agadek.smartdiff.ui.changes.MarkReviewedInTreeAction"
+                    text="Mark as Reviewed"
+                    description="Mark the selected files or declarations as reviewed"/>
+            <action id="SmartDiff.ChangesTree.UnmarkReviewed"
+                    class="io.github.agadek.smartdiff.ui.changes.UnmarkReviewedInTreeAction"
+                    text="Unmark Reviewed"
+                    description="Unmark the selected files or declarations"/>
+            <action id="SmartDiff.ChangesTree.ClearReviewed"
+                    class="io.github.agadek.smartdiff.ui.changes.ClearReviewedInTreeAction"
+                    text="Clear Reviewed Marks"
+                    description="Unmark every change of the selected files"/>
         </group>
     </actions>
 </idea-plugin>

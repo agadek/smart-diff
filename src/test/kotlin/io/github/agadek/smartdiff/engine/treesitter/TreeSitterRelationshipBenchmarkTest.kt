@@ -54,8 +54,8 @@ class TreeSitterRelationshipBenchmarkTest : BasePlatformTestCase() {
     }
 
     fun `test every Tree-sitter language covers the relationship categories`() {
-        // engines/05 R21, R30: renames, a kind change, a move, extraction and inlining, for each language. Moves inside
-        // declarations (relationships/08) read changed runs, which the Tree-sitter engine does not compute.
+        // engines/05 R21, R30, R32: renames, a kind change, a move, extraction, inlining and code moves (relationships/08
+        // R23), for each language.
         val labels = RelationshipBenchmark.parseCorpus(File(CORPUS)).mapNotNull { it.path }
             .map { RelationshipBenchmark.parseLabel(File(it, "label.yaml")) }
         for (corpus in LANGUAGES.values) {
@@ -94,6 +94,7 @@ class TreeSitterRelationshipBenchmarkTest : BasePlatformTestCase() {
             "move-in-file",
             "extraction",
             "inlining",
+            "code-move",
         )
     }
 }

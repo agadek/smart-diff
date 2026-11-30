@@ -21,6 +21,7 @@ Status: implemented, 2026-11-16
 - **R11** A fallback state, `Comparing…` and an engine without a result show no markers.
 - **R12** Changing the filter, the outline view or the setting updates the markers of open diffs without comparing the file again.
 - **R13** The setting is a checkbox on the settings page, and changing it there applies to open diffs when applied.
+- **R14** While "Group relationship markers in the editor gutter" is on, a declaration with a [relationship marker](../../GLOSSARY.md#relationship-marker) shows it instead of a moved-code marker ([outline/19](19-relationship-gutter-marker.md)).
 
 ## Out of scope
 

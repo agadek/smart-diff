@@ -1,0 +1,16 @@
+case: code-move-1
+language: tree-sitter.c-sharp
+corpus: c-sharp
+category: code-move
+split: tuning
+expected:
+  relationships:
+    - kinds: [CODE_MOVE]
+      old: { path: "class Orders", kind: METHOD, name: "Process", signature: "int" }
+      new: { path: "class Orders", kind: METHOD, name: "Process", signature: "int" }
+  changes:
+    - subject: { path: "class Orders", kind: METHOD, name: "Process", signature: "int" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A validation block moves from the end of Process to its start."

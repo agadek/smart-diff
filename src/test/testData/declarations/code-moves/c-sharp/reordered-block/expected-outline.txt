@@ -1,0 +1,12 @@
+status: ANALYZED
+summary: 1 changed · tree-sitter
+container tree:
+  class OrderService
+    method Process(Order)  changed
+      moved code lines 12–15 → 5–8  moved
+refactorings:
+  moved code in Process  high
+code moves:
+  moved code in Process  high
+    - "if (order.Customer == null || order.Items.Count == 0)\n        {\n            throw new ArgumentException("invalid order " + order.Id);\n        }"
+    + "if (order.Customer == null || order.Items.Count == 0)\n        {\n            throw new ArgumentException("invalid order " + order.Id);\n        }"

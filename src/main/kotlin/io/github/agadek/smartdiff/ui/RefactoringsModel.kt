@@ -28,7 +28,8 @@ object RefactoringsModel {
      * declarations fall back to [OTHER_CHANGES]; a low-confidence relationship is shown as a possible row and also
      * under each of its declarations. [hidden] is the change type filter, applied to the same rows as the container
      * tree. [reviewed] marks the same rows as the container tree, and [hideReviewed] hides them as a change type is
-     * (outline/12 R12, R13).
+     * (outline/12 R12, R13). With [evidenceInTooltip] a relationship row carries its evidence as [OutlineItem.evidence]
+     * instead of as child rows (outline/17 R2).
      */
     fun build(
         result: ComparisonResult,
@@ -42,12 +43,13 @@ object RefactoringsModel {
         reviewed: Set<ChangeNode> = emptySet(),
         hideReviewed: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
+        evidenceInTooltip: Boolean = false,
     ): List<OutlineItem> {
         val relationships = visibleRelationships(result, hiddenKinds)
         val colours = renameColours(result, hiddenKinds)
         val state = Reviewed(identitySetOf(reviewed), ReviewedMarks.markable(result, oldText, newText, whitespacePolicy), emptyMap(), emptyMap())
         fun mark(item: OutlineItem): OutlineItem = item.also { it.reviewed = state.isReviewed(it) }
-        val rows = relationships.map { link -> mark(relationship(link, colours[link], newText, result)) }
+        val rows = relationships.map { link -> mark(relationship(link, colours[link], newText, result, evidenceInTooltip)) }
         val coverage = Coverage.of(relationships)
         val lowLinks = lowLinks(relationships)
         val containerTree = OutlineModel.build(
@@ -151,7 +153,13 @@ object RefactoringsModel {
         is Subject.Region -> subject.description
     }
 
-    private fun relationship(relationship: Relationship, colour: Int?, newText: CharSequence, result: ComparisonResult): OutlineItem {
+    private fun relationship(
+        relationship: Relationship,
+        colour: Int?,
+        newText: CharSequence,
+        result: ComparisonResult,
+        evidenceInTooltip: Boolean,
+    ): OutlineItem {
         val references = relationship.evidence.filterIsInstance<Evidence.Reference>()
         val content = relationship.evidence.filterIsInstance<Evidence.Content>()
         val primaryOld = relationship.old.first().range
@@ -177,12 +185,13 @@ object RefactoringsModel {
             oldRange = codeMove?.oldRange ?: primaryOld,
             newRange = codeMove?.newRange ?: primaryNew,
             details = details,
-            children = usages + evidence,
+            children = if (evidenceInTooltip) usages else usages + evidence,
             confidence = relationship.confidence,
             frames = if (codeMove == null) frames else frames + RangePair(primaryOld, primaryNew),
             colour = colour,
             endpoints = ReviewedMarks.endpointsOf(relationship, result),
             moved = RelationshipKind.MOVE in relationship.kinds || codeMove != null,
+            evidence = if (evidenceInTooltip) evidence.map { it.title } else emptyList(),
         )
     }
 

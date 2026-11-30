@@ -1,6 +1,6 @@
 # SMART Diff Roadmap
 
-Status: 2026-11-26. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
+Status: 2026-11-30. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
 
 The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff).
 
@@ -24,7 +24,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Close the open manual checks](#close-the-open-manual-checks) | Each feature's details file |
 | [Usability study sessions](#usability-validation) | [outline/06](specs/outline/06-usability-validation.md) (accepted) |
 | [Relationship recall](#relationship-recall) | [relationships/03](specs/relationships/03-relationship-matching.md), [relationships/05](specs/relationships/05-inlining-detection.md) |
-| [Moves inside declarations in Tree-sitter languages](#moves-inside-declarations-in-tree-sitter-languages) | [engines/05](specs/engines/05-tree-sitter.md), [relationships/08](specs/relationships/08-moves-inside-declarations.md) |
+| [Interface improvements](#interface-improvements) | [outline/15](specs/outline/15-compact-outline-header.md) to [outline/20](specs/outline/20-label-legend.md) (outline/15, outline/16 and outline/17 implemented, the others accepted) |
 | [Ruby](#ruby) | [Format coverage plan](FORMAT-COVERAGE.md) phase B5; not specified yet |
 | [Later](#later) | Not specified yet |
 
@@ -47,9 +47,9 @@ Decided 2026-11-01 as the check that the outline meets its main goal. A small, r
 
 *(weak-point review)* The 0.5.0 benchmark run reported precision 1.000 and recall 0.966 (0.924 held-out), with 12 labelled relationships missed. The [2026-11-28 run](VALIDATION.md#2026-11-28-short-extraction-helpers-and-label-fixes) links short helpers that replaced their code with a call ([declarations/05](specs/declarations/05-extraction-detection.md) R18) and fixes three labels, for recall 0.992 (0.981 held-out) with no wrong pair. The 3 misses left need evidence the engine does not use: a condition extracted into a Kotlin property, a rename known only from its call site, and a new declaration that takes the old one's name. Each would be its own change, under the benchmark's `no-new-wrong-pairs` gate.
 
-### Moves inside declarations in Tree-sitter languages
+### Interface improvements
 
-[Moves inside declarations](#moves-inside-declarations) work for Java, Kotlin, Scala 2, Scala 3 and Python. Swift, C#, C and C++ need changed runs from the Tree-sitter engine first.
+*(UI review)* A review of the outline's interface on 2026-11-30 found six changes, each behind its own setting in a new "Interface" group, on by default, and each restoring today's interface when turned off ([settings/01](specs/settings/01-settings-page.md) R29 to R35): a compact header with the summary on its own line ([outline/15](specs/outline/15-compact-outline-header.md)), keyboard review navigation ([outline/16](specs/outline/16-review-navigation.md)), quieter rows ([outline/17](specs/outline/17-quieter-outline-rows.md)), find in the outline ([outline/18](specs/outline/18-find-in-outline.md)), one relationship marker per declaration in the gutter ([outline/19](specs/outline/19-relationship-gutter-marker.md)) and a label legend ([outline/20](specs/outline/20-label-legend.md)). They are built one at a time in the order 15, 17, 16, 18, 20, 19. Delivered: the compact header ([outline/15](specs/outline/15-compact-outline-header.md), 2026-11-30), quieter rows ([outline/17](specs/outline/17-quieter-outline-rows.md), 2026-11-30) and review navigation ([outline/16](specs/outline/16-review-navigation.md), 2026-11-30).
 
 ### Ruby
 
@@ -84,7 +84,7 @@ An added method linked to the code it was extracted from, labelled "extracted fr
 
 ### Moves inside declarations
 
-*(gap review)* Statements moved within or between declarations become `CODE_MOVE` relationships, listed as `moved code lines A–B → C–D` with markers and the edits inside highlighted, for Java, Kotlin, Scala 2, Scala 3 and Python ([relationships/08](specs/relationships/08-moves-inside-declarations.md), 0.5.0).
+*(gap review)* Statements moved within or between declarations become `CODE_MOVE` relationships, listed as `moved code lines A–B → C–D` with markers and the edits inside highlighted, for Java, Kotlin, Scala 2, Scala 3 and Python ([relationships/08](specs/relationships/08-moves-inside-declarations.md), 0.5.0), then JavaScript and TypeScript, Go, PHP and CSS with their providers. Swift, C#, C and C++ get changed runs from the Tree-sitter engine and, with Rust, code moves ([declarations/10](specs/declarations/10-fine-grained-differencing.md) R24, R25, [relationships/08](specs/relationships/08-moves-inside-declarations.md) R22, R29, R30, next release).
 
 ### Fine-grained differencing
 
@@ -93,6 +93,10 @@ An added method linked to the code it was extracted from, labelled "extracted fr
 ### Multi-file summary in the Changes tree
 
 A summary line and expandable declaration rows for each file in Local Changes and the Commit tool window, through the public `changesViewModifier` extension point ([changes-tree/01](specs/changes-tree/01-changes-tree-summary.md), [changes-tree/02](specs/changes-tree/02-changes-tree-declarations.md), [ADR 0006](adr/0006-changes-tree-summary-through-changes-view-modifier.md), 0.1.0 and 0.2.0), with hide and filter ([changes-tree/04](specs/changes-tree/04-hide-and-filter.md)) and caret follow ([changes-tree/05](specs/changes-tree/05-changes-tree-caret-follow.md)) in 0.3.0. The modal commit dialog has no hook and shows no summary.
+
+### Generated files
+
+*(gap review)* Lock files, files with a generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated` show `generated` in the Changes tree and the review trees instead of a summary, and are not compared there; the outline still compares them and ends its summary line with `· generated` ([changes-tree/08](specs/changes-tree/08-generated-files.md), next release).
 
 ### Summaries for added and deleted files
 
@@ -124,7 +128,7 @@ The [format coverage plan](FORMAT-COVERAGE.md) is delivered except phase B5, [Ru
 
 ### Tree-sitter support
 
-A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) and C#, C and C++ (0.5.0) in files the IDE opens as plain text or TextMate files, run in a native helper process ([engines/05](specs/engines/05-tree-sitter.md), [ADR 0015](adr/0015-tree-sitter-languages-are-chosen-by-file-name.md), [ADR 0016](adr/0016-tree-sitter-runs-in-a-native-helper-process.md)). Moves inside declarations for these languages are [open](#moves-inside-declarations-in-tree-sitter-languages).
+A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) and C#, C and C++ (0.5.0) in files the IDE opens as plain text or TextMate files, run in a native helper process ([engines/05](specs/engines/05-tree-sitter.md), [ADR 0015](adr/0015-tree-sitter-languages-are-chosen-by-file-name.md), [ADR 0016](adr/0016-tree-sitter-runs-in-a-native-helper-process.md)). Changed runs and moves inside declarations for these languages come with the next release ([moves inside declarations](#moves-inside-declarations)).
 
 ### C and C++ macro recovery
 
@@ -140,7 +144,7 @@ A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) an
 
 ### Opt-in equivalence rules
 
-*(gap review)* Opt-in rules that mark numeric literal, string escape and redundant parenthesis rewrites `rewrite-only`, for Java ([declarations/08](specs/declarations/08-equivalence-rules.md), [ADR 0012](adr/0012-opt-in-equivalence-rules.md)) and Kotlin and Scala ([declarations/09](specs/declarations/09-kotlin-scala-equivalence-rules.md)), 0.4.0. JavaScript and TypeScript, Python and Go add quote, trailing comma and redundant parenthesis rules, and Go an import order rule ([declarations/11](specs/declarations/11-javascript-python-go-equivalence-rules.md)).
+*(gap review)* Opt-in rules that mark numeric literal, string escape and redundant parenthesis rewrites `rewrite-only`, for Java ([declarations/08](specs/declarations/08-equivalence-rules.md), [ADR 0012](adr/0012-opt-in-equivalence-rules.md)) and Kotlin and Scala ([declarations/09](specs/declarations/09-kotlin-scala-equivalence-rules.md)), 0.4.0. JavaScript and TypeScript, Python and Go add quote, trailing comma and redundant parenthesis rules, and Go an import order rule ([declarations/11](specs/declarations/11-javascript-python-go-equivalence-rules.md)). Rust adds the same literal, trailing comma and parenthesis rules and a `use` order rule, leaving macro arguments and attributes alone ([declarations/12](specs/declarations/12-rust-equivalence-rules.md)).
 
 ### Formatting-only recall in Kotlin and Scala
 
@@ -148,7 +152,11 @@ A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) an
 
 ### Reviewed marks in the outline
 
-Mark changes reviewed, see `N of M reviewed` in the summary line and hide reviewed rows ([outline/12](specs/outline/12-reviewed-marks.md), 0.4.0).
+Mark changes reviewed, see `N of M reviewed` in the summary line and hide reviewed rows ([outline/12](specs/outline/12-reviewed-marks.md), 0.4.0). The Changes tree and the review trees show and set the same marks ([review progress](#review-progress-in-the-changes-tree)).
+
+### Review progress in the Changes tree
+
+*(gap review)* Local Changes, the Commit tool window, the Git log and the GitHub and GitLab pull request trees end each file's summary with `N of M reviewed` or `all reviewed`, show the `reviewed` label on declaration rows, mark a whole file or a declaration from the context menu, and hide reviewed rows with Hide Reviewed. The marks are the outline's, matched by declaration and text ([changes-tree/09](specs/changes-tree/09-review-progress.md), next release).
 
 ### Visual links for moved code
 

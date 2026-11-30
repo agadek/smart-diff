@@ -1,6 +1,6 @@
 # Tree-sitter engine
 
-Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the validation of T3, 2026-11-24)
+Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the validation of T3, 2026-11-24); R32 2026-11-30
 
 **Description:** A [comparison engine](../../GLOSSARY.md#comparison-engine) that parses Swift, C#, C and C++ files with bundled Tree-sitter grammars when the IDE has no language support for them, and gives them the same [structural outline](../../GLOSSARY.md#structural-outline) as the languages the IDE parses. These files are [Tree-sitter languages](../../GLOSSARY.md#tree-sitter-language).
 
@@ -39,6 +39,7 @@ Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the valida
 - **R29** The engine's version names each grammar's version.
 - **R30** Each Tree-sitter language has golden fixtures, merge fixtures and relationship benchmark fixtures, as the other languages do.
 - **R31** The setting is a checkbox on the settings page, and changing it there applies to open diffs when applied.
+- **R32** Tree-sitter languages get [changed runs](../../GLOSSARY.md#changed-run) as in [fine-grained differencing](../declarations/10-fine-grained-differencing.md) R24 and [code moves](../../GLOSSARY.md#code-move) as in [moves inside declarations](../relationships/08-moves-inside-declarations.md) R22.
 
 ## Out of scope
 
@@ -47,7 +48,8 @@ Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the valida
 - Grouping renames with their usages, which needs reference resolution that Tree-sitter does not provide.
 - Choosing between C and C++ for a `.h` file by its contents.
 - Expanding macros, or declarations that only a macro generates; [macro recovery](06-c-cpp-macro-recovery.md) reads common macro patterns as blank space instead.
-- Fine-grained differencing with Tree-sitter, and with it [moves inside declarations](../relationships/08-moves-inside-declarations.md), which read the changed runs; and Tree-sitter for languages the IDE parses.
+- Tree-sitter for languages the IDE parses.
+- Moves between files and moved expressions, which [moves inside declarations](../relationships/08-moves-inside-declarations.md) leaves out for every language, and new [equivalence rules](../../GLOSSARY.md#equivalence-rule) for Tree-sitter languages.
 
 ## References
 
@@ -65,3 +67,5 @@ Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the valida
 - [Research: Difftastic and alternatives](../../RESEARCH.md#difftastic-and-alternatives)
 - [Roadmap: Tree-sitter support](../../ROADMAP.md#tree-sitter-support)
 - [C and C++ macro recovery](06-c-cpp-macro-recovery.md)
+- [Fine-grained differencing](../declarations/10-fine-grained-differencing.md) R24, R25
+- [Moves inside declarations](../relationships/08-moves-inside-declarations.md) R22, R29, R30

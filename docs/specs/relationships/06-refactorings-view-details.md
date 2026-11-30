@@ -1,6 +1,6 @@
 # Refactorings view: details
 
-Status: implemented, 2026-11-09
+Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../outline/17-quieter-outline-rows.md), 2026-11-30
 
 Feature: [Refactorings view](06-refactorings-view.md)
 

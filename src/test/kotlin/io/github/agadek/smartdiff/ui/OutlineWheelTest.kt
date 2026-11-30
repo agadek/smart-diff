@@ -152,7 +152,10 @@ class OutlineWheelTest : BasePlatformTestCase() {
     }
 
     fun `test a horizontal or shift wheel scroll does not change the selection`() {
-        // outline/08 R7
+        // outline/08 R7; with quieter rows off, because quiet rows leave nothing to scroll (R9, outline/17 R10)
+        val saved = SmartDiffSettings.getInstance().state
+        Disposer.register(testRootDisposable) { SmartDiffSettings.getInstance().loadState(saved) }
+        SmartDiffSettings.getInstance().quieterOutlineRows = false
         val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
         val outline = shown.awaitResult()
         select(outline, "method hello()  changed")
@@ -182,6 +185,28 @@ class OutlineWheelTest : BasePlatformTestCase() {
             "a horizontal or shift wheel scroll moved the outline horizontally",
             scroll.horizontalScrollBar.value > before,
         )
+    }
+
+    fun `test a horizontal or shift wheel scroll leaves quiet rows as they are`() {
+        // outline/08 R9; outline/17 R10
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        select(outline, "method hello()  changed")
+        val scroll = scrollPane(outline)
+        fun layOut(component: java.awt.Component) {
+            if (component !is java.awt.Container) return
+            component.doLayout()
+            component.components.forEach(::layOut)
+        }
+        outline.panel.setSize(120, 120)
+        layOut(outline.panel)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+
+        wheel(outline, 0.5, modifiers = InputEvent.SHIFT_DOWN_MASK, wheelRotationOverride = 0)
+        wheel(outline, 1.0, modifiers = InputEvent.SHIFT_DOWN_MASK)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+
+        assertEquals("method hello()  changed", outline.panel.selectedItem()?.label)
+        assertEquals("nothing moves sideways", 0, scroll.viewport.viewPosition.x)
     }
 
     fun `test stepping does not move focus`() {
