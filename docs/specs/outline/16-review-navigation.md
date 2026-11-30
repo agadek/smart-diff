@@ -19,20 +19,24 @@ Status: accepted, 2026-11-30
 - **R9** The shortcuts work while the focus is in either editor or in the outline of a diff with an outline.
 - **R10** Rows hidden by the [change type filter](../../GLOSSARY.md#change-type-filter) or by Hide Reviewed are skipped.
 - **R11** The actions work the same way in the [container tree](../../GLOSSARY.md#container-tree) and the [refactorings view](../../GLOSSARY.md#refactorings-view).
-- **R12** While at least one change of the file is reviewed, a status line at the bottom of the outline shows `N of M reviewed`.
+- **R12** While the setting is on and the outline shows at least one change row, a status line at the bottom of the outline is visible, and it starts with `N of M reviewed` while at least one change of the file is reviewed.
 - **R13** The status line shows each action's current shortcut from Keymap, and leaves out an action that has none.
 - **R14** With the setting off, the actions are hidden and do nothing, no status line shows, and the outline is the same as before this feature.
 - **R15** Changing the setting updates open outlines without reopening the diff and without comparing again.
+- **R16** While the [find field](18-find-in-outline.md) has text, the three actions step through the rows the field leaves shown.
+- **R17** With Hide Reviewed on, "Mark Reviewed and Go to Next Unreviewed" moves to the next unreviewed change row after the marked row's place in the outline as it was before marking.
 
 ## Out of scope
 
 - Review progress across files in the Changes tree and the review trees (planned as changes-tree/09, separate work).
 - Moving to the next file with unreviewed changes.
+- Shortcuts that a desktop environment takes before the IDE sees them; the user can change the shortcuts in Keymap.
 - The merge outline and three-sided diffs.
 
 ## References
 
 - [Details: design and tests](16-review-navigation-details.md)
+- [Find in the outline](18-find-in-outline.md) (R16)
 - [Reviewed marks](12-reviewed-marks.md), [outline caret follow](07-outline-caret-follow.md), [wheel steps through rows](08-wheel-steps-through-rows.md), [outline toggle](02-outline-toggle.md) R12
 - [Settings page](../settings/01-settings-page.md) R30
 - [Product scope](../README.md#product-scope) P8

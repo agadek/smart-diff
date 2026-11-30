@@ -14,7 +14,7 @@ Status: accepted, 2026-11-30
 - **R4** A relationship row whose only children were evidence rows has no expand arrow.
 - **R5** Rename usages and other children that are not evidence stay rows.
 - **R6** A row does not show `high`, and still shows `medium` and `low`.
-- **R7** A row wider than the outline is shortened to fit, first by shortening its parameter list and then by ending its labels with `…`.
+- **R7** A row wider than the outline is shortened to fit, first by shortening its parameter list, then by ending its labels with `…`, and last by ending its title with `…`.
 - **R8** A shortened row's tooltip and accessible name hold its full title and labels.
 - **R9** Rows are shortened again when the outline is resized.
 - **R10** The outline shows no horizontal scrollbar for row text while the setting is on.
@@ -31,6 +31,6 @@ Status: accepted, 2026-11-30
 ## References
 
 - [Details: design and tests](17-quieter-outline-rows-details.md)
-- [Structural outline](01-structural-outline.md), [refactorings view](../relationships/06-refactorings-view.md), [change labels](../declarations/06-change-labels.md)
+- [Structural outline](01-structural-outline.md), [refactorings view](../relationships/06-refactorings-view.md) R7, R9 and R20, [change labels](../declarations/06-change-labels.md)
 - [Settings page](../settings/01-settings-page.md) R31
 - [Product scope](../README.md#product-scope) P8

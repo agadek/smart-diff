@@ -12,6 +12,8 @@ Status: accepted, 2026-11-30
 
 The tree's tooltip (`OutlinePanel` overrides `JTree.getToolTipText(MouseEvent)` through the renderer's tooltip, as the Changes tree renderer does) shows, for a relationship row, an HTML block: the full title and labels, then the heading "Evidence" and one line per evidence string, then `confidence high|medium|low` (R3). The row's accessible name gets the same text without HTML.
 
+The tree-level tooltip that `OutlinePanel` sets for the structure-view fallback (`tree.toolTipText = structureViewTooltip(...)`) stays the fallback: `getToolTipText(MouseEvent)` returns the row tooltip when the pointer is over a row that has one, and otherwise the tree-level text, so a structure-view outline still says where it came from when hovered outside a row. Rows from the structure-view fallback have no relationships, so the two never compete for the same row.
+
 ### Confidence (R6)
 
 `appendItem` writes `item.confidence` as a grey label. The outline's renderer passes a flag `quiet` to `appendItem`; with it, `Confidence.HIGH` is not written and `MEDIUM` and `LOW` are, as today (R6). The title prefixes `candidate` and `possible` from `titleWithConfidence` stay. The Changes tree calls `appendItem` without the flag, so its rows are unchanged.

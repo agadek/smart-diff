@@ -14,7 +14,7 @@ Status: accepted, 2026-11-30
 - **R4** A relationship marker of a declaration with two or more relationships shows their number.
 - **R5** The marker's tooltip lists its relationships, one line each, with the wording of the [refactorings view](../../GLOSSARY.md#refactorings-view) rows.
 - **R6** Clicking the marker of a declaration with one relationship does what clicking a moved-code marker does, for that relationship's row.
-- **R7** Clicking the marker of a declaration with two or more relationships opens a list of them, and choosing one selects its row in the outline and scrolls the other editor to it.
+- **R7** Clicking the marker of a declaration with two or more relationships opens a list of them, and choosing one selects its row in the outline's current view and scrolls the other editor to it.
 - **R8** Relationships that the [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter) or the [change type filter](../../GLOSSARY.md#change-type-filter) hides are not counted or listed, and a declaration left with none has no marker.
 - **R9** Scrollbar marks stay as [moved-code markers](13-moved-code-markers.md) define them.
 - **R10** The marker is readable in light and dark themes and on high-density screens.

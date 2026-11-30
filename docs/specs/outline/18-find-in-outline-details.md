@@ -42,6 +42,7 @@ In the field: Up and Down move the tree selection among matching rows (rows with
 | R8, R9, R10 | `OutlineIntegrationTest` `test outline 18 R8 R9 R10 Up Down Enter and Esc` |
 | R11 | `OutlineIntegrationTest` `test outline 18 R11 the summary and filters are untouched` |
 | R12 | `OutlineIntegrationTest` `test outline 18 R12 a new result is filtered again` |
+| R16 | `OutlineIntegrationTest` `test outline 16 R16 the actions step through the find field's rows` (shared with outline/16) |
 | R14, R15 | `OutlineIntegrationTest` `test outline 18 R14 R15 the setting off removes the field and switching does not compare` |
 
 Manual check: in a large Kotlin diff, Ctrl+F (Cmd+F on macOS) in the outline, type part of a name, step with the arrows, Esc.
