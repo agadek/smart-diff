@@ -23,19 +23,21 @@ Status: implemented, 2026-11-16
 - **R13** The [refactorings view](../../GLOSSARY.md#refactorings-view) shows the same marks, and marking a relationship row marks every declaration it links.
 - **R14** Marking or unmarking a row never compares the file again, keeps the selection, and updates every open outline of the same file.
 - **R15** Marks never change how a declaration is matched, classified or labelled, and are never sent outside the IDE.
-- **R16** While "Review navigation in the outline" is on, the context menu also has "Mark Reviewed and Go to Next Unreviewed", "Next Change" and "Previous Change" ([outline/16](16-review-navigation.md)).
+- **R16** The Changes tree and the review trees show and set the same marks, as [changes-tree/09](../changes-tree/09-review-progress.md) specifies.
+- **R17** While "Review navigation in the outline" is on, the context menu also has "Mark Reviewed and Go to Next Unreviewed", "Next Change" and "Previous Change" ([outline/16](16-review-navigation.md)).
 
 ## Out of scope
 
-- The Changes tree, its summary and its declaration rows.
+- The Changes tree, its summary and its declaration rows; [changes-tree/09](../changes-tree/09-review-progress.md) brings the marks there (R16).
 - The merge outline and [three-sided diffs](../../GLOSSARY.md#three-sided-diff).
 - Sharing marks between people or with a pull request service.
-- Marking a whole file as reviewed from the Changes tree.
+- Marking a whole file as reviewed from the Changes tree, which [changes-tree/09](../changes-tree/09-review-progress.md) adds (R16).
 
 ## References
 
 - [Details: design and tests](12-reviewed-marks-details.md)
 - [Change type filter](03-change-type-filter.md)
 - [Refactorings view](../relationships/06-refactorings-view.md)
+- [Review progress in the Changes tree](../changes-tree/09-review-progress.md) (R16)
 - [Product scope](../README.md#product-scope) P1, P3 and P8
 - [Roadmap: Reviewed marks in the outline](../../ROADMAP.md#reviewed-marks-in-the-outline)

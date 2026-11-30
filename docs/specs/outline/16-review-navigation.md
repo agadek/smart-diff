@@ -28,7 +28,7 @@ Status: accepted, 2026-11-30
 
 ## Out of scope
 
-- Review progress across files in the Changes tree and the review trees (planned as changes-tree/09, separate work).
+- Review progress across files in the Changes tree and the review trees ([changes-tree/09](../changes-tree/09-review-progress.md)).
 - Moving to the next file with unreviewed changes.
 - Shortcuts that a desktop environment takes before the IDE sees them; the user can change the shortcuts in Keymap.
 - The merge outline and three-sided diffs.

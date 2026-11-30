@@ -29,6 +29,7 @@ Status: implemented, 2026-11-06; one filter shared with the outline (R16, R17 re
 - **R19** The Changes tree and the outline share one change type filter, remembered as one setting that starts with nothing hidden.
 - **R20** Hiding a change type in the tree or in an outline updates every open tree and outline at once.
 - **R21** A tree filter remembered by an earlier version becomes the shared filter only when the outline's remembered filter hides nothing.
+- **R22** With "Hide Reviewed" on, the tree also leaves out reviewed declaration rows, as [changes-tree/09](09-review-progress.md) specifies.
 
 ## Out of scope
 

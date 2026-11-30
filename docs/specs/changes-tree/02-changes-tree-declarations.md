@@ -28,9 +28,11 @@ Status: implemented, 2026-11-06
 - **R18** Enter on a file row with a summary opens it as a file without a summary does.
 - **R19** The diff preview shows a file row with a summary as it does a file without a summary.
 - **R20** A file row with a summary expands and collapses through the tree's expansion control.
+- **R21** A reviewed declaration row also shows the `reviewed` label, as [changes-tree/09](09-review-progress.md) specifies; the other labels stay as R3 says.
 
 ## References
 
 - [Hide and filter in the Changes tree](04-hide-and-filter.md)
+- [Review progress in the Changes tree](09-review-progress.md) (R21)
 - [ADR 0006](../../adr/0006-changes-tree-summary-through-changes-view-modifier.md)
 - [Technical specification §9.4](../../TECHNICAL-SPECIFICATION.md#94-changes-tree-summary)
