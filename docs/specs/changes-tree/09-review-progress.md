@@ -1,6 +1,6 @@
 # Review progress in the Changes tree
 
-Status: proposed, 2026-11-30
+Status: implemented, 2026-11-30
 
 **Description:** The [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree) show the outline's [reviewed marks](../../GLOSSARY.md#reviewed-mark): each file's [summary line](../../GLOSSARY.md#summary-line) ends with how many of its changes are reviewed, reviewed declaration rows say so, and a whole file or one declaration can be marked from the tree.
 

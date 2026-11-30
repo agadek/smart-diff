@@ -1,6 +1,6 @@
 # Review progress in the Changes tree: details
 
-Status: proposed, 2026-11-30
+Status: implemented, 2026-11-30
 
 Feature: [Review progress in the Changes tree](09-review-progress.md)
 
