@@ -113,7 +113,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [13 Moved-code markers](outline/13-moved-code-markers.md) | implemented, 2026-11-16 |
 | [14 Expand to declaration](outline/14-expand-to-declaration.md) | implemented, 2026-11-16 |
 | [15 Compact outline header](outline/15-compact-outline-header.md) | implemented, 2026-11-30 |
-| [16 Review navigation](outline/16-review-navigation.md) | accepted, 2026-11-30 |
+| [16 Review navigation](outline/16-review-navigation.md) | implemented, 2026-11-30 |
 | [17 Quieter outline rows](outline/17-quieter-outline-rows.md) | accepted, 2026-11-30 |
 | [18 Find in the outline](outline/18-find-in-outline.md) | accepted, 2026-11-30 |
 | [19 Relationship gutter marker](outline/19-relationship-gutter-marker.md) | accepted, 2026-11-30 |
