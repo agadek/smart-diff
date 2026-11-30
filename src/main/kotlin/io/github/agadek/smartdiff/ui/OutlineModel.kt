@@ -35,6 +35,12 @@ enum class Tag(val text: String) {
 }
 
 /**
+ * One part of the summary line, such as `3 changed`. [tag] is the change label whose row color the part takes, or null
+ * when the part has no color of its own and stays grey (outline/15 R5).
+ */
+data class SummaryPart(val text: String, val tag: Tag? = null)
+
+/**
  * A type of change the user can hide from the outline (technical specification §10). Uncertain, rename candidate and
  * unanalyzed changes have no type here: they are never hidden (ADR 0003).
  */
@@ -196,6 +202,11 @@ class OutlineItem(
  */
 object OutlineModel {
 
+    private const val SUMMARY_SEPARATOR = " · "
+
+    /** The change labels the rows draw in a diff color; every other label is grey (outline/15 R5). */
+    internal val COLORED_TAGS: List<Tag> = listOf(Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.ADDED, Tag.REMOVED)
+
     /**
      * The outline's top-level rows: the file region, the reported changes in the result's order, then the Uncertain and
      * Unanalyzed groups. Only reported nodes and their containers are shown, and a container shown only because of its
@@ -264,10 +275,30 @@ object OutlineModel {
         reviewed: Set<ChangeNode> = emptySet(),
         hideReviewed: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
-    ): String {
-        val parts = summaryParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly)
-        return if (parts.isEmpty()) "No structural changes" else parts.joinToString(" · ")
-    }
+    ): String = summaryText(
+        summaryParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly),
+    )
+
+    /** The summary line of [parts] (outline/15 R4). */
+    fun summaryText(parts: List<SummaryPart>): String = parts.joinToString(SUMMARY_SEPARATOR) { it.text }
+
+    /**
+     * The parts [summary] joins, each with the change label that colors it (outline/15 R4, R5). A result without any
+     * structural change has the single part `No structural changes`.
+     */
+    fun summaryParts(
+        result: ComparisonResult,
+        hidden: Set<ChangeType> = emptySet(),
+        oldText: CharSequence = "",
+        newText: CharSequence = "",
+        whitespacePolicy: WhitespacePolicy = WhitespacePolicy.INSIGNIFICANT,
+        markCommentOnly: Boolean = false,
+        reviewed: Set<ChangeNode> = emptySet(),
+        hideReviewed: Boolean = false,
+        rewriteOnly: Set<EquivalenceRule> = emptySet(),
+    ): List<SummaryPart> =
+        countedParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly)
+            .ifEmpty { listOf(SummaryPart("No structural changes")) }
 
     /**
      * Whether [result] reports any structural change, counting exactly what [summary] shows. It decides on the result,
@@ -279,10 +310,10 @@ object OutlineModel {
         oldText: CharSequence = "",
         newText: CharSequence = "",
         whitespacePolicy: WhitespacePolicy = WhitespacePolicy.INSIGNIFICANT,
-    ): Boolean = summaryParts(result, hidden, oldText, newText, whitespacePolicy).isNotEmpty()
+    ): Boolean = countedParts(result, hidden, oldText, newText, whitespacePolicy).isNotEmpty()
 
     /** The counted parts of [summary], empty when the result reports no structural change. */
-    private fun summaryParts(
+    private fun countedParts(
         result: ComparisonResult,
         hidden: Set<ChangeType>,
         oldText: CharSequence,
@@ -292,7 +323,7 @@ object OutlineModel {
         reviewed: Set<ChangeNode> = emptySet(),
         hideReviewed: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
-    ): List<String> {
+    ): List<SummaryPart> {
         val usages = Usages(result, oldText, newText, whitespacePolicy)
         val counts = LinkedHashMap<String, Int>()
         listOf(Tag.CHANGED.text, EXTRACTED, Tag.ADDED.text, INLINED, Tag.REMOVED.text, Tag.MOVED.text, Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text, Tag.REWRITE_ONLY.text,
@@ -316,11 +347,12 @@ object OutlineModel {
         val reviewedSet = identitySetOf(reviewed)
         val reviewedCount = markable.count { it in reviewedSet }
         val reviewedPart = if (reviewedCount > 0) listOf("$reviewedCount of ${markable.size} reviewed") else emptyList()
-        return counts.filterValues { it > 0 }.map { (label, n) -> "$n $label" } +
-            listOfNotNull(hiddenCount(result, hidden, markCommentOnly, reviewedSet, hideReviewed, rewriteOnly).takeIf { it > 0 }?.let { "$it hidden" }) +
-            reviewedPart +
-            if (result.status == Status.ANALYZED || result.status == Status.PARTIAL)
-                listOfNotNull(result.analysisNote) else emptyList()
+        val note = if (result.status == Status.ANALYZED || result.status == Status.PARTIAL) listOfNotNull(result.analysisNote) else emptyList()
+        val uncolored = listOfNotNull(
+            hiddenCount(result, hidden, markCommentOnly, reviewedSet, hideReviewed, rewriteOnly).takeIf { it > 0 }?.let { "$it hidden" },
+        ) + reviewedPart + note
+        return counts.filterValues { it > 0 }.map { (label, n) -> SummaryPart("$n $label", COLORED_TAGS.firstOrNull { it.text == label }) } +
+            uncolored.map { SummaryPart(it) }
     }
 
     /** How many changes [build] leaves out, or shows only as containers, because their types are [hidden]. */

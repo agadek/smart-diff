@@ -165,6 +165,14 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                     comment("Hidden relationships still leave their declarations in Other changes.")
                 }
             }
+            // settings/01 R29 to R35.
+            group("Interface") {
+                row {
+                    checkBox("Compact outline header")
+                        .bindSelected(settings::compactOutlineHeader)
+                        .comment("Show the outline's summary on its own line, and keep Refresh, Settings, Minimise and Hide in one menu.")
+                }
+            }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
                 if (languages.isEmpty()) row { comment("No installed comparison engine supports a language of this IDE.") }
