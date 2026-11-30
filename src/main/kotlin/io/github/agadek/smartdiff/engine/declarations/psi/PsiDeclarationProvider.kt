@@ -99,6 +99,12 @@ abstract class PsiDeclarationProvider(private val whitespacePolicy: WhitespacePo
      */
     protected open fun isStatement(element: PsiElement): Boolean = true
 
+    /**
+     * The kind of the statement [element], so that only statements of one kind pair (relationships/08 details, step 4):
+     * its PSI class by default.
+     */
+    protected open fun statementKind(element: PsiElement): String = element.javaClass.simpleName
+
     /** Whether separators between top-level declarations are layout owned by the preceding declaration. */
     protected open fun trailingSeparatorsAreLayout(file: PsiFile): Boolean = false
 
@@ -213,7 +219,7 @@ abstract class PsiDeclarationProvider(private val whitespacePolicy: WhitespacePo
                         inChild(r) -> index++
                         r.length == 0 || r.start < range.start || r.end > range.end -> walk(child, parent)
                         isStatement(child) -> {
-                            statements += Statement(r, child.javaClass.simpleName, parent, block, index++)
+                            statements += Statement(r, statementKind(child), parent, block, index++)
                             walk(child, statements.lastIndex)
                         }
                         else -> {

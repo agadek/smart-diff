@@ -22,6 +22,9 @@ internal class MacroRecovery(
     /** The masked ranges a declaration's range starts at when they come directly before it (R6), sorted. */
     val prefixes: List<TextRange> = masks.filter { it.prefix }.map { it.range }
 
+    /** Whether a masked range overlaps [from] to [to]. */
+    fun masksBetween(from: Int, to: Int): Boolean = masks.any { it.range.start < to && it.range.end > from }
+
     /** The last of [prefixes] that ends at or before [offset], found by binary search; null when none does. */
     fun prefixBefore(offset: Int): TextRange? {
         var low = 0

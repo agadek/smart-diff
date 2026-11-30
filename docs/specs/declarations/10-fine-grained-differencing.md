@@ -1,6 +1,6 @@
 # Fine-grained differencing
 
-Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17)
+Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17); R24 and R25 2026-11-30
 
 **Description:** The [declaration engine](../../GLOSSARY.md#declaration-engine) compares the tokens of each [changed](../../GLOSSARY.md#changed) [declaration](../../GLOSSARY.md#declaration) and reports its [changed runs](../../GLOSSARY.md#changed-run): the tokens that differ once whitespace is compared as for [formatting-only](../../GLOSSARY.md#formatting-only) changes. The [SMART Diff viewer](../../GLOSSARY.md#smart-diff-viewer) highlights those runs inside changed lines instead of the [native diff](../../GLOSSARY.md#native-diff)'s word highlights, so reformatted code inside a changed declaration is not highlighted.
 
@@ -31,6 +31,8 @@ Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, 
 - **R21** The validation compares the changed runs with Difftastic and GumTree on the validation corpus and records the results in the validation record.
 - **R22** The validation passes when no reviewed declaration has a real edit outside its changed runs.
 - **R23** Changed runs never say that two versions behave the same, and the native diff keeps showing every changed line.
+- **R24** The [Tree-sitter engine](../engines/05-tree-sitter.md) reports changed runs for Swift, C#, C and C++ under R2 to R10 and R23, as the declaration engine does for the languages the IDE parses.
+- **R25** A C or C++ declaration or file region whose source that [macro recovery](../../GLOSSARY.md#macro-recovery) read as blank space differs between the two sides has no changed runs.
 
 ## Out of scope
 
@@ -39,11 +41,14 @@ Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, 
 - The unified viewer, [three-sided diffs](../../GLOSSARY.md#three-sided-diff), the merge window and the [line comparison](../../GLOSSARY.md#line-comparison).
 - Leaving rewrites out of the changed runs when an [equivalence rule](../../GLOSSARY.md#equivalence-rule) names them; a rewritten literal stays a changed run.
 - Shipping Difftastic or GumTree with the plugin.
+- The validation of R21 and R22 for the Tree-sitter languages, whose changed runs the [Tree-sitter corpus validation](../../VALIDATION.md) reviews instead.
 
 ## References
 
 - [Details: design and tests](10-fine-grained-differencing-details.md)
 - [ADR 0014](../../adr/0014-changed-runs-come-from-the-declaration-engine.md)
+- [Tree-sitter engine](../engines/05-tree-sitter.md) R32
+- [C and C++ macro recovery](../engines/06-c-cpp-macro-recovery.md)
 - [ADR 0001](../../adr/0001-declaration-level-first-release.md)
 - [ADR 0003](../../adr/0003-conservative-classification.md)
 - [Change classification](02-change-classification.md)

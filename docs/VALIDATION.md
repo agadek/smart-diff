@@ -37,6 +37,45 @@ The Tree-sitter languages have their own run, with the same list format and the 
 
 Its report is written to `build/reports/smartdiff-treesitter-validation/`.
 
+## 2026-11-30: changed runs and code moves for Tree-sitter languages and Rust
+
+[Fine-grained differencing](specs/declarations/10-fine-grained-differencing.md) R24 and R25 and [moves inside
+declarations](specs/relationships/08-moves-inside-declarations.md) R22, R29 and R30 for Swift, C#, C, C++ and Rust, on
+the engines `smartdiff.treesitter` **4** and `smartdiff.declarations` **28**, each run against main (`99a92d7`, engines 3
+and 27) on the same machine.
+
+**Relationship benchmark.** The full list (`relationships-corpus-full.txt`, 623 cases) with the `no-new-wrong-pairs`
+gate and main's report as the baseline: precision 1.000 and recall 0.992 on both, tp 351, fp 0, fn 3, no wrong, forced
+or wrong-usage pair, the gate passed, and `summary.tsv` is identical to main's. The three misses are the ones of the
+[2026-11-28 run](#2026-11-28-short-extraction-helpers-and-label-fixes). `TreeSitterRelationshipBenchmarkTest` now has 10
+cases per language, with `code-move-1` (a reordered block), `code-move-2` (a block moved between two functions) and
+`code-move-4` (a duplicated block that must give none): tp=9, fp=0, fn=0 in each of `swift`, `c-sharp`, `c` and `cpp`
+(main: tp=7 on 7 cases). The Rust list gained the same three cases: 10 cases, tp=9, fp=0, fn=0.
+
+**Corpus validation.** `TreeSitterCorpusValidationTest` on the T3 list of the
+[2026-11-24 run](#2026-11-24-tree-sitter-merge-fixtures-benchmark-cases-and-corpus-validation), the 40 most recent
+non-merge commits of `apple/swift-argument-parser` (`d225b6fe`), `App-vNext/Polly` (`ad7d87bf`), `jqlang/jq`
+(`5c001b18`) and `fmtlib/fmt` (`3be6709f`). The language table and every file's status and flags are the same as on
+main:
+
+| Language | Files | ANALYZED | PARTIAL | FAILED | hidden | empty |
+| --- | --- | --- | --- | --- | --- | --- |
+| Swift | 206 | 206 | 0 | 0 | 0 | 0 |
+| C# | 176 | 168 | 6 | 2 | 0 | 0 |
+| C | 51 | 43 | 8 | 0 | 0 | 0 |
+| C++ | 89 | 79 | 10 | 0 | 0 | 0 |
+
+No new `hidden` or `empty` flag, and no new link. 1,322 changed declarations were compared by tokens, 1,254 of them with
+changed runs. The run found one code move, reviewed by hand: in jq `12cdd950e9`, `src/linker.c`, two statements of
+`load_library` (`state_idx = lib_state->ct++;` and the `jv_mem_realloc` of `lib_state->entries`) moved unchanged to
+another place in the function, `moved code in load_library`, high, which is correct. The report now writes every code
+move with its moved text to `code-moves.md` for this review. The median file took 5 ms, the slowest 281 ms (main
+278 ms).
+
+**Limits.** `LimitsBenchmarkTest` on the six large files of the 0.5.0 run: the same statuses and declaration counts as
+main, medians at most 11% slower than main's per file and variant (largest 240 ms for `ZIO.scala`, main 239 ms; the
+slowest change was one variant of `LocalCacheTest.java`, from 87 to 96 ms, +10.3%), well inside the 20% bound.
+
 ## 2026-11-28: short extraction helpers and label fixes
 
 The [roadmap's relationship recall item](ROADMAP.md#relationship-recall) works through the 12 misses of the [0.5.0 run](#2026-11-25-050-release-validation). [declarations/05](specs/declarations/05-extraction-detection.md) R18 links a helper of 5 to 9 tokens to a source when at least half of its body, in one run, is code removed from the source and the source's new version calls the helper in that place ([extraction detection §4.4a](EXTRACTION-DETECTION.md#44a-short-helpers-that-replace-their-code)). The engine is `smartdiff.declarations` **27**.

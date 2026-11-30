@@ -15,9 +15,11 @@ import org.rust.lang.core.psi.RsConstant
 import org.rust.lang.core.psi.RsEnumBody
 import org.rust.lang.core.psi.RsEnumItem
 import org.rust.lang.core.psi.RsEnumVariant
+import org.rust.lang.core.psi.RsExprStmt
 import org.rust.lang.core.psi.RsForeignModItem
 import org.rust.lang.core.psi.RsFunction
 import org.rust.lang.core.psi.RsImplItem
+import org.rust.lang.core.psi.RsInnerAttr
 import org.rust.lang.core.psi.RsMacro
 import org.rust.lang.core.psi.RsMacro2
 import org.rust.lang.core.psi.RsMacroCall
@@ -31,6 +33,7 @@ import org.rust.lang.core.psi.RsTraitItem
 import org.rust.lang.core.psi.RsTypeAlias
 import org.rust.lang.core.psi.RsValueParameter
 import org.rust.lang.core.psi.ext.RsConstantKind
+import org.rust.lang.core.psi.ext.RsItemElement
 import org.rust.lang.core.psi.ext.RsStructKind
 import org.rust.lang.core.psi.ext.isNegativeImpl
 import org.rust.lang.core.psi.ext.kind
@@ -99,6 +102,43 @@ internal object RustInterop {
             is RsForeignModItem -> null
             else -> null
         }
+    }
+
+    /**
+     * Whether [element] is a block whose children are statements (languages/05 R19): a block of a function that is a
+     * declaration, or a block nested in one, closures included, but not a block of an item inside a function body
+     * (R9) or a block inside a macro invocation's arguments (R14).
+     */
+    fun isStatementBlock(element: PsiElement): Boolean = link {
+        if (element !is RsBlock) return@link false
+        var parent = element.parent
+        while (parent != null && parent !is PsiFile) {
+            when (parent) {
+                is RsMacroCall -> return@link false
+                is RsFunction -> return@link PsiTreeUtil.getParentOfType(parent, RsBlock::class.java) == null
+                is RsItemElement -> return@link false
+            }
+            parent = parent.parent
+        }
+        false
+    }
+
+    /**
+     * Whether [element], a child of a statement block, is a statement (languages/05 R19): a `let`, an expression
+     * statement, a trailing expression or a macro invocation, but not an item or an inner attribute, which separate the
+     * statements around them.
+     */
+    fun isStatement(element: PsiElement): Boolean = link {
+        element is RsMacroCall || (element !is RsItemElement && element !is RsInnerAttr)
+    }
+
+    /**
+     * The kind of a statement (relationships/08 details, step 4): the expression's PSI class for an expression statement,
+     * so an `if` never pairs with a `for`, and the statement's PSI class otherwise.
+     */
+    fun statementKind(element: PsiElement): String = link {
+        val expression = (element as? RsExprStmt)?.expr ?: element
+        expression.javaClass.simpleName
     }
 
     /** Token ranges inside macro-call arguments that carry meaning (languages/05-rust-details §7 R14). */

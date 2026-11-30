@@ -98,7 +98,7 @@ internal class TreeSitterTokens private constructor(private val starts: IntArray
                         // A masked literal or comment is one token, as the grammar would give it (engines/06 R5).
                         val to = minOf(literal.range.end, end).coerceAtLeast(position + 1)
                         val kind = if (literal.comment) TokenKind.COMMENT else TokenKind.OTHER
-                        add(position, Token(if (literal.comment) "comment" else "TEXT", text.substring(position, to), kind))
+                        add(position, Token(if (literal.comment) "comment" else TEXT, text.substring(position, to), kind))
                         position = to
                     } else if (text[position].isWhitespace()) {
                         while (next < end && text[next].isWhitespace()) next++
@@ -106,7 +106,7 @@ internal class TreeSitterTokens private constructor(private val starts: IntArray
                     } else {
                         // A word ends where a literal or comment starts, as `printf(` before `"…"`.
                         while (next < end && !text[next].isWhitespace() && (next == position || next !in literalAt)) next++
-                        add(position, Token("TEXT", text.substring(position, next), TokenKind.OTHER))
+                        add(position, Token(TEXT, text.substring(position, next), TokenKind.OTHER))
                         position = next
                     }
                 }
@@ -162,6 +162,9 @@ internal class TreeSitterTokens private constructor(private val starts: IntArray
             gap(text.length)
             return TreeSitterTokens(starts.toIntArray(), tokens)
         }
+
+        /** The type of a word between leaves, which only macro recovery leaves there (engines/06 R5). */
+        const val TEXT = "TEXT"
 
         /** The type of a line break that is content (§7). */
         const val LINE_BREAK = "LINE_BREAK"

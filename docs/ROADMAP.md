@@ -1,6 +1,6 @@
 # SMART Diff Roadmap
 
-Status: 2026-11-26. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
+Status: 2026-11-30. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
 
 The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff).
 
@@ -24,7 +24,6 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Close the open manual checks](#close-the-open-manual-checks) | Each feature's details file |
 | [Usability study sessions](#usability-validation) | [outline/06](specs/outline/06-usability-validation.md) (accepted) |
 | [Relationship recall](#relationship-recall) | [relationships/03](specs/relationships/03-relationship-matching.md), [relationships/05](specs/relationships/05-inlining-detection.md) |
-| [Moves inside declarations in Tree-sitter languages](#moves-inside-declarations-in-tree-sitter-languages) | [engines/05](specs/engines/05-tree-sitter.md), [relationships/08](specs/relationships/08-moves-inside-declarations.md) |
 | [Ruby](#ruby) | [Format coverage plan](FORMAT-COVERAGE.md) phase B5; not specified yet |
 | [Later](#later) | Not specified yet |
 
@@ -46,10 +45,6 @@ Decided 2026-11-01 as the check that the outline meets its main goal. A small, r
 ### Relationship recall
 
 *(weak-point review)* The 0.5.0 benchmark run reported precision 1.000 and recall 0.966 (0.924 held-out), with 12 labelled relationships missed. The [2026-11-28 run](VALIDATION.md#2026-11-28-short-extraction-helpers-and-label-fixes) links short helpers that replaced their code with a call ([declarations/05](specs/declarations/05-extraction-detection.md) R18) and fixes three labels, for recall 0.992 (0.981 held-out) with no wrong pair. The 3 misses left need evidence the engine does not use: a condition extracted into a Kotlin property, a rename known only from its call site, and a new declaration that takes the old one's name. Each would be its own change, under the benchmark's `no-new-wrong-pairs` gate.
-
-### Moves inside declarations in Tree-sitter languages
-
-[Moves inside declarations](#moves-inside-declarations) work for Java, Kotlin, Scala 2, Scala 3 and Python. Swift, C#, C and C++ need changed runs from the Tree-sitter engine first.
 
 ### Ruby
 
@@ -84,7 +79,7 @@ An added method linked to the code it was extracted from, labelled "extracted fr
 
 ### Moves inside declarations
 
-*(gap review)* Statements moved within or between declarations become `CODE_MOVE` relationships, listed as `moved code lines A–B → C–D` with markers and the edits inside highlighted, for Java, Kotlin, Scala 2, Scala 3 and Python ([relationships/08](specs/relationships/08-moves-inside-declarations.md), 0.5.0).
+*(gap review)* Statements moved within or between declarations become `CODE_MOVE` relationships, listed as `moved code lines A–B → C–D` with markers and the edits inside highlighted, for Java, Kotlin, Scala 2, Scala 3 and Python ([relationships/08](specs/relationships/08-moves-inside-declarations.md), 0.5.0), then JavaScript and TypeScript, Go, PHP and CSS with their providers. Swift, C#, C and C++ get changed runs from the Tree-sitter engine and, with Rust, code moves ([declarations/10](specs/declarations/10-fine-grained-differencing.md) R24, R25, [relationships/08](specs/relationships/08-moves-inside-declarations.md) R22, R29, R30, next release).
 
 ### Fine-grained differencing
 
@@ -124,7 +119,7 @@ The [format coverage plan](FORMAT-COVERAGE.md) is delivered except phase B5, [Ru
 
 ### Tree-sitter support
 
-A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) and C#, C and C++ (0.5.0) in files the IDE opens as plain text or TextMate files, run in a native helper process ([engines/05](specs/engines/05-tree-sitter.md), [ADR 0015](adr/0015-tree-sitter-languages-are-chosen-by-file-name.md), [ADR 0016](adr/0016-tree-sitter-runs-in-a-native-helper-process.md)). Moves inside declarations for these languages are [open](#moves-inside-declarations-in-tree-sitter-languages).
+A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) and C#, C and C++ (0.5.0) in files the IDE opens as plain text or TextMate files, run in a native helper process ([engines/05](specs/engines/05-tree-sitter.md), [ADR 0015](adr/0015-tree-sitter-languages-are-chosen-by-file-name.md), [ADR 0016](adr/0016-tree-sitter-runs-in-a-native-helper-process.md)). Changed runs and moves inside declarations for these languages come with the next release ([moves inside declarations](#moves-inside-declarations)).
 
 ### C and C++ macro recovery
 

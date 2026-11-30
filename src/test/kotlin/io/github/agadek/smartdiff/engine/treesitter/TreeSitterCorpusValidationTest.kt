@@ -5,14 +5,17 @@ import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonRequest
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Evidence
 import io.github.agadek.smartdiff.engine.api.LanguageIds
 import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.compareSafely
 import io.github.agadek.smartdiff.engine.api.contract.NothingHidden
 import io.github.agadek.smartdiff.engine.declarations.psi.CorpusSupport
 import io.github.agadek.smartdiff.engine.declarations.psi.Rendering
+import io.github.agadek.smartdiff.ui.RefactoringsModel
 import java.io.File
 import java.nio.file.Path
 
@@ -130,6 +133,25 @@ class TreeSitterCorpusValidationTest : BasePlatformTestCase() {
                 appendLine("```")
             }
         })
+        // engines/05 R32, relationships/08 R22: every code move, with its moved text on both sides, for the review by hand.
+        val moves = rows.flatMap { row -> row.result.relationships.filter { RelationshipKind.CODE_MOVE in it.kinds }.map { row to it } }
+        File(directory, "code-moves.md").writeText(buildString {
+            appendLine("# Code moves in the Tree-sitter corpus validation")
+            appendLine()
+            appendLine("${moves.size} code moves.")
+            for ((row, move) in moves) {
+                val content = move.evidence.filterIsInstance<Evidence.Content>().single()
+                appendLine()
+                appendLine("## ${row.repository} ${row.commit} ${row.path}: ${RefactoringsModel.title(move)}, ${move.confidence.name.lowercase()}")
+                appendLine()
+                appendLine("```")
+                appendLine("- " + row.old.substring(content.oldRange.start, content.oldRange.end).replace("\n", "\n- "))
+                appendLine("+ " + row.new.substring(content.newRange.start, content.newRange.end).replace("\n", "\n+ "))
+                appendLine("```")
+            }
+        })
+        val compared = rows.flatMap { row -> flatten(row.result.changes).filter { it.comparedByTokens }.map { row to it } }
+        println("TREE-SITTER VALIDATION code moves=${moves.size} compared-by-tokens=${compared.size} with-runs=${compared.count { it.second.changedRuns.isNotEmpty() }}")
         for ((language, group) in byLanguage) {
             println(
                 "TREE-SITTER VALIDATION $language files=${group.size} analyzed=${group.count { it.result.status == Status.ANALYZED }} " +

@@ -1,3 +1,6 @@
+src/test/testData/rust/relationships/code-move-1
+src/test/testData/rust/relationships/code-move-2
+src/test/testData/rust/relationships/code-move-4
 src/test/testData/rust/relationships/extraction-1
 src/test/testData/rust/relationships/impl-trait-change-1
 src/test/testData/rust/relationships/inlining-1

@@ -1,0 +1,11 @@
+status: ANALYZED
+summary: 1 changed · tree-sitter
+container tree:
+  function process(struct order*)  changed
+    moved code lines 10–13 → 4–7  moved
+refactorings:
+  moved code in process  high
+code moves:
+  moved code in process  high
+    - "if (order->customer == NULL || order->item_count == 0) {\n        fail("invalid order", order->id);\n        return;\n    }"
+    + "if (order->customer == NULL || order->item_count == 0) {\n        fail("invalid order", order->id);\n        return;\n    }"
