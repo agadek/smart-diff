@@ -1,0 +1,22 @@
+case: usage-grouping-1
+language: PHP
+corpus: php
+category: usage-grouping
+split: held-out
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "", kind: FUNCTION, name: "total", signature: "array $values" }
+      new: { path: "", kind: FUNCTION, name: "sum", signature: "array $values" }
+      usages:
+        - old: "183..188"
+          new: "181..184"
+  changes:
+    - subject: { path: "", kind: FUNCTION, name: "sum", signature: "array $values" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "report", signature: "array $values" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A renamed function with one call that changed to follow the rename."

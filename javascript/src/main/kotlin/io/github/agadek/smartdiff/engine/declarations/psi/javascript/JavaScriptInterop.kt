@@ -9,8 +9,10 @@ import com.intellij.lang.javascript.psi.JSField
 import com.intellij.lang.javascript.psi.JSFunction
 import com.intellij.lang.javascript.psi.JSParameterList
 import com.intellij.lang.javascript.psi.JSParameterListElement
+import com.intellij.lang.javascript.psi.JSReferenceExpression
 import com.intellij.lang.javascript.psi.JSReturnStatement
 import com.intellij.lang.javascript.psi.JSStatement
+import com.intellij.lang.javascript.psi.JSThisExpression
 import com.intellij.lang.javascript.psi.JSThrowStatement
 import com.intellij.lang.javascript.psi.JSVarStatement
 import com.intellij.lang.javascript.psi.JSVariable
@@ -22,6 +24,7 @@ import com.intellij.lang.javascript.psi.ecma6.TypeScriptInterface
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptModule
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptObjectType
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptPropertySignature
+import com.intellij.lang.javascript.psi.ecma6.TypeScriptType
 import com.intellij.lang.javascript.psi.ecma6.TypeScriptTypeAlias
 import com.intellij.lang.javascript.psi.ecmal4.JSClass
 import com.intellij.openapi.project.Project
@@ -378,6 +381,25 @@ internal object JavaScriptInterop {
         if (open < 0 || close < 0 || close <= open) return emptyList()
         return children.subList(open + 1, close).filterIsInstance<PsiWhiteSpace>()
             .map { TextRange(it.textRange.startOffset, it.textRange.endOffset) }
+    }
+
+    /** Whether [element] is a declaration a rename can name, for the reference resolver (relationships/04 R20). */
+    fun isRenameTarget(element: PsiElement): Boolean = link {
+        element is JSFunction || element is JSClass || element is JSVariable || element is TypeScriptInterface ||
+            element is TypeScriptTypeAlias || element is TypeScriptEnum || element is TypeScriptEnumField ||
+            element is TypeScriptPropertySignature || element is TypeScriptModule
+    }
+
+    /** Whether [element] is an unqualified reference or a `this.` member reference (relationships/04 R20). */
+    fun isGroupedReference(element: PsiElement): Boolean = link {
+        if (element !is JSReferenceExpression) return@link false
+        val qualifier = element.qualifier ?: return@link true
+        qualifier is JSThisExpression
+    }
+
+    /** Whether [element] is the expression, statement or type a usage is compared in (relationships/04 R7). */
+    fun isUsageContext(element: PsiElement): Boolean = link {
+        element is JSExpression || element is JSStatement || element is TypeScriptType
     }
 
     /** Whether [element] is a statement for code move detection (§8): local functions and classes included. */

@@ -1,6 +1,7 @@
-<!-- Loaded when the Go plugin is present. The Go declaration provider registers here. -->
+<!-- Loaded when the Go plugin is present. The Go declaration provider and reference resolver register here. -->
 <idea-plugin>
     <extensions defaultExtensionNs="io.github.agadek.smartdiff">
         <declarationProvider implementation="io.github.agadek.smartdiff.engine.declarations.psi.go.GoDeclarationProvider"/>
+        <referenceResolver implementation="io.github.agadek.smartdiff.engine.declarations.psi.go.GoReferenceResolver"/>
     </extensions>
 </idea-plugin>

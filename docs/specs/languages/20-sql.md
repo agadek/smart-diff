@@ -22,12 +22,13 @@ Status: implemented, 2026-11-25
 - **R12** Rename candidates, kind changes between a table and a view and between a function and a procedure, and moves work for SQL as for the other languages.
 - **R13** The merge outline and the Changes tree show SQL files as they show Java files.
 - **R14** SQL has golden fixtures, merge fixtures and relationship benchmark fixtures, as the other languages do.
+- **R15** Renames are grouped with their usages in the same file, as in [relationships/04](../relationships/04-rename-grouping.md) R20.
 
 ## Out of scope
 
 - Choosing the dialect from the project's SQL dialect settings; a diff of a revision has no project file to read them from, and R3 gives every text one dialect.
 - Changes made by `ALTER TABLE`, such as an added column, as changes to the table they alter; `ALTER` statements are content of the file region.
-- Extraction detection, inlining detection and moved code inside routine bodies, and grouping renames with their usages.
+- Extraction detection, inlining detection and moved code inside routine bodies.
 - Statements inside a routine body, such as a MySQL `BEGIN … END` block, or inside a PostgreSQL `CREATE SCHEMA … CREATE TABLE` element, as separate declarations.
 
 ## References

@@ -6,3 +6,4 @@ src/test/testData/php/relationships/kind-change-1
 src/test/testData/php/relationships/method-rename-1
 src/test/testData/php/relationships/move-in-file-1
 src/test/testData/php/relationships/rename-with-body-change-1
+src/test/testData/php/relationships/usage-grouping-1

@@ -25,11 +25,12 @@ Status: implemented, 2026-11-15
 - **R15** Extraction detection, inlining detection, rename candidates and kind changes work for Rust as for the other languages.
 - **R16** The merge outline and the Changes tree show Rust files as they show Java files.
 - **R17** Rust has golden fixtures, merge fixtures and relationship benchmark fixtures, as the other languages do.
+- **R18** Renames are grouped with their usages in the same file, as in [relationships/04](../relationships/04-rename-grouping.md) R20.
 
 ## Out of scope
 
 - Expanding macros, or declarations that only a macro generates.
-- Grouping renames with their usages; the Rust plugin resolves in-file references without Cargo (S8), so a `RustReferenceResolver` is its own change to [relationships/04](../relationships/04-rename-grouping.md).
+- Grouping a method call such as `self.total()` with its rename: the Rust plugin resolves it only with the standard library ([relationships/04](../relationships/04-rename-grouping.md) R21).
 - Items gated by `#[cfg]` being told apart by their configuration; they repeat a key.
 
 ## References
