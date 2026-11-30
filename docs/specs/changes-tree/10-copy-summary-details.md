@@ -1,6 +1,6 @@
 # Copy the structural summary: details
 
-Status: proposed, 2026-11-30
+Status: implemented, 2026-11-30
 
 Feature: [Copy the structural summary](10-copy-summary.md)
 

@@ -1,6 +1,6 @@
 # Copy the structural summary
 
-Status: proposed, 2026-11-30
+Status: implemented, 2026-11-30
 
 **Description:** "Copy Structural Summary" puts the [summary lines](../../GLOSSARY.md#summary-line) and [declaration](../../GLOSSARY.md#declaration) rows of selected files, or one file's [structural outline](../../GLOSSARY.md#structural-outline), on the clipboard as Markdown.
 
