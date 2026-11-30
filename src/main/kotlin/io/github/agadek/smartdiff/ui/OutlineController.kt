@@ -160,6 +160,7 @@ class OutlineController internal constructor(
         val markCommentOnly: Boolean,
         val rewriteOnly: Set<EquivalenceRule>,
         val hideReviewed: Boolean,
+        val quieterOutlineRows: Boolean,
         val markMovedCode: Boolean,
         val highlightChangedTokens: Boolean,
         val outlineView: OutlineView,
@@ -266,6 +267,7 @@ class OutlineController internal constructor(
         settings.markCommentOnly,
         settings.rewriteOnlyRules,
         settings.hideReviewed,
+        settings.quieterOutlineRows,
         settings.markMovedCode,
         settings.highlightChangedTokens,
         settings.outlineView,
@@ -298,6 +300,7 @@ class OutlineController internal constructor(
     private fun settingsChanged() {
         if (disposed) return
         val settings = SmartDiffSettings.getInstance()
+        panel.quietRows = settings.quieterOutlineRows
         val newAnalysis = analysisSnapshot(settings)
         val newDisplay = displaySnapshot(settings)
         if (!isOutlineVisible) {
@@ -642,6 +645,8 @@ class OutlineController internal constructor(
         val whitespacePolicy = policy ?: whitespacePolicy(languageId)
         val selection = if (keepSelection) panel.selectedPath() else null
         val view = settings.outlineView
+        val quietRows = settings.quieterOutlineRows
+        panel.quietRows = quietRows
         reviewed = if (fileKey == null) {
             val applied = ReviewedMarks.applyMarks(localMarks, result, request, whitespacePolicy)
             if (dropStale && applied.stale.isNotEmpty()) localMarks.removeAll(applied.stale)
@@ -654,6 +659,7 @@ class OutlineController internal constructor(
             RefactoringsModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, hidden,
                 settings.hiddenRelationshipKinds, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly,
+                evidenceInTooltip = quietRows,
             )
         } else {
             OutlineModel.build(

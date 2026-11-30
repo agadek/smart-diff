@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.TitledSeparator
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
@@ -55,6 +56,26 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertFalse("the checkbox reads the stored value", findBox(panel, "Show moved lines in files without an engine").isSelected)
         } finally {
             reopened.disposeUIResources()
+        }
+    }
+
+    fun `test outline 17 R1 the quieter rows checkbox is in the Interface group and is stored`() {
+        // outline/17-quieter-outline-rows R1; settings/01-settings-page R31
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Quieter outline rows")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            assertTrue(UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).any { it.text == "Interface" })
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.quieterOutlineRows)
+        } finally {
+            configurable.disposeUIResources()
         }
     }
 

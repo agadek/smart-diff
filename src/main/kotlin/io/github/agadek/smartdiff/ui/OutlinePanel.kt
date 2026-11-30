@@ -25,6 +25,7 @@ import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
@@ -32,16 +33,21 @@ import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Dimension
 import java.awt.FlowLayout
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
+import javax.accessibility.AccessibleContext
 import javax.swing.JList
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.JTree
 import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
+import javax.swing.ToolTipManager
+import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
@@ -57,7 +63,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal val usageNote = JBLabel()
     internal val banner = JBLabel("Some source was not analyzed; see the Unanalyzed group.", AllIcons.General.Warning, SwingConstants.LEADING)
     internal val engines = ComboBox<ComparisonEngine>()
-    internal val tree = Tree(DefaultTreeModel(DefaultMutableTreeNode()))
+    internal val tree: Tree = object : Tree(DefaultTreeModel(DefaultMutableTreeNode())) {
+        // outline/17 R10: quiet rows fit the viewport, so it never scrolls sideways.
+        override fun getScrollableTracksViewportWidth(): Boolean = quietRows || super.getScrollableTracksViewportWidth()
+    }
     internal val message = JBLabel("", SwingConstants.CENTER)
 
     /** Says which side the selected item is absent from (§10). */
@@ -139,6 +148,18 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         expandDeclarationAction, Separator.getInstance(),
         markReviewedAction, unmarkReviewedAction, Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
+
+    /** Whether rows are drawn quieter, with their evidence in tooltips (outline/17 R1). */
+    internal var quietRows: Boolean = SmartDiffSettings.getInstance().quieterOutlineRows
+        set(value) {
+            if (field == value) return
+            field = value
+            updateRowTooltips()
+            measureRows()
+        }
+
+    /** The viewport's and the vertical scrollbar's width the rows were last measured for. */
+    private var measuredWidth = -1
 
     private val body = JPanel(CardLayout())
     private var updatingEngines = false
@@ -244,6 +265,14 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             }
         }.installOn(tree)
         tree.addMouseWheelListener(::onTreeWheel)
+        val resized = object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) = rowWidthChanged()
+            override fun componentShown(e: ComponentEvent) = rowWidthChanged()
+            override fun componentHidden(e: ComponentEvent) = rowWidthChanged()
+        }
+        scrollPane.viewport.addComponentListener(resized)
+        scrollPane.verticalScrollBar.addComponentListener(resized)
+        updateRowTooltips()
 
         message.foreground = UIUtil.getContextHelpForeground()
         message.border = JBUI.Borders.empty(8)
@@ -264,6 +293,37 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     override fun getMinimumSize(): Dimension {
         val computed = super.getMinimumSize()
         return Dimension(maxOf(computed.width, outlineMinimumWidth()), computed.height)
+    }
+
+    /**
+     * Registers the tree for tooltips while rows have them; setting the tree's own tooltip, the fallback beside the rows,
+     * registers it only when there is one (outline/17 R3, R8).
+     */
+    private fun updateRowTooltips() {
+        val manager = ToolTipManager.sharedInstance()
+        if (quietRows || tree.toolTipText != null) manager.registerComponent(tree) else manager.unregisterComponent(tree)
+    }
+
+    /** Measures the rows again for the outline's new width, once per width (outline/17 R9). */
+    private fun rowWidthChanged() {
+        val width = rowAreaWidth()
+        if (!quietRows || width == measuredWidth) return
+        measuredWidth = width
+        measureRows()
+    }
+
+    /** Drops the tree's cached row sizes: setting the indent is Swing's way to do so, also with an unchanged value. */
+    private fun measureRows() {
+        (tree.ui as? BasicTreeUI)?.let { it.setLeftChildIndent(it.leftChildIndent) }
+        tree.revalidate()
+        tree.repaint()
+    }
+
+    /** The width rows are visible in: the viewport without a scrollbar drawn over it. */
+    private fun rowAreaWidth(): Int {
+        val bar = scrollPane.verticalScrollBar
+        val overlay = if (bar.isVisible && !bar.isOpaque) (scrollPane.viewport.x + scrollPane.viewport.width - bar.x).coerceIn(0, bar.width) else 0
+        return scrollPane.viewport.width - overlay
     }
 
     /** Lists the candidate engines in the dropdown, which is shown only when there is a choice (§4). */
@@ -304,6 +364,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                     setTree(state.items)
                     tree.emptyText.text = structureViewEmptyText(state.result, state.hiddenCount)
                     tree.toolTipText = structureViewTooltip(state.result)
+                    updateRowTooltips()
                     (body.layout as CardLayout).show(body, TREE)
                 }
             }
@@ -480,11 +541,61 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** Draws an item as [appendItem] does. */
-    private class Renderer : ColoredTreeCellRenderer() {
+    /** Draws an item as [appendItem] does; while rows are quiet, shortened to the outline's width (outline/17 R7 to R9). */
+    private inner class Renderer : ColoredTreeCellRenderer() {
+
+        /** The full text of a shortened or a relationship row; null when the drawn text is the accessible name. */
+        private var fullText: String? = null
+
+        /** Whether the row's indent is being looked up, which may draw the same row to measure it. */
+        private var lookingUpIndent = false
+
         override fun customizeCellRenderer(tree: JTree, value: Any?, selected: Boolean, expanded: Boolean, leaf: Boolean, row: Int, hasFocus: Boolean) {
-            val item = (value as? DefaultMutableTreeNode)?.userObject as? OutlineItem ?: return
-            appendItem(this, item)
+            val node = value as? DefaultMutableTreeNode
+            val item = node?.userObject as? OutlineItem
+            if (item == null || !quietRows) {
+                fullText = null
+                toolTipText = null
+                if (item != null) appendItem(this, item)
+                return
+            }
+            val available = if (lookingUpIndent) 0 else rowAreaWidth() - indent(node)
+            // Looking up the indent may have drawn the row into this component.
+            clear()
+            val labels = rowLabels(item, quiet = true)
+            var drawn = RowShortener.Row(item.title, labels.map { it.text })
+            appendRow(this, item, drawn, labels)
+            val full = drawn
+            if (available > 0 && preferredSize.width > available) {
+                drawn = RowShortener.shorten(full.title, full.labels) { shorter ->
+                    clear()
+                    appendRow(this, item, shorter, labels)
+                    preferredSize.width <= available
+                }
+                clear()
+                appendRow(this, item, drawn, labels)
+            }
+            val hasText = drawn != full || item.kind == ItemKind.RELATIONSHIP
+            fullText = if (hasText) rowDescription(item) else null
+            toolTipText = if (hasText) rowTooltip(item) else null
+        }
+
+        /** Where the row starts, in the tree. Only a row whose size is not cached is drawn again for it. */
+        private fun indent(node: DefaultMutableTreeNode): Int {
+            lookingUpIndent = true
+            return try {
+                tree.getPathBounds(TreePath(node.path))?.x ?: 0
+            } finally {
+                lookingUpIndent = false
+            }
+        }
+
+        override fun getAccessibleContext(): AccessibleContext {
+            val context = accessibleContext ?: object : AccessibleColoredTreeCellRenderer() {
+                override fun getAccessibleName(): String = fullText ?: super.getAccessibleName()
+            }
+            accessibleContext = context
+            return context
         }
     }
 
@@ -523,30 +634,62 @@ internal fun structureViewTooltip(result: ComparisonResult): String? =
  * Draws an outline item's title, then its change labels in the IDE's diff colors and its note in grey; the text alone
  * carries the meaning (§10). The outline and the Changes tree (§9.4) draw their rows with it.
  */
-internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem) {
+internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem, quiet: Boolean = false) {
+    val labels = rowLabels(item, quiet)
+    appendRow(component, item, RowShortener.Row(item.title, labels.map { it.text }), labels)
+}
+
+/** One label after a row's title. */
+internal class RowLabel(val text: String, val attributes: SimpleTextAttributes)
+
+/** The labels of [item] in order; a [quiet] row leaves out high confidence (outline/17 R6, R11). */
+internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> {
+    val confidence = item.confidence?.takeUnless { quiet && it == Confidence.HIGH }
+    val grey = listOfNotNull(item.note, confidence?.name?.lowercase(), if (item.reviewed) "reviewed" else null)
+    return item.tags.map { RowLabel(it.text, attributes(it)) } + grey.map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) }
+}
+
+/** The text of a quiet [item] in full (outline/17 R8). */
+private fun quietText(item: OutlineItem): String {
+    val labels = rowLabels(item, quiet = true)
+    return if (labels.isEmpty()) item.title else item.title + "  " + labels.joinToString(", ") { it.text }
+}
+
+/** The accessible name of a shortened or a relationship row: its full text, its evidence and its confidence (outline/17 R3, R8). */
+internal fun rowDescription(item: OutlineItem): String = (listOf(quietText(item)) + evidenceLines(item)).joinToString("\n")
+
+/** [rowDescription] as a tooltip. */
+internal fun rowTooltip(item: OutlineItem): String =
+    (listOf(quietText(item)) + evidenceLines(item)).joinToString("<br>", "<html>", "</html>") { OutlinePanel.escape(it) }
+
+private fun evidenceLines(item: OutlineItem): List<String> {
+    if (item.kind != ItemKind.RELATIONSHIP) return emptyList()
+    return (if (item.evidence.isEmpty()) emptyList() else listOf("Evidence") + item.evidence) +
+        listOfNotNull(item.confidence?.let { "confidence ${it.name.lowercase()}" })
+}
+
+/** Draws [item] with [row]'s text, the whole text or a shortened one; [labels] are the whole labels with their attributes. */
+private fun appendRow(component: SimpleColoredComponent, item: OutlineItem, row: RowShortener.Row, labels: List<RowLabel>) {
     val titleAttributes = when {
         item.reviewed -> SimpleTextAttributes.GRAYED_ATTRIBUTES
         item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
         else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
     }
-    component.append(item.title, titleAttributes)
-    val hasLabels = item.tags.isNotEmpty() || item.note != null || item.confidence != null || item.reviewed
-    if (!hasLabels) return
+    component.append(row.title, titleAttributes)
+    if (row.labels.isEmpty()) return
     component.append("  ")
-    item.tags.forEachIndexed { i, tag ->
-        if (i > 0) component.append(", ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
-        component.append(tag.text, attributes(tag))
+    row.labels.forEachIndexed { i, text ->
+        val attributes = labels[i].attributes
+        when {
+            i == 0 -> component.append(text, attributes)
+            // A grey label after the tags is one fragment with its separator.
+            i >= item.tags.size -> component.append(", $text", attributes)
+            else -> {
+                component.append(", ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                component.append(text, attributes)
+            }
+        }
     }
-    var hasMore = item.tags.isNotEmpty()
-    item.note?.let {
-        component.append((if (hasMore) ", " else "") + it, SimpleTextAttributes.GRAYED_ATTRIBUTES)
-        hasMore = true
-    }
-    item.confidence?.let {
-        component.append((if (hasMore) ", " else "") + it.name.lowercase(), SimpleTextAttributes.GRAYED_ATTRIBUTES)
-        hasMore = true
-    }
-    if (item.reviewed) component.append((if (hasMore) ", " else "") + "reviewed", SimpleTextAttributes.GRAYED_ATTRIBUTES)
 }
 
 private fun attributes(tag: Tag): SimpleTextAttributes {
