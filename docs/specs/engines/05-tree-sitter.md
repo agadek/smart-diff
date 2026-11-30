@@ -1,6 +1,6 @@
 # Tree-sitter engine
 
-Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the validation of T3, 2026-11-24); R32 accepted, 2026-11-30
+Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the validation of T3, 2026-11-24); R32 2026-11-30
 
 **Description:** A [comparison engine](../../GLOSSARY.md#comparison-engine) that parses Swift, C#, C and C++ files with bundled Tree-sitter grammars when the IDE has no language support for them, and gives them the same [structural outline](../../GLOSSARY.md#structural-outline) as the languages the IDE parses. These files are [Tree-sitter languages](../../GLOSSARY.md#tree-sitter-language).
 

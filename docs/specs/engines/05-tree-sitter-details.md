@@ -1,6 +1,6 @@
 # Tree-sitter engine: details
 
-Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the validation of T3, 2026-11-24); R32 accepted, 2026-11-30
+Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the validation of T3, 2026-11-24); R32 2026-11-30
 
 **Feature:** [Tree-sitter engine](05-tree-sitter.md)
 
