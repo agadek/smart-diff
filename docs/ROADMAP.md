@@ -46,7 +46,7 @@ Decided 2026-11-01 as the check that the outline meets its main goal. A small, r
 
 ### Relationship recall
 
-*(weak-point review)* The 0.5.0 benchmark run reports precision 1.000 and recall 0.966 (0.924 held-out), with 12 labelled relationships still missed, after the [2026-11-23 recall work](VALIDATION.md#2026-11-23-relationship-recall). Work through the missed relationships listed in [VALIDATION.md](VALIDATION.md) by kind and language, for example extraction to several sources, and raise recall without lowering precision or forcing an ambiguous pair, under the benchmark's `no-new-wrong-pairs` gate.
+*(weak-point review)* The 0.5.0 benchmark run reported precision 1.000 and recall 0.966 (0.924 held-out), with 12 labelled relationships missed. The [2026-11-28 run](VALIDATION.md#2026-11-28-short-extraction-helpers-and-label-fixes) links short helpers that replaced their code with a call ([declarations/05](specs/declarations/05-extraction-detection.md) R18) and fixes three labels, for recall 0.992 (0.981 held-out) with no wrong pair. The 3 misses left need evidence the engine does not use: a condition extracted into a Kotlin property, a rename known only from its call site, and a new declaration that takes the old one's name. Each would be its own change, under the benchmark's `no-new-wrong-pairs` gate.
 
 ### Moves inside declarations in Tree-sitter languages
 
