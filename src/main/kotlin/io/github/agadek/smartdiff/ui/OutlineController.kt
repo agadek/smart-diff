@@ -42,6 +42,7 @@ import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import io.github.agadek.smartdiff.generated.GeneratedFiles
+import io.github.agadek.smartdiff.ui.changes.SummaryMarkdown
 import io.github.agadek.smartdiff.references.ReferencePass
 import org.jetbrains.annotations.TestOnly
 import java.awt.BorderLayout
@@ -87,7 +88,7 @@ sealed interface OutlineState {
  * thread.
  */
 class OutlineController internal constructor(
-    private val project: Project,
+    internal val project: Project,
     val viewer: FrameDiffTool.DiffViewer,
     private val context: DiffContext,
     internal val splitter: OnePixelSplitter,
@@ -643,6 +644,41 @@ class OutlineController internal constructor(
         if (settings.outlineView == view) return
         settings.outlineView = view
         rebuild()
+    }
+
+    /** Whether Copy Structural Summary can use the currently shown result (changes-tree/10 R3). */
+    internal fun canCopyStructuralSummary(): Boolean =
+        (state as? OutlineState.Shown)?.result?.status.let { it == Status.ANALYZED || it == Status.PARTIAL } && shownRequest != null
+
+    /**
+     * The current file's unfiltered summary and rows for Copy Structural Summary (changes-tree/10 R3, R10). It rebuilds
+     * from the kept result, so copying never compares the file again.
+     */
+    internal fun summaryMarkdownEntry(): SummaryMarkdown.FileEntry? {
+        val shown = state as? OutlineState.Shown ?: return null
+        if (shown.result.status != Status.ANALYZED && shown.result.status != Status.PARTIAL) return null
+        val request = shownRequest ?: return null
+        val settings = SmartDiffSettings.getInstance()
+        val policy = shown.whitespacePolicy
+        val items = if (settings.outlineView == OutlineView.REFACTORINGS) {
+            RefactoringsModel.build(
+                shown.result, request.oldText, request.newText, settings.formattingOnlyInline,
+                hidden = emptySet(), hiddenKinds = emptySet(), whitespacePolicy = policy,
+                markCommentOnly = settings.markCommentOnly, reviewed = emptySet(), hideReviewed = false,
+                rewriteOnly = settings.rewriteOnlyRules, evidenceInTooltip = settings.quieterOutlineRows,
+            )
+        } else {
+            OutlineModel.build(
+                shown.result, request.oldText, request.newText, settings.formattingOnlyInline,
+                hidden = emptySet(), whitespacePolicy = policy, markCommentOnly = settings.markCommentOnly,
+                reviewed = emptySet(), hideReviewed = false, rewriteOnly = settings.rewriteOnlyRules,
+            )
+        }
+        val summary = OutlineModel.summary(shown.result, oldText = request.oldText, newText = request.newText,
+            whitespacePolicy = policy, markCommentOnly = settings.markCommentOnly, rewriteOnly = settings.rewriteOnlyRules) +
+            generatedPart(request, settings)?.let { " · ${it.text}" }.orEmpty()
+        val path = ReviewedMarks.keyOf(file?.path, project.basePath) ?: fileName ?: file?.name ?: return null
+        return SummaryMarkdown.FileEntry(path, summary, items)
     }
 
     /** Hides or shows relationships of [kind] in the refactorings view, without comparing the file again (R14). */

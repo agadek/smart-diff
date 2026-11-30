@@ -56,6 +56,7 @@ import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
+import io.github.agadek.smartdiff.ui.changes.StructuralSummaryCopy
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.ComparisonRequest
@@ -895,13 +896,17 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(AllIcons.Actions.More, panel.overflowAction.templatePresentation.icon)
 
         val overflow = panel.overflowAction.childActionsOrStubs.toList()
-        assertEquals(listOf("Refresh", "SMART Diff Settings", null, "Minimise", "Hide"), overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } })
-        assertTrue(overflow[2] is Separator)
-        assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[1] as OpenSmartDiffSettingsAction).templatePresentation.icon)
+        // changes-tree/10 R3 adds Copy Structural Summary before the existing actions.
         assertEquals(
+            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", null, "Minimise", "Hide"),
+            overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } },
+        )
+        assertTrue(overflow[1] is Separator)
+        assertTrue(overflow[4] is Separator)
+        assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[3] as OpenSmartDiffSettingsAction).templatePresentation.icon)
+        assertTrue(
             "every classic action is reachable, as the same instance",
-            actionsOf(panel.classicToolbar).toSet(),
-            (buttons.dropLast(1) + overflow.filter { it !is Separator }).toSet(),
+            (buttons.dropLast(1) + overflow.filter { it !is Separator }).toSet().containsAll(actionsOf(panel.classicToolbar).toSet()),
         )
 
         assertTrue("the dropdown is on the first row", SwingUtilities.isDescendingFrom(panel.engines, panel.compactToolbar.component.parent))
@@ -3316,6 +3321,43 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         assertEquals("1 changed", outline.panel.summary.text)
         assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
+    }
+
+    fun `test changes-tree 10 R3 outline context menu and overflow copy the unfiltered kept result`() {
+        // changes-tree/10-copy-summary R3, R10, R12, R16
+        val outline = open(history(KOTLIN_OLD, KOTLIN_NEW, "Greeter.kt")).awaitResult()
+        val before = (outline.state as OutlineState.Shown).result
+        var clipboard: String? = null
+        var status: String? = null
+        val oldClipboard = StructuralSummaryCopy.clipboardWriter
+        val oldStatus = StructuralSummaryCopy.statusWriter
+        try {
+            StructuralSummaryCopy.clipboardWriter = { clipboard = it }
+            StructuralSummaryCopy.statusWriter = { _, text -> status = text }
+            val action = outline.panel.copySummaryAction
+            val event = TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project))
+            action.update(event)
+            assertTrue("enabled on a shown result", event.presentation.isEnabledAndVisible)
+            assertTrue("in the outline context menu", outline.panel.reviewedActionGroup.getChildren(null).contains(action))
+            assertTrue("in the toolbar overflow", outline.panel.overflowAction.getChildren(null).contains(action))
+
+            action.actionPerformed(event)
+
+            assertEquals(
+                """
+                - `Greeter.kt`: 1 changed, 1 added
+                  - `class Greeter`
+                    - `class Greeter` › `function hello()`: changed
+                    - `class Greeter` › `function bye()`: added
+                """.trimIndent(),
+                clipboard,
+            )
+            assertEquals("Structural summary copied (1 files)", status)
+            assertSame("copying never compares again", before, (outline.state as OutlineState.Shown).result)
+        } finally {
+            StructuralSummaryCopy.clipboardWriter = oldClipboard
+            StructuralSummaryCopy.statusWriter = oldStatus
+        }
     }
 
     fun `test declarations 08 R2 R17 the toggle and a rule redraw without comparing and keep the selection`() {

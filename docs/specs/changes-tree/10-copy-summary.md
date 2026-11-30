@@ -33,8 +33,8 @@ For three selected files, one Java file with a rename and an extraction, one add
 
 ```markdown
 - `src/Cart.java`: 1 changed, 1 extracted, 1 rename candidate
-  - `class Cart` › `total() → sum()`: rename candidate
-  - `class Cart` › `tax()`: extracted, extracted from `method total()`
+  - `class Cart` › `method total() → sum()`: rename candidate
+  - `class Cart` › `method tax()`: added, extracted from method total()
 - `src/NewService.java`: 1 added
   - `class NewService`: added
 - `src/generated/Large.java`: not analyzed: too large

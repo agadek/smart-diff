@@ -84,6 +84,7 @@ class ChangesSummaryModifier internal constructor(
     private fun modify(builder: ChangesViewModelBuilder) {
         ChangesTreeActions.install()
         ReviewedTreeMenus.install()
+        CopySummaryMenus.install()
         val settings = SmartDiffSettings.getInstance()
         val showSummary = settings.showChangesSummary
         val showDeclarations = settings.showChangesDeclarations
@@ -109,7 +110,7 @@ class ChangesSummaryModifier internal constructor(
             parent.remove(index)
             val tooltip = summary.tooltip?.takeIf { showSummary }
             parent.insert(
-                SummaryChangeNode(project, node, text, tooltip, review).apply { rows.forEach { add(DeclarationNode(it)) } },
+                SummaryChangeNode(project, node, text, tooltip, review, summary).apply { rows.forEach { add(DeclarationNode(it)) } },
                 index,
             )
             hasDeclarationRows = hasDeclarationRows || rows.isNotEmpty()
@@ -147,6 +148,8 @@ class SummaryChangeNode internal constructor(
     val summaryTooltip: String? = null,
     /** The file's review progress and where its marks are kept (changes-tree/09). */
     override val review: FileReview? = null,
+    /** The unfiltered summary used by Copy Structural Summary (changes-tree/10 R10). */
+    val fileSummary: FileSummary? = null,
 ) : ChangesBrowserChangeNode(project, original.userObject, null), ReviewFileNode {
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
@@ -499,6 +502,26 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         executor.submit {}.get(30, TimeUnit.SECONDS)
     }
 
+    /**
+     * Computes and waits for [changes] in the Changes tree's scope, on a background thread (changes-tree/10 R14).
+     * [cancellation] is checked while the one-file-at-a-time executor works; cancellation copies nothing.
+     */
+    fun awaitSummaries(changes: List<Change>, cancellation: Cancellation): List<FileSummary?> =
+        awaitSummaries(changes, changesScope, cancellation)
+
+    /** [awaitSummaries] in one review tree's [scope] (changes-tree/10 R1, R14). */
+    fun awaitSummaries(changes: List<Change>, scope: SummaryScope, cancellation: Cancellation): List<FileSummary?> {
+        summaries(changes, scope)
+        val stamp = currentAnalysisStamp()
+        val requests = changes.map { request(it, stamp) }
+        while (requests.any { request -> request != null && scope.cache[request.key] == Entry.Pending }) {
+            cancellation.checkCanceled()
+            Thread.sleep(AWAIT_POLL_MILLIS)
+        }
+        cancellation.checkCanceled()
+        return requests.map { request -> (request?.let { scope.cache[it.key] } as? Entry.Done)?.summary }
+    }
+
     /** One file to summarize; [languageId] is null for a file with no engine, which is only checked for being generated. */
     private class Request(
         val key: Key,
@@ -688,6 +711,9 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
 
         /** Summaries a review tree's scope keeps for files it no longer shows: four full trees of [ChangesSummaryModifier.MAX_FILES]. */
         const val MAX_EXTRA_ENTRIES = 2000
+
+        /** How often a clipboard action checks its cancellable pending summaries (changes-tree/10 R14). */
+        internal const val AWAIT_POLL_MILLIS = 25L
 
         /** How long a timed-out summary stays visible before its one retry is queued. */
         internal const val RETRY_DELAY_MILLIS = 1_000L
