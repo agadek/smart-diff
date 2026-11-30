@@ -91,6 +91,12 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
         /** Detect code moved inside and between declarations in the outline (relationships/08 R1, settings/01 R24). */
         var detectCodeMoves: Boolean = true
+
+        /** Mark generated, vendored and lock files in the trees and the outline (changes-tree/08, settings/01 R27). */
+        var markGeneratedFiles: Boolean = true
+
+        /** Compare and summarize generated files in the Changes tree all the same (changes-tree/08 R14, settings/01 R28). */
+        var summarizeGeneratedFiles: Boolean = false
         var maxChars: Int = Limits.DEFAULT.maxChars
         var maxDeclarations: Int = Limits.DEFAULT.maxDeclarations
         var timeoutMillis: Long = Limits.DEFAULT.timeoutMillis
@@ -237,6 +243,16 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.detectCodeMoves
         set(value) = update { detectCodeMoves = value }
 
+    /** Whether generated files show `generated` in the trees and the outline (changes-tree/08, settings/01 R27). */
+    var markGeneratedFiles: Boolean
+        get() = current.markGeneratedFiles
+        set(value) = update { markGeneratedFiles = value }
+
+    /** Whether the trees still compare and summarize generated files (changes-tree/08 R14, settings/01 R28). */
+    var summarizeGeneratedFiles: Boolean
+        get() = current.summarizeGeneratedFiles
+        set(value) = update { summarizeGeneratedFiles = value }
+
     /** The limits passed to engines; a stored value that is out of range falls back to its default. */
     var limits: Limits
         get() = Limits(
@@ -310,6 +326,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.compareLinesWithoutEngine = old.compareLinesWithoutEngine
             it.treeSitterLanguages = old.treeSitterLanguages
             it.detectCodeMoves = old.detectCodeMoves
+            it.markGeneratedFiles = old.markGeneratedFiles
+            it.summarizeGeneratedFiles = old.summarizeGeneratedFiles
             it.maxChars = old.maxChars
             it.maxDeclarations = old.maxDeclarations
             it.timeoutMillis = old.timeoutMillis
@@ -322,7 +340,10 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
     /** The settings that change what a summary contains; display toggles, filters and merge options do not. */
     private fun SettingsState.analysisSignature(): List<Any> =
-        listOf(maxChars, maxDeclarations, timeoutMillis, formattingOnlyInline, useStructureViewFallback, treeSitterLanguages)
+        listOf(
+            maxChars, maxDeclarations, timeoutMillis, formattingOnlyInline, useStructureViewFallback, treeSitterLanguages,
+            markGeneratedFiles, summarizeGeneratedFiles,
+        )
 
     /**
      * The settings the Changes tree shows or analyzes. Outline, merge and follow settings are display-only for this
@@ -332,6 +353,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         listOf(
             showChangesSummary, showChangesDeclarations, hiddenChangeTypes,
             formattingOnlyInline, maxChars, maxDeclarations, timeoutMillis, useStructureViewFallback, treeSitterLanguages,
+            markGeneratedFiles, summarizeGeneratedFiles,
         )
 
     /** Told after the settings page is applied, so views that show results outside a diff can update. */

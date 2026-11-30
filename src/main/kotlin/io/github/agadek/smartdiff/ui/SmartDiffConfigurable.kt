@@ -70,6 +70,20 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                     .bindSelected(settings::detectCodeMoves)
                     .comment("List statements moved inside a method or between methods of the same file in the structural outline; the native diff always shows every changed line.")
             }
+            // changes-tree/08, settings/01 R27, R28.
+            lateinit var markGenerated: Cell<JBCheckBox>
+            row {
+                markGenerated = checkBox("Mark generated files")
+                    .bindSelected(settings::markGeneratedFiles)
+                    .comment("Lock files, files with a generated-code header and paths .gitattributes marks linguist-generated, linguist-vendored or gitlab-generated show \"generated\" in the Changes tree instead of a summary, and are not compared there. Their rows stay.")
+            }
+            indent {
+                row {
+                    checkBox("Summarize generated files in the Changes tree")
+                        .bindSelected(settings::summarizeGeneratedFiles)
+                        .comment("Compare generated files all the same, and show their summary after \"generated · \".")
+                }.enabledIf(markGenerated.selected)
+            }
             buttonsGroup("Formatting-only changes:") {
                 row { radioButton("Collapsed in a group", false) }
                 row { radioButton("Inline", true) }

@@ -40,6 +40,7 @@ import io.github.agadek.smartdiff.engine.api.compareSafely
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
+import io.github.agadek.smartdiff.generated.GeneratedFiles
 import io.github.agadek.smartdiff.ui.OutlineItem
 import io.github.agadek.smartdiff.ui.OutlineModel
 import io.github.agadek.smartdiff.ui.OutlinePath
@@ -99,7 +100,8 @@ class ChangesSummaryModifier internal constructor(
             val index = parent.getIndex(node)
             val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) else ""
             parent.remove(index)
-            parent.insert(SummaryChangeNode(project, node, text).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
+            val tooltip = summary.tooltip?.takeIf { showSummary }
+            parent.insert(SummaryChangeNode(project, node, text, tooltip).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
             hasDeclarationRows = hasDeclarationRows || rows.isNotEmpty()
         }
         ChangesTreeSetup.schedule(project, suppressExpansion = hasDeclarationRows)
@@ -131,12 +133,18 @@ class SummaryChangeNode internal constructor(
     project: Project,
     private val original: ChangesBrowserChangeNode,
     val summary: String,
+    /** The summary's tooltip, such as `generated: lock file` (changes-tree/08 R13). */
+    val summaryTooltip: String? = null,
 ) : ChangesBrowserChangeNode(project, original.userObject, null) {
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
         if (summary.isNotEmpty()) renderer.append(FontUtil.spaceAndThinSpace() + summary, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        if (summaryTooltip != null && summary.isNotEmpty()) renderer.toolTipText = summaryTooltip
     }
+
+    /** The platform's tooltip of a change row, or the summary's when it has one (changes-tree/08 R13). */
+    override fun getTooltip(): String? = summaryTooltip?.takeIf { summary.isNotEmpty() } ?: super.getTooltip()
 
     override fun shouldExpandByDefault(): Boolean = false
 }
@@ -421,11 +429,20 @@ class ChangesSummaryService(private val project: Project) {
             settings.analysisRevision,
             EngineDefaults.getInstance().revision,
             settings.confidence.format(),
+            GeneratedFiles.getInstance(project).revision,
         )
     }
 
-    /** The values that change what a summary contains. A display toggle or filter does not move them. */
-    internal data class AnalysisStamp(val settingsRevision: Long, val engineRevision: Long, val confidence: String)
+    /**
+     * The values that change what a summary contains. A display toggle or filter does not move them. [generated] is the
+     * attribute files' revision, so an edited `.gitattributes` computes the summaries again (changes-tree/08 R18).
+     */
+    internal data class AnalysisStamp(
+        val settingsRevision: Long,
+        val engineRevision: Long,
+        val confidence: String,
+        val generated: Long = 0,
+    )
 
     /** Waits until every summary requested so far is computed. */
     @TestOnly
@@ -433,10 +450,11 @@ class ChangesSummaryService(private val project: Project) {
         executor.submit {}.get(30, TimeUnit.SECONDS)
     }
 
+    /** One file to summarize; [languageId] is null for a file with no engine, which is only checked for being generated. */
     private class Request(
         val key: Key,
         val change: Change,
-        val languageId: String,
+        val languageId: String?,
         val fileName: String,
         val missingSide: MissingSide,
     )
@@ -451,19 +469,25 @@ class ChangesSummaryService(private val project: Project) {
             else -> return null
         }
         val fileName = existing.file.name
+        val fileType = FileTypeRegistry.getInstance().getFileTypeByFileName(fileName)
         // ADR 0015: a file without language support takes its Tree-sitter language from its name (engines/05 R6).
-        val languageId = EngineLanguage.of(
-            (FileTypeRegistry.getInstance().getFileTypeByFileName(fileName) as? LanguageFileType)?.language?.id,
-            fileName,
-        ) ?: return null
-        val engine = EngineRegistry.getInstance(project).select(languageId).selected ?: return null
+        val engineLanguage = EngineLanguage.of((fileType as? LanguageFileType)?.language?.id, fileName)
+        val engine = engineLanguage?.let { EngineRegistry.getInstance(project).select(it).selected }
+        // changes-tree/08 R12, R17: a file with no engine is only checked for being generated, and only while that is on.
+        // A binary or unknown file type has no header to read; its name or its attributes can still mark it.
+        if (engine == null) {
+            if (!SmartDiffSettings.getInstance().markGeneratedFiles) return null
+            if (fileType.isBinary && GeneratedFiles.getInstance(project).source(existing.file.path, fileName, null) == null) return null
+        }
+        val languageId = if (engine == null) null else engineLanguage
+        val engineId = engine?.id?.value ?: NO_ENGINE
         val key = when {
             old != null && new != null ->
-                Key(old.file.path, new.file.path, version(old), version(new), missingSide, engine.id.value, stamp.confidence, stamp)
+                Key(old.file.path, new.file.path, version(old), version(new), missingSide, engineId, stamp.confidence, stamp)
             new != null ->
-                Key(new.file.path, new.file.path, MISSING_VERSION, version(new), missingSide, engine.id.value, stamp.confidence, stamp)
+                Key(new.file.path, new.file.path, MISSING_VERSION, version(new), missingSide, engineId, stamp.confidence, stamp)
             old != null ->
-                Key(old.file.path, old.file.path, version(old), MISSING_VERSION, missingSide, engine.id.value, stamp.confidence, stamp)
+                Key(old.file.path, old.file.path, version(old), MISSING_VERSION, missingSide, engineId, stamp.confidence, stamp)
             else -> return null
         }
         return Request(key, change, languageId, fileName, missingSide)
@@ -506,26 +530,43 @@ class ChangesSummaryService(private val project: Project) {
      * compares the existing side with an empty missing side (changes-tree/06).
      */
     private fun summarize(request: Request): FileSummary? {
-        val engine = EngineRegistry.getInstance(project).findEngine(EngineId(request.key.engineId)) ?: return null
+        val settings = SmartDiffSettings.getInstance()
+        val engine = request.languageId?.let { EngineRegistry.getInstance(project).findEngine(EngineId(request.key.engineId)) }
+        // changes-tree/08 R11, R14: a generated file is decided before any comparison; its header is read only when the
+        // path and the name do not decide it.
+        // Each side is read at most once: the header check and the comparison share the text.
+        val oldContent by lazy(LazyThreadSafetyMode.NONE) { content(request.change.beforeRevision) }
+        val newContent by lazy(LazyThreadSafetyMode.NONE) { content(request.change.afterRevision) }
+        val generated = if (settings.markGeneratedFiles) {
+            val existing = request.change.afterRevision ?: request.change.beforeRevision
+            val text = { if (request.change.afterRevision != null) newContent else oldContent }
+            GeneratedFiles.getInstance(project).source(existing?.file?.path, request.fileName, text)
+        } else {
+            null
+        }
+        if (generated != null && (!settings.summarizeGeneratedFiles || engine == null)) {
+            return FileSummary(GENERATED, emptyList(), tooltip = generated.label)
+        }
+        if (engine == null) return null
+        val languageId = request.languageId ?: return null
         val (oldText, newText) = when (request.missingSide) {
             MissingSide.NONE -> {
-                val old = content(request.change.beforeRevision) ?: return null
-                val new = content(request.change.afterRevision) ?: return null
+                val old = oldContent ?: return null
+                val new = newContent ?: return null
                 old to new
             }
             MissingSide.OLD -> {
-                val new = content(request.change.afterRevision) ?: return null
+                val new = newContent ?: return null
                 "" to new
             }
             MissingSide.NEW -> {
-                val old = content(request.change.beforeRevision) ?: return null
+                val old = oldContent ?: return null
                 old to ""
             }
         }
-        val settings = SmartDiffSettings.getInstance()
         val limits = settings.limits
         val comparison = ComparisonRequest(
-            oldText, newText, request.languageId, request.fileName, limits,
+            oldText, newText, languageId, request.fileName, limits,
             confidence = settings.confidence, useStructureViewFallback = settings.useStructureViewFallback,
             // relationships/08 out of scope: the Changes tree does not list code moves.
             detectCodeMoves = false,
@@ -538,7 +579,7 @@ class ChangesSummaryService(private val project: Project) {
         } catch (e: CancellationException) {
             timedOut(engine, deadline, limits) ?: throw e
         }
-        val text = summary(result) ?: return null
+        val text = summary(result)?.let { if (generated != null) "$GENERATED · $it" else it } ?: return null
         // An added or deleted file whose analyzed result reports no changes keeps the platform row (changes-tree/06 R10).
         // Decide on the result, not the summary's wording; a failed or too-large file keeps its reason instead.
         if (request.missingSide != MissingSide.NONE &&
@@ -550,7 +591,11 @@ class ChangesSummaryService(private val project: Project) {
                 OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline)
             else -> emptyList()
         }
-        return FileSummary(text, items, retryable = result.status == Status.FAILED && isTimedOut(result))
+        return FileSummary(
+            text, items,
+            retryable = result.status == Status.FAILED && isTimedOut(result),
+            tooltip = generated?.label,
+        )
     }
 
     /** A failed result for the time limit, or null when the cancellation came from somewhere else, such as project disposal. */
@@ -588,6 +633,12 @@ class ChangesSummaryService(private val project: Project) {
 
         /** How long a timed-out summary stays visible before its one retry is queued. */
         internal const val RETRY_DELAY_MILLIS = 1_000L
+
+        /** The trees' text for a generated file (changes-tree/08 R11). */
+        const val GENERATED = "generated"
+
+        /** The engine id of a key for a file with no engine, which is only checked for being generated (R12). */
+        private const val NO_ENGINE = ""
 
         /** Version placeholder for the side that does not exist in an added or deleted file. */
         private const val MISSING_VERSION = "missing"
@@ -635,7 +686,13 @@ class ChangesSummaryService(private val project: Project) {
  * so the tree can apply its own filter and the summary can count every change. A row that carries a reason has no
  * declaration rows. A [retryable] summary stays visible while one retry is pending.
  */
-class FileSummary(val text: String, val items: List<OutlineItem>, val retryable: Boolean = false)
+class FileSummary(
+    val text: String,
+    val items: List<OutlineItem>,
+    val retryable: Boolean = false,
+    /** The tooltip of [text], such as `generated: lock file` (changes-tree/08 R13); null for no tooltip. */
+    val tooltip: String? = null,
+)
 
 /**
  * What [ChangesSummaryService.snapshot] finds for one change without computing anything: a summary for the current
