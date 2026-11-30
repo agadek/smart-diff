@@ -44,6 +44,9 @@ import io.github.agadek.smartdiff.generated.GeneratedFiles
 import io.github.agadek.smartdiff.ui.OutlineItem
 import io.github.agadek.smartdiff.ui.OutlineModel
 import io.github.agadek.smartdiff.ui.OutlinePath
+import io.github.agadek.smartdiff.ui.ReviewedMark
+import io.github.agadek.smartdiff.ui.ReviewedMarks
+import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.appendItem
 import org.jetbrains.annotations.TestOnly
@@ -80,6 +83,7 @@ class ChangesSummaryModifier internal constructor(
 
     private fun modify(builder: ChangesViewModelBuilder) {
         ChangesTreeActions.install()
+        ReviewedTreeMenus.install()
         val settings = SmartDiffSettings.getInstance()
         val showSummary = settings.showChangesSummary
         val showDeclarations = settings.showChangesDeclarations
@@ -91,17 +95,23 @@ class ChangesSummaryModifier internal constructor(
         val nodes = changeNodes(root)
         val summaries = ChangesSummaryService.getInstance(project).summaries(nodes.map { it.userObject })
         var hasDeclarationRows = false
+        val service = ChangesSummaryService.getInstance(project)
         for ((node, summary) in nodes.zip(summaries)) {
             if (summary == null) continue
-            val filtered = ChangesTreeFilter.filter(summary.items, settings.hiddenChangeTypes)
+            // changes-tree/09 R1 to R5: the rows and text with the file's reviewed marks, read and never dropped (R14).
+            val review = service.review(summary, service.changesScope)
+            val filtered = ChangesTreeFilter.filter(review.progress.items, settings.hiddenChangeTypes, settings.hideReviewed)
             val rows = if (showDeclarations) filtered.items else emptyList()
             if (!showSummary && rows.isEmpty()) continue
             val parent = node.parent as? ChangesBrowserNode<*> ?: continue
             val index = parent.getIndex(node)
-            val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) else ""
+            val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) + review.progress.suffix else ""
             parent.remove(index)
             val tooltip = summary.tooltip?.takeIf { showSummary }
-            parent.insert(SummaryChangeNode(project, node, text, tooltip).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
+            parent.insert(
+                SummaryChangeNode(project, node, text, tooltip, review).apply { rows.forEach { add(DeclarationNode(it)) } },
+                index,
+            )
             hasDeclarationRows = hasDeclarationRows || rows.isNotEmpty()
         }
         ChangesTreeSetup.schedule(project, suppressExpansion = hasDeclarationRows)
@@ -135,7 +145,9 @@ class SummaryChangeNode internal constructor(
     val summary: String,
     /** The summary's tooltip, such as `generated: lock file` (changes-tree/08 R13). */
     val summaryTooltip: String? = null,
-) : ChangesBrowserChangeNode(project, original.userObject, null) {
+    /** The file's review progress and where its marks are kept (changes-tree/09). */
+    override val review: FileReview? = null,
+) : ChangesBrowserChangeNode(project, original.userObject, null), ReviewFileNode {
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
@@ -166,6 +178,9 @@ class DeclarationNode internal constructor(val item: OutlineItem) : ChangesBrows
 
     /** The file row this row is under, or null once it is out of the tree. */
     val fileNode: SummaryChangeNode? get() = generateSequence<TreeNode>(parent) { it.parent }.firstNotNullOfOrNull { it as? SummaryChangeNode }
+
+    /** The file row this row is under in any tree, the Changes tree or a review tree (changes-tree/09 R18). */
+    val reviewRow: ReviewFileNode? get() = generateSequence<TreeNode>(parent) { it.parent }.firstNotNullOfOrNull { it as? ReviewFileNode }
 
     /** This row's place in the outline, to find it in the outline of the file's diff. */
     val path: OutlinePath get() = OutlinePath.of(generateSequence(this) { it.parent as? DeclarationNode }.map { it.item }.toList().asReversed())
@@ -207,7 +222,34 @@ class DeclarationNodeAction @JvmOverloads constructor(
  * thread and cached by file, revisions, engine and analysis stamp. A file edited since its summary gets a new one.
  */
 @Service(Service.Level.PROJECT)
-class ChangesSummaryService(private val project: Project) {
+class ChangesSummaryService(private val project: Project) : com.intellij.openapi.Disposable {
+
+    init {
+        // changes-tree/09 R12: a mark set in an outline or a tree rebuilds every tree of the project without comparing.
+        project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { rebuildTrees() })
+    }
+
+    override fun dispose() = Unit
+
+    /** Rebuilds the Changes tree and every review tree of the project from the cached summaries. */
+    internal fun rebuildTrees() {
+        if (project.isDisposed) return
+        refreshChangesView(project)
+        serviceIfCreatedApp()?.rebuildAll(project)
+    }
+
+    /**
+     * The review progress of [summary] in [scope]'s tree: its marks from the project's store, or from the scope for a
+     * file outside the project (changes-tree/09 R13, R19). The tree only reads them (R14).
+     */
+    fun review(summary: FileSummary, scope: SummaryScope): FileReview {
+        val index = summary.review ?: return FileReview(null, scope, ReviewProgress.of(null, summary.items, emptyList()))
+        return FileReview(index, scope, ReviewProgress.of(index, summary.items, marksOf(index, scope)))
+    }
+
+    /** The stored marks of the file of [index]. */
+    internal fun marksOf(index: ReviewIndex, scope: SummaryScope): List<ReviewedMark> =
+        index.fileKey?.let { ReviewedMarks.getInstance(project).marksFor(it) } ?: scope.localMarks[index.localKey].orEmpty()
 
     internal sealed interface Entry {
         data object Pending : Entry
@@ -249,7 +291,7 @@ class ChangesSummaryService(private val project: Project) {
     private var cacheStamp: AnalysisStamp? = null
 
     /** The Local Changes and Commit tree's scope: it keeps only the files of the last tree it was asked for. */
-    private val changesScope = SummaryScope(maxExtraEntries = 0) { refreshChangesView(project) }
+    internal val changesScope = SummaryScope(maxExtraEntries = 0) { refreshChangesView(project) }
 
     /**
      * The summaries of one tree (changes-tree/07): its own cache, the files it currently shows, and the tree rebuild
@@ -264,6 +306,12 @@ class ChangesSummaryService(private val project: Project) {
         private val refresh: () -> Unit,
     ) : com.intellij.openapi.Disposable {
         internal val cache = ConcurrentHashMap<Key, Entry>()
+
+        /** Marks of files outside the project, kept only while this tree is open (changes-tree/09 R19). */
+        internal val localMarks = ConcurrentHashMap<String, List<ReviewedMark>>()
+
+        /** Rebuilds this scope's tree now, after a local mark changed. */
+        internal fun rebuild() = refresh()
         private val extra = LinkedHashMap<Key, Unit>(16, 0.75f, true)
         private val refreshScheduled = AtomicBoolean()
 
@@ -330,6 +378,7 @@ class ChangesSummaryService(private val project: Project) {
                 extra.clear()
                 current = emptySet()
             }
+            localMarks.clear()
         }
 
         /** The number of summaries this scope holds, for tests. */
@@ -591,10 +640,19 @@ class ChangesSummaryService(private val project: Project) {
                 OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline)
             else -> emptyList()
         }
+        // changes-tree/09 details: keep the paths and fingerprints of the markable nodes, not the texts.
+        val review = when (result.status) {
+            Status.ANALYZED, Status.PARTIAL -> {
+                val path = (request.change.afterRevision ?: request.change.beforeRevision)?.file?.path
+                path?.let { ReviewIndex.of(project, it, result, comparison, WhitespacePolicy.INSIGNIFICANT) }
+            }
+            else -> null
+        }
         return FileSummary(
             text, items,
             retryable = result.status == Status.FAILED && isTimedOut(result),
             tooltip = generated?.label,
+            review = review,
         )
     }
 
@@ -692,6 +750,8 @@ class FileSummary(
     val retryable: Boolean = false,
     /** The tooltip of [text], such as `generated: lock file` (changes-tree/08 R13); null for no tooltip. */
     val tooltip: String? = null,
+    /** What the tree needs to match reviewed marks; null for a file with a reason or `generated` (changes-tree/09 R10). */
+    val review: ReviewIndex? = null,
 )
 
 /**

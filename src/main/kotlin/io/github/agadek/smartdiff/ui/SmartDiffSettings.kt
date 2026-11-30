@@ -353,7 +353,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         listOf(
             showChangesSummary, showChangesDeclarations, hiddenChangeTypes,
             formattingOnlyInline, maxChars, maxDeclarations, timeoutMillis, useStructureViewFallback, treeSitterLanguages,
-            markGeneratedFiles, summarizeGeneratedFiles,
+            markGeneratedFiles, summarizeGeneratedFiles, hideReviewed,
         )
 
     /** Told after the settings page is applied, so views that show results outside a diff can update. */
