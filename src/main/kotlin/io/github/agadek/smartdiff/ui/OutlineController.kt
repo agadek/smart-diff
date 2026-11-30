@@ -37,6 +37,7 @@ import io.github.agadek.smartdiff.engine.api.compareSafely
 import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
+import io.github.agadek.smartdiff.generated.GeneratedFiles
 import io.github.agadek.smartdiff.references.ReferencePass
 import org.jetbrains.annotations.TestOnly
 import java.awt.BorderLayout
@@ -163,6 +164,7 @@ class OutlineController internal constructor(
         val highlightChangedTokens: Boolean,
         val outlineView: OutlineView,
         val hiddenRelationshipKinds: Set<RelationshipKind>,
+        val markGeneratedFiles: Boolean,
     )
 
     private data class AnalysisSnapshot(
@@ -268,6 +270,7 @@ class OutlineController internal constructor(
         settings.highlightChangedTokens,
         settings.outlineView,
         settings.hiddenRelationshipKinds,
+        settings.markGeneratedFiles,
     )
 
     private fun analysisSnapshot(settings: SmartDiffSettings): AnalysisSnapshot = AnalysisSnapshot(
@@ -663,7 +666,8 @@ class OutlineController internal constructor(
         show(
             OutlineState.Shown(
                 result,
-                OutlineModel.summary(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly),
+                OutlineModel.summary(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly) +
+                    generatedSuffix(request, settings),
                 items,
                 OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly),
                 note,
@@ -843,6 +847,18 @@ class OutlineController internal constructor(
             CaretSide.NEW -> newDocument.textLength
         }
         return offset == length
+    }
+
+    /**
+     * ` · generated` for a generated file while "Mark generated files" is on, else nothing (changes-tree/08 R16, R17).
+     * The file is compared as any other; only its summary line says so.
+     */
+    private fun generatedSuffix(request: ComparisonRequest, settings: SmartDiffSettings): String {
+        if (!settings.markGeneratedFiles) return ""
+        val name = fileName ?: file?.name ?: return ""
+        val text = if (request.newText.isNotEmpty()) request.newText else request.oldText
+        val source = GeneratedFiles.getInstance(project).source(file?.path, name) { text }
+        return if (source != null) " · generated" else ""
     }
 
     /**

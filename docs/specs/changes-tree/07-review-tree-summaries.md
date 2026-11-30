@@ -29,6 +29,7 @@ Status: implemented, 2026-11-17
 - **R19** Summaries in one review tree never remove or change the summaries of the Changes tree or of another review tree.
 - **R20** A review tree that spike S11 records as having no supported hook has a "Structural Summary" action in its context menu instead, which shows the selected files with their summary lines and declaration rows in a popup. *(not applicable, S11: every review tree takes the model hook)*
 - **R21** The plugin loads, and the other trees are unchanged, when Git, GitHub or GitLab support is not installed or is disabled.
+- **R22** A [generated file](../../GLOSSARY.md#generated-file) shows `generated` in place of its summary line, as [changes-tree/08](08-generated-files.md) specifies.
 
 ## Out of scope
 

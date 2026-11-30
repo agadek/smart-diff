@@ -49,7 +49,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [02 Engine contract](engines/02-engine-contract.md) | implemented, 2026-10-21 |
 | [03 Analysis limits](engines/03-analysis-limits.md) | implemented, 2026-10-21 |
 | [04 Moved lines in unsupported files](engines/04-moved-lines.md) | implemented, 2026-11-16 |
-| [05 Tree-sitter engine](engines/05-tree-sitter.md) | implemented, 2026-11-24 |
+| [05 Tree-sitter engine](engines/05-tree-sitter.md) | implemented, 2026-11-24; R32 2026-11-30 |
 | [06 C and C++ macro recovery](engines/06-c-cpp-macro-recovery.md) | implemented, 2026-11-26 |
 
 ## Declaration engine
@@ -65,8 +65,9 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [07 Kotlin and Scala formatting](declarations/07-kotlin-scala-formatting.md) | implemented, 2026-11-16 |
 | [08 Opt-in equivalence rules](declarations/08-equivalence-rules.md) | implemented, 2026-11-17 |
 | [09 Kotlin and Scala equivalence rules](declarations/09-kotlin-scala-equivalence-rules.md) | implemented, 2026-11-17 |
-| [10 Fine-grained differencing](declarations/10-fine-grained-differencing.md) | implemented, 2026-11-23 |
+| [10 Fine-grained differencing](declarations/10-fine-grained-differencing.md) | implemented, 2026-11-23; R24 and R25 2026-11-30 |
 | [11 JavaScript, Python and Go equivalence rules](declarations/11-javascript-python-go-equivalence-rules.md) | implemented, 2026-11-27 |
+| [12 Rust equivalence rules](declarations/12-rust-equivalence-rules.md) | implemented, 2026-11-30 |
 
 ## Languages
 
@@ -76,7 +77,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [02 Kotlin](languages/02-kotlin.md) | implemented, 2026-11-15 |
 | [03 Scala](languages/03-scala.md) | implemented, 2026-10-22 |
 | [04 Python](languages/04-python.md) | implemented, 2026-11-15 |
-| [05 Rust](languages/05-rust.md) | implemented, 2026-11-15 |
+| [05 Rust](languages/05-rust.md) | implemented, 2026-11-15; R19 and R20 2026-11-30 |
 | [06 Structure-view fallback](languages/06-structure-view-fallback.md) | implemented, 2026-11-13 |
 | [07 JSON](languages/07-json.md) | implemented, 2026-11-13 |
 | [08 Groovy](languages/08-groovy.md) | implemented, 2026-11-15 |
@@ -123,6 +124,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [05 Changes tree caret follow](changes-tree/05-changes-tree-caret-follow.md) | implemented, 2026-11-07 |
 | [06 Summaries for added and deleted files](changes-tree/06-added-deleted-file-summaries.md) | implemented, 2026-11-15 |
 | [07 Summaries in the Git log and pull requests](changes-tree/07-review-tree-summaries.md) | implemented, 2026-11-17 |
+| [08 Generated files](changes-tree/08-generated-files.md) | implemented, 2026-11-30 |
 
 ## Settings
 
@@ -158,4 +160,4 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [05 Inlining detection](relationships/05-inlining-detection.md) | implemented, 2026-11-08; R21 2026-11-23 |
 | [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09 |
 | [07 Relationship validation](relationships/07-relationship-validation.md) | implemented, 2026-11-19 |
-| [08 Moves inside declarations](relationships/08-moves-inside-declarations.md) | proposed, 2026-11-17 |
+| [08 Moves inside declarations](relationships/08-moves-inside-declarations.md) | implemented, 2026-11-23; R22 and R23 amended and R29 and R30 added 2026-11-30 |

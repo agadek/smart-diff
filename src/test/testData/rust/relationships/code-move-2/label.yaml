@@ -1,0 +1,19 @@
+case: code-move-2
+language: Rust
+corpus: rust
+category: code-move
+split: tuning
+expected:
+  relationships:
+    - kinds: [CODE_MOVE]
+      old: { path: "impl Orders", kind: FUNCTION, name: "process", signature: "&self, u32" }
+      new: { path: "impl Orders", kind: FUNCTION, name: "finish", signature: "&self, u32" }
+  changes:
+    - subject: { path: "impl Orders", kind: FUNCTION, name: "process", signature: "&self, u32" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "impl Orders", kind: FUNCTION, name: "finish", signature: "&self, u32" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A logging loop moves from process into finish."

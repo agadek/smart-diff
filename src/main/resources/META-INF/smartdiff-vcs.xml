@@ -17,6 +17,9 @@
     <applicationListeners>
         <listener class="io.github.agadek.smartdiff.ui.changes.ChangesSummarySettingsListener"
                   topic="io.github.agadek.smartdiff.ui.SmartDiffSettings$Listener"/>
+        <!-- changes-tree/08 R18: an attribute file change recomputes the trees' summaries. -->
+        <listener class="io.github.agadek.smartdiff.ui.changes.GeneratedAttributesListener"
+                  topic="com.intellij.openapi.vfs.newvfs.BulkFileListener"/>
     </applicationListeners>
     <actions>
         <action id="SmartDiff.ChangesTree.StructuralSummary"
