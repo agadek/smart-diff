@@ -17,6 +17,8 @@ import com.intellij.openapi.editor.event.CaretEvent
 import com.intellij.openapi.editor.event.CaretListener
 import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
+import com.intellij.openapi.keymap.Keymap
+import com.intellij.openapi.keymap.KeymapManagerListener
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
@@ -252,6 +254,15 @@ class OutlineController internal constructor(
                 .subscribe(SmartDiffSettings.CHANGED, SmartDiffSettings.Listener { settingsChanged() })
             ApplicationManager.getApplication().messageBus.connect(this)
                 .subscribe(EditorColorsManager.TOPIC, EditorColorsListener { panel.updateSummaryColors() })
+            ApplicationManager.getApplication().messageBus.connect(this)
+                .subscribe(
+                    KeymapManagerListener.TOPIC,
+                    object : KeymapManagerListener {
+                        override fun activeKeymapChanged(keymap: Keymap?) = panel.updateStatusLine()
+                        override fun shortcutsChanged(keymap: Keymap, actionIds: Collection<String>, fromSettings: Boolean) =
+                            panel.updateStatusLine()
+                    },
+                )
             project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { key ->
                 if (key == fileKey && !disposed) rebuild()
             })
@@ -307,6 +318,7 @@ class OutlineController internal constructor(
         val settings = SmartDiffSettings.getInstance()
         // The header is not part of the rows, so it is swapped in every state and nothing is rebuilt (outline/15 R11).
         panel.useCompactHeader(settings.compactOutlineHeader)
+        panel.updateStatusLine()
         val newAnalysis = analysisSnapshot(settings)
         val newDisplay = displaySnapshot(settings)
         if (!isOutlineVisible) {
@@ -553,6 +565,29 @@ class OutlineController internal constructor(
     /** Marks or unmarks the selected row's nodes, keeping the selection and never comparing again (outline/12 R2, R14). */
     fun markSelected(mark: Boolean) {
         panel.selectedItem()?.let { setReviewed(it, mark) }
+    }
+
+    /** Whether a mark can still be put on a change of [item] (outline/16 R2). */
+    internal fun isUnreviewed(item: OutlineItem): Boolean = reviewed.nodesOf(item).any { it !in reviewed.reviewed }
+
+    /**
+     * Marks the selected change row and selects the next unreviewed one after its place before marking, as a click does
+     * (outline/16 R2 to R4, R6, R17). With another row selected it marks nothing.
+     */
+    fun markAndNext() {
+        val rows = panel.changeRows()
+        val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
+        if (from != null && rows[from].isChange) setReviewed(rows[from].item, true)
+        val next = ReviewNavigation.nextUnreviewed(rows, from, ::isUnreviewed)
+        if (next == null) panel.showAllReviewed() else panel.selectRow(rows[next].item)
+    }
+
+    /** Selects the next or previous change row, as a click does (outline/16 R5, R6). */
+    fun goToChange(forward: Boolean) {
+        val rows = panel.changeRows()
+        val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
+        val to = if (forward) ReviewNavigation.next(rows, from) else ReviewNavigation.previous(rows, from)
+        if (to != null) panel.selectRow(rows[to].item)
     }
 
     /** Space toggles a row: all its nodes reviewed unmarks them, otherwise they are marked (outline/12 R2). */
@@ -892,6 +927,7 @@ class OutlineController internal constructor(
 
     override fun dispose() {
         disposed = true
+        panel.stopStatusMessage()
         caretDebounce.stop()
         cancel()
         navigator.clear()

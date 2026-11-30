@@ -10,7 +10,11 @@ import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
+import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.ui.ComboBox
+import com.intellij.openapi.ui.MessageType
+import com.intellij.openapi.ui.popup.Balloon
+import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.util.IconLoader
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
@@ -20,6 +24,7 @@ import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
+import com.intellij.ui.awt.RelativePoint
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
@@ -45,6 +50,7 @@ import javax.swing.JScrollPane
 import javax.swing.JTree
 import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
+import javax.swing.Timer
 import javax.swing.plaf.basic.BasicHTML
 import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
@@ -144,10 +150,14 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** The tree's context menu: Expand Declaration first, then a separator and the reviewed-mark actions (outline/14 R1). */
+    /**
+     * The tree's context menu: Expand Declaration first, then a separator, the reviewed-mark actions (outline/14 R1) and
+     * the review navigation actions (outline/12 R17, outline/16 R7).
+     */
     internal val reviewedActionGroup = DefaultActionGroup(
         expandDeclarationAction, Separator.getInstance(),
-        markReviewedAction, unmarkReviewedAction, Separator.getInstance(), clearReviewedAction,
+        markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
+        Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
 
     /** The header with one row of buttons beside the summary, shown while the compact header is off (outline/15 R10). */
@@ -173,6 +183,19 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     /** The width [compactSummary] was last wrapped for. */
     private var wrappedWidth = -1
+
+    /** The review progress and the navigation actions' shortcuts under the tree (outline/16 R12, R13). */
+    internal val statusLine = WrappedLabel().apply {
+        setComponentStyle(UIUtil.ComponentStyle.SMALL)
+        border = JBUI.Borders.empty(2, 6)
+        isVisible = false
+    }
+
+    /** While it runs, the status line says that all changes are reviewed (outline/16 R4). */
+    internal val statusMessage = Timer(STATUS_MESSAGE_MILLIS) { updateStatusLine() }.apply { isRepeats = false }
+
+    /** Shows [ALL_REVIEWED] while there is no status line to show it in; a test seam. */
+    internal var balloonShower: (String) -> Unit = ::showBalloon
 
     private val body = JPanel(CardLayout())
     private var updatingEngines = false
@@ -313,7 +336,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         body.add(message, MESSAGE)
         add(headers, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
-        add(absence, BorderLayout.SOUTH)
+        add(JPanel(BorderLayout()).apply {
+            add(statusLine, BorderLayout.NORTH)
+            add(absence, BorderLayout.SOUTH)
+        }, BorderLayout.SOUTH)
     }
 
     /**
@@ -346,22 +372,106 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         if (width != wrappedWidth) {
             wrappedWidth = width
             compactSummary.invalidate()
+            statusLine.invalidate()
         }
         super.doLayout()
     }
 
-    /** The width the compact summary has in this panel, or 0 before the panel is laid out. */
-    private fun summaryWidth(): Int =
-        (width - insets.left - insets.right - compactHeader.insets.left - compactHeader.insets.right).coerceAtLeast(0)
+    /** Whether the outline shows a row the review navigation stops at (outline/16 R12, R14). */
+    internal fun hasChangeRows(): Boolean = changeRows().any { it.isChange }
 
-    /** The compact header's summary line. Its height follows the panel's width, so a long line wraps (outline/15 R3). */
-    internal inner class SummaryLabel : JBLabel() {
-        // Nullable: the superclass constructor calls updateUI() before this class's fields are set.
-        private var parts: List<SummaryPart>? = null
+    /** The tree's rows in their visible order, whatever the tree shows at the moment (outline/16 R10, R16). */
+    internal fun changeRows(): List<ReviewNavigation.Row> = ReviewNavigation.rows(
+        (tree.model.root as DefaultMutableTreeNode).children().toList().map { (it as DefaultMutableTreeNode).userObject as OutlineItem },
+    )
+
+    /** Selects the row that shows [item], or its nearest shown ancestor's, as a click does (outline/16 R6). */
+    internal fun selectRow(item: OutlineItem) {
+        val nodes = (tree.model.root as DefaultMutableTreeNode).preorderEnumeration().toList()
+            .map { it as DefaultMutableTreeNode }.filter { it.userObject is OutlineItem }
+        val index = ReviewNavigation.find(changeRows(), item) ?: return
+        val path = TreePath(nodes[index].path)
+        tree.selectionPath = path
+        tree.scrollPathToVisible(path)
+    }
+
+    /** Says that no unreviewed change is left: in the status line for a while, or in a balloon without one (outline/16 R4). */
+    internal fun showAllReviewed() {
+        updateStatusLine()
+        if (!statusLine.isVisible || controller.isMinimised) {
+            balloonShower(ALL_REVIEWED)
+            return
+        }
+        statusLine.text = ALL_REVIEWED
+        statusMessage.restart()
+    }
+
+    internal fun stopStatusMessage() = statusMessage.stop()
+
+    private fun showBalloon(text: String) {
+        val target = if (isShowing) this else controller.viewer.component
+        if (!target.isShowing) return
+        JBPopupFactory.getInstance().createHtmlTextBalloonBuilder(text, MessageType.INFO, null)
+            .setFadeoutTime(STATUS_MESSAGE_MILLIS.toLong())
+            .createBalloon()
+            .show(RelativePoint.getCenterOf(target), Balloon.Position.above)
+    }
+
+    /** Shows the review progress and each action's current shortcut, while the outline shows a change (outline/16 R12 to R14). */
+    internal fun updateStatusLine() {
+        val shown = SmartDiffSettings.getInstance().reviewNavigation && hasChangeRows()
+        statusLine.isVisible = shown
+        if (!shown) {
+            statusMessage.stop()
+            statusLine.text = ""
+            return
+        }
+        if (statusMessage.isRunning) return
+        val reviewed = controller.reviewed
+        val count = reviewed.markable.count { it in reviewed.reviewed }
+        val progress = if (count > 0) "$count of ${reviewed.markable.size} reviewed" else null
+        val shortcuts = REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
+            val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id).ifEmpty { return@mapNotNull null }
+            val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: return@mapNotNull null
+            "$name $shortcut"
+        }
+        val text = (listOfNotNull(progress) + shortcuts).joinToString(" · ")
+        statusLine.foreground = UIUtil.getContextHelpForeground()
+        statusLine.text = if (text.isEmpty()) "" else "<html>${escape(text)}</html>"
+        statusLine.accessibleContext.accessibleName = text
+    }
+
+    /** A label whose height follows the panel's width, so a long line wraps (outline/15 R3, outline/16 R13). */
+    internal open inner class WrappedLabel : JBLabel() {
 
         init {
             setAllowAutoWrapping(true)
         }
+
+        /** The width this label has in the panel, or 0 before the panel is laid out. */
+        protected open fun outerWidth(): Int = panelWidth()
+
+        protected fun panelWidth(): Int = this@OutlinePanel.let { (it.width - it.insets.left - it.insets.right).coerceAtLeast(0) }
+
+        override fun getPreferredSize(): Dimension {
+            val view = getClientProperty(BasicHTML.propertyKey) as? View
+            val available = outerWidth() - insets.left - insets.right
+            if (view == null || available <= 0) return super.getPreferredSize()
+            // Height 0 lets the view choose its own; the spans are then those of the wrapped lines.
+            view.setSize(available.toFloat(), 0f)
+            return Dimension(available + insets.left + insets.right, ceil(view.getPreferredSpan(View.Y_AXIS)).toInt() + insets.top + insets.bottom)
+        }
+
+        /** The text wraps, so it never widens the panel's minimum (outline/09 R1, outline/15 R8). */
+        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
+    }
+
+    /** The compact header's summary line. Its height follows the panel's width, so a long line wraps (outline/15 R3). */
+    internal inner class SummaryLabel : WrappedLabel() {
+        // Nullable: the superclass constructor calls updateUI() before this class's fields are set.
+        private var parts: List<SummaryPart>? = null
+
+        override fun outerWidth(): Int = (panelWidth() - compactHeader.insets.left - compactHeader.insets.right).coerceAtLeast(0)
 
         fun show(parts: List<SummaryPart>) {
             this.parts = parts
@@ -379,18 +489,6 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             super.updateUI()
             if (parts != null) render()
         }
-
-        override fun getPreferredSize(): Dimension {
-            val view = getClientProperty(BasicHTML.propertyKey) as? View
-            val available = summaryWidth() - insets.left - insets.right
-            if (view == null || available <= 0) return super.getPreferredSize()
-            // Height 0 lets the view choose its own; the spans are then those of the wrapped lines.
-            view.setSize(available.toFloat(), 0f)
-            return Dimension(available + insets.left + insets.right, ceil(view.getPreferredSpan(View.Y_AXIS)).toInt() + insets.top + insets.bottom)
-        }
-
-        /** The summary wraps, so its text never widens the panel's minimum (outline/09 R1, outline/15 R8). */
-        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
     }
 
     /** Lists the candidate engines in the dropdown, which is shown only when there is a choice (§4). */
@@ -435,6 +533,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                 }
             }
         }
+        updateStatusLine()
         revalidate()
         repaint()
     }
@@ -624,6 +723,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val TREE = "tree"
         const val MESSAGE = "message"
         const val RELATIONSHIP_KIND_FILTER_ICON_PATH = "/icons/relationshipKindFilter.svg"
+
+        /** The review navigation actions, their group in the context menu, and how long the last message stays (outline/16). */
+        const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"
+        val REVIEW_NAVIGATION_ACTIONS = listOf("SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange")
+        const val ALL_REVIEWED = "All changes reviewed"
+        const val STATUS_MESSAGE_MILLIS = 3000
 
         /** The filter menu checkbox and settings page label for outline/11 R2. */
         const val MARK_COMMENT_ONLY = "Mark Comment-Only Changes"

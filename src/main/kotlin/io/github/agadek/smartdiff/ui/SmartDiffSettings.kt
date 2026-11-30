@@ -55,6 +55,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show the outline's header in two rows, with the summary on its own (outline/15 R1, settings/01 R29). */
         var compactOutlineHeader: Boolean = true
 
+        /** Offer the review navigation actions and the outline's status line (outline/16 R1, settings/01 R30). */
+        var reviewNavigation: Boolean = true
+
         /** Leave reviewed changes out of the outline (outline/12 R12). Off by default. */
         var hideReviewed: Boolean = false
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
@@ -192,6 +195,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.compactOutlineHeader
         set(value) = update { compactOutlineHeader = value }
 
+    /**
+     * Whether the review navigation actions and the outline's status line are there (outline/16 R1). Display-only:
+     * applying it updates open outlines without rebuilding their rows or comparing again (R15).
+     */
+    var reviewNavigation: Boolean
+        get() = current.reviewNavigation
+        set(value) = update { reviewNavigation = value }
+
     /** Whether the outline leaves reviewed changes out; a display setting for outline/10 R5 (outline/12 R12). */
     var hideReviewed: Boolean
         get() = current.hideReviewed
@@ -325,6 +336,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.markRewriteOnly = old.markRewriteOnly
             it.disabledEquivalenceRules = old.disabledEquivalenceRules
             it.compactOutlineHeader = old.compactOutlineHeader
+            it.reviewNavigation = old.reviewNavigation
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode
             it.highlightChangedTokens = old.highlightChangedTokens

@@ -172,6 +172,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::compactOutlineHeader)
                         .comment("Show the outline's summary on its own line, and keep Refresh, Settings, Minimise and Hide in one menu.")
                 }
+                row {
+                    checkBox("Review navigation in the outline")
+                        .bindSelected(settings::reviewNavigation)
+                        .comment("Step through the changes with \"Mark Reviewed and Go to Next Unreviewed\", \"Next Change\" and \"Previous Change\", with the progress and the shortcuts at the bottom of the outline.")
+                }
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
