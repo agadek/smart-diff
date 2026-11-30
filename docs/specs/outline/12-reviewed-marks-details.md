@@ -33,9 +33,9 @@ A stored mark is `(fileKey, path, fingerprint, markedAt)`.
 ### Rows and summary (R4, R5, R6, R7, R12)
 
 - `OutlineModel.build` and `RefactoringsModel.build` take `reviewed: Set<ChangeNode>`, default empty. A row whose nodes (as defined above) are all reviewed and not empty gets `reviewed = true`.
-- `appendItem` draws a reviewed row's title with `SimpleTextAttributes.GRAYED_ATTRIBUTES` and appends `reviewed` after the labels, note and confidence, in grey, with the same `, ` separator. A container shown only for its children has no labels, so it shows `reviewed` alone when R5 holds. `OutlineItem.label`, which is the accessible name, gains `reviewed` too, so the mark does not rely on grey alone (P8). The Changes tree calls `appendItem` with rows that are never reviewed, so it is unchanged.
+- `appendItem` draws a reviewed row's title with `SimpleTextAttributes.GRAYED_ATTRIBUTES` and appends `reviewed` after the labels, note and confidence, in grey, with the same `, ` separator. A container shown only for its children has no labels, so it shows `reviewed` alone when R5 holds. `OutlineItem.label`, which is the accessible name, gains `reviewed` too, so the mark does not rely on grey alone (P8). The Changes tree and the review trees call `appendItem` with copies of their rows that carry the same marks ([changes-tree/09](../changes-tree/09-review-progress.md)).
 - `OutlineModel.summary` takes the same set and adds `N of M reviewed` as the last part, after `N hidden` and before the analysis note, only when N is above 0 (R6, R7).
-- **Hide Reviewed** is a `DumbAwareToggleAction` at the end of the change type filter menu, after a separator, bound to `SmartDiffSettings.hideReviewed: Boolean = false`. With it on, `isHidden` treats a reviewed node as hidden, with the same container rules as a hidden type; reviewed nodes count in `N hidden`. The setting is a display setting for outline/10 R5. It is not on the settings page.
+- **Hide Reviewed** is a `DumbAwareToggleAction` at the end of the change type filter menu, after a separator, bound to `SmartDiffSettings.hideReviewed: Boolean = false`. With it on, `isHidden` treats a reviewed node as hidden, with the same container rules as a hidden type; reviewed nodes count in `N hidden`. The setting is a display setting for outline/10 R5, and the trees' filter uses it too, so changing it rebuilds the trees without comparing again ([changes-tree/09](../changes-tree/09-review-progress.md) R15, R16). It is not on the settings page.
 
 ### Actions (R2, R11, R14)
 
@@ -59,6 +59,6 @@ A stored mark is `(fileKey, path, fingerprint, markedAt)`.
 | `ReviewedOutlineModelTest`: label and accessible name, greyed title, container rule, group and parent marking, `N of M reviewed` with hidden nodes, no change without marks, Hide Reviewed with containers and the hidden count, unmarkable rows, the refactorings view's relationship and other-changes rows | R3, R4, R5, R6, R7, R12, R13 |
 | `OutlineIntegrationTest` outline 12: the context menu and Space mark and unmark without a new comparison and keep the selection; Clear Reviewed Marks; a second outline of the same file updates; an edit to one declaration drops only its mark; marks survive closing and reopening the diff | R2, R11, R14, R8, R9 |
 | `SmartDiffSettingsTest`: `hideReviewed` off by default, persisted, counted as a display setting | R12 |
-| `ChangesTreeFilterTest`: the Changes tree draws no `reviewed` label | Out of scope |
+| `ChangesTreeFilterTest`: the Changes tree draws no `reviewed` label without marks; [changes-tree/09](../changes-tree/09-review-progress.md) brings marks to the trees | changes-tree/09 R3 |
 
 The relationship benchmark and the corpus validation must give the same output as before, since classification does not change (R15).

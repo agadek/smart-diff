@@ -14,18 +14,23 @@ class FilteredRows(val items: List<OutlineItem>, val hiddenCount: Int)
  */
 object ChangesTreeFilter {
 
-    /** The rows of [items] that stay, and the number of changes hidden, including hidden containers that stay. */
-    fun filter(items: List<OutlineItem>, hidden: Set<ChangeType>): FilteredRows {
-        if (hidden.isEmpty()) return FilteredRows(items, 0)
+    /**
+     * The rows of [items] that stay, and the number of changes hidden, including hidden containers that stay. With
+     * [hideReviewed], a reviewed change row is hidden as a row of a hidden type is (changes-tree/09 R15).
+     */
+    fun filter(items: List<OutlineItem>, hidden: Set<ChangeType>, hideReviewed: Boolean = false): FilteredRows {
+        if (hidden.isEmpty() && !hideReviewed) return FilteredRows(items, 0)
         val hiddenTags = hidden.flatMapTo(HashSet()) { it.tags }
         var hiddenCount = 0
 
         fun filter(item: OutlineItem): OutlineItem? {
             val children = item.children.mapNotNull(::filter)
-            val isHidden = item.tags.isNotEmpty() && item.tags.all { it in hiddenTags }
+            val isHidden = (item.tags.isNotEmpty() && item.tags.all { it in hiddenTags }) ||
+                (hideReviewed && item.reviewed && item.node != null)
             if (isHidden) {
                 hiddenCount++
                 if (children.isEmpty()) return null
+                // The container keeps its node, so the reviewed actions still find it (changes-tree/09 details, Filter).
                 return OutlineItem(
                     item.kind,
                     item.title,
@@ -34,6 +39,9 @@ object ChangesTreeFilter {
                     item.newRange,
                     item.details,
                     children,
+                    node = item.node,
+                    endpoints = item.endpoints,
+                    reviewed = item.reviewed,
                 )
             }
             // A container with no labels of its own disappears when every child is filtered. A shown change with
@@ -49,6 +57,9 @@ object ChangesTreeFilter {
                 item.details,
                 children,
                 item.note,
+                node = item.node,
+                endpoints = item.endpoints,
+                reviewed = item.reviewed,
             )
         }
 

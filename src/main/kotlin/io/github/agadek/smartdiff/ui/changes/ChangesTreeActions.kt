@@ -48,6 +48,24 @@ class ChangesTreeHideChangeTypesGroup : DefaultActionGroup("Hide Change Types", 
         templatePresentation.description = "Hide types of changes from the Changes tree and the structural outline"
         templatePresentation.icon = AllIcons.General.Filter
         ChangeType.withoutCommentOnly.forEach { add(HideChangeTypeAction(it)) }
+        // changes-tree/09 R16: the outline's Hide Reviewed, the same setting.
+        addSeparator()
+        add(HideReviewedAction())
+    }
+
+    private class HideReviewedAction : DumbAwareToggleAction(HIDE_REVIEWED) {
+        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().hideReviewed
+
+        override fun setSelected(e: AnActionEvent, state: Boolean) {
+            SmartDiffSettings.getInstance().hideReviewed = state
+            notifyChangesTreeSettingsChanged()
+        }
+    }
+
+    companion object {
+        const val HIDE_REVIEWED = "Hide Reviewed"
     }
 
     private class HideChangeTypeAction(private val type: ChangeType) : DumbAwareToggleAction(type.text) {

@@ -385,7 +385,7 @@ _Avoid_: refactoring filter, relationship filter
 
 ### Reviewed mark
 
-A mark the reviewer puts on a change in the structural outline to say they have read it, kept until that declaration's text changes again.
+A mark the reviewer puts on a change in the structural outline, the Changes tree or a review tree to say they have read it, kept until that declaration's text changes again.
 _Avoid_: approved, checked, done
 
 ### Outline toggle
