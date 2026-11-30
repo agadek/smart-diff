@@ -1,6 +1,6 @@
 # Refactorings view
 
-Status: implemented, 2026-11-09
+Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../outline/17-quieter-outline-rows.md), 2026-11-30
 
 **Description:** A second view of the [structural outline](../../GLOSSARY.md#structural-outline) that lists the [relationships](../../GLOSSARY.md#relationship) of a file, such as renames, moves, extractions and inlinings, before the remaining changes.
 
