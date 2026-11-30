@@ -1,0 +1,96 @@
+package io.github.agadek.smartdiff.ui.changes
+
+import com.intellij.openapi.project.Project
+import io.github.agadek.smartdiff.engine.api.ChangeNode
+import io.github.agadek.smartdiff.engine.api.ComparisonRequest
+import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
+import io.github.agadek.smartdiff.ui.OutlineItem
+import io.github.agadek.smartdiff.ui.ReviewedMark
+import io.github.agadek.smartdiff.ui.ReviewedMarks
+import io.github.agadek.smartdiff.ui.identitySetOf
+import io.github.agadek.smartdiff.ui.nodesOf
+import java.util.IdentityHashMap
+
+/**
+ * What a tree summary keeps to match reviewed marks after the file texts are let go (changes-tree/09 details, "What a
+ * summary keeps"): the markable nodes of the compared result, with each one's declaration path and fingerprint.
+ * [fileKey] is the file's key in the project, or null for a file outside it, whose marks live in the tree's scope under
+ * [localKey] (R19).
+ */
+class ReviewIndex internal constructor(
+    val fileKey: String?,
+    val localKey: String,
+    val markable: Set<ChangeNode>,
+    val paths: Map<ChangeNode, String>,
+    val fingerprints: Map<ChangeNode, String>,
+) {
+    /** The nodes of [marks] that match a markable node by path and fingerprint (R13). */
+    fun reviewed(marks: List<ReviewedMark>): Set<ChangeNode> {
+        if (marks.isEmpty()) return emptySet()
+        val keys = marks.mapTo(HashSet()) { it.path to it.fingerprint }
+        return markable.filterTo(identitySetOf()) { node -> paths[node] to fingerprints[node] in keys }
+    }
+
+    /** A mark for each of [nodes], as the outline makes them. */
+    fun marksOf(nodes: Collection<ChangeNode>): List<ReviewedMark> = nodes.mapNotNull { node ->
+        val path = paths[node] ?: return@mapNotNull null
+        val fingerprint = fingerprints[node] ?: return@mapNotNull null
+        ReviewedMark(fileKey ?: localKey, path, fingerprint)
+    }
+
+    companion object {
+        /** The index of one compared file; [path] is the path the tree shows it under. */
+        fun of(
+            project: Project,
+            path: String,
+            result: ComparisonResult,
+            request: ComparisonRequest,
+            whitespacePolicy: WhitespacePolicy,
+        ): ReviewIndex {
+            val markable = ReviewedMarks.markable(result, request.oldText, request.newText, whitespacePolicy)
+            val allPaths = ReviewedMarks.paths(result)
+            val paths = IdentityHashMap<ChangeNode, String>()
+            val fingerprints = IdentityHashMap<ChangeNode, String>()
+            for (node in markable) {
+                paths[node] = allPaths[node] ?: continue
+                fingerprints[node] = ReviewedMarks.fingerprint(node, request)
+            }
+            return ReviewIndex(ReviewedMarks.keyOf(path, project.basePath), "local:$path", identitySetOf(markable), paths, fingerprints)
+        }
+    }
+}
+
+/** A file's review progress in a tree: its reviewed nodes, its rows with the reviewed label, and the summary's ending. */
+class ReviewProgress(val reviewed: Set<ChangeNode>, val items: List<OutlineItem>, val suffix: String) {
+    companion object {
+        /**
+         * The progress of a summary with [index] against [marks]. With no reviewed node the rows are [items] themselves
+         * and the suffix is empty, so the tree is as without this feature (R3).
+         */
+        fun of(index: ReviewIndex?, items: List<OutlineItem>, marks: List<ReviewedMark>): ReviewProgress {
+            if (index == null) return ReviewProgress(emptySet(), items, "")
+            val reviewed = index.reviewed(marks)
+            if (reviewed.isEmpty()) return ReviewProgress(reviewed, items, "")
+            val total = index.markable.size
+            // R1, R2: `all reviewed` replaces the counts once every markable change is reviewed.
+            val suffix = if (reviewed.size == total) " · all reviewed" else " · ${reviewed.size} of $total reviewed"
+            return ReviewProgress(reviewed, items.map { copy(it, index.markable, reviewed) }, suffix)
+        }
+
+        /** A copy of [item] and its rows, each reviewed when its markable nodes are all reviewed (R4, R5). */
+        private fun copy(item: OutlineItem, markable: Set<ChangeNode>, reviewed: Set<ChangeNode>): OutlineItem {
+            val children = item.children.map { copy(it, markable, reviewed) }
+            val nodes = nodesOf(item, markable)
+            return item.withChildren(children).also { it.reviewed = nodes.isNotEmpty() && nodes.all { node -> node in reviewed } }
+        }
+    }
+}
+
+/** One file's review state in one tree: its index, the scope that keeps local marks, and its progress (changes-tree/09). */
+class FileReview(val index: ReviewIndex?, val scope: ChangesSummaryService.SummaryScope, val progress: ReviewProgress)
+
+/** A file row that carries review progress, in the Changes tree or a review tree (changes-tree/09 R18). */
+interface ReviewFileNode {
+    val review: FileReview?
+}

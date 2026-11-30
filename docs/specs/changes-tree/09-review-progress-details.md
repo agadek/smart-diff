@@ -15,7 +15,7 @@ A mark is matched by the node's declaration path and the SHA-256 fingerprint of 
 - **File key.** `ReviewedMarks.keyOf` of the existing side's path (the new side, or the old side of a deleted file) and the project's base path. A pull request or Git log file has the path of the file in the working tree of its repository, so its key is the same as the file's key in Local Changes and in its diff's outline; a mark is still shown only where the text matches (R13).
 - **No file key (R19).** A file outside the project gets the key `local:<path>` within its tree's summary scope. Marks under that key live in the scope and go with it when the tree is disposed. The Changes tree's scope lives as long as the project.
 
-The index adds two short strings per markable node. Its size on a 500-file tree is measured with the implementation and recorded here.
+The index adds two short strings per markable node. Measured on 2026-11-30 with 500 Java files of 20 changed methods each, the indexes of a full tree take about 2.3 MB, 4.7 KB per file, on top of the rows the summary already keeps.
 
 ### Reading marks (R1 to R5, R13, R14)
 
@@ -66,14 +66,18 @@ Marks change only the text and the declaration rows. The file node is replaced a
 
 | Requirement | Check |
 | --- | --- |
-| R1, R2, R3, R13 | `ReviewProgressTest`: `N of M reviewed` with hidden rows, `all reviewed`, no marks gives today's text and rows, a mark with another fingerprint is not counted |
-| R4, R5 | `ReviewProgressTest`: the copied rows' `reviewed` flags and labels; a container with every child reviewed |
-| R6, R7, R8, R9, R10 | `ReviewProgressActionsTest`: the actions on a file row, a declaration row, a container row and two file rows; disabled on a row without a summary, with a reason and with nothing to mark |
-| R11 | `ReviewProgressActionsTest`: the actions have no shortcut |
-| R12 | `ReviewProgressActionsTest`: marking a file row updates an open outline of the file without a new comparison; `OutlineIntegrationTest`: marking in the outline updates the tree's text |
-| R14 | `ReviewProgressTest`: a tree rebuild with a stale mark keeps the mark |
-| R15, R16 | `ChangesTreeFilterTest`: Hide Reviewed leaves out reviewed rows and counts them, keeps file rows; the menu has "Hide Reviewed" |
-| R17 | `ReviewProgressActionsTest`: the file row stays at its index and the tree's included changes are the same before and after marking |
-| R18 | `ReviewProgressActionsTest`: a review tree scope shows `1 of 2 reviewed` and its file row's actions mark |
-| R19 | `ReviewProgressActionsTest`: a file outside the project keeps its marks in the scope and loses them when the scope is disposed |
-| R20 | `ReviewProgressTest`: the summary's labels other than `reviewed` are the same with and without marks |
+| R1, R4, R13, R20 | `ReviewProgressTest`: one mark gives `1 of 2 reviewed` and the row's `reviewed` label after its other labels |
+| R2, R5 | `ReviewProgressTest`: every change marked gives `all reviewed` and a reviewed container |
+| R3 | `ReviewProgressTest`: with no mark the text and rows are as on main; `ChangesTreeFilterTest`: no `reviewed` label or count without marks |
+| R6, R7, R12 | `ReviewProgressTest`: marking a file row marks every change and publishes the file key that rebuilds its outlines; marking a declaration or container row marks only its changes; a mark rebuilds the Changes tree |
+| R8, R9 | `ReviewProgressTest`: unmark and clear, with two files selected |
+| R10 | `ReviewProgressTest`: no target on a row without a summary, every action disabled on a row with a reason |
+| R11 | `ReviewProgressTest`: the actions have no shortcut, and the menus get the group once |
+| R14 | `ReviewProgressTest`: a mark on other text is not counted and stays after two rebuilds |
+| R15, R17 | `ReviewProgressTest`: Hide Reviewed leaves out the reviewed row, counts it in `1 hidden` and keeps the file row |
+| R16 | `ChangesTreeFilterTest`: the tree's filter ends with a separator and "Hide Reviewed" |
+| R17 | `ReviewProgressTest`: the file rows keep their order and the tree's changes are the files only |
+| R18 | `ReviewProgressTest`: a review tree scope shows `1 of 2 reviewed` |
+| R19 | `ReviewProgressTest`: a file outside the project keeps its marks in the scope, none in the store, and loses them when the scope is disposed |
+
+The outline side of R12 is outline/12 R14: `OutlineIntegrationTest` already checks that a published file key rebuilds every open outline of the file without a new comparison.

@@ -77,7 +77,9 @@ class ReviewSummaryNode internal constructor(
     val summary: String,
     /** The summary's tooltip, such as `generated: lock file` (changes-tree/08 R13). */
     val tooltip: String? = null,
-) : ChangesBrowserNode<Any>(original.userObject) {
+    /** The file's review progress in this tree (changes-tree/09 R18). */
+    override val review: FileReview? = null,
+) : ChangesBrowserNode<Any>(original.userObject), ReviewFileNode {
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
@@ -155,26 +157,30 @@ class ReviewTreeSummaries internal constructor(
 
     /** Puts summaries under [root]; returns whether a node was replaced. */
     internal fun applyTo(root: ChangesBrowserNode<*>): Boolean {
+        ReviewedTreeMenus.install()
         val settings = SmartDiffSettings.getInstance()
         val showSummary = settings.showChangesSummary
         val showDeclarations = settings.showChangesDeclarations
         // As in the Changes tree: with both settings off nothing is compared and the platform's rows stay (R12).
         if (!showSummary && !showDeclarations) return false
         val nodes = fileNodes(root)
-        val summaries = ChangesSummaryService.getInstance(project).summaries(nodes.map { it.second }, scope)
+        val service = ChangesSummaryService.getInstance(project)
+        val summaries = service.summaries(nodes.map { it.second }, scope)
         var changed = false
         for ((pair, summary) in nodes.zip(summaries)) {
             if (summary == null) continue
             val (node, change) = pair
-            val filtered = ChangesTreeFilter.filter(summary.items, settings.hiddenChangeTypes)
+            // changes-tree/09 R18: the same marks, rows and text as the Changes tree.
+            val review = service.review(summary, scope)
+            val filtered = ChangesTreeFilter.filter(review.progress.items, settings.hiddenChangeTypes, settings.hideReviewed)
             val rows = if (showDeclarations) filtered.items else emptyList()
             if (!showSummary && rows.isEmpty()) continue
             val parent = node.parent as? ChangesBrowserNode<*> ?: continue
             val index = parent.getIndex(node)
-            val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) else ""
+            val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) + review.progress.suffix else ""
             parent.remove(index)
             val tooltip = summary.tooltip?.takeIf { showSummary }
-            parent.insert(ReviewSummaryNode(node, change, text, tooltip).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
+            parent.insert(ReviewSummaryNode(node, change, text, tooltip, review).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
             changed = true
         }
         return changed

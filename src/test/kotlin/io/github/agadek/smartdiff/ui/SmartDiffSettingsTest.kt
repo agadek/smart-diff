@@ -66,7 +66,8 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue(settings.state.hideReviewed)
         assertTrue(settings.hideReviewed)
         assertEquals("hiding does not compare files again", analysis, settings.analysisRevision)
-        assertEquals("hiding does not rebuild the Changes tree", tree, settings.treeRevision)
+        // changes-tree/09-review-progress R15, R16: the trees hide reviewed rows too, so they rebuild without comparing.
+        assertEquals("hiding rebuilds the Changes tree", tree + 1, settings.treeRevision)
 
         settings.loadState(SmartDiffSettings.SettingsState().apply { hideReviewed = true })
         assertTrue("a stored true value is read back", settings.hideReviewed)
