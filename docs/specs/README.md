@@ -132,6 +132,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [07 Summaries in the Git log and pull requests](changes-tree/07-review-tree-summaries.md) | implemented, 2026-11-17 |
 | [08 Generated files](changes-tree/08-generated-files.md) | implemented, 2026-11-30 |
 | [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30 |
+| [10 Copy the structural summary](changes-tree/10-copy-summary.md) | proposed, 2026-11-30 |
 
 ## Settings
 
