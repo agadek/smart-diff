@@ -13,12 +13,13 @@ Status: implemented, 2026-11-30
 - **R3** While it is on, the summary line is on the header's second row, alone, and wraps instead of being cut off when the panel is narrow.
 - **R4** The summary line's text is the same as with the setting off.
 - **R5** Each count of the summary line has the colour its change type has in the rows, and parts with no row colour stay grey.
-- **R6** The overflow menu holds Refresh, Settings…, Minimise and Hide, with their shortcuts where they have one.
+- **R6** The overflow menu holds Refresh, the settings action `SMART Diff Settings`, Minimise and Hide, with their shortcuts where they have one.
 - **R7** Every action reachable from the header with the setting off is reachable with it on.
 - **R8** The header's first row fits in the outline's [minimum width](09-outline-minimum-width.md).
 - **R9** The usage note and the unanalyzed banner stay under the summary line.
 - **R10** With the setting off, the header is the same as before this feature.
 - **R11** Changing the setting updates open outlines without reopening the diff and without comparing again.
+- **R12** A summary line that wraps breaks only between its parts, so a count stays on one line with its label.
 
 ## Out of scope
 

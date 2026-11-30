@@ -634,10 +634,13 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** The filter menu checkbox for outline/12 R12. */
         const val HIDE_REVIEWED = "Hide Reviewed"
 
-        /** [parts] as one line of HTML, each in the color of its label's rows; the separators and the rest stay grey. */
+        /**
+         * [parts] as HTML, each in the color of its label's rows; the separators and the rest stay grey. A line breaks
+         * only at a separator, never inside a part (outline/15 R12).
+         */
         fun summaryHtml(parts: List<SummaryPart>): String = parts.joinToString(" · ", "<html>", "</html>") { part ->
             val color = if (part.tag == null) UIUtil.getContextHelpForeground() else tagColor(part.tag) ?: UIUtil.getLabelForeground()
-            "<span style='color:#${ColorUtil.toHex(color)}'>${escape(part.text)}</span>"
+            "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>${escape(part.text)}</span>"
         }
 
         fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

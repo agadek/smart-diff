@@ -79,6 +79,7 @@ import io.github.agadek.smartdiff.references.ReferencePass
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Container
+import java.awt.Rectangle
 import java.awt.event.ActionEvent
 import java.awt.event.FocusEvent
 import java.awt.event.KeyEvent
@@ -88,6 +89,9 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.KeyStroke
 import javax.swing.SwingUtilities
+import javax.swing.plaf.basic.BasicHTML
+import javax.swing.text.Position
+import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.TreePath
 
@@ -874,7 +878,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu`() {
-        // outline/15-compact-outline-header R2, R6, R7
+        // outline/15-compact-outline-header R2, R6, R7; outline/10-outline-settings-button R10
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
         assertTrue(panel.compactHeader.isVisible)
         assertFalse(panel.classicHeader.isVisible)
@@ -888,6 +892,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val overflow = panel.overflowAction.childActionsOrStubs.toList()
         assertEquals(listOf("Refresh", "SMART Diff Settings", null, "Minimise", "Hide"), overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } })
         assertTrue(overflow[2] is Separator)
+        assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[1] as OpenSmartDiffSettingsAction).templatePresentation.icon)
         assertEquals(
             "every classic action is reachable, as the same instance",
             actionsOf(panel.classicToolbar).toSet(),
@@ -916,7 +921,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 15 R3 the summary wraps instead of being cut off`() {
-        // outline/15-compact-outline-header R3
+        // outline/15-compact-outline-header R3, R12
         maskEngines(manyChangesEngine())
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         val panel = outline.panel
@@ -934,6 +939,34 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(panel.compactSummary.preferredSize, panel.compactSummary.size)
         assertTrue("the tree starts below the header", panel.compactHeader.height >= panel.compactSummary.y + panel.compactSummary.height)
 
+        // R12: at every width a part's first and last characters are on the same line.
+        val parts = (outline.state as OutlineState.Shown).summaryParts.map { it.text }
+        val lineCounts = mutableSetOf<Int>()
+        for (width in panel.minimumSize.width..700 step 5) {
+            panel.setSize(width, 600)
+            layOut(panel)
+            val label = panel.compactSummary
+            val view = label.getClientProperty(BasicHTML.propertyKey) as View
+            val shape = Rectangle(0, 0, label.width - label.insets.left - label.insets.right, label.height)
+            val shown = view.document.getText(0, view.document.length)
+            fun line(position: Int) = view.modelToView(position, shape, Position.Bias.Forward).bounds.y
+            var from = 0
+            val lines = mutableSetOf<Int>()
+            for (part in parts) {
+                val start = shown.indexOf(part, from)
+                assertTrue("'$part' with normal spaces is in '$shown'", start >= 0)
+                from = start + part.length
+                assertEquals("'$part' stays on one line at width $width", line(start), line(from - 1))
+                val end = view.modelToView(from - 1, shape, Position.Bias.Forward).bounds
+                assertTrue("'$part' is not cut off at width $width: $end in $shape", end.x + end.width <= shape.width && end.y + end.height <= shape.height)
+                lines += line(start)
+            }
+            lineCounts += lines.size
+        }
+        assertTrue("the widths cover one line and several: $lineCounts", 1 in lineCounts && lineCounts.any { it > 1 })
+        panel.setSize(panel.minimumSize.width, 600)
+        layOut(panel)
+
         val html = panel.compactSummary.text
         assertEquals(text, html.replace(Regex("<[^>]*>"), ""))
         assertFalse("no ellipsis", html.contains("…") || html.contains("..."))
@@ -948,7 +981,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         // outline/15-compact-outline-header R4, R5
         maskEngines(manyChangesEngine())
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
-        fun span(color: java.awt.Color, text: String) = "<span style='color:#${ColorUtil.toHex(color)}'>$text</span>"
+        fun span(color: java.awt.Color, text: String) = "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>$text</span>"
         val grey = UIUtil.getContextHelpForeground()
         assertEquals(
             listOf(

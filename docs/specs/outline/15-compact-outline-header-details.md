@@ -18,7 +18,7 @@ Status: implemented, 2026-11-30
 - **Overflow group (R6, R7):** a `DefaultActionGroup` with `isPopup = true`, icon `AllIcons.Actions.More`, text "More", holding `refresh`, `settingsAction`, a separator, `minimiseAction` and `hideAction`, the same action instances, so their `update` logic and shortcuts are unchanged. The platform's popup shows a shortcut next to an action that has one in the keymap; Hide has none of its own, and the outline toggle's shortcut is not on it, so none is added by hand.
 - **Row 2:** the summary component, then `usageNote`, then `banner`.
 
-The summary component is a `SimpleColoredComponent` wrapped so it wraps lines: it is a `JBLabel` in HTML mode (`<html>` with one `<span>` per part, coloured) with `setAllowAutoWrapping(true)`, so a long summary takes a second line instead of an ellipsis (R3). `setAllowAutoWrapping` alone does not give an HTML label the height of its wrapped lines, so the component computes its preferred height for the panel's width, and the panel asks again when its width changes. Its accessible name is the plain summary text.
+The summary component is a `SimpleColoredComponent` wrapped so it wraps lines: it is a `JBLabel` in HTML mode (`<html>` with one `<span>` per part, coloured) with `setAllowAutoWrapping(true)`, so a long summary takes a second line instead of an ellipsis (R3). `setAllowAutoWrapping` alone does not give an HTML label the height of its wrapped lines, so the component computes its preferred height for the panel's width, and the panel asks again when its width changes. Each part's `<span>` has `white-space:nowrap`, so a line breaks only at a separator and the text keeps its normal spaces (R12). Its accessible name is the plain summary text.
 
 ### Colours (R4, R5)
 
@@ -44,5 +44,6 @@ Row 1 holds at most six buttons (view toggle, two filters, the [label legend](..
 | R9 | `OutlineIntegrationTest` `test outline 15 R9 usage note and banner stay under the summary` |
 | R10 | `OutlineIntegrationTest` `test outline 15 R10 with the setting off the header is unchanged`: the classic toolbar's action list and the summary label's text are as on main |
 | R11 | `OutlineIntegrationTest` `test outline 15 R11 switching the setting swaps the header without comparing again`: the comparison count is unchanged |
+| R12 | `OutlineIntegrationTest` `test outline 15 R3 the summary wraps instead of being cut off`: at every width from the minimum to one line, a part's first and last characters are on the same line |
 
 Manual check: in light and dark themes, a Java diff with changed, added, removed and extracted declarations shows the coloured, unclipped summary; the overflow menu's actions work.

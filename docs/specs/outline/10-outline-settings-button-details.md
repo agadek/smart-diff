@@ -1,6 +1,6 @@
 # Outline settings button: details
 
-Status: implemented, 2026-11-15
+Status: implemented, 2026-11-15; R10 implemented with the [compact outline header](15-compact-outline-header.md), 2026-11-30
 
 Feature: [Outline settings button](10-outline-settings-button.md)
 
@@ -18,6 +18,7 @@ A new `OpenSmartDiffSettingsAction`, a `DumbAwareAction` in `io.github.agadek.sm
 Placement in the toolbars (R1, R3):
 
 - `OutlinePanel`: `DefaultActionGroup(viewAction, filter, kindsAction, refresh, settingsAction, minimiseAction, hideAction)`. Minimise and Hide stay at the end, as the window controls of tool windows do.
+- With the compact header on (R10), `OutlinePanel` shows the same action instance in its overflow menu, after `refresh` ([outline/15 details](15-compact-outline-header-details.md)); the toolbar above is the classic header's.
 - `MergeOutlinePanel`: the button is added after `refresh` when `controller.showsRefresh`, and after the filter otherwise, so it is the last action in the three-sided diff and in the merge window.
 
 The minimised strip has no button: it has no toolbar, and putting the panel back is one click.
@@ -68,6 +69,7 @@ Each controller keeps two snapshots taken when it starts and after each event:
 | R7 | `OutlineIntegrationTest` `test outline 10 R7 a rebuild keeps the selected row`: a row selected before a display change that keeps it shown is still selected after the event |
 | R8 | `OutlineIntegrationTest` `test outline 10 R8 turning off automatic opening keeps an open outline`: setting `showOutline` to false and publishing `CHANGED` leaves the panel in the splitter |
 | R9 | Manual: open the button's dialog in a running IDE, change several options, press Cancel, and check the outline, its selection and the editors are unchanged |
+| R10 | `OutlineIntegrationTest` `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu`: the overflow menu has `OpenSmartDiffSettingsAction` with the gear icon right after the refresh action |
 
 The manual check for the PR also covers R1 to R3 by sight in IC 2025.1 and the latest release: the gear is in the two-sided, three-sided and merge-window outlines, opens the *Tools | SMART Diff* page, and OK applies a changed filter to the open outline.
 
