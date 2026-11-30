@@ -1,6 +1,6 @@
 # Reviewed marks: details
 
-Status: implemented, 2026-11-16
+Status: implemented, 2026-11-16; R17 implemented with [review navigation](16-review-navigation.md), 2026-11-30
 
 **Feature:** [Reviewed marks](12-reviewed-marks.md)
 

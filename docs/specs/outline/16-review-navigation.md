@@ -1,6 +1,6 @@
 # Review navigation
 
-Status: accepted, 2026-11-30
+Status: implemented, 2026-11-30; R16 is checked with [find in the outline](18-find-in-outline.md)
 
 **Description:** Keyboard actions step through the [structural outline](../../GLOSSARY.md#structural-outline) like a review queue: "Mark Reviewed and Go to Next Unreviewed", "Next Change" and "Previous Change", each with a default shortcut. A status line at the bottom of the outline shows the progress and the shortcuts. A setting turns it off.
 
@@ -25,6 +25,8 @@ Status: accepted, 2026-11-30
 - **R15** Changing the setting updates open outlines without reopening the diff and without comparing again.
 - **R16** While the [find field](18-find-in-outline.md) has text, the three actions step through the rows the field leaves shown.
 - **R17** With Hide Reviewed on, "Mark Reviewed and Go to Next Unreviewed" moves to the next unreviewed change row after the marked row's place in the outline as it was before marking.
+- **R18** "Next Change" on the last change row and "Previous Change" on the first one leave the selection as it is.
+- **R19** "Mark Reviewed and Go to Next Unreviewed" passes a row that no reviewed mark can be put on, so such a row does not keep "All changes reviewed" from showing.
 
 ## Out of scope
 
