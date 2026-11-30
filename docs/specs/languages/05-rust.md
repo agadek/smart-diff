@@ -1,6 +1,6 @@
 # Rust
 
-Status: implemented, 2026-11-15; R19 and R20 accepted, 2026-11-30
+Status: implemented, 2026-11-15; R19 and R20 2026-11-30
 
 **Description:** The [declaration engine](../../GLOSSARY.md#declaration-engine) supports Rust files, through the JetBrains Rust plugin's parser, when the IDE has the Rust plugin.
 

@@ -1,6 +1,6 @@
 # Moves inside declarations
 
-Status: implemented, 2026-11-23; R22 and R23 amended and R29 and R30 accepted, 2026-11-30
+Status: implemented, 2026-11-23; R22 and R23 amended and R29 and R30 added 2026-11-30
 
 **Description:** The [declaration engine](../../GLOSSARY.md#declaration-engine) finds [code moves](../../GLOSSARY.md#code-move): statements removed from one place in a [matched](../../GLOSSARY.md#match) [declaration](../../GLOSSARY.md#declaration) and added at another place in the same declaration or another matched declaration of the file. The [structural outline](../../GLOSSARY.md#structural-outline) lists each code move as a [relationship](../../GLOSSARY.md#relationship), frames both positions, and shows the edits made inside the moved code.
 

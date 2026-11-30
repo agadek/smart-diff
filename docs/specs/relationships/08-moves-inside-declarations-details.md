@@ -1,6 +1,6 @@
 # Moves inside declarations: details
 
-Status: implemented, 2026-11-23; R22 and R23 amended and R29 and R30 accepted, 2026-11-30
+Status: implemented, 2026-11-23; R22 and R23 amended and R29 and R30 added 2026-11-30
 
 **Feature:** [Moves inside declarations](08-moves-inside-declarations.md)
 

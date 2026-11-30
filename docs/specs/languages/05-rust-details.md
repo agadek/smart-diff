@@ -1,6 +1,6 @@
 # Rust: details
 
-Status: implemented, 2026-11-15; R19 and R20 accepted, 2026-11-30
+Status: implemented, 2026-11-15; R19 and R20 2026-11-30
 
 **Feature:** [Rust](05-rust.md)
 
