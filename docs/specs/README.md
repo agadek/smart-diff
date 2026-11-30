@@ -67,6 +67,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [09 Kotlin and Scala equivalence rules](declarations/09-kotlin-scala-equivalence-rules.md) | implemented, 2026-11-17 |
 | [10 Fine-grained differencing](declarations/10-fine-grained-differencing.md) | implemented, 2026-11-23 |
 | [11 JavaScript, Python and Go equivalence rules](declarations/11-javascript-python-go-equivalence-rules.md) | implemented, 2026-11-27 |
+| [12 Rust equivalence rules](declarations/12-rust-equivalence-rules.md) | implemented, 2026-11-30 |
 
 ## Languages
 

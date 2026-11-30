@@ -10,6 +10,7 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 import io.github.agadek.smartdiff.engine.declarations.psi.DeclarationInfo
 import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
+import io.github.agadek.smartdiff.engine.declarations.model.EquivalenceRuleImpl
 
 /**
  * Rust declarations (languages/05-rust R3–R14). All Rust plugin PSI calls go through [RustInterop].
@@ -19,6 +20,9 @@ class RustDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIF
     override val guardedFeature: GuardedFeature get() = GuardedFeature.RUST_PROVIDER
 
     override fun supports(languageId: String): Boolean = languageId == "Rust"
+
+    // declarations/12 R1 to R15
+    override val equivalenceRules: List<EquivalenceRuleImpl> get() = RustEquivalenceRules.ALL
 
     override fun parse(project: Project, text: CharSequence, fileName: String?, dialect: Language?): PsiFile =
         RustInterop.parse(project, text)
