@@ -1,6 +1,6 @@
 # Generated files
 
-Status: proposed, 2026-11-30
+Status: implemented, 2026-11-30
 
 **Description:** A [generated file](../../GLOSSARY.md#generated-file), such as a lock file, a file with a generated-code header or a path that `.gitattributes` marks as generated or vendored, shows `generated` in the [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree) instead of a [summary line](../../GLOSSARY.md#summary-line), and is not compared there.
 

@@ -1,6 +1,6 @@
 # Generated files: details
 
-Status: proposed, 2026-11-30
+Status: implemented, 2026-11-30
 
 Feature: [Generated files](08-generated-files.md)
 
