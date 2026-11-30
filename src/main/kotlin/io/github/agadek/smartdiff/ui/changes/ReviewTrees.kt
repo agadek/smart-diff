@@ -75,11 +75,14 @@ class ReviewSummaryNode internal constructor(
     val original: ChangesBrowserNode<*>,
     val change: Change,
     val summary: String,
+    /** The summary's tooltip, such as `generated: lock file` (changes-tree/08 R13). */
+    val tooltip: String? = null,
 ) : ChangesBrowserNode<Any>(original.userObject) {
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
         if (summary.isNotEmpty()) renderer.append(FontUtil.spaceAndThinSpace() + summary, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        if (tooltip != null && summary.isNotEmpty()) renderer.toolTipText = tooltip
     }
 
     override fun getTextPresentation(): String = original.textPresentation
@@ -170,7 +173,8 @@ class ReviewTreeSummaries internal constructor(
             val index = parent.getIndex(node)
             val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) else ""
             parent.remove(index)
-            parent.insert(ReviewSummaryNode(node, change, text).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
+            val tooltip = summary.tooltip?.takeIf { showSummary }
+            parent.insert(ReviewSummaryNode(node, change, text, tooltip).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
             changed = true
         }
         return changed

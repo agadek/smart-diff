@@ -109,7 +109,7 @@ The header is the text up to the end of its fifth line or its first 1 024 charac
 
 `ChangesSummaryService` serves the Changes tree and the review trees, so both change in one place.
 
-- **Requests.** While "Mark generated files" is on, a file with no engine still gets a request when it is not a binary file type, so it can be checked (R12); its key has no engine id. While the setting is off, requests are made as before (R17).
+- **Requests.** While "Mark generated files" is on, a file with no engine still gets a request so it can be checked (R12); its key has no engine id. A binary or unknown file type, such as `yarn.lock` in an IDE without a file type for it, gets one only when its name or its attributes mark it, since it has no header to read. While the setting is off, requests are made as before (R17).
 - **Summary.** `summarize` checks the path first (attributes and lock file name). When those do not decide it, it reads the existing side's content and checks the header. A generated file then gets `FileSummary("generated", [], tooltip = source.label)` without calling `compareSafely` (R11). With "Summarize generated files in the Changes tree" on, a generated file with an engine is compared as before and its text gets `generated · ` in front; one with no engine keeps `generated` (R14). A file that is not generated and has no engine gets no summary, as before.
 - **Review trees (R19).** The path of the review tree's change is the working-tree path of the file, so its attribute files are the working tree's. The header is checked in the content of the revision the tree compares.
 - **Cache key.** `AnalysisStamp` gains `GeneratedFiles.revision` and both settings, so an attribute file change or a setting change computes the summaries again (R18).
