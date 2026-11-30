@@ -1,0 +1,19 @@
+case: code-move-2
+language: tree-sitter.swift
+corpus: swift
+category: code-move
+split: tuning
+expected:
+  relationships:
+    - kinds: [CODE_MOVE]
+      old: { path: "", kind: FUNCTION, name: "process", signature: "id: Int" }
+      new: { path: "", kind: FUNCTION, name: "finish", signature: "id: Int" }
+  changes:
+    - subject: { path: "", kind: FUNCTION, name: "process", signature: "id: Int" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: FUNCTION, name: "finish", signature: "id: Int" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A logging loop moves from process into finish."

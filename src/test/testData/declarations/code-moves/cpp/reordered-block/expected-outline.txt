@@ -1,0 +1,11 @@
+status: ANALYZED
+summary: 1 changed · tree-sitter
+container tree:
+  function OrderService::process(Order&)  changed
+    moved code lines 10–12 → 4–6  moved
+refactorings:
+  moved code in OrderService::process  high
+code moves:
+  moved code in OrderService::process  high
+    - "if (order.customer().empty() || order.items().empty()) {\n        throw std::invalid_argument("invalid order " + order.id());\n    }"
+    + "if (order.customer().empty() || order.items().empty()) {\n        throw std::invalid_argument("invalid order " + order.id());\n    }"

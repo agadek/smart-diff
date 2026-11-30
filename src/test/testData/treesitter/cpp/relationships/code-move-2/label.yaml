@@ -1,0 +1,19 @@
+case: code-move-2
+language: tree-sitter.cpp
+corpus: cpp
+category: code-move
+split: tuning
+expected:
+  relationships:
+    - kinds: [CODE_MOVE]
+      old: { path: "", kind: FUNCTION, name: "process", signature: "int" }
+      new: { path: "", kind: FUNCTION, name: "finish", signature: "int" }
+  changes:
+    - subject: { path: "", kind: FUNCTION, name: "process", signature: "int" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: FUNCTION, name: "finish", signature: "int" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A logging loop moves from process into finish."

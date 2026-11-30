@@ -118,7 +118,8 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
             old.fileRegion.ranges == new.fileRegion.ranges) return null
         // An unchanged region exists only to cover its exact ranges for the nothing-hidden check, so its span is the
         // first range, not the whole region; a reported region keeps its span for the outline.
-        val runs = tokenRuns(
+        // declarations/10 R25: source the parser read as blank space must be the same on both sides.
+        val runs = if (old.fileRegion.maskedText != new.fileRegion.maskedText) null else tokenRuns(
             content,
             old.fileRegion.tokens, old.fileRegion.tokenStarts,
             new.fileRegion.tokens, new.fileRegion.tokenStarts,
@@ -560,6 +561,8 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
         }
 
         private fun computeRuns(match: Match, content: Content): List<RangePair>? {
+            // declarations/10 R25: source the parser read as blank space must be the same on both sides.
+            if (match.old.maskedText != match.new.maskedText) return null
             val start = { declaration: Declaration -> declaration.range.start }
             fun own(declaration: Declaration, tokens: List<Token>): Pair<List<Token>, List<Int>> {
                 if (declaration.ownTokenStarts.size != tokens.size) return tokens to emptyList()

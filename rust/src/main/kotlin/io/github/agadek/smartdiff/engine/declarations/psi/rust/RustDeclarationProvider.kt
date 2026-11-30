@@ -13,7 +13,7 @@ import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
 import io.github.agadek.smartdiff.engine.declarations.model.EquivalenceRuleImpl
 
 /**
- * Rust declarations (languages/05-rust R3–R14). All Rust plugin PSI calls go through [RustInterop].
+ * Rust declarations (languages/05-rust R3–R14) and their statements (R19). All Rust plugin PSI calls go through [RustInterop].
  */
 class RustDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIFICANT) {
 
@@ -44,6 +44,15 @@ class RustDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIF
     }
 
     override fun significantWhitespace(file: PsiFile): List<TextRange> = RustInterop.significantWhitespace(file)
+
+    // languages/05-rust R19, relationships/08 R29: statements for code move detection.
+    override val findsStatements: Boolean get() = true
+
+    override fun isStatementBlock(element: PsiElement): Boolean = RustInterop.isStatementBlock(element)
+
+    override fun isStatement(element: PsiElement): Boolean = RustInterop.isStatement(element)
+
+    override fun statementKind(element: PsiElement): String = RustInterop.statementKind(element)
 
     private fun kind(name: String): DeclarationKind? = when (name) {
         "FUNCTION" -> DeclarationKind.FUNCTION

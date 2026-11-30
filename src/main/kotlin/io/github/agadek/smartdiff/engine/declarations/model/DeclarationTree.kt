@@ -81,6 +81,12 @@ class Declaration(
      * child declaration are the child's.
      */
     val statements: List<Statement> = emptyList(),
+    /**
+     * The words of the declaration's own source that the parser read as blank space, such as the macros that C and C++
+     * macro recovery masked (engines/06), in source order and joined by spaces; empty when there are none. A match whose
+     * two sides differ in it has no changed runs (declarations/10 R25).
+     */
+    val maskedText: String = "",
 ) {
     override fun toString(): String = "$kind $name" + (signature?.let { "($it)" } ?: "") + " $range"
 }
@@ -109,6 +115,8 @@ class FileRegion(
     val hasParseError: Boolean = false,
     /** The start offset of each of [tokens]; empty when the provider has no offsets, and then the region has no changed runs. */
     val tokenStarts: List<Int> = emptyList(),
+    /** As [Declaration.maskedText], for the region's tokens. */
+    val maskedText: String = "",
 )
 
 /** A lexer token; [type] is the lexer's token type name, compared together with [text]. */
