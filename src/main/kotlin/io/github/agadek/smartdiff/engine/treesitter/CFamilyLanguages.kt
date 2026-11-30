@@ -29,6 +29,24 @@ internal abstract class CFamilyLanguage(override val id: String, override val gr
 
     override fun isOpaque(type: String) = type in opaque
 
+    /**
+     * relationships/08 R29: a compound statement, and inside a function body a `case` and each branch of a preprocessor
+     * conditional, so a statement in an `#if` branch is in the branch's block.
+     */
+    override fun isStatementBlock(node: Int, syntax: TreeSitterSyntax, inBody: Boolean): Boolean {
+        val type = syntax.type(node)
+        return type == "compound_statement" || (inBody && (type == "case_statement" || type in PREPROCESSOR_BRANCHES))
+    }
+
+    /**
+     * Any node but a directive, a parse error, and a `case` value, a conditional's condition or name or its next branch,
+     * which are parts of the block's node and not statements (relationships/08 R29).
+     */
+    override fun isStatement(node: Int, syntax: TreeSitterSyntax): Boolean {
+        val type = syntax.type(node)
+        return type != "ERROR" && !type.startsWith("preproc_") && syntax.field(node) !in BLOCK_PARTS
+    }
+
     /** engines/06: macro patterns read as blank space. */
     override val recovers = true
 
@@ -245,5 +263,7 @@ internal abstract class CFamilyLanguage(override val id: String, override val gr
         )
         val DECLARATOR_EXTRAS = setOf("type_qualifier", "attribute_specifier", "attribute_declaration", "ms_call_modifier", "ms_pointer_modifier")
         val OPERATOR_SPACE = Regex("operator\\s+(?=[^\\w\\s])")
+        val PREPROCESSOR_BRANCHES = setOf("preproc_if", "preproc_ifdef", "preproc_else", "preproc_elif", "preproc_elifdef")
+        val BLOCK_PARTS = setOf("value", "condition", "name", "alternative")
     }
 }

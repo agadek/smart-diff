@@ -1,0 +1,8 @@
+status: ANALYZED
+summary: 1 changed
+container tree:
+  impl OrderService
+    function process(&mut self, &mut Order)  changed
+refactorings:
+  No refactorings found
+code moves:

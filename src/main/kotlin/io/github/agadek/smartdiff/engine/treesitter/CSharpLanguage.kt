@@ -21,6 +21,16 @@ internal object CSharpLanguage : TreeSitterLanguage {
 
     override fun isOpaque(type: String) = type in opaque
 
+    /** relationships/08 R29: a block, and the statements of a `switch` section. */
+    override fun isStatementBlock(node: Int, syntax: TreeSitterSyntax, inBody: Boolean) =
+        syntax.type(node) == "block" || syntax.type(node) == "switch_section"
+
+    /** A statement node or a nested block; a local function, a case label or a directive is not (relationships/08 R29). */
+    override fun isStatement(node: Int, syntax: TreeSitterSyntax): Boolean {
+        val type = syntax.type(node)
+        return type == "block" || (type.endsWith("_statement") && type != "local_function_statement")
+    }
+
     override fun isDocComment(text: String) = text.startsWith("///") || (text.startsWith("/**") && !text.startsWith("/**/"))
 
     override fun describe(node: Int, syntax: TreeSitterSyntax, inType: Boolean): List<Found>? = with(syntax) {
