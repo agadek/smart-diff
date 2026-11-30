@@ -1,0 +1,12 @@
+status: ANALYZED
+summary: 2 changed · tree-sitter
+container tree:
+  function OrderService::process(Order&)  changed, code moved to OrderService::finish(Order&)
+  function OrderService::finish(Order&)  changed
+    moved code lines 10–12 → 14–16  moved, from OrderService::process(Order&)
+refactorings:
+  moved code OrderService::process → OrderService::finish  high
+code moves:
+  moved code OrderService::process → OrderService::finish  high
+    - "for (const auto& item : order.items()) {\n        logger_.info("processed item " + item.id() + " for " + order.customer());\n    }"
+    + "for (const auto& item : order.items()) {\n        logger_.info("processed item " + item.id() + " for " + order.customer());\n    }"

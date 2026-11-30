@@ -1,0 +1,19 @@
+case: code-move-2
+language: tree-sitter.c-sharp
+corpus: c-sharp
+category: code-move
+split: tuning
+expected:
+  relationships:
+    - kinds: [CODE_MOVE]
+      old: { path: "class Orders", kind: METHOD, name: "Process", signature: "int" }
+      new: { path: "class Orders", kind: METHOD, name: "Finish", signature: "int" }
+  changes:
+    - subject: { path: "class Orders", kind: METHOD, name: "Process", signature: "int" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class Orders", kind: METHOD, name: "Finish", signature: "int" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A logging loop moves from Process into Finish."

@@ -1,6 +1,6 @@
 # Rust: details
 
-Status: implemented, 2026-11-15
+Status: implemented, 2026-11-15; R19 and R20 2026-11-30
 
 **Feature:** [Rust](05-rust.md)
 
@@ -99,6 +99,7 @@ S8 (2026-11-13, `com.jetbrains.rust` 251.26927.79 on IU 2025.1.3) confirmed thes
 - **Extraction, inlining, rename candidates and kind changes (R15):** they work on the declaration model and need no Rust code.
 - **Rename grouping (R18):** S8 (2026-11-13) showed that a path expression calling a function in the same file resolves on a light copy without a Cargo project: the `RsPath` for `callee` resolves to the `RsFunctionImpl` named `callee`. `RustReferenceResolver` registers next to the provider and follows paths, method calls and field lookups ([relationships/04 details](../relationships/04-rename-grouping-details.md#more-languages-r20-to-r24)). A method call does not resolve without the standard library, so it stays ordinary.
 - **Merges and Changes tree (R16):** both use the engine's result and need no Rust code.
+- **Moves inside declarations (R19, R20):** the provider lists statements as the other PSI providers do ([relationships/08 details](../relationships/08-moves-inside-declarations-details.md#statements)). `RustInterop.isStatementBlock` takes an `RsBlock` whose nearest enclosing item is a function that is a declaration, closures included; a block inside a macro invocation's arguments (an `RsMacroCall` reached first) or inside an item in a function body (another `RsItemElement` reached first) is not a statement block (R9, R14, R20). `RustInterop.isStatement` takes every child of the block but items and inner attributes, which separate the statements around them; a macro invocation in statement position is a statement, and so is a trailing expression without `;`. A statement's kind is the expression's PSI class for an expression statement, such as `RsIfExprImpl`, and the statement's own class otherwise, so an `if` never pairs with a `for` (`PsiDeclarationProvider.statementKind`, a hook added for this). `DeclarationEngine.VERSION` goes from 27 to 28 ([relationships/03](../relationships/03-relationship-matching.md) R18).
 
 ## 10. Phases
 
@@ -122,6 +123,7 @@ R2 is done: R15 to R17 pass, the benchmark keeps its `no-new-wrong-pairs` gate, 
 - **Merge fixtures:** `RustMergeFixturesTest` (`rust/src/test/kotlin/.../merge/`) runs the cases in `src/test/testData/rust/merge/` from the `:rust` test task, covering every case of [merge/05](../merge/05-scala-merges.md) R11 and Rust-specific merge cases (R16/R17).
 - **Relationship benchmark:** `RustRelationshipBenchmarkTest` (`rust/src/test/kotlin/.../relationships/`) runs the Rust cases listed in `src/test/testData/relationships-corpus-rust.txt` from the `:rust` test task, with `corpus: rust` cases in `src/test/testData/rust/relationships/` labelled as in [relationships/01](../relationships/01-relationship-benchmark.md) (usage labels left empty, since Rust has no usage groups).
 - **Corpus validation:** `RustCorpusValidationTest` (`rust/src/test/kotlin/.../psi/rust/`) runs from the `:rust` test task with `-Psmartdiff.validation.rust.corpus=<list>`; `CorpusValidationTest` and the benchmark's real-commit lines accept `.rs` files. The first run uses recent commits from two active open-source Rust projects and records the results in [VALIDATION.md](../../VALIDATION.md).
+- **Code moves:** `RustCodeMovesTest` (`rust/src/test/kotlin/.../psi/rust/`) checks the statements of a body and its nested blocks, a trailing expression, an `if` and a `for` of different kinds, an item in a body and a macro invocation's arguments (R19, R20), a reordered block and a block moved between two functions, and runs the golden fixtures in `src/test/testData/declarations/code-moves/rust/`. The benchmark's Rust `code-move` cases are listed in `src/test/testData/relationships-corpus-rust.txt`.
 - **Requirement names:** every test names its requirement, such as `// languages/05-rust R14`.
 
 ## 12. Open questions

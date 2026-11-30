@@ -1,0 +1,12 @@
+status: ANALYZED
+summary: 1 changed
+container tree:
+  impl OrderService
+    function process(&mut self, &mut Order)  changed
+      moved code lines 9–11 → 3–5  moved
+refactorings:
+  moved code in process  high
+code moves:
+  moved code in process  high
+    - "if order.customer.is_none() || order.items.is_empty() {\n            return Err(Error::Invalid(format!("invalid order {}", order.id)));\n        }"
+    + "if order.customer.is_none() || order.items.is_empty() {\n            return Err(Error::Invalid(format!("invalid order {}", order.id)));\n        }"

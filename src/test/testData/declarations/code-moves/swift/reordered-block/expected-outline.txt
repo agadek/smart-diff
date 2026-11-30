@@ -1,0 +1,12 @@
+status: ANALYZED
+summary: 1 changed · tree-sitter
+container tree:
+  class OrderService
+    method process(order: Order)  changed
+      moved code lines 9–11 → 3–5  moved
+refactorings:
+  moved code in process  high
+code moves:
+  moved code in process  high
+    - "if order.customer == nil || order.items.isEmpty {\n            fatalError("invalid order \\(order.id)")\n        }"
+    + "if order.customer == nil || order.items.isEmpty {\n            fatalError("invalid order \\(order.id)")\n        }"
