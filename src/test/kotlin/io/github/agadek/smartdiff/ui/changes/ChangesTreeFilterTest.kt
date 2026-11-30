@@ -263,7 +263,9 @@ class ChangesTreeFilterTest : BasePlatformTestCase() {
         val labels = filter.getChildren(manager).map { it.templatePresentation.text }
 
         // outline/11-comment-only-changes, out of scope: the Changes tree never gains the comment-only entry
-        assertEquals("one toggle per change type", ChangeType.withoutCommentOnly.map { it.text }, labels)
+        // changes-tree/09-review-progress R16: after the change types, a separator and Hide Reviewed
+        assertEquals("one toggle per change type", ChangeType.withoutCommentOnly.map { it.text }, labels.dropLast(2))
+        assertEquals(listOf(null, "Hide Reviewed"), labels.takeLast(2))
         assertFalse("the tree has no comment-only filter", ChangeType.COMMENT_ONLY.text in labels)
         assertTrue("the filter shares the toggles' group", actions.getChildren(manager).toList().contains(filter))
         val viewOptions = manager.getAction(ChangesTreeActions.VIEW_OPTIONS_GROUP_ID) as? DefaultActionGroup
@@ -415,8 +417,8 @@ class ChangesTreeFilterTest : BasePlatformTestCase() {
         assertTrue(delNode!!.summary.contains("removed"))
     }
 
-    fun `test outline 12 the Changes tree draws no reviewed label or filter`() {
-        // outline/12-reviewed-marks, out of scope
+    fun `test changes-tree 09 R3 R16 with no mark the tree draws no reviewed label, and the filter has Hide Reviewed`() {
+        // changes-tree/09-review-progress R3, R16 (replaces the outline/12 out-of-scope check)
         maskEngines(ScriptedEngine(cartResult()))
         val change = modified("Cart.java")
         summaryNode(change)
@@ -435,7 +437,7 @@ class ChangesTreeFilterTest : BasePlatformTestCase() {
         ChangesTreeActions.installNow()
         val manager = ActionManager.getInstance()
         val filter = manager.getAction("SmartDiff.ChangesTree.HideChangeTypes") as DefaultActionGroup
-        assertFalse("the tree has no Hide Reviewed entry", filter.getChildren(manager).any { it.templatePresentation.text == "Hide Reviewed" })
+        assertTrue("the tree's filter has Hide Reviewed", filter.getChildren(manager).any { it.templatePresentation.text == "Hide Reviewed" })
     }
 
     private fun maskEngines(vararg engines: ComparisonEngine) {
