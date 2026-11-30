@@ -1,6 +1,6 @@
 # Fine-grained differencing: details
 
-Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17)
+Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17); R24 and R25 accepted, 2026-11-30
 
 **Feature:** [Fine-grained differencing](10-fine-grained-differencing.md)
 
@@ -50,6 +50,20 @@ A run that spans the boundary of a native change is cut to the part inside it; t
 
 `SmartDiffSettings.highlightChangedTokens: Boolean = true`, shown on the settings page under the SMART Diff viewer as "Highlight changed tokens in the SMART Diff viewer" ([settings/01](../settings/01-settings-page.md) R23). It is a display setting: applying it rebuilds open outlines from the kept result, which calls `show` with new runs or with `NONE` and makes the viewer compare its lines again, without running the engine (R18).
 
+### Tree-sitter languages (R24, R25)
+
+**Findings.** Measured on main on 2026-11-30, with Tree-sitter engine version 3, before this change:
+
+1. The [Tree-sitter engine](../engines/05-tree-sitter-details.md) compares its declaration trees with `DeclarationAnalysis` (engines/05 R21), and `TreeSitterTreeBuilder` sets `ownTokenStarts` on every declaration, so a changed Swift, C#, C or C++ declaration already got changed runs and `comparedByTokens`. Nothing in the engine, `ChangedRuns`, `OutlineController` or `FilteringDiffViewer` checks the engine or the language, so the SMART Diff viewer already drew them. Three parts were missing: the builder gave the file region no `tokenStarts`, so a changed `#include` or `using` line kept the native word highlights; no declaration had statements, so there were no code moves; and engines/05 and the benchmark test still said the engine computes no changed runs.
+2. The token comparison is good enough on Tree-sitter tokens. Every leaf is a token whose type is its grammar symbol, or its text for an anonymous leaf, and a string literal is one token (engines/05 details §6, step 3), so a changed string is one run, highlighted whole, as a changed Java string is. A C or C++ directive's line break is a `LINE_BREAK` content token (engines/05 R18) that is equal on both sides unless the directive line itself is joined, split or edited, so it gives no run elsewhere. Macro recovery keeps the text's length and every offset (engines/06 details §1), so a recovered declaration's runs map back exactly to the source, and its masked words are `TEXT` tokens compared by text: when both sides mask the same words they match and give no run. When the sides mask different text, because a masked macro was edited or because a pattern matched on one side only (engines/06 details §4, "Sides that differ in what is masked"), one word can be a `TEXT` token on one side and a grammar token on the other, which would be a run where nothing was edited. R25 gives such a declaration no runs, so the native word highlights show it; this also drops the runs of an edit inside a masked macro's arguments, which is the conservative answer ([ADR 0003](../../adr/0003-conservative-classification.md)).
+3. A word that the grammar reads with another symbol on the two sides, such as an `identifier` that becomes a `type_identifier` because the code around it changed, is a run. The same token makes the declaration changed in classification, so the run shows why; this happens in the PSI languages too, where it is rarer because their lexers do not depend on context.
+
+**Design.**
+
+- `TreeSitterTreeBuilder` fills `FileRegion.tokenStarts` from the same tokens as the declarations' `ownTokenStarts`, so the file region is compared by tokens (R2, R24).
+- `Declaration` and `FileRegion` get `maskedText: String = ""`: the `TEXT` tokens among their own tokens, in order and joined by a space, which only macro recovery leaves between the tree's leaves (`TreeSitterTokens.TEXT`). `DeclarationAnalysis` does not compare a match by tokens when the two sides' `maskedText` differ, nor the file region when the two regions' do (R25). Such a match is then not compared by tokens, so it is neither the source nor the target of a code move ([relationships/08](../relationships/08-moves-inside-declarations.md) R25). PSI providers leave the field empty.
+- The Tree-sitter engine's version goes from 3 to 4, because results change.
+
 ### Validation against Difftastic and GumTree
 
 A Gradle task `fineGrainedBaselines`, not part of `check` or the release, reads the validation corpus's changed declarations and writes, for each one, the characters inside changed runs, inside the native word highlights, inside Difftastic's changed tokens and inside GumTree's changed nodes. Difftastic and GumTree are run as external tools found on the `PATH` of the developer's machine; neither is a dependency of the plugin (out of scope), and the task stops with a message when either is missing. The record in [VALIDATION.md](../../VALIDATION.md) gives, per language, the median share of each declaration's characters each tool highlights, and lists the declarations where the changed runs highlight more than both baselines (R21).
@@ -89,6 +103,7 @@ Each test names its requirement, for example `// declarations/10-fine-grained-di
 - `SmartDiffConfigurableTest`: the checkbox is on by default and stored in `SmartDiffSettings` (R1).
 - `FineGrainedBaselinesParsingTest`: Difftastic and GumTree JSON parsing, byte-to-character offsets, own characters, missed characters and the text-outside-the-runs check on tiny inputs (R21, R22).
 - The validation record for R21 and R22, written by `fineGrainedBaselines` and the manual review.
+- `TreeSitterCodeMovesTest` (with the Tree-sitter helper), per Tree-sitter language: a renamed local variable gives runs only on its occurrences, a reformatted function is formatting-only with none, a function with a parse error has none (R24, R2, R4, R9); a changed file region is compared by tokens (R24); a C++ function parsed with macro recovery gets runs when its masked text is equal on both sides and none when it differs (R25).
 
 ## Open questions
 

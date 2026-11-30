@@ -1,6 +1,6 @@
 # Moves inside declarations: details
 
-Status: implemented, 2026-11-23
+Status: implemented, 2026-11-23; R22 and R23 amended and R29 and R30 accepted, 2026-11-30
 
 **Feature:** [Moves inside declarations](08-moves-inside-declarations.md)
 
@@ -27,8 +27,20 @@ A `DeclarationProvider` gets `statements(declaration: Declaration, file: PsiFile
 | Kotlin | Children of a `KtBlockExpression`, including declarations of local variables, but not local functions or classes, which are child declarations where the provider has them |
 | Scala 2 and Scala 3 | Children of a `ScBlockExpr` or of a Scala 3 indented block, through the adapter the Scala provider already uses |
 | Python | Children of a `PyStatementList` |
+| JavaScript and TypeScript | Children of a block, as [languages/16](../languages/16-javascript-typescript.md) R16 says |
+| Go | Children of a `GoBlock` ([languages/17 details](../languages/17-go-details.md)) |
+| PHP | Children of a `GroupStatement` that is not the file's or a namespace's ([languages/19 details](../languages/19-php-details.md)) |
+| CSS | Children of a `CssBlock` and of an SCSS function's body ([languages/18 details](../languages/18-css-details.md)) |
+| Rust | Children of an `RsBlock` of a function that is a declaration, closures included, but not items or inner attributes, which separate the statements around them; nothing inside an item in a function body or inside a macro invocation's arguments ([languages/05](../languages/05-rust.md) R19, R20) |
+| Swift | Children of every `statements` node: the body of a function, initializer, closure, accessor, `if`, `guard`, `for`, `while` and `switch` case; a local `function_declaration`, `class_declaration`, `protocol_declaration`, `typealias_declaration`, `operator_declaration` or `precedence_group_declaration` is not a statement (R29, R30), and the statements of its body are the enclosing declaration's, in a block of their own, as a closure's are |
+| C# | Children of a `block` and of a `switch_section` whose node type ends in `_statement`, and nested `block`s; a `local_function_statement`, a case label and a directive are not statements (R29, R30), and a local function's body is a block of the enclosing declaration, as a lambda's is |
+| C and C++ | Children of a `compound_statement`, and, inside one, of a `case_statement` and of each branch of a preprocessor conditional (`preproc_if`, `preproc_ifdef`, `preproc_elif`, `preproc_elifdef`, `preproc_else`), so a statement in an `#if` branch is in the branch's block; a `preproc_*` node, a `case` value, a conditional's condition and name and an `ERROR` node are not statements (R29, R30) |
 
 The provider reads them in the same read action that builds the declaration tree. A statement's tokens are the declaration's own tokens inside its range, from `ownTokenStarts`.
+
+The Tree-sitter rows were found from the grammars' trees for sample functions in each language (2026-11-30, the grammar versions of [engines/05](../engines/05-tree-sitter.md) R29). For the Tree-sitter languages the table lives in each `TreeSitterLanguage` (`isStatementBlock`, `isStatement`) and `TreeSitterTreeBuilder` walks the syntax tree as `PsiDeclarationProvider` walks the PSI ([engines/05 details](../engines/05-tree-sitter-details.md#6-the-tree-builder), step 10). A statement's kind is its grammar node type, so an `if_statement` never pairs with a `for_statement` (R29). A child of a block that is not a statement still takes an index, so the statements before and after it are not adjacent (R30); in C and C++ a range that macro recovery masked between two statements, such as a directive line or a later `#else` branch in a function body ([engines/06](../engines/06-c-cpp-macro-recovery.md) R16), separates them the same way (R30). The statements of a masked branch are not in the tree, so they are never a code move (out of scope); they stay content of the function, which is compared by tokens while its masked text is the same on both sides ([declarations/10](../declarations/10-fine-grained-differencing.md) R25).
+
+For Rust, a statement's kind is the expression's PSI class for an expression statement (`RsExprStmt`), since every `if` and `for` in statement position is an `RsExprStmt`; other statements, such as `RsLetDecl`, keep their own class (`PsiDeclarationProvider.statementKind`).
 
 ### The algorithm
 
@@ -85,6 +97,8 @@ Each test names its requirement, for example `// relationships/08-moves-inside-d
 - `MovedCodeMarkersTest`: a code move gets markers on both sides and clicking selects its row (R18).
 - `OutlineControllerTest`: the setting off gives the outline without code moves, and applying it compares again (R1, R24).
 - The relationship benchmark's code move cases (R23).
+- `TreeSitterCodeMovesTest`, per Tree-sitter language: the statements and their kinds (R29); a nested statement names its parent (R29); a local function in Swift and C#, a directive and an `#ifdef` branch in C, and source masked by macro recovery separate statements (R30); a reordered block, a block moved between two functions with its nested statements, a short statement moved alone, a duplicated block, and in C two statements moved with a directive between them (R2 to R7, R22).
+- `CodeMovesFixturesTest` also runs golden fixtures for Swift, C#, C and C++ under `src/test/testData/declarations/code-moves/<language>/`, and `RustCodeMovesTest` for Rust (R22, R29, R30, [languages/05](../languages/05-rust.md) R19, R20).
 
 ## Implementation notes
 
@@ -99,6 +113,11 @@ Recorded when the feature was implemented, 2026-11-23:
 - The Changes tree and the merge outline send `detectCodeMoves = false`, since neither lists code moves.
 - `DeclarationEngine.VERSION` is 26.
 - The tests are `CodeMovesTest` (the detector's rules and the outline rows, for Java), `CodeMovesFixturesTest` (the golden fixtures of every language), `RefactoringsModelTest` (R16, R17) and `OutlineIntegrationTest` (R1, R18, R24: the marker click and applying the setting). A test makes the detector throw through `CodeMoveDetector.failureForTests` to check the Failure section.
+
+Recorded when the Tree-sitter languages and Rust were added, 2026-11-30:
+
+- The detector needed no change: it reads `Declaration.statements` and the changed runs, whatever built them. `TreeSitterEngine.VERSION` went from 3 to 4 and `DeclarationEngine.VERSION` from 27 to 28.
+- Each of Swift, C#, C, C++ and Rust has golden fixtures for a reordered block, a block moved between two functions, a moved block with an edit and a duplicated block, and C has two statements moved with a directive between them. The benchmark has three cases per language: `code-move-1` a reordered block, `code-move-2` a block moved between two functions, and `code-move-4` a duplicated block that must give none.
 
 ## Open questions
 
