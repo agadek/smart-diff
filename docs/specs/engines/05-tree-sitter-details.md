@@ -1,6 +1,6 @@
 # Tree-sitter engine: details
 
-Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the validation of T3, 2026-11-24)
+Status: implemented, 2026-11-24 (Swift 2026-11-18; C#, C and C++, and the validation of T3, 2026-11-24); R32 accepted, 2026-11-30
 
 **Feature:** [Tree-sitter engine](05-tree-sitter.md)
 
@@ -140,6 +140,10 @@ New `DeclarationKind` values: `PROTOCOL`, `ACTOR`, `DESTRUCTOR`, `SUBSCRIPT`, `N
 6. Everything outside top-level declarations, such as `#include`, `using` directives and `import` declarations, is the file region.
 7. `ERROR` and `MISSING` nodes set `hasParseError` on the smallest enclosing declaration, or on the file region (R20); the declaration engine then reports them as unanalyzed as for PSI parse errors ([technical specification §6.7](../../TECHNICAL-SPECIFICATION.md#67-parse-errors)).
 8. Call `cancellation.checkCanceled()` every 1,000 nodes.
+9. The file region's tokens keep their start offsets in `FileRegion.tokenStarts`, so a changed file region is compared by tokens (R32, [declarations/10](../declarations/10-fine-grained-differencing-details.md#tree-sitter-languages-r24-r25) R24), and each declaration and the file region get `maskedText`, the words macro recovery read as blank space among their own tokens (declarations/10 R25).
+10. A declaration found alone at its node gets `statements`: the builder walks the node, outside its children's ranges, and every node the language table calls a statement block (`TreeSitterLanguage.isStatementBlock`) gives its children that the table calls statements (`isStatement`), as the PSI providers do ([relationships/08 details](../relationships/08-moves-inside-declarations-details.md#statements), R32). A declaration that shares its node with others, such as `let a = 1, b = 2` or `int a, b;`, lists none. A statement's kind is its node type.
+
+Fine-grained differencing and moves inside declarations need nothing else from this engine: `DeclarationAnalysis` computes changed runs from `ownTokenStarts` and code moves from `statements` (R32). The engine version's leading number went from 3 to 4 with steps 9 and 10. The helper's protocol is unchanged: the tree it sends already holds every node, its type and its field.
 
 ### 7. Preprocessor directives
 
@@ -175,7 +179,8 @@ Each test names its requirement, for example `// engines/05-tree-sitter R14`.
 - Gradle checks in `check`: `checkTreeSitterNotices`, every pinned source has its `THIRD-PARTY-NOTICES.md` entry with the same version (R27); `checkTreeSitterArchiveSize`, the archive is at most 25 MB larger than `treeSitterArchiveBaselineBytes` (R28). The engine version test that names each grammar version (R29) comes with the engine in T1b.
 - The `treesitter-helper.yml` workflow, called by Build and Release, builds the helper on Linux, macOS and Windows runners on x64 and arm64 and runs `smokeTestTreeSitterHelper` there (the Intel Mac helper is cross-built on the Apple silicon runner and not started); Build and Release package all six (R22, R26). The engine contract suite and golden fixtures run on the Linux build job with that platform's helper.
 - `TreeSitterMergeFixturesTest` (platform test): the nine merge cases of merge/05 R11 for each language under `src/test/testData/treesitter/<language>/merge/`, with nothing hidden on either side (R6, R30).
-- `TreeSitterRelationshipBenchmarkTest` (platform test): the cases in `relationships-corpus-treesitter.txt`, a method rename, a class rename, a rename with a body change, a kind change, a move, an extraction and an inlining per language, run through the benchmark with this engine; every labelled relationship is found and the `no-new-wrong-pairs` gate passes (R21, R30).
+- `TreeSitterRelationshipBenchmarkTest` (platform test): the cases in `relationships-corpus-treesitter.txt`, a method rename, a class rename, a rename with a body change, a kind change, a move, an extraction, an inlining and three code-move cases per language, run through the benchmark with this engine; every labelled relationship is found and the `no-new-wrong-pairs` gate passes (R21, R30).
+- `TreeSitterCodeMovesTest` (unit test, with the helper the build made): changed runs per language (R32, declarations/10 R24, R25) and statements and code moves per language (R32, relationships/08 R22, R29, R30); `CodeMovesFixturesTest` runs the Tree-sitter languages' golden code-move fixtures, and the benchmark's `code-move` cases are in `relationships-corpus-treesitter.txt`.
 - `TreeSitterCorpusValidationTest`: real commits from `-Psmartdiff.validation.treesitter.corpus=<list>`, skipped without it, flagging fallbacks, hidden or empty results, same-name pairs, unanalyzed ranges, noisy and slow files (R30).
 
 ## Open questions
