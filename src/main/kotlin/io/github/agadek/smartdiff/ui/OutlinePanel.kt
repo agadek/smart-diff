@@ -528,7 +528,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      * while, or in a balloon without one (outline/16 R4, R20).
      */
     internal fun showAllReviewed(hidden: Int) {
-        val text = if (hidden > 0) "All shown changes reviewed ($hidden hidden)" else ALL_REVIEWED
+        val text = allReviewedText(hidden)
         updateStatusLine()
         if (!statusLine.isVisible || controller.isMinimised) {
             balloonShower(text)
@@ -1117,6 +1117,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"
         val REVIEW_NAVIGATION_ACTIONS = listOf("SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange")
         const val ALL_REVIEWED = "All changes reviewed"
+
+        /** What the outline says when no shown change is left unreviewed and [hidden] are hidden (outline/16 R4, R20). */
+        fun allReviewedText(hidden: Int): String = if (hidden > 0) "All shown changes reviewed ($hidden hidden)" else ALL_REVIEWED
         const val STATUS_MESSAGE_MILLIS = 3000
 
         /** The filter menu checkbox and settings page label for outline/11 R2. */
