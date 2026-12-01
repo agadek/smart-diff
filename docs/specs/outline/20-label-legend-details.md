@@ -1,6 +1,6 @@
 # Label legend: details
 
-Status: accepted, 2026-11-30
+Status: implemented, 2026-12-01
 
 **Feature:** [Label legend](20-label-legend.md)
 
@@ -16,16 +16,16 @@ A `JBPopupFactory.createComponentPopupBuilder(panel, null)` popup, movable, `set
 
 The panel is a grid with one line per entry: the label drawn by `appendItem`'s own colour mapping into a `SimpleColoredComponent` (so it looks as in the rows, R4), then the explanation. Entries come from `LabelLegend.entries()`, which lists:
 
-- every `Tag` the outline renderer can produce (`changed`, `signature changed`, `added`, `removed`, `moved`, `formatting-only`, `comment-only`, `rewrite-only`, `rename candidate`, `usages renamed`, `uncertain`, `unanalyzed` and any others in the enum), the relationship words of the [refactorings view](../../GLOSSARY.md#refactorings-view) rows (`extracted … from …`, `inlined`, `moved`, `rename … → …`, `kind change`, `moved code lines`), and `reviewed` (R4);
-- `high`, `medium` and `low`, and the three row colours (R5).
+- every `Tag` the outline renderer can produce (`changed`, `signature changed`, `added`, `removed`, `moved`, `formatting-only`, `comment-only`, `rewrite-only`, `rename candidate`, `usages renamed`, `uncertain`, `unanalyzed` and any others in the enum), `reviewed`, and one example title for each relationship kind of the [refactorings view](../../GLOSSARY.md#refactorings-view), such as `extracted b() from a()`, made by `RefactoringsModel.title` as a row's is (R4);
+- `high`, `medium` and `low`, and the colours of changed, added and removed rows (R5).
 
-The entries are keyed by the same enums and constants the renderer uses (`Tag`, `RelationshipKind`, `Confidence`), and `LabelLegendTest` fails when a value of those enums has no entry, so a new label can't ship without a legend line. `comment-only` and `rewrite-only` get "(opt-in)" while their setting is off (R6). The explanation texts are in `LabelLegend`, written from the dictionary entries' first sentence in plain words. Each entry also names its dictionary term: the label itself where the names match (`changed` → Changed, `formatting-only` → Formatting-only), and an explicit mapping where they differ (`usages renamed` → Usage, `reviewed` → Reviewed mark, `high`, `medium` and `low` → Confidence, `signature changed` → Signature changed, the row colours → Change type). `LabelLegendTest` reads `docs/GLOSSARY.md` from the repository at test time, collects its `###` headings, and fails when an entry's term has no heading (R7), so renaming or removing a dictionary entry fails the build. Whether an explanation still agrees in meaning with its entry is a review check, not a test.
+The entries are keyed by the same enums and constants the renderer uses (`Tag`, `RelationshipKind`, `Confidence`), and `LabelLegendTest` fails when a value of those enums has no entry, so a new label can't ship without a legend line. `comment-only` and `rewrite-only` get "(opt-in)" while their setting is off (R6). The explanation texts are in `LabelLegend`, written from the dictionary entries' first sentence in plain words. Each entry also names its dictionary term: the label itself where the names match (`changed` → Changed, `formatting-only` → Formatting-only), and an explicit mapping where they differ (`usages renamed` → Usage, `reviewed` → Reviewed mark, `high`, `medium` and `low` → Confidence, `signature changed` → Signature changed, the row colours → Change type, and the relationship kinds → Rename candidate, Moved, Kind change, Extraction, Inlining and Code move). `LabelLegendTest` reads `docs/GLOSSARY.md` from the repository at test time, collects its `###` headings, and fails when an entry's term has no heading (R7), so renaming or removing a dictionary entry fails the build. Whether an explanation still agrees in meaning with its entry is a review check, not a test.
 
 The last line is a `HyperlinkLabel` "More in the documentation" that calls `BrowserUtil.browse` with the project README's feature section URL on GitHub (R8). The plugin itself makes no network request.
 
 ### The first-run notice (R9, R10)
 
-An `EditorNotificationPanel`-style banner (`com.intellij.ui.EditorNotificationPanel` with `Status.Info`, public) added under the header, above the existing unanalyzed banner, with the text "New to SMART Diff? See what the labels mean", a link that opens the legend, and a close icon (R9). It shows when an outline first reaches `OutlineState.Shown` with at least one row and `SettingsState.labelLegendHintShown` is false. Closing it or opening the legend (from anywhere) sets `labelLegendHintShown = true` in the application-level settings, which removes the notice from every open outline (R10). `labelLegendHintShown` is a hidden setting, not a checkbox.
+A banner in the look of an editor notification (`JBUI.CurrentTheme.Banner.INFO_BACKGROUND`; `EditorNotificationPanel` itself has one line, which a narrow outline cuts off) added under the whole header, above the [find field](18-find-in-outline.md) and the rows, with the text "New to SMART Diff?", the link "See what the labels mean" that opens the legend, and a close icon, the link on a line of its own (R9). The unanalyzed banner belongs to the header and stays above it. The notice has no minimum width of its own, so it never widens the outline. It shows once an outline has reached `OutlineState.Shown` with at least one row while `SettingsState.labelLegendHintShown` is false, and then stays through later comparisons. Closing it or opening the legend (from anywhere) sets `labelLegendHintShown = true` in the application-level settings, which removes the notice from every open outline (R10). `labelLegendHintShown` is a hidden setting, not a checkbox.
 
 ### Setting (R1, R11, R12)
 
@@ -35,8 +35,8 @@ An `EditorNotificationPanel`-style banner (`com.intellij.ui.EditorNotificationPa
 
 | Requirement | Check |
 | --- | --- |
-| R1 | `SmartDiffSettingsTest` `test outline 20 R1 the legend is on by default` |
-| R2, R11 | `OutlineIntegrationTest` `test outline 20 R2 R11 the help button shows only while the setting is on`, in both header variants |
+| R1 | `SmartDiffSettingsTest` `test outline 20 R1 the legend is on by default`; `SmartDiffConfigurableTest` `test outline 20 R1 the legend checkbox is in the Interface group and is stored` |
+| R2, R11 | `OutlineIntegrationTest` `test outline 20 R2 R11 the help button shows only while the setting is on`, in both header variants; `test outline 15 R8 row 1 fits the minimum width` with the button |
 | R3 | `OutlineIntegrationTest` `test outline 20 R3 the legend opens and closes` |
 | R4, R5, R6 | `LabelLegendTest`: every `Tag`, `RelationshipKind` and `Confidence` has an entry; colours listed; opt-in marked while off |
 | R7 | `LabelLegendTest` `test outline 20 R7 each entry names a dictionary heading`: reads `docs/GLOSSARY.md` and checks every entry's term against its `###` headings |
