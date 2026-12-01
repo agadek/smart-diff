@@ -1,6 +1,6 @@
 # Label legend
 
-Status: accepted, 2026-11-30
+Status: implemented, 2026-12-01
 
 **Description:** A help button in the [structural outline](../../GLOSSARY.md#structural-outline)'s header opens the [label legend](../../GLOSSARY.md#label-legend), a short popup that explains each [label](../../GLOSSARY.md#label), colour and [confidence](../../GLOSSARY.md#confidence) word. The first time an outline shows rows, a one-time hint points to it. A setting turns both off.
 

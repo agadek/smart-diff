@@ -1,6 +1,6 @@
 # Outline settings button: details
 
-Status: implemented, 2026-11-15; R10 implemented with the [compact outline header](15-compact-outline-header.md), 2026-11-30
+Status: implemented, 2026-11-15; R10 implemented with the [compact outline header](15-compact-outline-header.md), 2026-11-30; R11 implemented with the [label legend](20-label-legend.md), 2026-12-01
 
 Feature: [Outline settings button](10-outline-settings-button.md)
 
@@ -70,6 +70,7 @@ Each controller keeps two snapshots taken when it starts and after each event:
 | R8 | `OutlineIntegrationTest` `test outline 10 R8 turning off automatic opening keeps an open outline`: setting `showOutline` to false and publishing `CHANGED` leaves the panel in the splitter |
 | R9 | Manual: open the button's dialog in a running IDE, change several options, press Cancel, and check the outline, its selection and the editors are unchanged |
 | R10 | `OutlineIntegrationTest` `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu`: the overflow menu has `OpenSmartDiffSettingsAction` with the gear icon right after the refresh action |
+| R11 | `OutlineIntegrationTest` `test outline 20 R2 R11 the help button shows only while the setting is on`; the R1 test runs with that setting off |
 
 The manual check for the PR also covers R1 to R3 by sight in IC 2025.1 and the latest release: the gear is in the two-sided, three-sided and merge-window outlines, opens the *Tools | SMART Diff* page, and OK applies a changed filter to the open outline.
 
