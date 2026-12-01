@@ -43,6 +43,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R33** "Group relationship markers in the editor gutter" is on by default and is enabled only while "Mark moved code in the editors" is on ([outline/19](../outline/19-relationship-gutter-marker.md)).
 - **R34** "Show label legend and first-run hint" is on by default ([outline/20](../outline/20-label-legend.md)).
 - **R35** Turning off any setting of R29 to R34 restores that part of the interface exactly as it was before the feature.
+- **R36** "Mention hidden unreviewed changes when all shown ones are reviewed", indented under "Review navigation in the outline", is on by default and is enabled only while that setting is on ([outline/16](../outline/16-review-navigation.md) R20, R21).
 
 ## References
 
