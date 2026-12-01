@@ -43,6 +43,16 @@ class SettingExamplesTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test settings 03 R4 pictures draw rows as the plugin does`() {
+        // settings/03-setting-help-examples R4; relationships/08 R12, declarations/10 R11, outline/16 R13
+        val codeMove = SettingExamples.of("Detect code moved inside declarations")!!.on.lines.map { it.text }
+        assertTrue(codeMove.toString(), "moved code lines 12–14 → 18–20  moved" in codeMove)
+        val tokens = SettingExamples.of("Highlight changed tokens in the SMART Diff viewer")!!.on.lines
+        assertTrue("changed lines keep their line colour", tokens.all { it.background != null })
+        val status = SettingExamples.of("Review navigation in the outline")!!.on.lines.last().text
+        assertTrue(status, status.startsWith("1 of 2 reviewed · "))
+    }
+
     fun `test settings 03 R4 an editor picture takes the editor scheme's background`() {
         // settings/03-setting-help-examples R4
         val view = SettingExamples.of("Mark moved code in the editors")!!.on

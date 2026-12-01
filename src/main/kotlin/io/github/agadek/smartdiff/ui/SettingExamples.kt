@@ -2,9 +2,11 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
+import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.editor.colors.EditorColors
 import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.colors.EditorFontType
+import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.ui.JBColor
@@ -15,6 +17,7 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.components.panels.VerticalLayout
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
+import io.github.agadek.smartdiff.engine.api.TextRange
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Component
@@ -46,6 +49,7 @@ internal class ExampleLine(
     val gutterIcon: Icon? = null,
     val background: Color? = null,
     val toolbar: List<Icon> = emptyList(),
+    val toolbarAfter: Boolean = false,
 ) {
     val text: String get() = fragments.joinToString("") { it.text }
 
@@ -56,7 +60,7 @@ internal class ExampleLine(
             icon?.let { "icon" },
             gutterIcon?.let { "gutter $it" },
             background?.let { "highlighted" },
-            toolbar.takeIf { it.isNotEmpty() }?.let { "toolbar ${it.size}" },
+            toolbar.takeIf { it.isNotEmpty() }?.let { "toolbar ${it.size}" + if (toolbarAfter) " after" else "" },
             fragments.filter { it.attributes.bgColor != null }.takeIf { it.isNotEmpty() }?.joinToString { "[${it.text}]" },
         ).filterNotNull().joinToString(" | ")
 }
@@ -120,7 +124,7 @@ internal object SettingExamples {
             tree(row("names()", Tag.CHANGED), row("place(Order)", Tag.CHANGED)),
         )
         "Detect code moved inside declarations" -> example(
-            tree(row("process()", Tag.CHANGED), ExampleLine(listOf(plain("moved code in process()")), AllIcons.Actions.MoveTo2)),
+            tree(row("process()", Tag.CHANGED), codeMoveRow()),
             tree(row("process()", Tag.CHANGED)),
         )
         "Mark moved code in the editors" -> example(
@@ -140,6 +144,7 @@ internal object SettingExamples {
             tree(
                 ExampleLine(
                     summary(),
+                    toolbarAfter = true,
                     toolbar = listOf(
                         AllIcons.General.Filter, AllIcons.Actions.ShowAsTree, AllIcons.Actions.Refresh, AllIcons.General.GearPlain,
                         AllIcons.General.CollapseComponent, AllIcons.General.HideToolWindow,
@@ -156,7 +161,7 @@ internal object SettingExamples {
             ),
         )
         "Review navigation in the outline" -> example(
-            tree(reviewedRow(), row("cancel()", Tag.ADDED), status("1 of 2 reviewed")),
+            tree(reviewedRow(), row("cancel()", Tag.ADDED), status(reviewStatus())),
             tree(reviewedRow(), row("cancel()", Tag.ADDED)),
         )
         "Mention hidden unreviewed changes when all shown ones are reviewed" -> example(
@@ -227,10 +232,15 @@ internal object SettingExamples {
             line.fragments.forEach { append(it.text, it.attributes) }
         }
         if (line.toolbar.isEmpty()) return text.apply { border = JBUI.Borders.emptyLeft(line.indent * INDENT) }
-        return JPanel(FlowLayout(FlowLayout.LEADING, JBUI.scale(4), JBUI.scale(1))).apply {
+        // The classic outline header has the summary on the left and the buttons on the right (outline/15).
+        val buttons = JPanel(FlowLayout(FlowLayout.LEADING, JBUI.scale(4), JBUI.scale(1))).apply {
             isOpaque = false
             line.toolbar.forEach { add(JBLabel(it)) }
-            if (line.fragments.isNotEmpty()) add(text)
+        }
+        return JPanel(BorderLayout(JBUI.scale(8), 0)).apply {
+            isOpaque = false
+            add(buttons, if (line.toolbarAfter) BorderLayout.EAST else BorderLayout.WEST)
+            if (line.fragments.isNotEmpty()) add(text, BorderLayout.CENTER)
         }
     }
 
@@ -273,8 +283,8 @@ internal object SettingExamples {
         val indented = "    if (order.isOpen()) {"
         return example(
             editor(
-                code(12, indented),
-                ExampleLine(listOf(plain("        total = price * qty "), token("* rate"), plain(";")), number = 13),
+                ExampleLine(listOf(plain(indented)), number = 12, background = line),
+                ExampleLine(listOf(plain("        total = price * qty "), token("* rate"), plain(";")), number = 13, background = line),
             ),
             editor(
                 ExampleLine(listOf(token("    "), plain(indented.trimStart())), number = 12, background = line),
@@ -297,6 +307,22 @@ internal object SettingExamples {
     /** An outline row as `appendItem` draws it: the title, two spaces, then the label in its color. */
     private fun row(title: String, tag: Tag) =
         ExampleLine(listOf(plain(title), RowLabel("  ", SimpleTextAttributes.REGULAR_ATTRIBUTES), RowLabel(tag.text, tagAttributes(tag))), AllIcons.Nodes.Method)
+
+    /** A code move row as the outline draws it: the lines it moved between, then `moved` (relationships/08 R12). */
+    private fun codeMoveRow(): ExampleLine {
+        val text = "x\n".repeat(30)
+        fun lines(first: Int, last: Int) = TextRange((first - 1) * 2, last * 2 - 1)
+        val title = OutlineModel.codeMoveTitle(lines(12, 14), lines(18, 20), text, text)
+        return ExampleLine(listOf(plain(title), plain("  "), RowLabel(Tag.MOVED.text, tagAttributes(Tag.MOVED))), indent = 1)
+    }
+
+    /** The review status line: the progress, then the first navigation action with its shortcut (outline/16 R13). */
+    private fun reviewStatus(): String {
+        val id = OutlinePanel.REVIEW_NAVIGATION_ACTIONS.first()
+        val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: "Mark Reviewed and Go to Next Unreviewed"
+        val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id)
+        return "1 of 2 reviewed · " + if (shortcut.isEmpty()) name else "$name $shortcut"
+    }
 
     private fun reviewedRow() = ExampleLine(
         listOf(grey("place(Order)"), grey("  "), RowLabel(Tag.CHANGED.text, tagAttributes(Tag.CHANGED)), grey(", $REVIEWED_LABEL")),
