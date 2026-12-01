@@ -12,6 +12,8 @@ jobs:
     uses: ./.github/workflows/treesitter-helper.yml
     with:
       ref: ${{ github.event.release.tag_name }}
+      # A release always builds and starts every helper anew rather than reusing cached ones.
+      fresh: true
 
   release:
     name: Build, sign and publish

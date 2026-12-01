@@ -3,7 +3,21 @@ name: Build
 on:
   push:
     branches: [main]
+  # A pull request that changes only documentation the build never reads skips the build. docs/VALIDATION.md and
+  # docs/PLATFORM-API.md are read by tests and checks, CHANGELOG.md by the plugin's change notes, so they still build.
+  # Every push to main builds whatever it changes.
   pull_request:
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!README.md"
+      - "!AGENTS.md"
+      - "!LICENSE"
+      - "docs/VALIDATION.md"
+      - "docs/PLATFORM-API.md"
+  # Weekly on main: the only run whose Plugin Verifier jobs save the Gradle cache (see the verify job).
+  schedule:
+    - cron: "0 3 * * 1"
   workflow_dispatch:
 
 concurrency:
@@ -64,16 +78,26 @@ jobs:
       matrix:
         ides: [idea, pycharm, rustrover, webstorm, goland, phpstorm, datagrip]
     steps:
-      # The verifier downloads one full IDE per version; make room on the runner.
+      # The verifier downloads one full IDE per version; make room on the runner. The removal runs in the background
+      # while the Gradle cache is restored, and the job waits for it before the verifier downloads anything.
       - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+        run: nohup sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL > /dev/null 2>&1 &
 
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
+      # The seven verifier jobs share most of their Gradle cache (the IDEs they download). Saving it from each of them
+      # on every push to main took up to four minutes per job; they now restore it and only the weekly run saves it.
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name != 'schedule' }}
+
+      - name: Wait for the disk space
+        run: |
+          while pgrep -f "rm -rf /usr/share/dotnet" > /dev/null; do sleep 5; done
+          df -h /
 
       - name: Verify plugin
         run: ./gradlew verifyPlugin -Psmartdiff.verifier.ides=${{ matrix.ides }}
