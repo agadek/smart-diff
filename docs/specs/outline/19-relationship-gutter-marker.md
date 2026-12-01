@@ -1,6 +1,6 @@
 # Relationship gutter marker
 
-Status: accepted, 2026-11-30
+Status: accepted, 2026-11-30; R15 and R16 accepted 2026-12-01
 
 **Description:** Each [declaration](../../GLOSSARY.md#declaration) that takes part in a [relationship](../../GLOSSARY.md#relationship) the outline lists gets one [relationship marker](../../GLOSSARY.md#relationship-marker) in each editor's gutter, which shows how many relationships it has and opens a list of them. It replaces the separate [moved-code marker](../../GLOSSARY.md#moved-code-marker) for that declaration. A setting turns it off.
 
@@ -22,6 +22,8 @@ Status: accepted, 2026-11-30
 - **R12** Gutter icons that the platform's diff adds are unchanged.
 - **R13** With the setting off, the editors are the same as before this feature.
 - **R14** Changing the setting updates open diffs without comparing again.
+- **R15** In the [container tree](../../GLOSSARY.md#container-tree), a relationship's row is its code move's row, the row of the declaration at its other end, or else the marked declaration's own row, and a declaration whose row the tree does not list has no marker.
+- **R16** The statements of a code move keep their moved-code marker, which is at the statements and not at a declaration.
 
 ## Out of scope
 
