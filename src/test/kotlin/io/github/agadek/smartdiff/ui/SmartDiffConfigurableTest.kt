@@ -209,6 +209,35 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 19 R1 the grouped markers checkbox is in the Interface group and follows moved code`() {
+        // outline/19-relationship-gutter-marker R1, R11; settings/01-settings-page R33
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val moved = findBox(panel, "Mark moved code in the editors")
+            val box = findBox(panel, "Group relationship markers in the editor gutter")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertTrue(box.isEnabled)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertTrue("after the other interface settings", boxes.indexOf("Group relationship markers in the editor gutter") > boxes.indexOf("Show label legend and first-run hint"))
+
+            moved.isSelected = false
+            assertFalse("enabled only with moved-code markers", box.isEnabled)
+            moved.isSelected = true
+            assertTrue(box.isEnabled)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.groupRelationshipMarkers)
+            assertTrue(settings.markMovedCode)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test engines 04 R17 the default engine table has no Lines row`() {
         // engines/04-moved-lines R17: the line engine is not registered on the extension point.
         val engines = EngineRegistry.getInstance(ProjectManager.getInstance().defaultProject).engines()

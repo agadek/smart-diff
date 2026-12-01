@@ -255,6 +255,25 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue(settings.labelLegendHintShown)
     }
 
+    // outline/19-relationship-gutter-marker R1, R14; settings/01-settings-page R33
+    fun `test outline 19 R1 grouped markers are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("grouped markers are on by default", settings.groupRelationshipMarkers)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.groupRelationshipMarkers = false
+
+        assertFalse(settings.state.groupRelationshipMarkers)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.groupRelationshipMarkers)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { groupRelationshipMarkers = false })
+        assertFalse("a stored false value is read back", settings.groupRelationshipMarkers)
+    }
+
     // outline/13 R1, R13; settings/01 R20
     fun `test outline 13 R13 the settings page has the checkbox`() {
         settings.loadState(SmartDiffSettings.SettingsState())

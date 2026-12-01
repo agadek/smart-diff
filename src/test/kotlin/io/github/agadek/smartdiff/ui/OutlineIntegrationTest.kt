@@ -3231,6 +3231,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 13 R7 clicking a marker selects the row`() {
+        // The moved-code icon itself: outline/19 replaces it while its setting is on.
+        settings.groupRelationshipMarkers = false
         // outline/13 R7
         maskEngines(MovedEngine())
         val shown = open(movedHistory())
@@ -3278,6 +3280,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 13 R8 clicking a marker while minimised shows the panel`() {
+        // The moved-code icon itself: outline/19 replaces it while its setting is on.
+        settings.groupRelationshipMarkers = false
         // outline/13 R8
         maskEngines(MovedEngine())
         val shown = open(movedHistory())
