@@ -177,10 +177,17 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::quieterOutlineRows)
                         .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and shorten rows that are too long for the outline.")
                 }
+                lateinit var reviewNavigation: Cell<JBCheckBox>
                 row {
-                    checkBox("Review navigation in the outline")
+                    reviewNavigation = checkBox("Review navigation in the outline")
                         .bindSelected(settings::reviewNavigation)
                         .comment("Step through the changes with \"Mark Reviewed and Go to Next Unreviewed\", \"Next Change\" and \"Previous Change\", with the progress and the shortcuts at the bottom of the outline.")
+                }
+                indent {
+                    row {
+                        checkBox("Mention hidden unreviewed changes when all shown ones are reviewed")
+                            .bindSelected(settings::mentionHiddenUnreviewed)
+                    }.enabledIf(reviewNavigation.selected)
                 }
                 row {
                     checkBox("Find in the outline")
