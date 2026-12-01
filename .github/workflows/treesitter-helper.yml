@@ -1,8 +1,13 @@
 name: Tree-sitter helper
 
 # engines/05 R22, ADR 0016: the Tree-sitter helper for each platform, built and started on that platform's runner and
-# uploaded as treesitter-helper-<platform>. The Intel Mac helper is cross-built on the Apple silicon runner. Build and
+# uploaded as treesitter-helper-<platform>. The Intel Mac helper is cross-built in the Apple silicon job. Build and
 # Release download all six before packaging the plugin.
+#
+# The six helpers are cached together under a hash of everything that builds them (the helper source, the pinned
+# grammar sources and compiler flags in gradle/treesitter-helper.gradle.kts, and this workflow's compilers). The cache is
+# saved only after every platform's job built its helper and started it, so a cache hit re-publishes helpers that
+# passed the same checks. Release passes `fresh` to always build them anew.
 on:
   workflow_call:
     inputs:
@@ -10,10 +15,36 @@ on:
         description: The commit or tag to build; empty for the calling workflow's own.
         type: string
         default: ""
+      fresh:
+        description: Build every helper even when the cache holds them.
+        type: boolean
+        default: false
 
 jobs:
+  plan:
+    name: Tree-sitter helper cache
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      hit: ${{ steps.lookup.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - id: key
+        run: echo "key=treesitter-helpers-v1-${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper.yml') }}" >> "$GITHUB_OUTPUT"
+      - id: lookup
+        if: ${{ !inputs.fresh }}
+        uses: actions/cache/restore@v6
+        with:
+          path: build/treesitter/helpers
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
   helper:
     name: Tree-sitter helper (${{ matrix.platform }})
+    needs: plan
+    if: ${{ needs.plan.outputs.hit != 'true' }}
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -21,8 +52,8 @@ jobs:
         include:
           - { platform: linux-x64, runner: ubuntu-latest }
           - { platform: linux-arm64, runner: ubuntu-24.04-arm }
-          - { platform: mac-arm64, runner: macos-latest }
-          - { platform: mac-x64, runner: macos-latest, cc: "clang -arch x86_64", cross: true }
+          # The Intel Mac helper is cross-built here too, so a rebuild waits for one macOS runner, not two.
+          - { platform: mac-arm64, runner: macos-latest, cross: mac-x64, cross-cc: "clang -arch x86_64" }
           - { platform: windows-x64, runner: windows-latest, cc: clang }
           - { platform: windows-arm64, runner: windows-11-arm, cc: clang }
     steps:
@@ -42,7 +73,6 @@ jobs:
         run: ./gradlew buildTreeSitterHelper -PtreeSitterPlatform=${{ matrix.platform }}
 
       - name: Start the helper
-        if: ${{ !matrix.cross }}
         shell: bash
         run: ./gradlew smokeTestTreeSitterHelper
 
@@ -52,3 +82,84 @@ jobs:
           path: build/treesitter/helpers/${{ matrix.platform }}
           if-no-files-found: error
 
+      - name: Cross-build the ${{ matrix.cross }} helper
+        if: ${{ matrix.cross }}
+        shell: bash
+        env:
+          CC: ${{ matrix.cross-cc }}
+        run: ./gradlew buildTreeSitterHelper -PtreeSitterPlatform=${{ matrix.cross }}
+
+      - if: ${{ matrix.cross }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-${{ matrix.cross }}
+          path: build/treesitter/helpers/${{ matrix.cross }}
+          if-no-files-found: error
+
+  save:
+    name: Tree-sitter helper cache (save)
+    needs: [plan, helper]
+    if: ${{ needs.plan.outputs.hit != 'true' && needs.helper.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: treesitter-helper-*
+          path: build/treesitter/helpers
+      - name: Place the helpers
+        run: |
+          cd build/treesitter/helpers
+          for dir in treesitter-helper-*; do mv "$dir" "${dir#treesitter-helper-}"; done
+          chmod +x */smartdiff-treesitter || true
+          ls -R
+      - uses: actions/cache/save@v6
+        with:
+          path: build/treesitter/helpers
+          key: ${{ needs.plan.outputs.key }}
+
+  cached:
+    name: Tree-sitter helper (cached)
+    needs: plan
+    if: ${{ needs.plan.outputs.hit == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v6
+        with:
+          path: build/treesitter/helpers
+          key: ${{ needs.plan.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Check every platform's helper is there
+        run: |
+          ls -R build/treesitter/helpers
+          for platform in linux-x64 linux-arm64 mac-arm64 mac-x64; do test -x "build/treesitter/helpers/$platform/smartdiff-treesitter"; done
+          for platform in windows-x64 windows-arm64; do test -f "build/treesitter/helpers/$platform/smartdiff-treesitter.exe"; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-linux-x64
+          path: build/treesitter/helpers/linux-x64
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-linux-arm64
+          path: build/treesitter/helpers/linux-arm64
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-mac-arm64
+          path: build/treesitter/helpers/mac-arm64
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-mac-x64
+          path: build/treesitter/helpers/mac-x64
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-windows-x64
+          path: build/treesitter/helpers/windows-x64
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-windows-arm64
+          path: build/treesitter/helpers/windows-arm64
+          if-no-files-found: error
