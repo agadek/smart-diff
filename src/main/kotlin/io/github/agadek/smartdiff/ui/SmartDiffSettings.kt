@@ -72,6 +72,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
         var markMovedCode: Boolean = true
 
+        /** Show one gutter marker for all relationships of a declaration (outline/19 R1, settings/01 R33). */
+        var groupRelationshipMarkers: Boolean = true
+
         /** Highlight the changed runs inside changed lines in the SMART Diff viewer (declarations/10 R1). */
         var highlightChangedTokens: Boolean = true
 
@@ -242,6 +245,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.markMovedCode
         set(value) = update { markMovedCode = value }
 
+    /** Whether a declaration's relationships share one gutter marker (outline/19 R1). Display-only: no new comparison (R14). */
+    var groupRelationshipMarkers: Boolean
+        get() = current.groupRelationshipMarkers
+        set(value) = update { groupRelationshipMarkers = value }
+
     /**
      * Whether the SMART Diff viewer highlights changed runs in place of the native word highlights (declarations/10 R1).
      * Display-only: applying it rebuilds open outlines from the kept result without comparing again (R18).
@@ -372,6 +380,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.findInOutline = old.findInOutline
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode
+            it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.highlightChangedTokens = old.highlightChangedTokens
             it.mergeGroupedBySide = old.mergeGroupedBySide
             it.mergeHideBothSides = old.mergeHideBothSides

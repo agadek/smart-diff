@@ -131,6 +131,8 @@ class OutlineItem(
     val moved: Boolean = false,
     /** A relationship row's evidence for its tooltip, one line each, when it is not in [children] (outline/17 R2, R3). */
     val evidence: List<String> = emptyList(),
+    /** The relationship a relationship row shows (outline/19 R2). */
+    val relationship: Relationship? = null,
 ) {
     val isGroup: Boolean
         get() = kind == ItemKind.FORMATTING_GROUP || kind == ItemKind.UNCERTAIN_GROUP ||
@@ -182,11 +184,11 @@ class OutlineItem(
 
     /** A copy of this row with new children, which keeps every other field. */
     internal fun withChildren(children: List<OutlineItem>): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved, evidence)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship)
 
     /** A copy without the move marker, for a container tree row shown under the refactorings view's Other changes. */
     internal fun withoutMoved(): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, evidence = evidence)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, evidence = evidence, relationship = relationship)
 
     /** A copy of this row without its own labels or details, as a container of the rows that remain. */
     internal fun asContainer(children: List<OutlineItem>): OutlineItem =

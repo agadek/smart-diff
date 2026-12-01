@@ -8,11 +8,14 @@ import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.requests.DiffRequest
 import com.intellij.diff.requests.SimpleDiffRequest
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
+import com.intellij.icons.AllIcons
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.JBColor
+import com.intellij.ui.LayeredIcon
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
@@ -88,6 +91,8 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
 
     fun `test outline 13 R2 a moved declaration has one marker on each side`() {
         // outline/13 R2
+        // The moved-code icons themselves: outline/19 replaces them while its setting is on.
+        settings.groupRelationshipMarkers = false
         val shown = open(history()).awaitResult()
         val old = shown.viewer.editor1
         val new = shown.viewer.editor2
@@ -134,6 +139,8 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
 
     fun `test outline 13 R4 the icon is the same on both sides and adds no colour`() {
         // outline/13 R4
+        // The moved-code icons themselves: outline/19 replaces them while its setting is on.
+        settings.groupRelationshipMarkers = false
         val shown = open(history()).awaitResult()
         val markers = shown.outline.movedMarkers.shown
 
@@ -147,6 +154,8 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
 
     fun `test outline 13 R5 the tooltip names the other side's line`() {
         // outline/13 R5
+        // The moved-code icons themselves: outline/19 replaces them while its setting is on.
+        settings.groupRelationshipMarkers = false
         val shown = open(history()).awaitResult()
         val tooltips = shown.outline.movedMarkers.shown.map { it.gutterIconRenderer!!.tooltipText }
 
@@ -168,12 +177,194 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
         assertTrue("the marks are thin", markers.all { it.isThinErrorStripeMark })
     }
 
+    private fun icons(shown: Shown, newSide: Boolean) = (if (newSide) shown.viewer.editor2 else shown.viewer.editor1).markupModel.allHighlighters
+        .mapNotNull { it.gutterIconRenderer }.filter { it is MovedCodeGutterIcon || it is RelationshipGutterIcon }
+
+    private fun grouped(shown: Shown) = shown.outline.movedMarkers.shownRelationships
+
+    private fun iconOf(shown: Shown, name: String, newSide: Boolean = true): RelationshipGutterIcon = grouped(shown)
+        .filter { it.document === (if (newSide) shown.viewer.editor2 else shown.viewer.editor1).document }
+        .map { it.gutterIconRenderer as RelationshipGutterIcon }
+        .single { icon -> icon.target.rows.any { it.title.contains(name) } }
+
+    fun `test outline 19 R3 R16 a covered declaration has one icon`() {
+        // outline/19 R2, R3, R16
+        val shown = open(history()).awaitResult()
+        for (newSide in listOf(false, true)) {
+            val icons = icons(shown, newSide)
+            assertEquals("one icon per declaration", 4, icons.size)
+            assertTrue("all of them relationship markers", icons.all { it is RelationshipGutterIcon })
+        }
+        for ((editor, text) in listOf(shown.viewer.editor1 to OLD, shown.viewer.editor2 to NEW)) {
+            assertEquals(
+                "at the first line of each range",
+                MOVED_DECLARATIONS.map { rangeOf(text, it)!!.start }.sorted(),
+                grouped(shown).filter { it.document === editor.document }.map { it.startOffset }.sorted(),
+            )
+        }
+        assertTrue("no text attributes replace the diff's colours", grouped(shown).all { it.getTextAttributes(null) == null })
+        shown.outline.setOutlineView(OutlineView.REFACTORINGS)
+        assertEquals("both views", 8, grouped(shown).size)
+        shown.outline.setHiddenRelationshipKind(RelationshipKind.MOVE, true)
+        assertTrue("the kind filter removes them", grouped(shown).isEmpty())
+        shown.outline.setHiddenRelationshipKind(RelationshipKind.MOVE, false)
+        shown.outline.setOutlineVisible(false)
+        assertTrue("hiding the outline removes them", grouped(shown).isEmpty())
+    }
+
+    fun `test outline 19 R4 R10 the count shows on the icon`() {
+        // outline/19 R4, R10
+        fun icon(vararg kinds: RelationshipKind) = RelationshipGutterIcon(
+            RelationshipTarget(null, TextRange(0, 1), kinds.map { RelationshipRow("$it", OutlinePath(emptyList()), setOf(it)) }), true, {}, { _, _, _ -> },
+        ).icon
+        assertEquals("a move, as today", AllIcons.Actions.MoveTo2, icon(RelationshipKind.MOVE))
+        assertEquals(AllIcons.Nodes.Related, icon(RelationshipKind.EXTRACT))
+        fun count(n: Int): RelationshipCountIcon {
+            val layered = icon(*Array(n) { RelationshipKind.MOVE }) as LayeredIcon
+            assertEquals(AllIcons.Nodes.Related, layered.getIcon(0))
+            assertEquals("no wider than the icon alone", AllIcons.Nodes.Related.iconWidth, layered.iconWidth)
+            return layered.getIcon(1) as RelationshipCountIcon
+        }
+        assertEquals("2", count(2).text)
+        assertEquals("9", count(9).text)
+        assertEquals("9+", count(10).text)
+        for (icon in listOf(RelationshipCountIcon("3"), RelationshipCountIcon("9+"))) {
+            for (scale in listOf(1, 2)) {
+                val image = java.awt.image.BufferedImage(icon.iconWidth * scale, icon.iconHeight * scale, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                val g = image.createGraphics()
+                g.scale(scale.toDouble(), scale.toDouble())
+                icon.paintIcon(null, g, 0, 0)
+                g.dispose()
+                val colors = (0 until image.width).flatMap { x -> (0 until image.height).map { y -> image.getRGB(x, y) } }.toSet()
+                assertTrue("the badge is drawn at scale $scale", RelationshipCountIcon.BACKGROUND.rgb in colors)
+                // At the smallest size the strokes are thinner than a pixel, so they blend with the badge.
+                val brightest = colors.maxOf { java.awt.Color(it, true).let { c -> if (c.alpha == 255) c.red + c.green + c.blue else 0 } }
+                assertTrue("the number is drawn on it: $brightest at scale $scale", brightest > if (scale == 1) 500 else 700)
+            }
+            val metrics = java.awt.Canvas().getFontMetrics(com.intellij.util.ui.UIUtil.getLabelFont().deriveFont(java.awt.Font.BOLD, com.intellij.ui.scale.JBUIScale.scale(8f)))
+            assertTrue("the text fits the badge", metrics.stringWidth(icon.text) <= icon.iconWidth)
+        }
+        for (dark in listOf(false, true)) {
+            fun value(color: JBColor) = if (dark) color.darkVariant else java.awt.Color(color.rgb)
+            assertTrue("readable in both themes", com.intellij.ui.ColorUtil.getContrast(value(RelationshipCountIcon.FOREGROUND), value(RelationshipCountIcon.BACKGROUND)) >= 4.5)
+        }
+    }
+
+    fun `test outline 19 R5 the tooltip lists the relationships`() {
+        // outline/19 R5
+        val shown = open(history(), extra = true).awaitResult()
+        val icon = iconOf(shown, "extracted", newSide = false)
+        assertEquals("<html>moved applyDiscount<br>extracted shippingCost from applyDiscount</html>", icon.tooltipText)
+        assertEquals("the wording of the refactorings view", icon.target.rows.map { it.title }, run {
+            shown.outline.setOutlineView(OutlineView.REFACTORINGS)
+            val rows = (shown.outline.state as OutlineState.Shown).items.first().children.map { it.title }
+            icon.target.rows.map { it.title }.filter { it in rows }
+        })
+        val escaped = RelationshipGutterIcon(
+            RelationshipTarget(null, TextRange(0, 1), listOf(RelationshipRow("moved List<A>", OutlinePath(emptyList()), setOf(RelationshipKind.MOVE)))), true, {}, { _, _, _ -> },
+        )
+        assertEquals("<html>moved List&lt;A&gt;</html>", escaped.tooltipText)
+    }
+
+    fun `test outline 19 R6 R7 click jumps or opens the list`() {
+        // outline/19 R6, R7, R15
+        val shown = open(history(), extra = true).awaitResult()
+        val outline = shown.outline
+        val offered = mutableListOf<List<String>>()
+        var choice = 0
+        outline.movedMarkers.chooser = { rows, _, chosen ->
+            offered += rows.map { it.title }
+            chosen(rows[choice])
+        }
+        fun click(icon: RelationshipGutterIcon) = icon.clickAction!!.let { it.actionPerformed(com.intellij.testFramework.TestActionEvent.createTestEvent(it)) }
+
+        outline.setMinimised(true)
+        val single = grouped(shown).map { it.gutterIconRenderer as RelationshipGutterIcon }.first { it.target.rows.size == 1 && it.target.rows.single().kinds == setOf(RelationshipKind.MOVE) }
+        click(single)
+        assertFalse("a click shows the panel again", outline.isMinimised)
+        assertEquals("one relationship jumps", single.target.rows.single().path.steps.last().title, outline.panel.selectedItem()!!.title)
+        assertTrue(offered.isEmpty())
+
+        val several = iconOf(shown, "extracted shippingCost from applyDiscount", newSide = false)
+        click(several)
+        assertEquals(listOf(listOf("moved applyDiscount", "extracted shippingCost from applyDiscount")), offered)
+        assertEquals("applyDiscount", outline.panel.selectedItem()!!.node!!.let { (it.subject as Subject.Declaration).name })
+        choice = 1
+        click(several)
+        assertEquals("the other end", "shippingCost", outline.panel.selectedItem()!!.node!!.let { (it.subject as Subject.Declaration).name })
+        assertTrue("shown in the other editor", outline.navigator.shown.any { it.document === shown.viewer.editor2.document && it.startOffset == rangeOf(NEW, SHIPPING)!!.start })
+        assertEquals("the view stays", OutlineView.CONTAINER_TREE, settings.outlineView)
+
+        outline.setOutlineView(OutlineView.REFACTORINGS)
+        click(iconOf(shown, "extracted shippingCost from applyDiscount", newSide = false))
+        assertEquals("the relationship's row", "extracted shippingCost from applyDiscount", outline.panel.selectedItem()!!.title)
+        assertEquals(OutlineView.REFACTORINGS, settings.outlineView)
+    }
+
+    fun `test outline 19 R9 scrollbar marks are unchanged`() {
+        // outline/19 R9
+        fun marks(): List<List<Any?>> {
+            val shown = open(history(), extra = true).awaitResult()
+            return listOf(shown.viewer.editor1, shown.viewer.editor2).flatMap { editor ->
+                editor.markupModel.allHighlighters.filter { it.getErrorStripeMarkColor(null) == MovedCodeMarkers.MOVED_MARK }
+                    .map { listOf(it.startOffset, it.endOffset, it.isThinErrorStripeMark, it.errorStripeTooltip) }.sortedBy { it.toString() }
+            }
+        }
+        settings.groupRelationshipMarkers = false
+        val before = marks()
+        settings.groupRelationshipMarkers = true
+        assertEquals(before, marks())
+        assertEquals(8, before.size)
+        val shown = open(history(), extra = true).awaitResult()
+        assertTrue("a relationship marker has no mark of its own", grouped(shown).all { it.getErrorStripeMarkColor(null) == null })
+    }
+
+    fun `test outline 19 R11 R13 the settings off`() {
+        // outline/19 R11, R13; settings/01-settings-page R35
+        settings.groupRelationshipMarkers = false
+        val off = open(history(), extra = true).awaitResult()
+        assertTrue(grouped(off).isEmpty())
+        for (newSide in listOf(false, true)) {
+            assertEquals("today's markers", 4, icons(off, newSide).size)
+            assertTrue(icons(off, newSide).all { it is MovedCodeGutterIcon && it.icon == AllIcons.Actions.MoveTo2 })
+        }
+        settings.groupRelationshipMarkers = true
+        settings.markMovedCode = false
+        val none = open(history(), extra = true).awaitResult()
+        assertTrue(grouped(none).isEmpty() && none.outline.movedMarkers.shown.isEmpty())
+        assertTrue(listOf(false, true).all { icons(none, it).isEmpty() })
+    }
+
+    fun `test outline 19 R14 switching does not compare again`() {
+        // outline/19 R14
+        val shown = open(history(), extra = true).awaitResult()
+        val outline = shown.outline
+        val result = (outline.state as OutlineState.Shown).result
+        val calls = MarkerEngine.calls
+        for (on in listOf(false, true, false)) {
+            settings.groupRelationshipMarkers = on
+            com.intellij.openapi.application.ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            assertEquals(on, grouped(shown).isNotEmpty())
+            assertEquals(on, icons(shown, true).none { it is MovedCodeGutterIcon })
+        }
+        settings.groupRelationshipMarkers = true
+        settings.markMovedCode = false
+        com.intellij.openapi.application.ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        assertTrue(icons(shown, true).isEmpty())
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, MarkerEngine.calls)
+        assertSame("the result stays", result, (outline.state as OutlineState.Shown).result)
+    }
+
     private inner class Shown(val panel: DiffRequestPanel, val viewer: TwosideTextDiffViewer) {
         val outline: OutlineController = OutlineController.of(viewer) ?: error("no outline attached")
         fun awaitResult(): Shown = apply { PlatformTestUtil.waitWithEventsDispatching("no result", { outline.state is OutlineState.Shown }, 10) }
     }
 
-    private fun open(request: SimpleDiffRequest): Shown {
+    /** With [extra], code of `applyDiscount` was also extracted into an added method. */
+    private fun open(request: SimpleDiffRequest, extra: Boolean = false): Shown {
+        MarkerEngine.extra = extra
         val disposable: Disposable = Disposer.newDisposable(testRootDisposable)
         val panel = DiffManager.getInstance().createRequestPanel(project, disposable, null)
         panel.setRequest(request)
@@ -197,6 +388,7 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
         override fun supports(languageId: String) = languageId == "JAVA"
 
         override fun compare(request: ComparisonRequest, cancellation: Cancellation): ComparisonResult {
+            calls++
             val nodes = MOVED_DECLARATIONS.map { marker ->
                 val subject = if (marker == DISCOUNT) Subject.Declaration(DeclarationKind.ITEM, "applyDiscount", null)
                 else Subject.Declaration(DeclarationKind.METHOD, marker.substringAfter("int ").substringBefore("()"), "")
@@ -209,9 +401,13 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
                     content = Content.UNCHANGED,
                 )
             }
+            val added = if (!extra) null else ChangeNode(
+                Subject.Declaration(DeclarationKind.METHOD, "shippingCost", null), null, rangeOf(request.newText, SHIPPING), Presence.ADDED,
+            )
+            val discount = nodes.single { (it.subject as Subject.Declaration).name == "applyDiscount" }
             return ComparisonResult(
                 id, version, Status.ANALYZED,
-                changes = nodes,
+                changes = nodes + listOfNotNull(added),
                 relationships = nodes.map { node ->
                     Relationship(
                         setOf(RelationshipKind.MOVE),
@@ -220,12 +416,28 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
                         Confidence.HIGH,
                         emptyList(),
                     )
-                },
+                } + listOfNotNull(
+                    added?.let {
+                        Relationship(
+                            setOf(RelationshipKind.EXTRACT),
+                            listOf(RelationshipEndpoint(discount.subject, discount.oldRange!!)),
+                            listOf(RelationshipEndpoint(it.subject, it.newRange!!)),
+                            Confidence.HIGH,
+                            emptyList(),
+                        )
+                    },
+                ),
             )
+        }
+
+        companion object {
+            @Volatile var extra = false
+            @Volatile var calls = 0
         }
     }
 
     companion object {
+        const val SHIPPING = "int filler55()"
         const val ALPHA = "int alpha()"
         const val DISCOUNT = "int applyDiscount()"
         const val BETA = "int beta()"

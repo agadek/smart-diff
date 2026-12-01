@@ -11,9 +11,23 @@ import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.editor.markup.HighlighterTargetArea
 import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.project.DumbAwareAction
+import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.ui.JBColor
+import com.intellij.ui.LayeredIcon
+import com.intellij.ui.SimpleListCellRenderer
+import com.intellij.ui.awt.RelativePoint
+import com.intellij.ui.scale.JBUIScale
+import com.intellij.util.ui.UIUtil
+import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.TextRange
+import java.awt.Component
+import java.awt.Font
+import java.awt.Graphics
+import java.awt.Graphics2D
+import java.awt.RenderingHints
+import java.awt.event.MouseEvent
 import javax.swing.Icon
+import javax.swing.SwingConstants
 
 /** One moved row to mark in both editors (outline/13 R2). */
 data class MovedTarget(
@@ -51,6 +65,95 @@ internal class MovedCodeGutterIcon(
     override fun hashCode(): Int = 31 * target.hashCode() + if (newSide) 1 else 0
 }
 
+/** The gutter icon of a declaration's relationships, on its first line (outline/19 R4 to R7). */
+internal class RelationshipGutterIcon(
+    internal val target: RelationshipTarget,
+    private val newSide: Boolean,
+    private val onClick: (OutlinePath) -> Unit,
+    private val chooser: (List<RelationshipRow>, AnActionEvent, (RelationshipRow) -> Unit) -> Unit,
+) : GutterIconRenderer() {
+
+    private val rows get() = target.rows
+
+    private val iconValue: Icon = when {
+        rows.size > 1 -> RelationshipCountIcon.of(rows.size)
+        RelationshipKind.MOVE in rows.single().kinds -> AllIcons.Actions.MoveTo2
+        else -> AllIcons.Nodes.Related
+    }
+
+    override fun getIcon(): Icon = iconValue
+
+    override fun getAlignment(): GutterIconRenderer.Alignment = GutterIconRenderer.Alignment.LEFT
+
+    override fun getTooltipText(): String =
+        rows.joinToString("<br>", "<html>", "</html>") { OutlinePanel.escape(it.title) }
+
+    override fun getAccessibleName(): String = rows.joinToString(", ") { it.title }
+
+    override fun getClickAction(): AnAction = object : DumbAwareAction() {
+        override fun actionPerformed(e: AnActionEvent) {
+            if (rows.size == 1) onClick(rows.single().path) else chooser(rows, e) { onClick(it.path) }
+        }
+    }
+
+    override fun equals(other: Any?): Boolean =
+        other is RelationshipGutterIcon && newSide == other.newSide && target === other.target
+
+    override fun hashCode(): Int = 31 * System.identityHashCode(target) + if (newSide) 1 else 0
+
+    companion object {
+        /** Lists [rows] under the clicked icon (R7). */
+        fun choose(rows: List<RelationshipRow>, e: AnActionEvent, chosen: (RelationshipRow) -> Unit) {
+            val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(rows)
+                .setRenderer(SimpleListCellRenderer.create("") { it.title })
+                .setItemChosenCallback { chosen(it) }
+                .createPopup()
+            val mouse = e.inputEvent as? MouseEvent
+            if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(e.dataContext)
+        }
+    }
+}
+
+/** The number of a declaration's relationships, as a badge at the lower right of an icon (outline/19 R4, R10). */
+internal class RelationshipCountIcon(val text: String) : Icon {
+
+    private val font: Font get() = UIUtil.getLabelFont().deriveFont(Font.BOLD, JBUIScale.scale(FONT_SIZE))
+
+    override fun getIconHeight(): Int = JBUIScale.scale(HEIGHT)
+
+    override fun getIconWidth(): Int = JBUIScale.scale(if (text.length > 1) WIDE else HEIGHT)
+
+    override fun paintIcon(component: Component?, g: Graphics, x: Int, y: Int) {
+        val graphics = g.create() as Graphics2D
+        try {
+            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
+            graphics.color = BACKGROUND
+            graphics.fillRoundRect(x, y, iconWidth, iconHeight, iconHeight, iconHeight)
+            graphics.color = FOREGROUND
+            graphics.font = font
+            val metrics = graphics.fontMetrics
+            graphics.drawString(text, x + (iconWidth - metrics.stringWidth(text)) / 2, y + (iconHeight - metrics.height) / 2 + metrics.ascent)
+        } finally {
+            graphics.dispose()
+        }
+    }
+
+    companion object {
+        private const val FONT_SIZE = 8f
+        private const val HEIGHT = 10
+        private const val WIDE = 14
+        val BACKGROUND: JBColor = JBColor(0x2F5D8C, 0x9CC5EC)
+        val FOREGROUND: JBColor = JBColor(0xFFFFFF, 0x1E1F22)
+
+        /** The related-items icon with [count] on it. */
+        fun of(count: Int): LayeredIcon = LayeredIcon(2).apply {
+            setIcon(AllIcons.Nodes.Related, 0)
+            setIcon(RelationshipCountIcon(if (count > 9) "9+" else "$count"), 1, SwingConstants.SOUTH_EAST)
+        }
+    }
+}
+
 /**
  * The gutter icons and scrollbar marks of the moved rows the outline shows (outline/13). The targets come from the
  * shown rows, so every filter of the outline applies to them without repeating its rules. The highlighters carry no
@@ -62,24 +165,57 @@ internal class MovedCodeMarkers(
 ) {
 
     private val highlighters = mutableListOf<RangeHighlighter>()
+    private val relationships = mutableListOf<RangeHighlighter>()
 
-    /** Replaces the markers with those of [targets]; a viewer that is not a two-sided text diff gets none. */
-    fun show(targets: List<MovedTarget>) {
+    /** Lists several relationships to choose one of; a test seam. */
+    internal var chooser: (List<RelationshipRow>, AnActionEvent, (RelationshipRow) -> Unit) -> Unit = RelationshipGutterIcon::choose
+
+    /**
+     * Replaces the markers with those of [targets] and of the declarations of [grouped]; a viewer that is not a two-sided
+     * text diff gets none. A moved declaration that is in [grouped] keeps only its scrollbar mark (outline/19 R3, R9).
+     */
+    fun show(targets: List<MovedTarget>, grouped: List<RelationshipTarget> = emptyList()) {
         clear()
         val two = viewer as? TwosideTextDiffViewer ?: return
+        val coveredOld = grouped.mapNotNullTo(HashSet()) { it.oldRange?.start }
+        val coveredNew = grouped.mapNotNullTo(HashSet()) { it.newRange?.start }
         for (target in targets) {
-            add(two.editor1, target.oldRange, target, newSide = false, otherRange = target.newRange, otherEditor = two.editor2)
-            add(two.editor2, target.newRange, target, newSide = true, otherRange = target.oldRange, otherEditor = two.editor1)
+            add(two.editor1, target.oldRange, target, newSide = false, otherRange = target.newRange, otherEditor = two.editor2, icon = target.oldRange.start !in coveredOld)
+            add(two.editor2, target.newRange, target, newSide = true, otherRange = target.oldRange, otherEditor = two.editor1, icon = target.newRange.start !in coveredNew)
+        }
+        for (target in grouped) {
+            target.oldRange?.let { addRelationships(two.editor1, it, target, newSide = false) }
+            target.newRange?.let { addRelationships(two.editor2, it, target, newSide = true) }
         }
     }
 
     fun clear() {
         highlighters.forEach { it.dispose() }
         highlighters.clear()
+        relationships.forEach { it.dispose() }
+        relationships.clear()
     }
 
     /** The highlighters in place, for tests. */
     internal val shown: List<RangeHighlighter> get() = highlighters.toList()
+
+    /** The relationship markers in place, for tests. */
+    internal val shownRelationships: List<RangeHighlighter> get() = relationships.toList()
+
+    private fun addRelationships(editor: Editor, range: TextRange, target: RelationshipTarget, newSide: Boolean) {
+        val start = range.start.coerceIn(0, editor.document.textLength)
+        val end = range.end.coerceIn(start, editor.document.textLength)
+        if (start == end) return
+        val highlighter = editor.markupModel.addRangeHighlighter(
+            start,
+            end,
+            HighlighterLayer.ADDITIONAL_SYNTAX,
+            null,
+            HighlighterTargetArea.LINES_IN_RANGE,
+        )
+        highlighter.gutterIconRenderer = RelationshipGutterIcon(target, newSide, onClick) { rows, e, chosen -> chooser(rows, e, chosen) }
+        relationships += highlighter
+    }
 
     private fun add(
         editor: Editor,
@@ -88,6 +224,7 @@ internal class MovedCodeMarkers(
         newSide: Boolean,
         otherRange: TextRange,
         otherEditor: Editor,
+        icon: Boolean,
     ) {
         val start = range.start.coerceIn(0, editor.document.textLength)
         val end = range.end.coerceIn(start, editor.document.textLength)
@@ -101,7 +238,7 @@ internal class MovedCodeMarkers(
             null,
             HighlighterTargetArea.LINES_IN_RANGE,
         )
-        highlighter.gutterIconRenderer = MovedCodeGutterIcon(target, newSide, tooltip, onClick)
+        if (icon) highlighter.gutterIconRenderer = MovedCodeGutterIcon(target, newSide, tooltip, onClick)
         highlighter.setErrorStripeMarkColor(MOVED_MARK)
         highlighter.isThinErrorStripeMark = true
         highlighter.errorStripeTooltip = tooltip

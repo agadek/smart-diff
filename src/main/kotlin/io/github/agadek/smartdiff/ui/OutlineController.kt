@@ -169,6 +169,7 @@ class OutlineController internal constructor(
         val hideReviewed: Boolean,
         val quieterOutlineRows: Boolean,
         val markMovedCode: Boolean,
+        val groupRelationshipMarkers: Boolean,
         val highlightChangedTokens: Boolean,
         val outlineView: OutlineView,
         val hiddenRelationshipKinds: Set<RelationshipKind>,
@@ -287,6 +288,7 @@ class OutlineController internal constructor(
         settings.hideReviewed,
         settings.quieterOutlineRows,
         settings.markMovedCode,
+        settings.groupRelationshipMarkers,
         settings.highlightChangedTokens,
         settings.outlineView,
         settings.hiddenRelationshipKinds,
@@ -740,7 +742,12 @@ class OutlineController internal constructor(
         )
         if (fileKey != null && dropStale && reviewed.stale.isNotEmpty()) marks.publish(fileKey)
         if (settings.markMovedCode) {
-            movedMarkers.show(MovedCodeMarkers.targets(items))
+            val grouped = if (settings.groupRelationshipMarkers) {
+                RelationshipTargets.from(items, result, view, settings.hiddenRelationshipKinds)
+            } else {
+                emptyList()
+            }
+            movedMarkers.show(MovedCodeMarkers.targets(items), grouped)
         } else {
             movedMarkers.clear()
         }
