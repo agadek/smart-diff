@@ -62,7 +62,7 @@ class RelationshipTargetsTest {
         } else {
             OutlineModel.build(result, text, text, false, hidden)
         }
-        return RelationshipTargets.from(items, result, view, hiddenKinds)
+        return RelationshipTargets.from(items, result, view)
     }
 
     private fun shown(targets: List<RelationshipTarget>) = targets.map { target -> Triple(target.oldRange?.start, target.newRange?.start, target.rows.map { it.title }) }
@@ -99,16 +99,32 @@ class RelationshipTargetsTest {
     @Test
     fun `test outline 19 R8 hidden relationships are not listed and a declaration left with none has no target`() {
         val result = result(move, extraction)
-        for (view in OutlineView.entries) {
-            assertEquals(
-                "$view",
-                listOf(Triple<Int?, Int?, List<String>>(10, 50, listOf("moved total → sum"))),
-                shown(targets(result, view, hiddenKinds = setOf(RelationshipKind.EXTRACT))),
-            )
-            assertTrue("$view", targets(result, view, hiddenKinds = setOf(RelationshipKind.EXTRACT, RelationshipKind.MOVE)).isEmpty())
-        }
+        assertEquals(
+            listOf(Triple<Int?, Int?, List<String>>(10, 50, listOf("moved total → sum"))),
+            shown(targets(result, OutlineView.REFACTORINGS, hiddenKinds = setOf(RelationshipKind.EXTRACT))),
+        )
+        assertTrue(targets(result, OutlineView.REFACTORINGS, hiddenKinds = setOf(RelationshipKind.EXTRACT, RelationshipKind.MOVE)).isEmpty())
         // The change type filter takes the added method's row out of the container tree.
         assertEquals(listOf(50), targets(result, OutlineView.CONTAINER_TREE, hidden = setOf(ChangeType.ADDED)).map { it.newRange!!.start })
+    }
+
+    // outline/19-relationship-gutter-marker R4, R8
+    @Test
+    fun `test outline 19 R8 a kind hidden in the refactorings view stays in the container tree`() {
+        val result = result(move, extraction)
+        val hiddenKinds = setOf(RelationshipKind.MOVE)
+        val method = targets(result, OutlineView.CONTAINER_TREE, hiddenKinds = hiddenKinds).single { it.newRange == at(50) }
+        assertEquals(listOf("moved total → sum", "extracted helper from total"), method.rows.map { it.title })
+        assertEquals(
+            "a moved method without another relationship keeps the move marker",
+            setOf(RelationshipKind.MOVE),
+            targets(result(move), OutlineView.CONTAINER_TREE, hiddenKinds = hiddenKinds).single().rows.single().kinds,
+        )
+        assertEquals(
+            "the refactorings view follows the filter",
+            listOf("extracted helper from total"),
+            targets(result, OutlineView.REFACTORINGS, hiddenKinds = hiddenKinds).single { it.newRange == at(50) }.rows.map { it.title },
+        )
     }
 
     // outline/19-relationship-gutter-marker R8, R15

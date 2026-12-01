@@ -743,7 +743,7 @@ class OutlineController internal constructor(
         if (fileKey != null && dropStale && reviewed.stale.isNotEmpty()) marks.publish(fileKey)
         if (settings.markMovedCode) {
             val grouped = if (settings.groupRelationshipMarkers) {
-                RelationshipTargets.from(items, result, view, settings.hiddenRelationshipKinds)
+                RelationshipTargets.from(items, result, view)
             } else {
                 emptyList()
             }

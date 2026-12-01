@@ -24,7 +24,7 @@ internal object RelationshipTargets {
     private class Declaration(val node: ChangeNode?, val oldRange: TextRange?, val newRange: TextRange?)
 
     /** The targets of the shown [items], in the order of their lines. */
-    fun from(items: List<OutlineItem>, result: ComparisonResult, view: OutlineView, hiddenKinds: Set<RelationshipKind>): List<RelationshipTarget> {
+    fun from(items: List<OutlineItem>, result: ComparisonResult, view: OutlineView): List<RelationshipTarget> {
         val declarations = Declarations(result)
         val rows = LinkedHashMap<Any, MutableList<RelationshipRow>>()
         val byKey = HashMap<Any, Declaration>()
@@ -40,7 +40,8 @@ internal object RelationshipTargets {
             }
         } else {
             val shown = ShownRows(items)
-            for (relationship in RefactoringsModel.visibleRelationships(result, hiddenKinds).filter(::isMarked)) {
+            // The relationship kind filter is the refactorings view's, whose shown rows already follow it (R8).
+            for (relationship in RefactoringsModel.visibleRelationships(result).filter(::isMarked)) {
                 val ends = declarations.of(relationship)
                 for (declaration in ends) {
                     val own = shown.path(declaration.node) ?: continue
