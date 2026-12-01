@@ -74,6 +74,27 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     }
 
     // outline/11-comment-only-changes R1, R2, R12
+    fun `test settings 01 R27 R28 generated files are marked and not summarized by default, and both change the trees`() {
+        // settings/01-settings-page R27, R28; changes-tree/08-generated-files R14, R17
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("generated files are marked by default", settings.markGeneratedFiles)
+        assertFalse("generated files are not summarized by default", settings.summarizeGeneratedFiles)
+
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+        settings.summarizeGeneratedFiles = true
+        assertTrue(settings.state.summarizeGeneratedFiles)
+        assertEquals("summarizing computes the summaries again", analysis + 1, settings.analysisRevision)
+        assertEquals("summarizing rebuilds the trees", tree + 1, settings.treeRevision)
+        settings.markGeneratedFiles = false
+        assertFalse(settings.state.markGeneratedFiles)
+        assertEquals(analysis + 2, settings.analysisRevision)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { markGeneratedFiles = false; summarizeGeneratedFiles = true })
+        assertFalse("a stored value is read back", settings.markGeneratedFiles)
+        assertTrue(settings.summarizeGeneratedFiles)
+    }
+
     fun `test comment-only marking is persisted and is a display setting`() {
         settings.loadState(SmartDiffSettings.SettingsState())
         val analysis = settings.analysisRevision

@@ -170,6 +170,49 @@ class GeneratedFilesSummaryTest : BasePlatformTestCase() {
         assertEquals("1 changed", summarized(change)!!.summary)
     }
 
+    fun `test R2 R3 a nested gitattributes overrides the root and info attributes override both`() {
+        // changes-tree/08-generated-files R2, R3
+        val root = Files.createTempDirectory("smartdiff-generated").toFile()
+        Disposer.register(testRootDisposable) { root.deleteRecursively() }
+        root.resolve(".git/info").mkdirs()
+        root.resolve("sub/gen").mkdirs()
+        root.resolve(".gitattributes").writeText("*.java linguist-generated\n")
+        // Relative to sub/: `gen/*.java` names sub/gen/*.java, never gen/*.java at the root.
+        root.resolve("sub/.gitattributes").writeText("*.java -linguist-generated\ngen/*.java linguist-vendored\n")
+        root.resolve(".git/info/attributes").writeText("sub/gen/Keep.java -linguist-vendored\n")
+        for (name in listOf("A.java", "sub/B.java", "sub/gen/C.java", "sub/gen/Keep.java")) root.resolve(name).writeText("class X {}\n")
+        val vRoot = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(root)!!
+        VfsUtil.markDirtyAndRefresh(false, true, true, vRoot)
+        val generated = GeneratedFiles.getInstance(project)
+        fun label(relative: String) = generated.source("${vRoot.path}/$relative", relative.substringAfterLast('/'), null)?.label
+
+        assertEquals("the root file marks a root file", "generated: .gitattributes linguist-generated", label("A.java"))
+        assertNull("the deeper file unsets it", label("sub/B.java"))
+        assertEquals("a pattern relative to sub/", "generated: .gitattributes linguist-vendored", label("sub/gen/C.java"))
+        assertNull("info/attributes wins over both", label("sub/gen/Keep.java"))
+    }
+
+    fun `test R13 R14 a vendored path names its attribute, and a file with no engine keeps generated with summarize on`() {
+        // changes-tree/08-generated-files R12, R13, R14
+        val root = Files.createTempDirectory("smartdiff-generated").toFile()
+        Disposer.register(testRootDisposable) { root.deleteRecursively() }
+        root.resolve(".git").mkdirs()
+        root.resolve("vendor").mkdirs()
+        root.resolve(".gitattributes").writeText("vendor/** linguist-vendored\n")
+        root.resolve("vendor/Lib.java").writeText("class Lib {}\n")
+        val vRoot = LocalFileSystem.getInstance().refreshAndFindFileByIoFile(root)!!
+        VfsUtil.markDirtyAndRefresh(false, true, true, vRoot)
+
+        val vendored = summarized(modified(vRoot.path + "/vendor/Lib.java", "class Lib {}\n", "class Lib { int a; }\n"))!!
+        assertEquals("generated", vendored.summary)
+        assertEquals("generated: .gitattributes linguist-vendored", vendored.summaryTooltip)
+
+        settings.summarizeGeneratedFiles = true
+        engine.languages = setOf("JAVA")
+        assertEquals("generated", summarized(modified("/repo/yarn.lock", "a@1:\n", "a@2:\n"))!!.summary)
+        assertEquals(0, engine.calls.get())
+    }
+
     fun `test R9 R10 an unset attribute wins over a lock file name, and a file outside any repository is checked by name`() {
         // changes-tree/08-generated-files R9, R10
         val root = Files.createTempDirectory("smartdiff-generated").toFile()
