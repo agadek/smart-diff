@@ -27,6 +27,7 @@ import java.awt.Graphics2D
 import java.awt.RenderingHints
 import java.awt.event.MouseEvent
 import javax.swing.Icon
+import javax.swing.JList
 import javax.swing.SwingConstants
 
 /** One moved row to mark in both editors (outline/13 R2). */
@@ -105,7 +106,11 @@ internal class RelationshipGutterIcon(
         /** Lists [rows] under the clicked icon (R7). */
         fun choose(rows: List<RelationshipRow>, e: AnActionEvent, chosen: (RelationshipRow) -> Unit) {
             val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(rows)
-                .setRenderer(SimpleListCellRenderer.create("") { it.title })
+                .setRenderer(object : SimpleListCellRenderer<RelationshipRow>() {
+                    override fun customize(list: JList<out RelationshipRow>, value: RelationshipRow?, index: Int, selected: Boolean, hasFocus: Boolean) {
+                        text = value?.title ?: ""
+                    }
+                })
                 .setItemChosenCallback { chosen(it) }
                 .createPopup()
             val mouse = e.inputEvent as? MouseEvent
