@@ -119,8 +119,9 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                     }
                 }
             }
+            lateinit var markMovedCode: Cell<JBCheckBox>
             row {
-                checkBox("Mark moved code in the editors")
+                markMovedCode = checkBox("Mark moved code in the editors")
                     .bindSelected(settings::markMovedCode)
                     .comment("Mark each moved declaration in the gutter and on the scrollbar of both editors while the outline shows the result.")
             }
@@ -199,6 +200,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::labelLegend)
                         .comment("A help button in the outline explains each label, and a notice points to it once.")
                 }
+                row {
+                    // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.
+                    checkBox("Group relationship markers in the editor gutter")
+                        .bindSelected(settings::groupRelationshipMarkers)
+                        .comment("One gutter icon shows how many relationships a declaration has and lists them, while \"Mark moved code in the editors\" is on.")
+                }.enabledIf(markMovedCode.selected)
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
