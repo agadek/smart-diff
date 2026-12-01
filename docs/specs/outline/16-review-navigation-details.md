@@ -1,6 +1,6 @@
 # Review navigation: details
 
-Status: implemented, 2026-11-30; R16 is checked with [find in the outline](18-find-in-outline.md)
+Status: implemented, 2026-11-30
 
 **Feature:** [Review navigation](16-review-navigation.md)
 
@@ -62,7 +62,7 @@ A `JBLabel` under the tree (above the existing `absence` label), small font, con
 | R7, R8 | `OutlineIntegrationTest` `test outline 16 R7 R8 the actions are registered and their shortcuts do not clash` |
 | R9 | `OutlineIntegrationTest` `test outline 16 R9 the actions work from an editor`: action context with `CommonDataKeys.EDITOR` = new editor |
 | R11 | `ReviewNavigationTest` on a refactorings view model |
-| R16 | `OutlineIntegrationTest` `test outline 16 R16 the actions step through the find field's rows`: with text in the find field, Next Change skips rows the field hides; added with outline/18 |
+| R16 | `OutlineIntegrationTest` `test outline 16 R16 the actions step through the find field's rows`: with text in the find field, Next Change skips rows the field hides |
 | R17 | `ReviewNavigationTest` `test outline 16 R17 mark and next with Hide Reviewed on`: the marked row leaves the list and the next unreviewed row after its old place is selected; also when the marked row was last, wrapping to the top; `OutlineIntegrationTest` `test outline 16 R17 mark and next with Hide Reviewed goes on from the marked row's place` |
 | R12, R13 | `OutlineIntegrationTest` `test outline 16 R12 R13 the status line shows progress and shortcuts` |
 | R14, R15 | `OutlineIntegrationTest` `test outline 16 R14 R15 the setting off hides everything and switching does not compare` |

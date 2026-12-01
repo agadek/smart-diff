@@ -182,6 +182,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::reviewNavigation)
                         .comment("Step through the changes with \"Mark Reviewed and Go to Next Unreviewed\", \"Next Change\" and \"Previous Change\", with the progress and the shortcuts at the bottom of the outline.")
                 }
+                row {
+                    checkBox("Find in the outline")
+                        .bindSelected(settings::findInOutline)
+                        .comment("The Find shortcut in the outline opens a field that keeps only the rows whose text matches.")
+                }
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
