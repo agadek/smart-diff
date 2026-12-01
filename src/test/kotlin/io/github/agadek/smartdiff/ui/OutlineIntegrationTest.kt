@@ -116,6 +116,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         super.setUp()
         savedSettings = settings.state
         savedSettingsOpener = OpenSmartDiffSettingsAction.settingsOpener
+        // The one-time notice of outline/20 R9 is under test in its own test only.
+        settings.labelLegendHintShown = true
         ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
         // Registered after the plugin's own extension, so the outline is attached when this one runs.
         val extension = object : DiffExtension() {
@@ -890,7 +892,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse(panel.classicHeader.isVisible)
 
         val buttons = actionsOf(panel.compactToolbar)
-        assertEquals(listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "More"), buttons.map { it.templatePresentation.text })
+        assertEquals(listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "What the Labels Mean", "More"), buttons.map { it.templatePresentation.text })
         assertSame(panel.overflowAction, buttons.last())
         assertTrue("the overflow opens as a menu", panel.overflowAction.isPopup)
         assertEquals(AllIcons.Actions.More, panel.overflowAction.templatePresentation.icon)
@@ -1019,7 +1021,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val toolbar = panel.compactToolbar as ActionToolbarImpl
         UIUtil.markAsShowing(panel, true)
         PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
-        assertEquals("view toggle, two filters and the overflow", 4, toolbar.components.count { it.isVisible })
+        assertEquals("view toggle, two filters, the help button of outline/20 and the overflow", 5, toolbar.components.count { it.isVisible })
 
         assertTrue(panel.minimumSize.width >= outlineMinimumWidth())
         panel.setSize(panel.minimumSize.width, 600)
@@ -1047,13 +1049,15 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     fun `test outline 15 R10 with the setting off the header is unchanged`() {
         // outline/15-compact-outline-header R10; settings/01-settings-page R35
         settings.compactOutlineHeader = false
+        // The help button is outline/20's, which its own setting removes.
+        settings.labelLegend = false
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
         assertTrue(panel.classicHeader.isVisible)
         assertFalse(panel.compactHeader.isVisible)
 
         assertEquals(
             listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "Refresh", "SMART Diff Settings", "Minimise", "Hide"),
-            actionsOf(panel.classicToolbar).map { it.templatePresentation.text },
+            actionsOf(panel.classicToolbar).filter { it !== panel.legendAction || isShown(it) }.map { it.templatePresentation.text },
         )
         assertEquals("1 changed · 1 added", panel.summary.text)
 
@@ -1834,6 +1838,149 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
     }
 
+    fun `test outline 20 R2 R11 the help button shows only while the setting is on`() {
+        // outline/20-label-legend R2, R11; outline/10-outline-settings-button R11; outline/15-compact-outline-header R2
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val legend = panel.legendAction
+        assertEquals(AllIcons.Actions.Help, legend.templatePresentation.icon)
+        assertEquals("What the labels mean", legend.templatePresentation.description)
+        for (compact in listOf(true, false)) {
+            settings.compactOutlineHeader = compact
+            for (on in listOf(true, false, true)) {
+                settings.labelLegend = on
+                publishSettingsChanged()
+                assertEquals(on, isShown(legend))
+                val buttons = actionsOf(if (compact) panel.compactToolbar else panel.classicToolbar)
+                val next = buttons[buttons.indexOf(legend) + 1]
+                if (compact) assertSame("before the overflow button", panel.overflowAction, next)
+                else assertTrue("before Settings", next is OpenSmartDiffSettingsAction)
+                val toolbar = (if (compact) panel.compactToolbar else panel.classicToolbar) as ActionToolbarImpl
+                UIUtil.markAsShowing(panel, true)
+                PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
+                val shown = UIUtil.findComponentsOfType(toolbar, com.intellij.openapi.actionSystem.impl.ActionButton::class.java).map { it.action }
+                assertEquals("the toolbar follows: $shown", on, legend in shown)
+                if (!on) {
+                    panel.legendShower = { _, _ -> fail("the action does nothing while the setting is off") }
+                    perform(legend)
+                }
+            }
+        }
+    }
+
+    fun `test outline 20 R3 the legend opens and closes`() {
+        // outline/20-label-legend R3
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val popups = mutableListOf<com.intellij.ui.popup.AbstractPopup>()
+        panel.legendShower = { popup, under ->
+            popups += popup as com.intellij.ui.popup.AbstractPopup
+            assertTrue("under the outline's own component", SwingUtilities.isDescendingFrom(under, panel))
+        }
+        perform(panel.legendAction)
+        val popup = popups.single()
+        assertTrue("Esc closes it", popup.isCancelKeyEnabled)
+        assertTrue("a click outside closes it", popup.isCancelOnClickOutside)
+        assertEquals(LabelLegend.entries(settings).size, UIUtil.findComponentsOfType(popup.content, SimpleColoredComponent::class.java).count { it.getCharSequence(false).isNotEmpty() })
+        popup.cancel()
+        assertTrue(popup.isDisposed)
+        perform(panel.legendAction)
+        assertEquals("it opens again", 2, popups.size)
+        popups.last().cancel()
+    }
+
+    fun `test outline 20 R9 R10 the notice shows once`() {
+        // outline/20-label-legend R9, R10, R11
+        settings.labelLegendHintShown = false
+        val engine = DelayedFallbackEngine()
+        val disposable = Disposer.newDisposable(testRootDisposable)
+        ExtensionTestUtil.maskExtensions(ComparisonEngineFactory.EP_NAME, listOf(factory(engine)), disposable)
+        val loading = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).outline
+        assertNull("not while comparing", loading.panel.legendNotice)
+        engine.finish()
+        awaitResult(loading) { it.result.status == Status.FAILED }
+        assertNull("not without rows", loading.panel.legendNotice)
+        Disposer.dispose(disposable)
+
+        fun opened() = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        fun links(panel: OutlinePanel) = UIUtil.findComponentsOfType(panel.legendNotice, com.intellij.ui.HyperlinkLabel::class.java).filter { it.isVisible }
+        val first = opened()
+        val second = opened()
+        for (panel in listOf(first, second)) {
+            assertTrue(UIUtil.findComponentsOfType(panel.legendNotice, javax.swing.JLabel::class.java).any { it.text == "New to SMART Diff?" })
+            assertEquals(listOf("See what the labels mean"), links(panel).map { it.text })
+            panel.setSize(panel.minimumSize.width, 600)
+            layOut(panel)
+            for (part in UIUtil.findComponentsOfType(panel.legendNotice, javax.swing.JComponent::class.java).filter { it.componentCount == 0 || it is com.intellij.ui.HyperlinkLabel }) {
+                val bounds = SwingUtilities.convertRectangle(part.parent, part.bounds, panel)
+                assertTrue("$part is not cut off in the narrowest outline", part.width >= part.preferredSize.width && bounds.x >= 0 && bounds.x + bounds.width <= panel.width)
+            }
+            panel.setSize(600, 600)
+            layOut(panel)
+            val top = SwingUtilities.convertPoint(panel.legendNotice, 0, 0, panel).y
+            assertTrue("under the header", top >= panel.compactHeader.height)
+            assertTrue("above the rows", top + panel.legendNotice!!.height <= SwingUtilities.convertPoint(panel.tree.parent, 0, 0, panel).y)
+            assertEquals("the notice does not widen the outline", outlineMinimumWidth(), panel.minimumSize.width)
+        }
+
+        var shown = 0
+        first.legendShower = { popup, _ -> shown++; popup.cancel() }
+        links(first).single().doClick()
+        assertEquals("the link opens the legend", 1, shown)
+        assertTrue(settings.labelLegendHintShown)
+        assertNull(first.legendNotice)
+        assertNull("it leaves every open outline", second.legendNotice)
+        assertNull("and never comes back", opened().legendNotice)
+
+        settings.labelLegendHintShown = false
+        val third = opened()
+        val close = UIUtil.findComponentsOfType(third.legendNotice, com.intellij.ui.InplaceButton::class.java).single { it.isVisible }
+        close.doClick()
+        assertTrue("closing it counts too", settings.labelLegendHintShown)
+        assertNull(third.legendNotice)
+
+        settings.labelLegendHintShown = false
+        val fourth = opened()
+        assertNotNull(fourth.legendNotice)
+        fourth.legendShower = { popup, _ -> popup.cancel() }
+        perform(fourth.legendAction)
+        assertNull("opening the legend with the button counts too", fourth.legendNotice)
+
+        settings.labelLegendHintShown = false
+        settings.labelLegend = false
+        assertNull("not with the setting off", opened().legendNotice)
+    }
+
+    fun `test outline 20 R12 switching does not compare again`() {
+        // outline/20-label-legend R11, R12; settings/01-settings-page R35
+        settings.labelLegendHintShown = false
+        val engine = CountingEngine(resultFactory = { _, _ ->
+            ComparisonResult(
+                EngineId("smartdiff.test.legend"), "1", Status.ANALYZED,
+                changes = listOf(ChangeNode(Subject.Declaration(DeclarationKind.METHOD, "a", ""), TextRange(0, 5), TextRange(0, 5), Presence.MATCHED, content = Content.CHANGED)),
+            )
+        })
+        maskEngines(engine)
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val state = outline.state
+        val calls = engine.calls
+        val model = outline.panel.tree.model
+        for (on in listOf(false, true, false)) {
+            settings.labelLegend = on
+            publishSettingsChanged()
+            assertEquals(on, isShown(outline.panel.legendAction))
+            assertEquals(on, outline.panel.legendNotice != null)
+        }
+        assertFalse("switching does not use up the notice", settings.labelLegendHintShown)
+        outline.panel.setSize(400, 600)
+        layOut(outline.panel)
+        assertEquals("only the header is above the rows", outline.panel.compactHeader.preferredSize.height, outline.panel.compactHeader.parent.parent.height)
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", state, outline.state)
+        assertSame("the rows are not rebuilt", model, outline.panel.tree.model)
+    }
+
     fun `test the outline starts hidden when the setting is off`() {
         settings.showOutline = false
 
@@ -2483,9 +2630,10 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 10 R1 the toolbar has the settings button after refresh`() {
-        // outline/10-outline-settings-button R1
+        // outline/10-outline-settings-button R1, R11
+        settings.labelLegend = false
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
-        val actions = toolbarActions(outline.panel).mapNotNull { ActionManager.getInstance().getId(it) ?: it.templatePresentation.text }
+        val actions = toolbarActions(outline.panel).filter { it !== outline.panel.legendAction || isShown(it) }.mapNotNull { ActionManager.getInstance().getId(it) ?: it.templatePresentation.text }
         val settings = actions.indexOfFirst { it == "SMART Diff Settings" }
         val refresh = actions.indexOfFirst { it == "Refresh" }
         assertTrue("settings action missing: $actions", settings >= 0)
@@ -3435,6 +3583,13 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     private fun find(outline: OutlineController, text: String) {
         if (!outline.panel.findPanel.isVisible) perform(outline.panel.findAction)
         outline.panel.findField.text = text
+    }
+
+    /** Whether [action] shows in its toolbar. */
+    private fun isShown(action: AnAction): Boolean {
+        val event = TestActionEvent.createTestEvent(action)
+        action.update(event)
+        return event.presentation.isEnabledAndVisible
     }
 
     private fun publishSettingsChanged() {

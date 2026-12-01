@@ -187,6 +187,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::findInOutline)
                         .comment("The Find shortcut in the outline opens a field that keeps only the rows whose text matches.")
                 }
+                row {
+                    checkBox("Show label legend and first-run hint")
+                        .bindSelected(settings::labelLegend)
+                        .comment("A help button in the outline explains each label, and a notice points to it once.")
+                }
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
