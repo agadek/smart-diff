@@ -19,6 +19,8 @@ The index adds two short strings per markable node. Measured on 2026-11-30 with 
 
 ### Reading marks (R1 to R5, R13, R14)
 
+The tree compares a file as its summary does: whitespace as insignificant, and without code moves (relationships/08 out of scope). The outline uses the language's whitespace policy and detects code moves. So for a Kotlin usage group, a language whose whitespace is significant or a moved declaration, M can differ a little from the outline's M, and a mark set on such a node in the outline may not count in the tree. The tree's rows and M come from the same comparison, so the tree always agrees with itself (R1).
+
 `ReviewProgress.of(summary, marks)` is a pure function of a `FileSummary` and the stored marks of its file key:
 
 1. A node is reviewed when a mark has its path and its fingerprint.
