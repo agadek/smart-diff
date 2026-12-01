@@ -19,6 +19,7 @@ import com.intellij.openapi.wm.WindowManager
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.ui.OutlineController
 import io.github.agadek.smartdiff.ui.ReviewedMarks
+import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import java.awt.datatransfer.StringSelection
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -90,6 +91,8 @@ internal object StructuralSummaryCopy {
             else service.awaitSummaries(changes, scope, cancellation)
             pending.zip(summaries).associate { it.first.node to it.second }
         }
+        // R9: `high` confidence is copied exactly when the outline shows it, as the outline's own copy does.
+        val quietRows = SmartDiffSettings.getInstance().quieterOutlineRows
         return selected.map { file ->
             // Entries past 500 are placeholders used only to make the formatter count omitted files.
             val summary = file.summary ?: computed[file.node]
@@ -97,6 +100,7 @@ internal object StructuralSummaryCopy {
                 path = path(project, file.change),
                 summary = summary?.text ?: changeType(file.change),
                 items = summary?.items.orEmpty(),
+                quietRows = quietRows,
             )
         }
     }

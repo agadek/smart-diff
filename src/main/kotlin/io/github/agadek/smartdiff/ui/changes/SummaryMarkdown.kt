@@ -1,6 +1,9 @@
 package io.github.agadek.smartdiff.ui.changes
 
+import io.github.agadek.smartdiff.engine.api.Confidence
+import io.github.agadek.smartdiff.ui.ItemKind
 import io.github.agadek.smartdiff.ui.OutlineItem
+import io.github.agadek.smartdiff.ui.RefactoringsModel
 
 /**
  * Pure Markdown formatter for the structural summaries of selected files (changes-tree/10 R4 to R13). It uses the
@@ -33,7 +36,7 @@ object SummaryMarkdown {
         if (files.isEmpty()) return Output("", 0, 0, 0, 0)
         val included = files.take(MAX_FILES)
         val omittedFiles = files.size - included.size
-        val totalDeclarationLines = included.sumOf { count(it.items, it.quietRows) }
+        val totalDeclarationLines = included.sumOf { count(it.items) }
         val lines = mutableListOf<String>()
         var declarations = 0
         for (file in included) {
@@ -41,13 +44,13 @@ object SummaryMarkdown {
             fun visit(items: List<OutlineItem>, titles: List<String>, emittedDepth: Int) {
                 for (item in items) {
                     val nextTitles = titles + item.title
-                    val label = labels(item, file.quietRows)
                     // Container-only rows repeat a path without adding a change. Omit them; their changed children stay
                     // at this level and carry the full title path (R7, R8 and the spec's exact example).
-                    val emit = label.isNotEmpty()
+                    val emit = emits(item)
                     if (emit && declarations < MAX_DECLARATION_LINES) {
                         val title = nextTitles.joinToString(" › ") { code(it) }
-                        lines += "  ".repeat(emittedDepth + 1) + "- $title: $label"
+                        val label = labels(item, file.quietRows)
+                        lines += "  ".repeat(emittedDepth + 1) + "- $title" + if (label.isEmpty()) "" else ": $label"
                         declarations++
                     }
                     visit(item.children, nextTitles, emittedDepth + if (emit) 1 else 0)
@@ -62,12 +65,24 @@ object SummaryMarkdown {
 
     /** The labels the tree shows, except the current reviewer's `reviewed` state (R7, R9, R10). */
     private fun labels(item: OutlineItem, quietRows: Boolean): String =
-        (item.tags.map { it.text } + listOfNotNull(item.note, item.confidence?.takeUnless { quietRows && it == io.github.agadek.smartdiff.engine.api.Confidence.HIGH }?.name?.lowercase()))
+        (item.tags.map { it.text } + listOfNotNull(item.note, item.confidence?.takeUnless { quietRows && it == Confidence.HIGH }?.name?.lowercase()))
             .joinToString(", ") { plain(it) }
 
-    /** Declaration lines the formatter would emit; container-only rows add no line. */
-    private fun count(items: List<OutlineItem>, quietRows: Boolean): Int =
-        items.sumOf { (if (labels(it, quietRows).isNotEmpty()) 1 else 0) + count(it.children, quietRows) }
+    /**
+     * Whether [item] gets its own line, decided by what the row is, never by whether a label is shown (R7, R9, R10).
+     * Group and section rows, and a declaration row with no change of its own, only hold other rows. The refactorings
+     * view's `No refactorings found` placeholder is a message, not a change. Every other row is emitted, including a
+     * high-confidence relationship row whose only label is hidden by quieter rows.
+     */
+    private fun emits(item: OutlineItem): Boolean = when (item.kind) {
+        ItemKind.SECTION, ItemKind.FORMATTING_GROUP, ItemKind.UNCERTAIN_GROUP, ItemKind.UNANALYZED_GROUP -> false
+        ItemKind.CHANGE -> item.tags.isNotEmpty() || item.note != null || item.confidence != null
+        ItemKind.EVIDENCE -> item.title != RefactoringsModel.NO_REFACTORINGS
+        else -> true
+    }
+
+    /** Declaration lines the formatter would emit, by the same rule as [emits]. */
+    private fun count(items: List<OutlineItem>): Int = items.sumOf { (if (emits(it)) 1 else 0) + count(it.children) }
 
     private fun omittedLine(files: Int, declarations: Int): String? {
         if (files == 0 && declarations == 0) return null

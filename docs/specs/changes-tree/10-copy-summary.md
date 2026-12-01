@@ -14,8 +14,8 @@ Status: implemented, 2026-11-30
 - **R4** The copied text lists each selected file once, in tree order, up to 500 files.
 - **R5** A file bullet is ``- `path`: summary``, with the path relative to the project, the summary text the tree shows and its parts separated by commas instead of middle dots.
 - **R6** A file without a summary shows its change type, `added`, `deleted` or `modified`, and a file with a reason shows that reason.
-- **R7** Each file bullet is followed by bullets for its changed declaration rows; a container row with no label is omitted, and its children stay at that level.
-- **R8** One declaration line carries its full title path, uses ` › ` between title parts, puts each part in a Markdown code span, and puts the row's [labels](../../GLOSSARY.md#label) after `: `.
+- **R7** Each file bullet is followed by bullets for its change rows. Section and group rows, a declaration row with no change of its own and the `No refactorings found` message are omitted, and their children stay at that level. Relationship, evidence, usage and moved-code rows are always copied, even when their only label is hidden.
+- **R8** One declaration line carries its full title path, uses ` › ` between title parts, puts each part in a Markdown code span, and puts the row's [labels](../../GLOSSARY.md#label), if it has any, after `: `.
 - **R9** Relationship, extraction, inlining and moved-code rows use the titles, labels and notes their tree rows show, and omit `high` confidence while quieter rows are on.
 - **R10** The text includes every reported change, including hidden and reviewed changes, without saying which ones the current reviewer hid.
 - **R11** Paths and titles are safe Markdown code spans even when they contain backticks or Markdown punctuation, and the copied text has no raw HTML.

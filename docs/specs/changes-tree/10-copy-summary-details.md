@@ -25,7 +25,7 @@ The formatter uses the same `OutlineItem.title`, `tags`, `note` and `confidence`
 ### Markdown
 
 - A file is `- <code(path)>: <summary>`, and each summary separator ` · ` becomes `, ` (R5).
-- A changed declaration row is emitted when it has a label, note or visible confidence. A container-only row has none, so it is omitted and its children stay at that level. Each emitted line carries its full title path from the file's top-level row down, each part as a code span and joined with ` › `. A changed parent with its own label is emitted, and its emitted children remain indented under it. Labels follow `: ` (R7 to R9).
+- Whether a row is emitted depends on its kind, never on whether a label is visible. `SECTION` and the formatting, uncertain and unanalyzed group rows are omitted. A `CHANGE` row is emitted when it has a tag, a note or a confidence, including a `high` confidence that quieter rows hide; a container-only `CHANGE` row has none, so it is omitted. The `No refactorings found` `EVIDENCE` row is a message and is omitted. Every other row, such as relationship, evidence, usage, moved-code, region, candidate and unanalyzed-range rows, is emitted. Omitted rows add no line and are not counted toward the line limit, and their children stay at that level. Each emitted line carries its full title path from the file's top-level row down, each part as a code span and joined with ` › `. A changed parent with its own label is emitted, and its emitted children remain indented under it. Labels follow `: ` (R7 to R9).
 - A row with no label has no colon.
 - `code(text)` finds the longest run of backticks in the text and uses a delimiter one backtick longer. When text begins or ends with a backtick or a space, one space is put inside each delimiter, as CommonMark requires. Markdown punctuation inside a code span needs no other escaping (R11).
 - Paths and title parts are code spans. Summary and label text, including notes that contain declaration names, is Markdown-escaped: backslashes, backticks and Markdown punctuation are prefixed with `\`, and `<`, `>` and `&` become entities. There is no raw HTML (R11).
@@ -81,12 +81,13 @@ The action calls only the IDE clipboard and status bar. It uses no network, proc
 
 | Requirement | Check |
 | --- | --- |
-| R4 to R10 | `SummaryMarkdownTest`: the feature file's full example exactly; nesting; every label kind; relationships, extraction, inlining and moved-code rows; hidden and reviewed rows are included without those states being named |
+| R4 to R10 | `SummaryMarkdownTest`: the feature file's full example exactly; nesting; every label kind; relationships, extraction, inlining and moved-code rows; a high-confidence relationship row built by `RefactoringsModel` is copied without `high` with quieter rows on and with `high` with them off; group and section rows and the `No refactorings found` message add no line and are not counted; hidden and reviewed rows are included without those states being named |
 | R11 | `SummaryMarkdownTest`: paths and each title form with backticks, spaces and Markdown punctuation; no raw HTML |
 | R13 | `SummaryMarkdownTest`: 500 files, 501 files, 2 000 lines, 2 001 lines and both limits; one ending line with the omitted counts |
 | R1, R2 | `CopyStructuralSummaryActionTest`: action registration and enabled state for a file, directory, change list and empty selection; duplicate rows removed and tree order kept |
 | R6 | `CopyStructuralSummaryActionTest`: added, deleted and modified file rows without a summary |
 | R12, R16 | `CopyStructuralSummaryActionTest`: the clipboard receives the Markdown as plain text and the copied file count is reported without a notification |
+| R9 | `CopyStructuralSummaryActionTest`: the Changes-view copy follows the quieter rows setting, on and off |
 | R14, R15 | `CopyStructuralSummaryActionTest`: a pending summary computes off the UI thread under cancellable progress; failure and timeout reasons are copied |
 | R3 | `OutlineIntegrationTest`: the outline action is enabled on a shown result, copies one file from the kept result and does not compare again |
 | R17, R18 | `CopyStructuralSummaryArchitectureTest`: the copy package uses no network, process, notification or file-writing API; formatter output contains no footer or plugin name |

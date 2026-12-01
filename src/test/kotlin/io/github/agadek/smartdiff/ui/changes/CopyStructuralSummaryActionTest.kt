@@ -154,6 +154,22 @@ class CopyStructuralSummaryActionTest : BasePlatformTestCase() {
         assertTrue(entries.single().items.isNotEmpty())
     }
 
+    // changes-tree/10-copy-summary R9; outline/17 R6; review fix: the Changes-view copy follows quieter rows
+    fun `test R9 the Changes view copy follows the quieter rows setting`() {
+        mask(CheckedEngine())
+        val file = node(modified("Quiet.java"))
+        val root = TestContainerNode("root").apply { add(file) }
+        val tree = Tree(DefaultTreeModel(root)).apply { selectionPath = TreePath(file.path) }
+        val selected = StructuralSummaryCopy.selectedFiles(tree)
+        fun copied() = ApplicationManager.getApplication().executeOnPooledThread<SummaryMarkdown.FileEntry> {
+            StructuralSummaryCopy.entries(project, tree, selected, Cancellation.NONE).single()
+        }.get(20, TimeUnit.SECONDS)
+
+        assertTrue("quieter rows are on by default", copied().quietRows)
+        settings.quieterOutlineRows = false
+        assertFalse("with quieter rows off, high confidence is copied", copied().quietRows)
+    }
+
     // changes-tree/10-copy-summary R14
     fun `test R14 copying one pending file keeps every other ready and pending summary cached`() {
         // Review fix: awaitSummaries pins selected keys without narrowing the tree's retained set.

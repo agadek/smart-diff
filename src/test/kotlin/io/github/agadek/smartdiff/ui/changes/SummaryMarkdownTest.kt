@@ -2,19 +2,25 @@ package io.github.agadek.smartdiff.ui.changes
 
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.Content
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.EngineId
+import io.github.agadek.smartdiff.engine.api.Evidence
 import io.github.agadek.smartdiff.engine.api.Origin
 import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.Relationship
+import io.github.agadek.smartdiff.engine.api.RelationshipEndpoint
+import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
-import io.github.agadek.smartdiff.ui.OutlineModel
-import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.ui.ItemKind
 import io.github.agadek.smartdiff.ui.OutlineItem
+import io.github.agadek.smartdiff.ui.OutlineModel
+import io.github.agadek.smartdiff.ui.RefactoringsModel
 import io.github.agadek.smartdiff.ui.Tag
+import java.util.EnumSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -130,6 +136,73 @@ class SummaryMarkdownTest {
         assertTrue("quiet rows omit high", "`certain`: rename candidate\n" in quiet)
         assertTrue("quiet rows keep medium", "`possible`: rename candidate, medium" in quiet)
         assertTrue("non-quiet rows keep high", "`certain`: rename candidate, high" in loud)
+    }
+
+    /** A high-confidence rename with one usage, in the refactorings view as [RefactoringsModel] really builds it. */
+    private fun renameRows(evidenceInTooltip: Boolean): List<OutlineItem> {
+        val text = "line1\nline2\nline3\nline4\nline5\nline6\n"
+        val sum = Subject.Declaration(DeclarationKind.METHOD, "sum", "")
+        val relationship = Relationship(
+            EnumSet.of(RelationshipKind.RENAME),
+            listOf(RelationshipEndpoint(Subject.Declaration(DeclarationKind.METHOD, "total", ""), TextRange(0, 5))),
+            listOf(RelationshipEndpoint(sum, TextRange(0, 3))),
+            Confidence.HIGH,
+            listOf(Evidence.Name("total", "sum"), Evidence.Reference(sum, TextRange(7, 12), TextRange(7, 10)), Evidence.Score(0.9)),
+        )
+        val result = ComparisonResult(EngineId("e"), "1", Status.ANALYZED, relationships = listOf(relationship))
+        return RefactoringsModel.build(result, text, text, formattingInline = false, evidenceInTooltip = evidenceInTooltip)
+    }
+
+    // changes-tree/10-copy-summary R9, R10; outline/17 R6
+    @Test
+    fun `R9 R10 a high-confidence relationship row is copied with quiet rows on, without high`() {
+        val rows = renameRows(evidenceInTooltip = true)
+        val relationship = rows.single { it.title == RefactoringsModel.REFACTORINGS }.children.single()
+        assertEquals("the row the outline builds has no tag and no note", emptyList<Tag>(), relationship.tags)
+        assertEquals(Confidence.HIGH, relationship.confidence)
+
+        val output = SummaryMarkdown.format(listOf(SummaryMarkdown.FileEntry("A.java", "1 rename candidate", rows, quietRows = true)))
+
+        assertEquals(
+            """
+            - `A.java`: 1 rename candidate
+              - `Refactorings` › `rename total → sum, 1 usage`
+                - `Refactorings` › `rename total → sum, 1 usage` › `usage  line 2`: resolves to method sum()
+            """.trimIndent(),
+            output.text,
+        )
+        assertEquals("the counted lines follow the same rule", 2, output.declarationLines)
+        assertEquals(0, output.omittedDeclarationLines)
+    }
+
+    // changes-tree/10-copy-summary R9; outline/17 R6
+    @Test
+    fun `R9 the same relationship row shows high with quiet rows off`() {
+        val rows = renameRows(evidenceInTooltip = false)
+
+        val text = SummaryMarkdown.format(listOf(SummaryMarkdown.FileEntry("A.java", "1 rename candidate", rows, quietRows = false))).text
+
+        assertTrue(text, "  - `Refactorings` › `rename total → sum, 1 usage`: high\n" in text)
+        assertTrue("the evidence rows the outline shows are copied", "`name  total → sum`" in text)
+    }
+
+    // changes-tree/10-copy-summary R7, R10
+    @Test
+    fun `R7 R10 group and section rows and the no-refactorings message add no line, and the limit counts emitted rows only`() {
+        val result = ComparisonResult(EngineId("e"), "1", Status.ANALYZED)
+        val empty = RefactoringsModel.build(result, "", "", formattingInline = false, evidenceInTooltip = true)
+        assertEquals("- `A.java`: no changes", SummaryMarkdown.format(listOf(SummaryMarkdown.FileEntry("A.java", "no changes", empty))).text)
+
+        val grouped = listOf(
+            OutlineItem(
+                ItemKind.CHANGE, "class Cart",
+                children = listOf(OutlineItem(ItemKind.FORMATTING_GROUP, "Formatting-only (1)", children = listOf(row("method a()", Tag.FORMATTING_ONLY)))),
+            ),
+        )
+        val output = SummaryMarkdown.format(listOf(SummaryMarkdown.FileEntry("A.java", "1 formatting-only", grouped)))
+        assertEquals(1, output.declarationLines)
+        assertEquals(0, output.omittedDeclarationLines)
+        assertTrue(output.text, output.text.endsWith(": formatting-only"))
     }
 
     // changes-tree/10-copy-summary R11, R17
