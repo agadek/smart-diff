@@ -3,8 +3,9 @@ name: Build
 on:
   push:
     branches: [main]
-  # A pull request that changes only documentation the build never reads skips the build. docs/VALIDATION.md and
-  # docs/PLATFORM-API.md are read by tests and checks, CHANGELOG.md by the plugin's change notes, so they still build.
+  # A pull request that changes only documentation the build never reads skips the build. docs/VALIDATION.md,
+  # docs/PLATFORM-API.md and docs/GLOSSARY.md are read by tests and checks, CHANGELOG.md by the plugin's change notes,
+  # so they still build.
   # Every push to main builds whatever it changes.
   pull_request:
     paths:
@@ -15,6 +16,7 @@ on:
       - "!LICENSE"
       - "docs/VALIDATION.md"
       - "docs/PLATFORM-API.md"
+      - "docs/GLOSSARY.md"
   # Weekly on main: the only run whose Plugin Verifier jobs save the Gradle cache (see the verify job).
   schedule:
     - cron: "0 3 * * 1"
