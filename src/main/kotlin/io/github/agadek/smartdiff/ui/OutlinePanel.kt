@@ -39,6 +39,7 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
+import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
@@ -171,12 +172,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
+    /** Copies this file's unfiltered summary from the kept result (changes-tree/10 R3, R10). */
+    internal val copySummaryAction = CopyOutlineSummaryAction(controller)
+
     /**
-     * The tree's context menu: Expand Declaration first, then a separator, the reviewed-mark actions (outline/14 R1) and
-     * the review navigation actions (outline/12 R17, outline/16 R7).
+     * The tree's context menu: Expand Declaration first, then Copy Structural Summary, then the reviewed-mark actions
+     * and review navigation (outline/12 R17, outline/14 R1, changes-tree/10 R3).
      */
     internal val reviewedActionGroup = DefaultActionGroup(
-        expandDeclarationAction, Separator.getInstance(),
+        expandDeclarationAction, copySummaryAction, Separator.getInstance(),
         markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
         Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
@@ -336,7 +340,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             true,
         )
         classicToolbar.targetComponent = this
-        overflowAction = DefaultActionGroup("More", listOf(refresh, settingsAction, Separator.getInstance(), minimiseAction, hideAction)).apply {
+        overflowAction = DefaultActionGroup(
+            "More",
+            listOf(copySummaryAction, Separator.getInstance(), refresh, settingsAction, Separator.getInstance(), minimiseAction, hideAction),
+        ).apply {
             templatePresentation.icon = AllIcons.Actions.More
             isPopup = true
         }

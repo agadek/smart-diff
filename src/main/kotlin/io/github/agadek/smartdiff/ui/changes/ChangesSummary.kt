@@ -84,6 +84,7 @@ class ChangesSummaryModifier internal constructor(
     private fun modify(builder: ChangesViewModelBuilder) {
         ChangesTreeActions.install()
         ReviewedTreeMenus.install()
+        CopySummaryMenus.install()
         val settings = SmartDiffSettings.getInstance()
         val showSummary = settings.showChangesSummary
         val showDeclarations = settings.showChangesDeclarations
@@ -109,7 +110,7 @@ class ChangesSummaryModifier internal constructor(
             parent.remove(index)
             val tooltip = summary.tooltip?.takeIf { showSummary }
             parent.insert(
-                SummaryChangeNode(project, node, text, tooltip, review).apply { rows.forEach { add(DeclarationNode(it)) } },
+                SummaryChangeNode(project, node, text, tooltip, review, summary).apply { rows.forEach { add(DeclarationNode(it)) } },
                 index,
             )
             hasDeclarationRows = hasDeclarationRows || rows.isNotEmpty()
@@ -147,6 +148,8 @@ class SummaryChangeNode internal constructor(
     val summaryTooltip: String? = null,
     /** The file's review progress and where its marks are kept (changes-tree/09). */
     override val review: FileReview? = null,
+    /** The unfiltered summary used by Copy Structural Summary (changes-tree/10 R10). */
+    val fileSummary: FileSummary? = null,
 ) : ChangesBrowserChangeNode(project, original.userObject, null), ReviewFileNode {
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
@@ -313,6 +316,8 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         /** Rebuilds this scope's tree now, after a local mark changed. */
         internal fun rebuild() = refresh()
         private val extra = LinkedHashMap<Key, Unit>(16, 0.75f, true)
+        /** Keys a clipboard action needs while a tree rebuild may change [current] (changes-tree/10 R14). */
+        private val pinned = ConcurrentHashMap<Key, Int>()
         private val refreshScheduled = AtomicBoolean()
 
         @Volatile
@@ -337,6 +342,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             generation++
             for (key in current) {
                 if (key in keys) continue
+                if (pinned.containsKey(key)) continue
                 if (maxExtraEntries > 0 && cache[key] is Entry.Done) extra[key] = Unit else cache.remove(key)
             }
             keys.forEach { extra.remove(it) }
@@ -347,16 +353,34 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
                 iterator.remove()
             }
             // Entries of neither set, such as a computation that finished after its file left, are dropped.
-            cache.keys.retainAll { it in keys || it in extra }
+            cache.keys.retainAll { it in keys || it in extra || pinned.containsKey(it) }
+        }
+
+        /** Pins [keys] without narrowing [current], so copying never evicts or cancels another file's summary. */
+        internal fun pin(keys: Set<Key>): Long = synchronized(this) {
+            keys.forEach { key -> pinned[key] = (pinned[key] ?: 0) + 1; extra.remove(key) }
+            generation
+        }
+
+        /** Releases [keys] after copying, removing a pinned-only entry that no tree wants. */
+        internal fun unpin(keys: Set<Key>): Unit = synchronized(this) {
+            for (key in keys) {
+                val count = (pinned[key] ?: 1) - 1
+                if (count > 0) pinned[key] = count else {
+                    pinned.remove(key)
+                    if (key !in current && key !in extra) cache.remove(key)
+                }
+            }
         }
 
         /** Whether a queued computation of [key] that was queued at [queuedAt] must still run. */
         internal fun wants(key: Key, queuedAt: Long): Boolean =
-            !isDisposed && (queuedAt == generation || key in current)
+            !isDisposed && cache.containsKey(key) && (queuedAt == generation || key in current || pinned.containsKey(key))
 
         internal fun clear(): Unit = synchronized(this) {
             cache.clear()
             extra.clear()
+            pinned.clear()
             current = emptySet()
             generation++
         }
@@ -376,6 +400,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             synchronized(this) {
                 cache.clear()
                 extra.clear()
+                pinned.clear()
                 current = emptySet()
             }
             localMarks.clear()
@@ -497,6 +522,47 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
     @TestOnly
     fun waitForSummaries() {
         executor.submit {}.get(30, TimeUnit.SECONDS)
+    }
+
+    /**
+     * Computes and waits for [changes] in the Changes tree's scope, on a background thread (changes-tree/10 R14).
+     * [cancellation] is checked while the one-file-at-a-time executor works; cancellation copies nothing.
+     */
+    fun awaitSummaries(changes: List<Change>, cancellation: Cancellation): List<FileSummary?> =
+        awaitSummaries(changes, changesScope, cancellation)
+
+    /**
+     * [awaitSummaries] in one review tree's [scope]. It pins and queues only [changes], without replacing the files the
+     * tree retains, so copying cannot evict ready summaries or cancel another pending file (changes-tree/10 R14).
+     */
+    fun awaitSummaries(changes: List<Change>, scope: SummaryScope, cancellation: Cancellation): List<FileSummary?> {
+        if (scope.isDisposed) return changes.map { null }
+        val stamp = currentAnalysisStamp()
+        useStamp(stamp)
+        val requests = changes.map { request(it, stamp) }
+        val keys = requests.mapNotNullTo(LinkedHashSet()) { it?.key }
+        val generation = scope.pin(keys)
+        try {
+            for (request in requests) {
+                if (request == null) continue
+                when (val entry = scope.cache.putIfAbsent(request.key, Entry.Pending)) {
+                    null -> executor.execute { compute(request, scope, generation) }
+                    Entry.Pending -> Unit
+                    is Entry.Done -> if (!entry.retrying && !entry.retried && entry.retryAt <= System.currentTimeMillis()) {
+                        scope.cache.replace(request.key, entry, entry.copy(retrying = true))
+                        executor.execute { compute(request, scope, generation, retry = true) }
+                    }
+                }
+            }
+            while (requests.any { request -> request != null && scope.cache[request.key] == Entry.Pending }) {
+                cancellation.checkCanceled()
+                Thread.sleep(AWAIT_POLL_MILLIS)
+            }
+            cancellation.checkCanceled()
+            return requests.map { request -> (request?.let { scope.cache[it.key] } as? Entry.Done)?.summary }
+        } finally {
+            scope.unpin(keys)
+        }
     }
 
     /** One file to summarize; [languageId] is null for a file with no engine, which is only checked for being generated. */
@@ -688,6 +754,9 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
 
         /** Summaries a review tree's scope keeps for files it no longer shows: four full trees of [ChangesSummaryModifier.MAX_FILES]. */
         const val MAX_EXTRA_ENTRIES = 2000
+
+        /** How often a clipboard action checks its cancellable pending summaries (changes-tree/10 R14). */
+        internal const val AWAIT_POLL_MILLIS = 25L
 
         /** How long a timed-out summary stays visible before its one retry is queued. */
         internal const val RETRY_DELAY_MILLIS = 1_000L

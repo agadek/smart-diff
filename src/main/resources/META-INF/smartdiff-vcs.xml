@@ -42,6 +42,13 @@
             <reference ref="SmartDiff.ChangesTree.HideChangeTypes"/>
         </group>
         <!-- changes-tree/09 R6, R8: added at runtime to the context menus of the trees the IDE has. No shortcut (R11). -->
+        <group id="SmartDiff.ChangesTree.CopySummary" text="Copy Structural Summary" popup="false">
+            <separator/>
+            <action id="SmartDiff.ChangesTree.CopyStructuralSummary"
+                    class="io.github.agadek.smartdiff.ui.changes.CopyStructuralSummaryAction"
+                    text="Copy Structural Summary"
+                    description="Copy the selected files' structural summary as Markdown"/>
+        </group>
         <group id="SmartDiff.ChangesTree.Reviewed" text="Reviewed Marks" popup="false">
             <separator/>
             <action id="SmartDiff.ChangesTree.MarkReviewed"

@@ -79,6 +79,8 @@ class ReviewSummaryNode internal constructor(
     val tooltip: String? = null,
     /** The file's review progress in this tree (changes-tree/09 R18). */
     override val review: FileReview? = null,
+    /** The unfiltered summary used by Copy Structural Summary (changes-tree/10 R10). */
+    val fileSummary: FileSummary? = null,
 ) : ChangesBrowserNode<Any>(original.userObject), ReviewFileNode {
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
@@ -112,7 +114,7 @@ class ReviewTreeSummaries internal constructor(
     parent: Disposable,
 ) : Disposable {
 
-    private val scope = ChangesSummaryService.getInstance(project).createScope(this, refresh = { rebuild() })
+    internal val scope = ChangesSummaryService.getInstance(project).createScope(this, refresh = { rebuild() })
     private val failed = AtomicBoolean()
     private var applying = false
 
@@ -158,6 +160,7 @@ class ReviewTreeSummaries internal constructor(
     /** Puts summaries under [root]; returns whether a node was replaced. */
     internal fun applyTo(root: ChangesBrowserNode<*>): Boolean {
         ReviewedTreeMenus.install()
+        CopySummaryMenus.install()
         val settings = SmartDiffSettings.getInstance()
         val showSummary = settings.showChangesSummary
         val showDeclarations = settings.showChangesDeclarations
@@ -180,7 +183,7 @@ class ReviewTreeSummaries internal constructor(
             val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) + review.progress.suffix else ""
             parent.remove(index)
             val tooltip = summary.tooltip?.takeIf { showSummary }
-            parent.insert(ReviewSummaryNode(node, change, text, tooltip, review).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
+            parent.insert(ReviewSummaryNode(node, change, text, tooltip, review, summary).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
             changed = true
         }
         return changed

@@ -4,6 +4,7 @@
 
 ### Added
 
+- Copy structural summaries as Markdown: "Copy Structural Summary" in Local Changes, the Commit tool window, the Git log, GitHub and GitLab pull request trees, and the structural outline puts the selected files' summaries and declaration rows on the clipboard, ready for a pull request description, review comment or commit message. It copies every reported change, whatever the current filter hides, and no source code.
 - Setting help: each checkbox on the SMART Diff settings page has a help icon. Its tooltip says what the setting does while it is on and what changes when it is turned off, including the per change type, relationship kind and equivalence rule checkboxes.
 - Compact outline header: the summary has its own line under the buttons, wraps instead of being cut off, and shows each count in its change type's color. Refresh, Settings, Minimise and Hide are in a "More" menu. "Compact outline header", in a new "Interface" group on the settings page, is on by default, and turning it off restores the previous header.
 - Quieter outline rows: a refactoring's evidence and confidence are in its row's tooltip instead of in rows under it, `high` is no longer written on rows, and a row too long for the outline is shortened with `…` instead of scrolling sideways, with the full text in its tooltip. "Quieter outline rows", in the "Interface" group on the settings page, is on by default, and turning it off restores the previous rows.
