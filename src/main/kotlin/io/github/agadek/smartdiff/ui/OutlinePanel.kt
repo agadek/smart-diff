@@ -265,9 +265,11 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     private var legendShownInToolbars = SmartDiffSettings.getInstance().labelLegend
 
     /** Opens the label legend, while its setting is on (outline/20 R2, R11). */
-    internal val legendAction = object : DumbAwareAction(LabelLegend.TITLE, "What the labels mean", AllIcons.Actions.Help) {
+    internal val legendAction = object : DumbAwareAction(LabelLegend.TITLE, null, AllIcons.Actions.Help) {
         override fun actionPerformed(e: AnActionEvent) = showLegend(e.inputEvent?.component as? JComponent ?: this@OutlinePanel)
         override fun update(e: AnActionEvent) {
+            // The tooltip is the text alone; a description would repeat it.
+            e.presentation.text = LEGEND_TOOLTIP
             e.presentation.isEnabledAndVisible = SmartDiffSettings.getInstance().labelLegend
         }
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
@@ -1097,6 +1099,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     internal companion object {
         const val TREE = "tree"
+        const val LEGEND_TOOLTIP = "What the labels mean"
         const val LEGEND_NOTICE = "New to SMART Diff?"
         const val LEGEND_NOTICE_LINK = "See what the labels mean"
         const val NO_MATCHING_ROWS = "No matching rows"

@@ -1945,7 +1945,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
         val legend = panel.legendAction
         assertEquals(AllIcons.Actions.Help, legend.templatePresentation.icon)
-        assertEquals("What the labels mean", legend.templatePresentation.description)
+        val presentation = TestActionEvent.createTestEvent(legend).also(legend::update).presentation
+        assertEquals("the tooltip", "What the labels mean", presentation.text)
+        assertNull("nothing repeats it", presentation.description)
         for (compact in listOf(true, false)) {
             settings.compactOutlineHeader = compact
             for (on in listOf(true, false, true)) {

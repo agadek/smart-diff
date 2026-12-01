@@ -8,7 +8,7 @@ Status: implemented, 2026-12-01
 
 ### The button (R2)
 
-A `DumbAwareAction` "What the Labels Mean", icon `AllIcons.Actions.Help`, tooltip "What the labels mean". With the [compact outline header](15-compact-outline-header.md) on, it is in the compact toolbar before the overflow button; with it off, in the classic toolbar before Settings. Its `update` hides it while this feature's setting is off (R11).
+A `DumbAwareAction` "What the Labels Mean", icon `AllIcons.Actions.Help`, tooltip "What the labels mean" and no description, which the tooltip would show as a second, identical line. With the [compact outline header](15-compact-outline-header.md) on, it is in the compact toolbar before the overflow button; with it off, in the classic toolbar before Settings. Its `update` hides it while this feature's setting is off (R11).
 
 ### The legend (R3 to R8)
 
