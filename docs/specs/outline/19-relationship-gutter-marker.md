@@ -1,6 +1,6 @@
 # Relationship gutter marker
 
-Status: accepted, 2026-11-30; R15 and R16 accepted 2026-12-01
+Status: implemented, 2026-12-01
 
 **Description:** Each [declaration](../../GLOSSARY.md#declaration) that takes part in a [relationship](../../GLOSSARY.md#relationship) the outline lists gets one [relationship marker](../../GLOSSARY.md#relationship-marker) in each editor's gutter, which shows how many relationships it has and opens a list of them. It replaces the separate [moved-code marker](../../GLOSSARY.md#moved-code-marker) for that declaration. A setting turns it off.
 

@@ -1,6 +1,6 @@
 # Relationship gutter marker: details
 
-Status: accepted, 2026-11-30; R15 and R16 accepted 2026-12-01
+Status: implemented, 2026-12-01
 
 **Feature:** [Relationship gutter marker](19-relationship-gutter-marker.md)
 
@@ -8,7 +8,7 @@ Status: accepted, 2026-11-30; R15 and R16 accepted 2026-12-01
 
 ### Inventory of today's gutter icons
 
-In the SMART Diff viewer and the native side-by-side viewer, SMART Diff adds one kind of gutter icon: `MovedCodeGutterIcon` (`AllIcons.Actions.MoveTo2`) from `MovedCodeMarkers`, at the first line of each declaration the shown view lists as moved (outline/13). Rename usages, extractions and changed runs are text highlights (`RelationshipHighlights`, `ChangedRuns`) and the orange frames are `OutlineNavigator`'s, not gutter icons. The apply and revert arrows (`»`) in the divider and any other divider or gutter icons come from the platform's diff and stay as they are (R12). The implementation confirms this inventory in a running IDE and records any SMART Diff icon it finds that is not listed here in this section before changing it.
+In the SMART Diff viewer and the native side-by-side viewer, SMART Diff adds one kind of gutter icon: `MovedCodeGutterIcon` (`AllIcons.Actions.MoveTo2`) from `MovedCodeMarkers`, at the first line of each declaration the shown view lists as moved (outline/13). Rename usages, extractions and changed runs are text highlights (`RelationshipHighlights`, `ChangedRuns`) and the orange frames are `OutlineNavigator`'s, not gutter icons. The apply and revert arrows (`»`) in the divider and any other divider or gutter icons come from the platform's diff and stay as they are (R12). The code adds no other gutter icon: `MovedCodeMarkers` is the only place that sets a `gutterIconRenderer`. The check in a running IDE is part of the manual check.
 
 ### Targets (R2, R3, R8)
 
@@ -34,7 +34,7 @@ Platform APIs used (`LayeredIcon`, the text icon, `JBPopupFactory`, the chosen `
 
 | Requirement | Check |
 | --- | --- |
-| R1 | `SmartDiffSettingsTest` `test outline 19 R1 grouped markers are on by default` |
+| R1 | `SmartDiffSettingsTest` `test outline 19 R1 grouped markers are on by default`; `SmartDiffConfigurableTest` `test outline 19 R1 the grouped markers checkbox is in the Interface group and follows moved code` |
 | R2, R3, R8 | `RelationshipTargetsTest` (pure): a moved, extracted-from and renamed method is one target with three rows; hiding a kind removes its row; a declaration left with none has no target |
 | R15 | `RelationshipTargetsTest`: the rows a container tree's relationships lead to, and no target for a row the tree does not list |
 | R16 | `RelationshipTargetsTest` and `MovedCodeMarkersTest` `test outline 19 R3 R16 a covered declaration has one icon` |
