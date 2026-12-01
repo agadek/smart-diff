@@ -211,6 +211,25 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.findInOutline)
     }
 
+    // outline/16-review-navigation R21; settings/01-settings-page R36
+    fun `test outline 16 R21 hidden unreviewed changes are mentioned by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.mentionHiddenUnreviewed)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.mentionHiddenUnreviewed = false
+
+        assertFalse(settings.state.mentionHiddenUnreviewed)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.mentionHiddenUnreviewed)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { mentionHiddenUnreviewed = false })
+        assertFalse("a stored false value is read back", settings.mentionHiddenUnreviewed)
+    }
+
     // outline/13 R1, R13; settings/01 R20
     fun `test outline 13 R13 the settings page has the checkbox`() {
         settings.loadState(SmartDiffSettings.SettingsState())
