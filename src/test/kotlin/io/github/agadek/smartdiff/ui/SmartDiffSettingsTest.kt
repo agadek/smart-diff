@@ -73,7 +73,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue("a stored true value is read back", settings.hideReviewed)
     }
 
-    // outline/11-comment-only-changes R1, R2, R12
+    // settings/01 R27, R28; changes-tree/08 R14, R17
     fun `test settings 01 R27 R28 generated files are marked and not summarized by default, and both change the trees`() {
         // settings/01-settings-page R27, R28; changes-tree/08-generated-files R14, R17
         settings.loadState(SmartDiffSettings.SettingsState())
@@ -89,12 +89,14 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         settings.markGeneratedFiles = false
         assertFalse(settings.state.markGeneratedFiles)
         assertEquals(analysis + 2, settings.analysisRevision)
+        assertEquals("turning marking off rebuilds the trees", tree + 2, settings.treeRevision)
 
         settings.loadState(SmartDiffSettings.SettingsState().apply { markGeneratedFiles = false; summarizeGeneratedFiles = true })
         assertFalse("a stored value is read back", settings.markGeneratedFiles)
         assertTrue(settings.summarizeGeneratedFiles)
     }
 
+    // outline/11-comment-only-changes R1, R2, R12
     fun `test comment-only marking is persisted and is a display setting`() {
         settings.loadState(SmartDiffSettings.SettingsState())
         val analysis = settings.analysisRevision
