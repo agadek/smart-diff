@@ -1,6 +1,6 @@
 # Relationship gutter marker
 
-Status: accepted, 2026-11-30
+Status: implemented, 2026-12-01
 
 **Description:** Each [declaration](../../GLOSSARY.md#declaration) that takes part in a [relationship](../../GLOSSARY.md#relationship) the outline lists gets one [relationship marker](../../GLOSSARY.md#relationship-marker) in each editor's gutter, which shows how many relationships it has and opens a list of them. It replaces the separate [moved-code marker](../../GLOSSARY.md#moved-code-marker) for that declaration. A setting turns it off.
 
@@ -15,13 +15,15 @@ Status: accepted, 2026-11-30
 - **R5** The marker's tooltip lists its relationships, one line each, with the wording of the [refactorings view](../../GLOSSARY.md#refactorings-view) rows.
 - **R6** Clicking the marker of a declaration with one relationship does what clicking a moved-code marker does, for that relationship's row.
 - **R7** Clicking the marker of a declaration with two or more relationships opens a list of them, and choosing one selects its row in the outline's current view and scrolls the other editor to it.
-- **R8** Relationships that the [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter) or the [change type filter](../../GLOSSARY.md#change-type-filter) hides are not counted or listed, and a declaration left with none has no marker.
+- **R8** Relationships that the [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter) hides in the refactorings view, or the [change type filter](../../GLOSSARY.md#change-type-filter) in the [container tree](../../GLOSSARY.md#container-tree), are not counted or listed, and a declaration left with none has no marker.
 - **R9** Scrollbar marks stay as [moved-code markers](13-moved-code-markers.md) define them.
 - **R10** The marker is readable in light and dark themes and on high-density screens.
 - **R11** With "Mark moved code in the editors" off, no relationship marker shows.
 - **R12** Gutter icons that the platform's diff adds are unchanged.
 - **R13** With the setting off, the editors are the same as before this feature.
 - **R14** Changing the setting updates open diffs without comparing again.
+- **R15** In the container tree, a relationship's row is its code move's row, the row of the declaration at its other end, or else the marked declaration's own row, and a declaration whose row the tree does not list has no marker.
+- **R16** The statements of a code move keep their moved-code marker, which is at the statements and not at a declaration.
 
 ## Out of scope
 

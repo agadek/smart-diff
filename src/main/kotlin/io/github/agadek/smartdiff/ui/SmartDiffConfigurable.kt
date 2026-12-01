@@ -8,6 +8,8 @@ import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.dsl.builder.Cell
+import com.intellij.ui.dsl.builder.RightGap
+import com.intellij.ui.dsl.builder.Row
 import com.intellij.ui.dsl.builder.bind
 import com.intellij.ui.dsl.builder.bindIntText
 import com.intellij.ui.dsl.builder.bindItem
@@ -31,55 +33,55 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
         val engines = EngineRegistry.getInstance(ProjectManager.getInstance().defaultProject).engines()
         return panel {
             row {
-                checkBox("Show structural outline automatically")
+                toggle("Show structural outline automatically")
                     .bindSelected(settings::showOutline)
                     .comment("When off, the outline starts hidden; the toolbar button in each diff still shows it.")
             }
             row {
-                checkBox("Show structural summary in the Changes tree")
+                toggle("Show structural summary in the Changes tree")
                     .bindSelected(settings::showChangesSummary)
                     .comment("Each changed file in Local Changes and the Commit tool window shows a summary such as \"2 changed · 1 added\".")
             }
             row {
-                checkBox("Show declarations in the Changes tree")
+                toggle("Show declarations in the Changes tree")
                     .bindSelected(settings::showChangesDeclarations)
                     .comment("Each summarized file can be expanded to show its changed declarations.")
             }
             row {
-                checkBox("Follow the caret in the Changes tree")
+                toggle("Follow the caret in the Changes tree")
                     .bindSelected(settings::followChangesTreeCaret)
                     .comment("Select the changed declaration under the caret in the editor or a diff; moving the caret never opens a diff or changes the commit.")
             }
             row {
-                checkBox("Use the IDE's structure view for other languages")
+                toggle("Use the IDE's structure view for other languages")
                     .bindSelected(settings::useStructureViewFallback)
                     .comment("Analyze languages without a dedicated provider through the IDE's structure view.")
             }
             row {
-                checkBox("Show moved lines in files without an engine")
+                toggle("Show moved lines in files without an engine")
                     .bindSelected(settings::compareLinesWithoutEngine)
                     .comment("In a two-sided diff of a file no comparison engine supports, list moved blocks of lines in the structural outline; the native diff always shows every change.")
             }
             row {
-                checkBox("Compare languages the IDE cannot parse with Tree-sitter")
+                toggle("Compare languages the IDE cannot parse with Tree-sitter")
                     .bindSelected(settings::treeSitterLanguages)
                     .comment("Swift, C#, C and C++ files the IDE opens as plain text get a structural outline from grammars bundled with the plugin; the source never leaves this computer.")
             }
             row {
-                checkBox("Detect code moved inside declarations")
+                toggle("Detect code moved inside declarations")
                     .bindSelected(settings::detectCodeMoves)
                     .comment("List statements moved inside a method or between methods of the same file in the structural outline; the native diff always shows every changed line.")
             }
             // changes-tree/08, settings/01 R27, R28.
             lateinit var markGenerated: Cell<JBCheckBox>
             row {
-                markGenerated = checkBox("Mark generated files")
+                markGenerated = toggle("Mark generated files")
                     .bindSelected(settings::markGeneratedFiles)
                     .comment("Lock files, files with a generated-code header and paths .gitattributes marks linguist-generated, linguist-vendored or gitlab-generated show \"generated\" in the Changes tree instead of a summary, and are not compared there. Their rows stay.")
             }
             indent {
                 row {
-                    checkBox("Summarize generated files in the Changes tree")
+                    toggle("Summarize generated files in the Changes tree")
                         .bindSelected(settings::summarizeGeneratedFiles)
                         .comment("Compare generated files all the same, and show their summary after \"generated · \".")
                 }.enabledIf(markGenerated.selected)
@@ -90,13 +92,13 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
             }.bind(settings::formattingOnlyInline)
             lateinit var markCommentOnly: Cell<JBCheckBox>
             row {
-                markCommentOnly = checkBox("Mark comment-only changes")
+                markCommentOnly = toggle("Mark comment-only changes")
                     .bindSelected(settings::markCommentOnly)
                     .comment("Label changed declarations whose only difference is in comments as comment-only in the outline, so the filter can hide them.")
             }
             lateinit var markRewriteOnly: Cell<JBCheckBox>
             row {
-                markRewriteOnly = checkBox("Mark rewrite-only changes")
+                markRewriteOnly = toggle("Mark rewrite-only changes")
                     .bindSelected(settings::markRewriteOnly)
                     .comment("Label changed declarations whose only differences are rewrites the rules below name as rewrite-only in the outline, so the filter can hide them. A rule claims only the rewrite it names.")
             }
@@ -107,7 +109,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                     indent {
                         for (rule in rules) {
                             row {
-                                checkBox(rule.displayName).bindSelected(
+                                toggle(rule.displayName, SettingHelp.equivalenceRule(rule)).bindSelected(
                                     { rule.name !in settings.disabledEquivalenceRules },
                                     { on ->
                                         settings.disabledEquivalenceRules =
@@ -119,14 +121,15 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                     }
                 }
             }
+            lateinit var markMovedCode: Cell<JBCheckBox>
             row {
-                checkBox("Mark moved code in the editors")
+                markMovedCode = toggle("Mark moved code in the editors")
                     .bindSelected(settings::markMovedCode)
                     .comment("Mark each moved declaration in the gutter and on the scrollbar of both editors while the outline shows the result.")
             }
             row {
                 // settings/01 R23, declarations/10 R1
-                checkBox("Highlight changed tokens in the SMART Diff viewer")
+                toggle("Highlight changed tokens in the SMART Diff viewer")
                     .bindSelected(settings::highlightChangedTokens)
                     .comment("Inside changed declarations, highlight only the tokens that changed, so reformatted code is not highlighted.")
             }
@@ -137,7 +140,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
             buttonsGroup("Hide from the outline and the Changes tree:") {
                 for (type in ChangeType.entries) {
                     row {
-                        val box = checkBox(type.text).bindSelected(
+                        val box = toggle(type.text, SettingHelp.changeType(type)).bindSelected(
                             { type in settings.hiddenChangeTypes },
                             { hide -> settings.hiddenChangeTypes = if (hide) settings.hiddenChangeTypes + type else settings.hiddenChangeTypes - type },
                         )
@@ -155,7 +158,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
             buttonsGroup("Hide from the refactorings view:") {
                 for (kind in RelationshipKind.entries) {
                     row {
-                        checkBox(relationshipKindText(kind)).bindSelected(
+                        toggle(relationshipKindText(kind), SettingHelp.relationshipKind(kind)).bindSelected(
                             { kind in settings.hiddenRelationshipKinds },
                             { hide -> settings.hiddenRelationshipKinds = if (hide) settings.hiddenRelationshipKinds + kind else settings.hiddenRelationshipKinds - kind },
                         )
@@ -168,20 +171,43 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
             // settings/01 R29 to R35.
             group("Interface") {
                 row {
-                    checkBox("Compact outline header")
+                    toggle("Compact outline header")
                         .bindSelected(settings::compactOutlineHeader)
                         .comment("Show the outline's summary on its own line, and keep Refresh, Settings, Minimise and Hide in one menu.")
                 }
                 row {
-                    checkBox("Quieter outline rows")
+                    toggle("Quieter outline rows")
                         .bindSelected(settings::quieterOutlineRows)
                         .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and shorten rows that are too long for the outline.")
                 }
+                lateinit var reviewNavigation: Cell<JBCheckBox>
                 row {
-                    checkBox("Review navigation in the outline")
+                    reviewNavigation = toggle("Review navigation in the outline")
                         .bindSelected(settings::reviewNavigation)
                         .comment("Step through the changes with \"Mark Reviewed and Go to Next Unreviewed\", \"Next Change\" and \"Previous Change\", with the progress and the shortcuts at the bottom of the outline.")
                 }
+                indent {
+                    row {
+                        toggle("Mention hidden unreviewed changes when all shown ones are reviewed")
+                            .bindSelected(settings::mentionHiddenUnreviewed)
+                    }.enabledIf(reviewNavigation.selected)
+                }
+                row {
+                    toggle("Find in the outline")
+                        .bindSelected(settings::findInOutline)
+                        .comment("The Find shortcut in the outline opens a field that keeps only the rows whose text matches.")
+                }
+                row {
+                    toggle("Show label legend and first-run hint")
+                        .bindSelected(settings::labelLegend)
+                        .comment("A help button in the outline explains each label, and a notice points to it once.")
+                }
+                row {
+                    // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.
+                    toggle("Group relationship markers in the editor gutter")
+                        .bindSelected(settings::groupRelationshipMarkers)
+                        .comment("One gutter icon shows how many relationships a declaration has and lists them, while \"Mark moved code in the editors\" is on.")
+                }.enabledIf(markMovedCode.selected)
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
@@ -216,6 +242,16 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                 }
             }
         }
+    }
+
+    /**
+     * A checkbox followed by its help icon, whose tooltip says what the setting does on and off (settings/02 R1, R2).
+     * Both carry the help as [SettingHelp.KEY] (settings/02 R8).
+     */
+    private fun Row.toggle(text: String, help: ToggleHelp = SettingHelp.of(text)): Cell<JBCheckBox> {
+        val box = checkBox(text).gap(RightGap.SMALL).applyToComponent { putClientProperty(SettingHelp.KEY, help) }
+        contextHelp(help.description).applyToComponent { putClientProperty(SettingHelp.KEY, help) }
+        return box
     }
 
     override fun apply() {

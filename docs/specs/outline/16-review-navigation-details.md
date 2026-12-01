@@ -1,6 +1,6 @@
 # Review navigation: details
 
-Status: implemented, 2026-11-30; R16 is checked with [find in the outline](18-find-in-outline.md)
+Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01
 
 **Feature:** [Review navigation](16-review-navigation.md)
 
@@ -21,6 +21,12 @@ The order is the outline tree's visible order, depth first, as the user sees it:
 3. Mark it through the existing `markSelected(true)` path, so outline/12 R3 (children), R14 (no comparison, every outline of the file updated) hold.
 4. In the saved list, find the next row after the saved index that is still unreviewed after marking (rows marked as children of the selected row count as reviewed), wrapping once to the top (R3). Select that row in the rebuilt tree: the row with the same kind, title, node and ranges, since titles alone are not unique in a file.
 5. Select it through the same path a click uses (R6). With none left, keep the selection and show the status text "All changes reviewed" in the status line for 3 s, or, when the status line is hidden, a `Balloon` on the outline (R4).
+
+### Hidden unreviewed changes (R20, R21)
+
+When step 4 finds no row, `OutlineController.hiddenUnreviewed()` counts the markable nodes (`Reviewed.markable`) that are not reviewed and that no change row the tree shows stands for (`Reviewed.nodesOf`). A count above 0 gives the message of R20, 0 gives R4's, and with the setting off it is always R4's. Nodes are counted, not rows, so it agrees with the counts of `N of M reviewed`. Hide Reviewed alone hides only reviewed rows, so it adds nothing to N by itself; it counts together with the filter or the find field. The count reads the kept marks and the shown tree and compares nothing.
+
+`SettingsState.mentionHiddenUnreviewed = true`, checkbox "Mention hidden unreviewed changes when all shown ones are reviewed", indented under "Review navigation in the outline" (settings/01 R36). It is read when the message is shown, so open outlines need no update.
 
 ### Showing the row (R6)
 
@@ -58,11 +64,13 @@ A `JBLabel` under the tree (above the existing `absence` label), small font, con
 | R1 | `SmartDiffConfigurableTest` `test outline 16 R1 the review navigation checkbox is in the Interface group and is stored` |
 | R2, R3, R5, R10, R18, R19 | `ReviewNavigationTest` (pure): next unreviewed below, wrap to the top, skipping groups, containers, evidence and hidden rows; previous and next change, stopping at the ends; a row no mark can be put on; `OutlineIntegrationTest` `test outline 16 R2 R3 R4 mark and next steps through the unreviewed changes` |
 | R4 | `ReviewNavigationTest` `test outline 16 R4 nothing left keeps the selection` and `OutlineIntegrationTest` `test outline 16 R4 the last message shows for a while and in a balloon without a status line` |
+| R20 | `OutlineIntegrationTest` `test outline 16 R20 the message counts hidden unreviewed changes`: the change type filter, Hide Reviewed alone and with the filter, the find field, a hidden container's children, the refactorings view, and the count |
+| R21 | `SmartDiffSettingsTest` and `SmartDiffConfigurableTest` `test outline 16 R21 …` for the default, the stored value and the checkbox; `OutlineIntegrationTest` `test outline 16 R21 with the setting off the message is always the same` |
 | R6 | `OutlineIntegrationTest` `test outline 16 R6 the action shows the row in the editors`: the new side's visible area contains the selected row's first line; keyboard focus unchanged |
 | R7, R8 | `OutlineIntegrationTest` `test outline 16 R7 R8 the actions are registered and their shortcuts do not clash` |
 | R9 | `OutlineIntegrationTest` `test outline 16 R9 the actions work from an editor`: action context with `CommonDataKeys.EDITOR` = new editor |
 | R11 | `ReviewNavigationTest` on a refactorings view model |
-| R16 | `OutlineIntegrationTest` `test outline 16 R16 the actions step through the find field's rows`: with text in the find field, Next Change skips rows the field hides; added with outline/18 |
+| R16 | `OutlineIntegrationTest` `test outline 16 R16 the actions step through the find field's rows`: with text in the find field, Next Change skips rows the field hides |
 | R17 | `ReviewNavigationTest` `test outline 16 R17 mark and next with Hide Reviewed on`: the marked row leaves the list and the next unreviewed row after its old place is selected; also when the marked row was last, wrapping to the top; `OutlineIntegrationTest` `test outline 16 R17 mark and next with Hide Reviewed goes on from the marked row's place` |
 | R12, R13 | `OutlineIntegrationTest` `test outline 16 R12 R13 the status line shows progress and shortcuts` |
 | R14, R15 | `OutlineIntegrationTest` `test outline 16 R14 R15 the setting off hides everything and switching does not compare` |

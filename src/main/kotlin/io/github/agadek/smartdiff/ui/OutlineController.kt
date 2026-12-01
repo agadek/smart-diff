@@ -170,6 +170,7 @@ class OutlineController internal constructor(
         val hideReviewed: Boolean,
         val quieterOutlineRows: Boolean,
         val markMovedCode: Boolean,
+        val groupRelationshipMarkers: Boolean,
         val highlightChangedTokens: Boolean,
         val outlineView: OutlineView,
         val hiddenRelationshipKinds: Set<RelationshipKind>,
@@ -288,6 +289,7 @@ class OutlineController internal constructor(
         settings.hideReviewed,
         settings.quieterOutlineRows,
         settings.markMovedCode,
+        settings.groupRelationshipMarkers,
         settings.highlightChangedTokens,
         settings.outlineView,
         settings.hiddenRelationshipKinds,
@@ -321,6 +323,8 @@ class OutlineController internal constructor(
         val settings = SmartDiffSettings.getInstance()
         // The header is not part of the rows, so it is swapped in every state and nothing is rebuilt (outline/15 R11).
         panel.useCompactHeader(settings.compactOutlineHeader)
+        panel.setFindEnabled(settings.findInOutline)
+        panel.updateLegend()
         panel.updateStatusLine()
         panel.quietRows = settings.quieterOutlineRows
         val newAnalysis = analysisSnapshot(settings)
@@ -365,14 +369,19 @@ class OutlineController internal constructor(
         if (disposed || !isOutlineVisible || minimised == isMinimised) return
         isMinimised = minimised
         SmartDiffSettings.getInstance().outlineMinimised = minimised
+        if (minimised) panel.closeFind(focusTree = false)
         applyVisibility()
     }
 
     /** Selects the row of a clicked moved marker, restoring the panel first when it is minimised (outline/13 R7, R8). */
-    private fun revealFromMarker(path: OutlinePath) {
+    internal fun revealFromMarker(path: OutlinePath) {
         if (disposed || state !is OutlineState.Shown) return
         if (isMinimised) setMinimised(false)
-        panel.reveal(path)
+        // The marker's row may be one the find field hides.
+        if (!panel.reveal(path, exact = true)) {
+            panel.closeFind(focusTree = false)
+            panel.reveal(path)
+        }
     }
 
     private fun applyVisibility() {
@@ -393,6 +402,7 @@ class OutlineController internal constructor(
     }
 
     private fun hideOutline() {
+        panel.closeFind(focusTree = false)
         cancel()
         navigator.clear()
         usageHighlights.clear()
@@ -583,7 +593,14 @@ class OutlineController internal constructor(
         val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
         if (from != null && rows[from].isChange) setReviewed(rows[from].item, true)
         val next = ReviewNavigation.nextUnreviewed(rows, from, ::isUnreviewed)
-        if (next == null) panel.showAllReviewed() else panel.selectRow(rows[next].item)
+        if (next == null) panel.showAllReviewed(hiddenUnreviewed()) else panel.selectRow(rows[next].item)
+    }
+
+    /** How many unreviewed changes no row the tree shows stands for; 0 while the setting is off (outline/16 R20, R21). */
+    private fun hiddenUnreviewed(): Int {
+        if (!SmartDiffSettings.getInstance().mentionHiddenUnreviewed) return 0
+        val shown = identitySetOf(panel.changeRows().filter { it.isChange }.flatMap { reviewed.nodesOf(it.item) })
+        return reviewed.markable.count { it !in reviewed.reviewed && it !in shown }
     }
 
     /** Selects the next or previous change row, as a click does (outline/16 R5, R6). */
@@ -762,7 +779,12 @@ class OutlineController internal constructor(
         )
         if (fileKey != null && dropStale && reviewed.stale.isNotEmpty()) marks.publish(fileKey)
         if (settings.markMovedCode) {
-            movedMarkers.show(MovedCodeMarkers.targets(items))
+            val grouped = if (settings.groupRelationshipMarkers) {
+                RelationshipTargets.from(items, result, view)
+            } else {
+                emptyList()
+            }
+            movedMarkers.show(MovedCodeMarkers.targets(items), grouped)
         } else {
             movedMarkers.clear()
         }
@@ -860,7 +882,8 @@ class OutlineController internal constructor(
             return
         }
         val selected = panel.selectedItem()
-        if (selected != null && selected === match) {
+        // A row the find field hides is not selected, and neither is one above it.
+        if ((selected != null && selected === match) || !panel.isShown(match)) {
             caretFollowPending = false
             return
         }

@@ -61,10 +61,25 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Offer the review navigation actions and the outline's status line (outline/16 R1, settings/01 R30). */
         var reviewNavigation: Boolean = true
 
+        /** Say that hidden changes are unreviewed when all shown ones are reviewed (outline/16 R21, settings/01 R36). */
+        var mentionHiddenUnreviewed: Boolean = true
+
+        /** Open a find field with the Find shortcut in the outline (outline/18 R1, settings/01 R32). */
+        var findInOutline: Boolean = true
+
+        /** Offer the label legend and the notice about it (outline/20 R1, settings/01 R34). */
+        var labelLegend: Boolean = true
+
+        /** Whether the notice about the label legend was closed or the legend opened; not on the settings page (outline/20 R10). */
+        var labelLegendHintShown: Boolean = false
+
         /** Leave reviewed changes out of the outline (outline/12 R12). Off by default. */
         var hideReviewed: Boolean = false
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
         var markMovedCode: Boolean = true
+
+        /** Show one gutter marker for all relationships of a declaration (outline/19 R1, settings/01 R33). */
+        var groupRelationshipMarkers: Boolean = true
 
         /** Highlight the changed runs inside changed lines in the SMART Diff viewer (declarations/10 R1). */
         var highlightChangedTokens: Boolean = true
@@ -214,6 +229,32 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.reviewNavigation
         set(value) = update { reviewNavigation = value }
 
+    /** Whether the last message of the review navigation counts hidden unreviewed changes (outline/16 R20, R21). Display-only. */
+    var mentionHiddenUnreviewed: Boolean
+        get() = current.mentionHiddenUnreviewed
+        set(value) = update { mentionHiddenUnreviewed = value }
+
+    /**
+     * Whether the Find shortcut opens a find field in the outline (outline/18 R1). Display-only: applying it updates open
+     * outlines without comparing again (R15).
+     */
+    var findInOutline: Boolean
+        get() = current.findInOutline
+        set(value) = update { findInOutline = value }
+
+    /**
+     * Whether the outline offers the label legend and the notice about it (outline/20 R1). Display-only: applying it updates
+     * open outlines without comparing again (R12).
+     */
+    var labelLegend: Boolean
+        get() = current.labelLegend
+        set(value) = update { labelLegend = value }
+
+    /** Whether the notice about the label legend is done for this IDE installation (outline/20 R10). */
+    var labelLegendHintShown: Boolean
+        get() = current.labelLegendHintShown
+        set(value) = update { labelLegendHintShown = value }
+
     /** Whether the outline leaves reviewed changes out; a display setting for outline/10 R5 (outline/12 R12). */
     var hideReviewed: Boolean
         get() = current.hideReviewed
@@ -222,6 +263,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var markMovedCode: Boolean
         get() = current.markMovedCode
         set(value) = update { markMovedCode = value }
+
+    /** Whether a declaration's relationships share one gutter marker (outline/19 R1). Display-only: no new comparison (R14). */
+    var groupRelationshipMarkers: Boolean
+        get() = current.groupRelationshipMarkers
+        set(value) = update { groupRelationshipMarkers = value }
 
     /**
      * Whether the SMART Diff viewer highlights changed runs in place of the native word highlights (declarations/10 R1).
@@ -349,8 +395,13 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.compactOutlineHeader = old.compactOutlineHeader
             it.quieterOutlineRows = old.quieterOutlineRows
             it.reviewNavigation = old.reviewNavigation
+            it.mentionHiddenUnreviewed = old.mentionHiddenUnreviewed
+            it.findInOutline = old.findInOutline
+            it.labelLegend = old.labelLegend
+            it.labelLegendHintShown = old.labelLegendHintShown
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode
+            it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.highlightChangedTokens = old.highlightChangedTokens
             it.mergeGroupedBySide = old.mergeGroupedBySide
             it.mergeHideBothSides = old.mergeHideBothSides

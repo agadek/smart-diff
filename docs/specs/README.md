@@ -115,9 +115,9 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [15 Compact outline header](outline/15-compact-outline-header.md) | implemented, 2026-11-30 |
 | [16 Review navigation](outline/16-review-navigation.md) | implemented, 2026-11-30 |
 | [17 Quieter outline rows](outline/17-quieter-outline-rows.md) | implemented, 2026-11-30 |
-| [18 Find in the outline](outline/18-find-in-outline.md) | accepted, 2026-11-30 |
-| [19 Relationship gutter marker](outline/19-relationship-gutter-marker.md) | accepted, 2026-11-30 |
-| [20 Label legend](outline/20-label-legend.md) | accepted, 2026-11-30 |
+| [18 Find in the outline](outline/18-find-in-outline.md) | implemented, 2026-11-30 |
+| [19 Relationship gutter marker](outline/19-relationship-gutter-marker.md) | implemented, 2026-12-01 |
+| [20 Label legend](outline/20-label-legend.md) | implemented, 2026-12-01 |
 
 ## Changes tree
 
@@ -139,6 +139,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | Feature | Status |
 | --- | --- |
 | [01 Settings page](settings/01-settings-page.md) | implemented, 2026-10-22 |
+| [02 Setting help](settings/02-setting-help.md) | implemented, 2026-12-01 |
 
 ## Platform
 

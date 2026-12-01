@@ -181,7 +181,7 @@ object RefactoringsModel {
         val codeMove = content.singleOrNull()?.takeIf { relationship.kinds == setOf(RelationshipKind.CODE_MOVE) }
         return OutlineItem(
             ItemKind.RELATIONSHIP,
-            titleWithConfidence(relationship) + if (references.isEmpty()) "" else ", ${count(references.size)}",
+            rowTitle(relationship),
             oldRange = codeMove?.oldRange ?: primaryOld,
             newRange = codeMove?.newRange ?: primaryNew,
             details = details,
@@ -192,7 +192,14 @@ object RefactoringsModel {
             endpoints = ReviewedMarks.endpointsOf(relationship, result),
             moved = RelationshipKind.MOVE in relationship.kinds || codeMove != null,
             evidence = if (evidenceInTooltip) evidence.map { it.title } else emptyList(),
+            relationship = relationship,
         )
+    }
+
+    /** The title of a relationship's row, with the confidence prefix and the usage count. */
+    fun rowTitle(relationship: Relationship): String {
+        val usages = relationship.evidence.count { it is Evidence.Reference }
+        return titleWithConfidence(relationship) + if (usages == 0) "" else ", ${count(usages)}"
     }
 
     private fun titleWithConfidence(relationship: Relationship): String {

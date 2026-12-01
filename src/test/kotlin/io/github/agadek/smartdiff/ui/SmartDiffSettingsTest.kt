@@ -192,6 +192,90 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.reviewNavigation)
     }
 
+    // outline/18-find-in-outline R1, R15; settings/01-settings-page R32
+    fun `test outline 18 R1 find is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("find is on by default", settings.findInOutline)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.findInOutline = false
+
+        assertFalse(settings.state.findInOutline)
+        assertFalse(settings.findInOutline)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.findInOutline)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { findInOutline = false })
+        assertFalse("a stored false value is read back", settings.findInOutline)
+    }
+
+    // outline/16-review-navigation R21; settings/01-settings-page R36
+    fun `test outline 16 R21 hidden unreviewed changes are mentioned by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.mentionHiddenUnreviewed)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.mentionHiddenUnreviewed = false
+
+        assertFalse(settings.state.mentionHiddenUnreviewed)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.mentionHiddenUnreviewed)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { mentionHiddenUnreviewed = false })
+        assertFalse("a stored false value is read back", settings.mentionHiddenUnreviewed)
+    }
+
+    // outline/20-label-legend R1, R10, R12; settings/01-settings-page R34
+    fun `test outline 20 R1 the legend is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("the legend is on by default", settings.labelLegend)
+        assertFalse("the notice has not shown", settings.labelLegendHintShown)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.labelLegend = false
+        settings.labelLegendHintShown = true
+
+        assertFalse(settings.state.labelLegend)
+        assertTrue(settings.state.labelLegendHintShown)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.labelLegend)
+        assertTrue("and that the notice has shown", settings.labelLegendHintShown)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { labelLegend = false; labelLegendHintShown = true })
+        assertFalse("a stored value is read back", settings.labelLegend)
+        assertTrue(settings.labelLegendHintShown)
+    }
+
+    // outline/19-relationship-gutter-marker R1, R14; settings/01-settings-page R33
+    fun `test outline 19 R1 grouped markers are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("grouped markers are on by default", settings.groupRelationshipMarkers)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.groupRelationshipMarkers = false
+
+        assertFalse(settings.state.groupRelationshipMarkers)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.groupRelationshipMarkers)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { groupRelationshipMarkers = false })
+        assertFalse("a stored false value is read back", settings.groupRelationshipMarkers)
+    }
+
     // outline/13 R1, R13; settings/01 R20
     fun `test outline 13 R13 the settings page has the checkbox`() {
         settings.loadState(SmartDiffSettings.SettingsState())
