@@ -8,7 +8,7 @@ Status: implemented, 2026-11-30
 
 ## Requirements
 
-- **R1** While at least one change of a summarized file is reviewed, its summary ends with `N of M reviewed`, where M counts every change the file's outline can mark, hidden or not.
+- **R1** While at least one change of a summarized file is reviewed, its summary ends with `N of M reviewed`, where M counts every change of the tree's comparison of the file that can be marked, hidden or not.
 - **R2** When every such change is reviewed, the summary ends with `all reviewed` in place of `N of M reviewed`.
 - **R3** With no change of the file reviewed, the file row and its declaration rows are the same as without this feature.
 - **R4** A reviewed declaration row shows the [label](../../GLOSSARY.md#label) `reviewed` after its other labels and a grey title, as the outline does.
