@@ -33,6 +33,7 @@ import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.KeyboardShortcut
 import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ToggleAction
+import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.actionSystem.impl.ActionToolbarImpl
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.ApplicationManager
@@ -1526,6 +1527,310 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("no comparison starts", calls, engine.calls)
         assertSame("the result stays", state, outline.state)
         assertSame("the rows are not rebuilt", model, outline.panel.tree.model)
+        assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
+    }
+
+    fun `test outline 18 R2 R3 Find opens the field and typing does not`() {
+        // outline/18-find-in-outline R2, R3; outline/12-reviewed-marks R2
+        val shown = open(history(FIND_OLD, FIND_NEW, "Server.java"))
+        val panel = shown.awaitResult().panel
+        assertFalse("the field starts closed", panel.findPanel.isVisible)
+        select(shown.outline, "method close()  changed")
+
+        for (key in listOf('t', 'l', 's')) {
+            val code = KeyEvent.getExtendedKeyCodeForChar(key.code)
+            panel.tree.keyListeners.forEach {
+                it.keyPressed(KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, code, key))
+                it.keyTyped(KeyEvent(panel.tree, KeyEvent.KEY_TYPED, System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED, key))
+            }
+        }
+        assertFalse("typing does not open the field", panel.findPanel.isVisible)
+        assertNull("no speed search takes the keys", com.intellij.ui.speedSearch.SpeedSearchSupply.getSupply(panel.tree, true))
+
+        assertTrue("the tree has the Find shortcut", panel.findAction in ActionUtil.getActions(panel.tree))
+        assertEquals(
+            ActionManager.getInstance().getAction(IdeActions.ACTION_FIND).shortcutSet.shortcuts.toList(),
+            panel.findAction.shortcutSet.shortcuts.toList(),
+        )
+        for (other in listOf(panel, shown.viewer.component, shown.viewer.editor2.contentComponent)) {
+            assertFalse("only in the tree, not in $other", panel.findAction in ActionUtil.getActions(other as javax.swing.JComponent))
+        }
+        perform(panel.findAction)
+        assertTrue(panel.findPanel.isVisible)
+        panel.setSize(400, 600)
+        layOut(panel)
+        val top = SwingUtilities.convertPoint(panel.findPanel, 0, 0, panel).y
+        assertTrue("under the header", top >= panel.compactHeader.height)
+        assertTrue("above the rows", top + panel.findPanel.height <= SwingUtilities.convertPoint(panel.tree.parent, 0, 0, panel).y + 1)
+        assertEquals("the field does not widen the outline", outlineMinimumWidth(), panel.minimumSize.width)
+        assertEquals("an empty field hides nothing", listOf("class Server", "  method enableTLS()  changed", "  method handshake(TlsConfig)  changed", "  method close()  changed"), rows(shown.outline))
+        assertEquals("", panel.findCount.text)
+        assertEquals("the selection stays", "method close()  changed", panel.selectedItem()?.label)
+
+        val space = KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_SPACE, ' ')
+        panel.tree.keyListeners.forEach { it.keyPressed(space) }
+        assertEquals("Space still marks", "method close()  changed, reviewed", panel.selectedItem()?.label)
+    }
+
+    fun `test outline 18 R4 R6 R7 the matching rows are shown, highlighted and counted`() {
+        // outline/18-find-in-outline R4, R6, R13
+        val outline = open(history(FIND_OLD, FIND_NEW, "Server.java")).awaitResult()
+        val panel = outline.panel
+        find(outline, "tls")
+        assertEquals(listOf("class Server", "  method enableTLS()  changed", "  method handshake(TlsConfig)  changed"), rows(outline))
+        val (_, rendered) = render(outline) { it.title == "method enableTLS()" }
+        val fragments = buildList {
+            val iterator = rendered.iterator()
+            while (iterator.hasNext()) {
+                iterator.next()
+                add(iterator.fragment to iterator.textAttributes)
+            }
+        }
+        assertEquals(listOf("method enable", "TLS", "()", "  ", "changed"), fragments.map { it.first })
+        assertEquals(listOf("TLS"), fragments.filter { it.second.isSearchMatch }.map { it.first })
+        assertEquals("the match keeps its color", fragments[0].second.fgColor, fragments[1].second.fgColor)
+        assertEquals("a row above a match has none", listOf("class Server"), run {
+            val (_, container) = render(outline) { it.title == "class Server" }
+            val iterator = container.iterator()
+            buildList { while (iterator.hasNext()) { iterator.next(); add(iterator.fragment) } }
+        })
+        assertEquals("a label is highlighted too", listOf("changed"), run {
+            find(outline, "changed")
+            val (_, row) = render(outline) { it.title == "method close()" }
+            val iterator = row.iterator()
+            buildList { while (iterator.hasNext()) { iterator.next(); if (iterator.textAttributes.isSearchMatch) add(iterator.fragment) } }
+        })
+
+        settings.outlineView = OutlineView.REFACTORINGS
+        publishSettingsChanged()
+        find(outline, "tls")
+        assertEquals("both views", listOf("Other changes", "  class Server", "    method enableTLS()  changed", "    method handshake(TlsConfig)  changed"), rows(outline))
+        find(outline, "nothing like it")
+        assertEquals(emptyList<String>(), rows(outline))
+        assertEquals(OutlinePanel.NO_MATCHING_ROWS, panel.tree.emptyText.text)
+    }
+
+    fun `test outline 18 R7 the count shows the matching rows`() {
+        // outline/18-find-in-outline R7
+        val outline = open(history(FIND_OLD, FIND_NEW, "Server.java")).awaitResult()
+        val count = outline.panel.findCount
+        find(outline, "tls")
+        assertEquals("the row above them does not count", "2 matches", count.text)
+        find(outline, "enabletls")
+        assertEquals("1 match", count.text)
+        find(outline, "zzz")
+        assertEquals("0 matches", count.text)
+        find(outline, "")
+        assertEquals("", count.text)
+        outline.panel.setSize(400, 600)
+        layOut(outline.panel)
+        find(outline, "tls")
+        layOut(outline.panel)
+        assertTrue("at the field's right end", count.x >= outline.panel.findField.x + outline.panel.findField.width)
+    }
+
+    fun `test outline 18 R8 R9 R10 Up Down Enter and Esc`() {
+        // outline/18-find-in-outline R8, R9, R10
+        val shown = open(history(FIND_OLD, FIND_NEW, "Server.java"))
+        val outline = shown.awaitResult()
+        val panel = outline.panel
+        val actions = ActionUtil.getActions(panel.findField.textEditor)
+        for ((action, key) in listOf(panel.findUpAction to "UP", panel.findDownAction to "DOWN", panel.findEnterAction to "ENTER", panel.findCloseAction to "ESCAPE")) {
+            assertTrue(key, action in actions)
+            assertTrue(key, action.shortcutSet.shortcuts.any { it is KeyboardShortcut && it.firstKeyStroke == KeyStroke.getKeyStroke(key) })
+        }
+        select(outline, "method close()  changed")
+        find(outline, "tls")
+        assertNull("the selected row is hidden", panel.selectedItem())
+
+        perform(panel.findDownAction)
+        assertEquals("the row above the matches is passed", "method enableTLS()  changed", panel.selectedItem()?.label)
+        assertTrue("shown in the editors as a click does", outline.navigator.shown.any { it.document === shown.viewer.editor2.document && it.startOffset == FIND_NEW.indexOf("void enableTLS") })
+        perform(panel.findDownAction)
+        assertEquals("method handshake(TlsConfig)  changed", panel.selectedItem()?.label)
+        perform(panel.findDownAction)
+        assertEquals("the last match stays", "method handshake(TlsConfig)  changed", panel.selectedItem()?.label)
+        perform(panel.findUpAction)
+        assertEquals("method enableTLS()  changed", panel.selectedItem()?.label)
+        perform(panel.findUpAction)
+        assertEquals("the first match stays", "method enableTLS()  changed", panel.selectedItem()?.label)
+        assertTrue("stepping leaves the field open", panel.findPanel.isVisible)
+
+        perform(panel.findEnterAction)
+        assertEquals("Enter keeps the selection", "method enableTLS()  changed", panel.selectedItem()?.label)
+        assertTrue("and the field", panel.findPanel.isVisible)
+
+        perform(panel.findCloseAction)
+        assertFalse(panel.findPanel.isVisible)
+        assertEquals("", panel.findField.text)
+        assertEquals(4, rows(outline).size)
+        assertEquals("Esc keeps the selection", "method enableTLS()  changed", panel.selectedItem()?.label)
+
+        // The row selected before a find that hides it comes back.
+        select(outline, "method close()  changed")
+        find(outline, "zzz")
+        perform(panel.findCloseAction)
+        assertEquals("method close()  changed", panel.selectedItem()?.label)
+        assertEquals(0, panel.tree.emptyText.text.indexOf("No structural changes"))
+
+        find(outline, "tls")
+        outline.setMinimised(true)
+        assertFalse("minimising closes the field", panel.findPanel.isVisible)
+        outline.setMinimised(false)
+        find(outline, "tls")
+        outline.setOutlineVisible(false)
+        assertFalse("hiding closes the field", panel.findPanel.isVisible)
+    }
+
+    fun `test outline 18 R11 the summary and filters are untouched`() {
+        // outline/18-find-in-outline R11
+        val outline = open(history(FIND_OLD, FIND_NEW, "Server.java")).awaitResult()
+        val panel = outline.panel
+        val state = outline.state as OutlineState.Shown
+        val before = settings.state
+        val summary = panel.summary.text
+        val compact = panel.compactSummary.text
+        select(outline, "class Server")
+        find(outline, "tls")
+        assertEquals(summary, panel.summary.text)
+        assertEquals(compact, panel.compactSummary.text)
+        assertSame("the result and its rows stay", state, outline.state)
+        assertEquals(before.hiddenChangeTypes, settings.state.hiddenChangeTypes)
+        assertEquals(before.hideReviewed, settings.hideReviewed)
+        // A shown row keeps the rows the field hides: marking the container still marks all its changes.
+        assertEquals("class Server", panel.selectedItem()?.title)
+        outline.markSelected(true)
+        assertTrue(panel.summary.text, panel.summary.text.endsWith("3 of 3 reviewed"))
+    }
+
+    fun `test outline 18 R12 a new result is filtered again`() {
+        // outline/18-find-in-outline R12
+        val shown = open(history(FIND_OLD, FIND_NEW, "Server.java"))
+        val outline = shown.awaitResult()
+        find(outline, "tls")
+        val first = (outline.state as OutlineState.Shown).result
+        outline.refresh()
+        assertEquals("the field stays while comparing", true, outline.panel.findPanel.isVisible)
+        awaitResult(outline) { it.result !== first }
+        assertEquals(listOf("class Server", "  method enableTLS()  changed", "  method handshake(TlsConfig)  changed"), rows(outline))
+        assertEquals("2 matches", outline.panel.findCount.text)
+
+        settings.hiddenChangeTypes = setOf(ChangeType.CHANGED)
+        publishSettingsChanged()
+        assertEquals("a filter change is applied under the find text", emptyList<String>(), rows(outline))
+        settings.hiddenChangeTypes = emptySet()
+        publishSettingsChanged()
+        assertEquals(3, rows(outline).size)
+
+        select(outline, "method handshake(TlsConfig)  changed")
+        outline.markSelected(true)
+        assertEquals(listOf("class Server", "  method enableTLS()  changed", "  method handshake(TlsConfig)  changed, reviewed"), rows(outline))
+        assertEquals("method handshake(TlsConfig)  changed, reviewed", outline.panel.selectedItem()?.label)
+    }
+
+    fun `test outline 16 R16 the actions step through the find field's rows`() {
+        // outline/16-review-navigation R10, R12, R16; outline/18-find-in-outline R16
+        assertTrue("all four are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows && settings.reviewNavigation && settings.findInOutline)
+        val outline = open(history(FIND_OLD, FIND_NEW, "Server.java")).awaitResult()
+        val panel = outline.panel
+        fun step(id: String): String? {
+            perform(id, outline)
+            return panel.selectedItem()?.title
+        }
+        find(outline, "e")
+        assertEquals(4, rows(outline).size)
+        find(outline, "tls")
+        assertEquals("method enableTLS()", step("SmartDiff.NextChange"))
+        assertEquals("method handshake(TlsConfig)", step("SmartDiff.NextChange"))
+        assertEquals("the hidden row below is not a step", "method handshake(TlsConfig)", step("SmartDiff.NextChange"))
+        assertEquals("method enableTLS()", step("SmartDiff.PreviousChange"))
+        assertEquals("the container above is passed", "method enableTLS()", step("SmartDiff.PreviousChange"))
+
+        assertEquals("method handshake(TlsConfig)", step("SmartDiff.MarkReviewedAndNext"))
+        assertEquals("nothing shown is left", "method handshake(TlsConfig)", step("SmartDiff.MarkReviewedAndNext"))
+        assertEquals("All changes reviewed", panel.statusLine.text)
+        panel.stopStatusMessage()
+        assertEquals("the hidden row is not marked", listOf("class Server", "  method enableTLS()  changed, reviewed", "  method handshake(TlsConfig)  changed, reviewed"), rows(outline))
+
+        find(outline, "nothing like it")
+        assertFalse("no change row is shown", panel.statusLine.isVisible)
+        perform(panel.findCloseAction)
+        assertTrue(panel.statusLine.isVisible)
+        assertEquals("<html>2 of 3 reviewed", panel.statusLine.text.substringBefore(" · "))
+        assertEquals("every row counts again", "method close()", step("SmartDiff.MarkReviewedAndNext"))
+
+        settings.hideReviewed = true
+        outline.clearReviewedMarks()
+        publishSettingsChanged()
+        find(outline, "tls")
+        panel.tree.clearSelection()
+        step("SmartDiff.NextChange")
+        assertEquals("with Hide Reviewed too", "method handshake(TlsConfig)", step("SmartDiff.MarkReviewedAndNext"))
+        assertEquals(listOf("class Server", "  method handshake(TlsConfig)  changed"), rows(outline))
+    }
+
+    fun `test outline 18 R18 the caret and markers do not select hidden rows`() {
+        // outline/18-find-in-outline R18; outline/07-outline-caret-follow R1; outline/13-moved-code-markers R7
+        val shown = open(history(FIND_OLD, FIND_NEW, "Server.java"))
+        val outline = shown.awaitResult()
+        val panel = outline.panel
+        select(outline, "method close()  changed")
+        val path = panel.selectedPath()!!
+        val item = panel.selectedItem()!!
+        panel.tree.clearSelection()
+        find(outline, "server")
+        assertEquals("only the row above it stays", listOf("class Server"), rows(outline))
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+        shown.viewer.editor2.caretModel.moveToOffset(item.newRange!!.start + 1)
+        outline.fireCaretFollow()
+        assertNull("caret follow selects nothing", panel.selectedItem())
+        assertTrue("and leaves the field open", panel.findPanel.isVisible)
+
+        assertFalse(panel.reveal(path, exact = true))
+        outline.revealFromMarker(path)
+        assertFalse("the marker closes the field", panel.findPanel.isVisible)
+        assertEquals("method close()  changed", panel.selectedItem()?.label)
+    }
+
+    fun `test outline 18 R14 R15 the setting off removes the field and switching does not compare`() {
+        // outline/18-find-in-outline R14, R15; settings/01-settings-page R35
+        val engine = CountingEngine(resultFactory = { _, _ ->
+            ComparisonResult(
+                EngineId("smartdiff.test.find"), "1", Status.ANALYZED,
+                changes = listOf("tls", "close").mapIndexed { i, name ->
+                    ChangeNode(Subject.Declaration(DeclarationKind.METHOD, name, ""), TextRange(i * 5, i * 5 + 5), TextRange(i * 5, i * 5 + 5), Presence.MATCHED, content = Content.CHANGED)
+                },
+            )
+        })
+        maskEngines(engine)
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val panel = outline.panel
+        val state = outline.state
+        val calls = engine.calls
+        find(outline, "tls")
+        assertEquals(1, rows(outline).size)
+
+        for (on in listOf(false, true, false)) {
+            settings.findInOutline = on
+            publishSettingsChanged()
+            assertEquals("every row is back", listOf("method tls()  changed", "method close()  changed"), rows(outline))
+            assertEquals(on, panel.findAction in ActionUtil.getActions(panel.tree))
+            assertEquals(on, UIUtil.isAncestor(panel, panel.findPanel))
+            assertFalse(panel.findPanel.isVisible)
+            if (!on) {
+                perform(panel.findAction)
+                assertFalse("nothing opens it", panel.findPanel.isVisible)
+            }
+        }
+        panel.setSize(400, 600)
+        layOut(panel)
+        assertEquals("only the header is above the rows", panel.compactHeader.preferredSize.height, panel.compactHeader.parent.parent.height)
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", state, outline.state)
         assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
     }
 
@@ -3124,6 +3429,14 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         action.actionPerformed(TestActionEvent.createTestEvent(action, viewerContext(outline)))
     }
 
+    private fun perform(action: AnAction) = action.actionPerformed(TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project)))
+
+    /** Opens the outline's find field, when it is closed, and types [text] into it. */
+    private fun find(outline: OutlineController, text: String) {
+        if (!outline.panel.findPanel.isVisible) perform(outline.panel.findAction)
+        outline.panel.findField.text = text
+    }
+
     private fun publishSettingsChanged() {
         ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
     }
@@ -3290,6 +3603,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         const val MOVED_METHOD = "    int moved() {\n        int value = 1;\n        return value;\n    }\n"
         const val MOVED_MARKER_NEW = "// changed\n" + MOVED_METHOD
 
+        const val FIND_OLD = "class Server {\n    void enableTLS() { int a = 1; }\n    void handshake(TlsConfig c) { int a = 1; }\n    void close() { int a = 1; }\n}\n"
+        val FIND_NEW = FIND_OLD.replace("a = 1", "a = 2")
         const val JAVA_OLD = "class Greeter {\n    String hello() { return \"hi\"; }\n}\n"
         const val JAVA_NEW = "class Greeter {\n    String hello() { return \"hello\"; }\n\n    void bye() {}\n}\n"
         const val FORMATTED_OLD = "class Counter {\n    int a() { return 1; }\n\n    int b() { return 2; }\n}\n"

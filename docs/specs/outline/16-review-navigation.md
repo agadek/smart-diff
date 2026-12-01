@@ -1,6 +1,6 @@
 # Review navigation
 
-Status: implemented, 2026-11-30; R16 is checked with [find in the outline](18-find-in-outline.md)
+Status: implemented, 2026-11-30
 
 **Description:** Keyboard actions step through the [structural outline](../../GLOSSARY.md#structural-outline) like a review queue: "Mark Reviewed and Go to Next Unreviewed", "Next Change" and "Previous Change", each with a default shortcut. A status line at the bottom of the outline shows the progress and the shortcuts. A setting turns it off.
 
