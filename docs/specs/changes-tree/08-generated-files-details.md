@@ -13,7 +13,7 @@ Feature: [Generated files](08-generated-files.md)
 | `GitAttributes` | `generated/GitAttributes.kt` | Parses attribute files and decides the three attributes for a path. Pure Kotlin, no IntelliJ API, so it is unit-tested without a platform |
 | `GeneratedMarkers` | `generated/GeneratedMarkers.kt` | The header check (R7) and the lock file names (R8). Pure Kotlin |
 | `GeneratedFiles` | `generated/GeneratedFiles.kt` | Project service: finds the repository root and the attribute files through the virtual file system, caches them, and answers `source(path, name, text)` |
-| `GeneratedFilesListener` | `generated/GeneratedFiles.kt` | A bulk file listener that drops the cache, moves the service's revision on and rebuilds the trees when an attribute file changes (R18) |
+| `GeneratedAttributesListener` | `ui/changes/GeneratedAttributesListener.kt` | A bulk file listener, registered in `smartdiff-vcs.xml`, that drops the cache, moves the service's revision on and rebuilds the Changes tree and the review trees when an attribute file changes (R18). It lives in the VCS module because the trees it rebuilds do; without that module the cache still follows each file's modification stamp |
 
 `GeneratedFiles.source` returns a `GeneratedSource` (`ATTRIBUTE` with the attribute's name, `HEADER` or `LOCK_FILE`) or null. Its `label` is the tooltip of R13.
 
@@ -27,10 +27,10 @@ The first two need no file content. The header check needs the text of the new s
 
 ### Attribute files
 
-- **Repository root.** `ProjectLevelVcsManager.getVcsRootFor(filePath)`. A file with no VCS root has no attribute files; only R7 and R8 apply.
-- **Files read.** `.gitattributes` in the root and in every directory from the root down to the file's directory, then `<root>/.git/info/attributes`. Each is found with `LocalFileSystem.findFileByPath` and read with `VfsUtilCore.loadText`. A `.git` that is a file (a worktree or a submodule) is not followed, so such a checkout reads only its `.gitattributes` files.
+- **Repository root.** The nearest directory above the file that holds a `.git` entry, found through the virtual file system; no VCS API is used, so the outline works without the VCS module. A `.git` file, as in a worktree or a submodule, still makes its directory the root. A file with no such directory above it has no attribute files; only R7 and R8 apply.
+- **Files read.** `.gitattributes` in the root and in every directory from the root down to the file's directory, then `<root>/.git/info/attributes`. Each is found with `LocalFileSystem.findFileByPath` and read with `VfsUtilCore.loadText`. When `.git` is a file (a worktree or a submodule), it is not followed to the real Git directory, so such a checkout reads its `.gitattributes` files and no `info/attributes`.
 - **Precedence (R3).** The parsed lines are applied in this order: the root's file, then each deeper file, then `.git/info/attributes`. For each attribute, the last matching line that names it decides its state. A pattern in a `.gitattributes` file is relative to that file's directory; a pattern in `.git/info/attributes` is relative to the root.
-- **Cache.** Parsed files are cached by path with the file's modification stamp; a missing file is cached as missing. The cache is dropped when `GeneratedFilesListener` sees a create, delete, move, rename or content change of a file named `.gitattributes` or of a path ending in `.git/info/attributes`. The service's `revision` moves on at the same time.
+- **Cache.** Parsed files are cached by path with the file's modification stamp; a missing file is cached as missing. The cache is dropped when `GeneratedAttributesListener` sees a create, delete, move, rename or content change of a file named `.gitattributes` or of a path ending in `.git/info/attributes`. The service's `revision` moves on at the same time.
 - **No process (R20).** Nothing calls `git`; only the virtual file system is read.
 
 ### Parsing (R4 to R6)
@@ -126,23 +126,25 @@ The header is the text up to the end of its fifth line or its first 1 024 charac
 
 ### Failure
 
-An attribute file that cannot be read is treated as missing. An exception in a check is logged at debug level and the file is not generated (R10). A missing VCS root leaves only the lock file and header checks.
+An attribute file that cannot be read is treated as missing. An exception in a check is logged at debug level and the file is not generated (R10). A file with no `.git` entry above it leaves only the lock file and header checks.
 
 ## Tests
 
 | Requirement | Check |
 | --- | --- |
 | R1, R3, R4, R9 | `GitAttributesTest`: each attribute set bare and as `=true`; `-name`, `=false`, `!name` and another value; a deeper file and a later line win; `.git/info/attributes` wins; an unset attribute with no set one |
-| R2, R18 | `GeneratedFilesTest`: attribute files of the root, a subdirectory and `.git/info/attributes` in a light project; changing a `.gitattributes` file moves the revision and changes the answer |
+| R2, R3 | `GeneratedFilesSummaryTest`: a temporary repository with a root `.gitattributes`, a `sub/.gitattributes` that overrides it with a pattern relative to `sub/`, and a `.git/info/attributes` that overrides both |
+| R1, R18, R20 | `GeneratedFilesSummaryTest`: a root `.gitattributes` marks a path, and editing it moves the revision and changes the answer |
 | R5 | `GitAttributesTest`: every row of the pattern table |
 | R6 | `GitAttributesTest`: a macro, a negated pattern, a quoted pattern, a backslash and an unclosed `[` mark nothing |
 | R7 | `GeneratedMarkersTest`: every row of the header table, including line 6 and the 1 024-character bound |
 | R8 | `GeneratedMarkersTest`: every lock file name; another letter case and a longer name do not count |
-| R10 | `GeneratedFilesTest`: a file with no VCS root and no marker is not generated |
-| R11, R12, R13 | `GeneratedFilesSummaryTest`: a generated file shows `generated` with no rows and the engine is not called; a lock file without an engine shows `generated`; the tooltip names the source |
-| R14 | `GeneratedFilesSummaryTest`: with the setting on, `generated · 1 changed` and the rows |
+| R9, R10 | `GeneratedFilesSummaryTest`: an unset attribute wins over a lock file name; a file with no `.git` entry above it is checked by name and header only, and with no marker is not generated |
+| R11, R12, R13 | `GeneratedFilesSummaryTest`: a generated file shows `generated` with no rows and the engine is not called; a lock file without an engine shows `generated`; the tooltip names the source, for a lock file, a header and a `linguist-vendored` path |
+| R14 | `GeneratedFilesSummaryTest`: with the setting on, `generated · 1 changed` and the rows; a generated file with no engine keeps `generated` |
 | R15 | `GeneratedFilesSummaryTest`: the file row stays at its index and stays a change of the tree |
-| R16 | `GeneratedFilesOutlineTest`: the summary line ends with `· generated`, and not with the setting off |
+| R16 | `OutlineIntegrationTest`: the summary line ends with `· generated`, and not with the setting off, without a new comparison |
 | R17 | `GeneratedFilesSummaryTest`: with "Mark generated files" off, a generated file's summary is the one without this feature, and a file with no engine gets no request |
 | R19 | `GeneratedFilesSummaryTest`: a review tree scope shows `generated` for a header in its revision content |
 | R20 | `GeneratedArchitectureTest`: no class in `generated` uses `ProcessBuilder`, `Runtime.exec` or `GeneralCommandLine` |
+| settings/01 R27, R28 | `SmartDiffSettingsTest`: "Mark generated files" is on and "Summarize generated files" off by default, both persisted, and both change the analysis and the trees |
