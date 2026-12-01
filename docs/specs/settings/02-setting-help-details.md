@@ -10,13 +10,13 @@ Status: implemented, 2026-12-01
 
 `SettingHelp` (in `io.github.agadek.smartdiff.ui`) holds one `ToggleHelp(on, off)` per checkbox, keyed by the checkbox text, and three functions that write the help of the generated checkboxes from their item:
 
-- `changeType(ChangeType)`: hiding the type from the outline and the Changes tree, and, for comment-only and rewrite-only, that the checkbox is enabled only while that type is marked (R5, R6);
+- `changeType(ChangeType)`: hiding `Changes labelled "<type>"` from the outline and the Changes tree, and, for comment-only and rewrite-only, that the checkbox is enabled only while that type is marked (R5, R6);
 - `relationshipKind(RelationshipKind)`: hiding the kind from the refactorings view, with its declarations still in Other changes (R6);
 - `equivalenceRule(EquivalenceRule)`: the rule's language and name, and that it is enabled only while "Mark rewrite-only changes" is on (R5, R6).
 
 `ToggleHelp.description` is `On: <on><p>Off: <off>`; `HelpTooltip` splits a description at `<p>` into paragraphs, so the two parts show as two paragraphs (R2).
 
-The `Off:` texts follow the features' own "with it off" requirements, such as [moved-code markers](../outline/13-moved-code-markers.md) R1 and [generated files](../changes-tree/08-generated-files.md) R17 (R4).
+The `Off:` texts follow the features' own "with it off" requirements, such as [moved-code markers](../outline/13-moved-code-markers.md) R1 and [generated files](../changes-tree/08-generated-files.md) R17 (R4). Where the plugin has exceptions, the `Off:` text names them: a diff opened at a declaration still shows the outline, plain-text files get no outline without moved lines ([moved lines](../engines/04-moved-lines.md) R1 to R3), and the refactorings view's rename highlights stay with moved-code markers off, so that text names only the gutter and the scrollbar.
 
 ### The page (R1, R7)
 

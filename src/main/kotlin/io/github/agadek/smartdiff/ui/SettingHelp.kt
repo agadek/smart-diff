@@ -23,7 +23,7 @@ object SettingHelp {
     val byText: Map<String, ToggleHelp> = mapOf(
         "Show structural outline automatically" to ToggleHelp(
             on = "Every diff opens with the structural outline next to the editors.",
-            off = "Every diff opens as the plain native diff. The outline button in the diff toolbar still shows the outline for that diff.",
+            off = "A diff opens with the outline hidden, unless it is opened at a declaration, such as from a declaration row in the Changes tree. The outline button in the diff toolbar still shows it.",
         ),
         "Show structural summary in the Changes tree" to ToggleHelp(
             on = "Each changed file in Local Changes, the Commit tool window, the Git log and pull request trees shows a summary such as \"2 changed · 1 added\".",
@@ -43,7 +43,7 @@ object SettingHelp {
         ),
         "Show moved lines in files without an engine" to ToggleHelp(
             on = "A two-sided diff of a file no comparison engine supports lists moved blocks of lines in the outline.",
-            off = "Such a diff's outline only says that no comparison engine supports the file. The native diff still shows every change.",
+            off = "Plain-text files, and files the IDE opens as plain text, get no outline; other such files' outlines only say that no comparison engine supports them. The native diff still shows every change.",
         ),
         "Compare languages the IDE cannot parse with Tree-sitter" to ToggleHelp(
             on = "Swift, C#, C and C++ files the IDE opens as plain text get a structural outline from grammars bundled with the plugin, parsed on this computer.",
@@ -71,7 +71,7 @@ object SettingHelp {
         ),
         "Mark moved code in the editors" to ToggleHelp(
             on = "Moved declarations are marked in the gutter and on the scrollbar of both editors while the outline shows the result.",
-            off = "The editors show no moved-code or relationship markers, as without this feature.",
+            off = "The editors show no moved-code or relationship markers in the gutter or on the scrollbar, as without this feature.",
         ),
         "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
             on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
@@ -109,7 +109,7 @@ object SettingHelp {
 
     /** settings/02 R6: one checkbox per change type under "Hide from the outline and the Changes tree". */
     fun changeType(type: ChangeType): ToggleHelp {
-        val name = type.text.lowercase()
+        val name = "Changes labelled \"${type.text}\""
         val enabledOnly = when (type) {
             ChangeType.COMMENT_ONLY -> " Enabled only while \"Mark comment-only changes\" is on."
             ChangeType.REWRITE_ONLY -> " Enabled only while \"Mark rewrite-only changes\" is on."
@@ -117,8 +117,8 @@ object SettingHelp {
         }
         val where = if (type in ChangeType.withoutCommentOnly) "the outline and the Changes tree" else "the outline"
         return ToggleHelp(
-            on = "$name changes are hidden from $where. They still count in the file summary.",
-            off = "$name changes are shown.$enabledOnly",
+            on = "$name are hidden from $where. They still count in the file summary.",
+            off = "$name are shown.$enabledOnly",
         )
     }
 

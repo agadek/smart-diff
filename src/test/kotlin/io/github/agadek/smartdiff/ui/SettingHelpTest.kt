@@ -82,7 +82,7 @@ class SettingHelpTest : BasePlatformTestCase() {
     fun `test settings 02 R6 generated help names its item`() {
         // settings/02-setting-help R6
         for (type in ChangeType.entries) {
-            assertTrue(type.name, SettingHelp.changeType(type).description.contains(type.text, ignoreCase = true))
+            assertTrue(type.name, SettingHelp.changeType(type).on.startsWith("Changes labelled \"${type.text}\""))
         }
         for (kind in RelationshipKind.entries) {
             assertTrue(kind.name, SettingHelp.relationshipKind(kind).description.contains(relationshipKindText(kind)))
