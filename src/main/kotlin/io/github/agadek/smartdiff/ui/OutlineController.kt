@@ -321,6 +321,7 @@ class OutlineController internal constructor(
         // The header is not part of the rows, so it is swapped in every state and nothing is rebuilt (outline/15 R11).
         panel.useCompactHeader(settings.compactOutlineHeader)
         panel.setFindEnabled(settings.findInOutline)
+        panel.updateLegend()
         panel.updateStatusLine()
         panel.quietRows = settings.quieterOutlineRows
         val newAnalysis = analysisSnapshot(settings)

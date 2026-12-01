@@ -230,6 +230,31 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.mentionHiddenUnreviewed)
     }
 
+    // outline/20-label-legend R1, R10, R12; settings/01-settings-page R34
+    fun `test outline 20 R1 the legend is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("the legend is on by default", settings.labelLegend)
+        assertFalse("the notice has not shown", settings.labelLegendHintShown)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.labelLegend = false
+        settings.labelLegendHintShown = true
+
+        assertFalse(settings.state.labelLegend)
+        assertTrue(settings.state.labelLegendHintShown)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.labelLegend)
+        assertTrue("and that the notice has shown", settings.labelLegendHintShown)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { labelLegend = false; labelLegendHintShown = true })
+        assertFalse("a stored value is read back", settings.labelLegend)
+        assertTrue(settings.labelLegendHintShown)
+    }
+
     // outline/13 R1, R13; settings/01 R20
     fun `test outline 13 R13 the settings page has the checkbox`() {
         settings.loadState(SmartDiffSettings.SettingsState())
