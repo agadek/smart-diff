@@ -1,21 +1,24 @@
 package io.github.agadek.smartdiff.ui
 
-import com.intellij.psi.codeStyle.NameUtil
+import com.intellij.ui.SpeedSearchComparator
 
 /** Finding rows of the outline by their text (outline/18); a filter over the rows shown, which it never changes. */
 internal object OutlineFind {
 
     /** What the find field looks for, matched as the platform's speed search does: without case, and by camel-case initials. */
-    class Query private constructor(text: String) {
-        private val matcher = NameUtil.buildMatcher("*$text", NameUtil.MatchingCaseSensitivity.NONE)
+    class Query private constructor(private val pattern: String) {
+        // A match may start anywhere in the text. The flag for camel case would split the text typed, not match initials.
+        private val comparator = SpeedSearchComparator(false)
 
         /** The parts of [text] that match, or none when it does not match (R6). */
         fun ranges(text: String): List<IntRange> =
-            matcher.matchingFragments(text)?.filter { it.length > 0 }?.map { it.startOffset until it.endOffset }.orEmpty()
+            comparator.matchingFragments(pattern, text)?.filter { it.length > 0 }?.map { it.startOffset until it.endOffset }.orEmpty()
+
+        private fun matches(text: String): Boolean = comparator.matchingFragments(pattern, text) != null
 
         /** Whether the title or one of the labels [item] is drawn with matches (R4). */
         fun matches(item: OutlineItem, quiet: Boolean): Boolean =
-            matcher.matches(item.title) || rowLabelTexts(item, quiet).any(matcher::matches)
+            matches(item.title) || rowLabelTexts(item, quiet).any(::matches)
 
         companion object {
             /** The query of the field's [text], or null when it is blank and every row stays. */
