@@ -186,6 +186,29 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 20 R1 the legend checkbox is in the Interface group and is stored`() {
+        // outline/20-label-legend R1, R10; settings/01-settings-page R34
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Show label legend and first-run hint")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals("the settings are in order", boxes.indexOf("Find in the outline") + 1, boxes.indexOf("Show label legend and first-run hint"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.labelLegend)
+            assertFalse("the page does not change the notice", settings.labelLegendHintShown)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 19 R1 the grouped markers checkbox is in the Interface group and follows moved code`() {
         // outline/19-relationship-gutter-marker R1, R11; settings/01-settings-page R33
         val configurable = SmartDiffConfigurable()
@@ -198,7 +221,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue(box.isEnabled)
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertTrue("after the other interface settings", boxes.indexOf("Group relationship markers in the editor gutter") > boxes.indexOf("Find in the outline"))
+            assertTrue("after the other interface settings", boxes.indexOf("Group relationship markers in the editor gutter") > boxes.indexOf("Show label legend and first-run hint"))
 
             moved.isSelected = false
             assertFalse("enabled only with moved-code markers", box.isEnabled)

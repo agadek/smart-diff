@@ -12,10 +12,13 @@ import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.MessageType
 import com.intellij.openapi.ui.popup.Balloon
+import com.intellij.openapi.ui.popup.IconButton
+import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.wm.IdeFocusManager
@@ -24,6 +27,8 @@ import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.DoubleClickListener
+import com.intellij.ui.HyperlinkLabel
+import com.intellij.ui.InplaceButton
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
 import com.intellij.ui.SimpleColoredComponent
@@ -53,6 +58,7 @@ import java.awt.event.KeyEvent
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import javax.accessibility.AccessibleContext
+import javax.swing.JComponent
 import javax.swing.JList
 import javax.swing.JPanel
 import javax.swing.JScrollPane
@@ -252,6 +258,33 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     private val top = JPanel(BorderLayout())
 
+    /** Holds the notice about the legend under the header; like the find field, it never widens the panel's minimum. */
+    private val noticeHolder = object : JPanel(BorderLayout()) {
+        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
+    }.apply { isVisible = false }
+    private var legendShownInToolbars = SmartDiffSettings.getInstance().labelLegend
+
+    /** Opens the label legend, while its setting is on (outline/20 R2, R11). */
+    internal val legendAction = object : DumbAwareAction(LabelLegend.TITLE, null, AllIcons.Actions.Help) {
+        override fun actionPerformed(e: AnActionEvent) = showLegend(e.inputEvent?.component as? JComponent ?: this@OutlinePanel)
+        override fun update(e: AnActionEvent) {
+            // The tooltip is the text alone; a description would repeat it.
+            e.presentation.text = LEGEND_TOOLTIP
+            e.presentation.isEnabledAndVisible = SmartDiffSettings.getInstance().labelLegend
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** Shows the legend's popup under a component; a test seam. */
+    internal var legendShower: (JBPopup, JComponent) -> Unit = { popup, under -> popup.showUnderneathOf(under) }
+
+    /** The one-time notice about the legend, while it shows (outline/20 R9). */
+    internal var legendNotice: JPanel? = null
+        private set
+
+    /** Whether this outline has shown a row, from when on the notice may show. */
+    private var hasShownRows = false
+
     /** Opens the find field; it has the Find action's shortcut in the tree only (outline/18 R2, R3). */
     internal val findAction = findFieldAction(::openFind)
     internal val findUpAction = findFieldAction { stepFind(-1) }
@@ -299,7 +332,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val settingsAction = OpenSmartDiffSettingsAction()
         classicToolbar = ActionManager.getInstance().createActionToolbar(
             "SmartDiffOutline",
-            DefaultActionGroup(viewAction, filter, kindsAction, refresh, settingsAction, minimiseAction, hideAction),
+            DefaultActionGroup(viewAction, filter, kindsAction, refresh, legendAction, settingsAction, minimiseAction, hideAction),
             true,
         )
         classicToolbar.targetComponent = this
@@ -309,7 +342,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         }
         compactToolbar = ActionManager.getInstance().createActionToolbar(
             "SmartDiffOutlineCompact",
-            DefaultActionGroup(viewAction, filter, kindsAction, overflowAction),
+            DefaultActionGroup(viewAction, filter, kindsAction, legendAction, overflowAction),
             true,
         )
         compactToolbar.targetComponent = this
@@ -420,6 +453,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         setFindEnabled(SmartDiffSettings.getInstance().findInOutline)
 
         top.add(headers, BorderLayout.NORTH)
+        top.add(noticeHolder, BorderLayout.CENTER)
         add(top, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
         add(JPanel(BorderLayout()).apply {
@@ -650,6 +684,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                     usageNote.text = state.usageNote.orEmpty()
                     usageNote.isVisible = state.usageNote != null
                     setTree(state.items)
+                    if (state.items.isNotEmpty()) hasShownRows = true
+                    updateLegend()
                     emptyText = structureViewEmptyText(state.result, state.hiddenCount)
                     tree.emptyText.text = if (findQuery() == null) emptyText else NO_MATCHING_ROWS
                     tree.toolTipText = structureViewTooltip(state.result)
@@ -713,6 +749,58 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     private fun findFieldAction(action: () -> Unit) = object : DumbAwareAction() {
         override fun actionPerformed(e: AnActionEvent) = action()
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** Opens the label legend under [component], after which the notice never shows again (outline/20 R3, R10). */
+    private fun showLegend(component: JComponent) {
+        if (!SmartDiffSettings.getInstance().labelLegend) return
+        legendShower(LabelLegend.popup(SmartDiffSettings.getInstance()), component)
+        dismissLegendNotice()
+    }
+
+    /** Takes the notice away from every open outline, for good (outline/20 R10). */
+    private fun dismissLegendNotice() {
+        val settings = SmartDiffSettings.getInstance()
+        if (settings.labelLegendHintShown) return
+        settings.labelLegendHintShown = true
+        updateLegend()
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+    }
+
+    /** Shows or hides the help button and the notice as the settings say (outline/20 R9 to R12). */
+    internal fun updateLegend() {
+        val settings = SmartDiffSettings.getInstance()
+        val wanted = settings.labelLegend && !settings.labelLegendHintShown && hasShownRows
+        if (wanted != (legendNotice != null)) {
+            legendNotice?.let(noticeHolder::remove)
+            legendNotice = if (wanted) createLegendNotice().also { noticeHolder.add(it, BorderLayout.CENTER) } else null
+            noticeHolder.isVisible = wanted
+            revalidate()
+            repaint()
+        }
+        if (legendShownInToolbars != settings.labelLegend) {
+            legendShownInToolbars = settings.labelLegend
+            classicToolbar.updateActionsAsync()
+            compactToolbar.updateActionsAsync()
+        }
+    }
+
+    /**
+     * The notice in the look of an editor notification. That panel has one line, which a narrow outline would cut off, so
+     * the link is on a line of its own here.
+     */
+    private fun createLegendNotice() = JPanel(BorderLayout()).apply {
+        background = JBUI.CurrentTheme.Banner.INFO_BACKGROUND
+        border = JBUI.Borders.empty(4, 6)
+        val text = JPanel(BorderLayout()).apply {
+            isOpaque = false
+            add(JBLabel(LEGEND_NOTICE), BorderLayout.NORTH)
+            add(HyperlinkLabel(LEGEND_NOTICE_LINK).apply { addHyperlinkListener { showLegend(this) } }, BorderLayout.SOUTH)
+        }
+        val close = InplaceButton(IconButton("Close", AllIcons.Actions.Close, AllIcons.Actions.CloseHovered)) { dismissLegendNotice() }
+        close.accessibleContext.accessibleName = "Close"
+        add(text, BorderLayout.CENTER)
+        add(JPanel(BorderLayout()).apply { isOpaque = false; add(close, BorderLayout.NORTH) }, BorderLayout.EAST)
     }
 
     /** Adds or removes the find field and its shortcut (outline/18 R14, R15). */
@@ -1011,6 +1099,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     internal companion object {
         const val TREE = "tree"
+        const val LEGEND_TOOLTIP = "What the labels mean"
+        const val LEGEND_NOTICE = "New to SMART Diff?"
+        const val LEGEND_NOTICE_LINK = "See what the labels mean"
         const val NO_MATCHING_ROWS = "No matching rows"
         const val MESSAGE = "message"
         const val RELATIONSHIP_KIND_FILTER_ICON_PATH = "/icons/relationshipKindFilter.svg"
@@ -1065,19 +1156,22 @@ internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem, qu
     appendRow(component, item, RowShortener.Row(item.title, labels.map { it.text }), labels, query)
 }
 
+/** The label of a reviewed row. */
+internal const val REVIEWED_LABEL = "reviewed"
+
 /** One label after a row's title. */
 internal class RowLabel(val text: String, val attributes: SimpleTextAttributes)
 
 /** The labels of [item] in order; a [quiet] row leaves out high confidence (outline/17 R6, R11). */
 internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> =
-    item.tags.map { RowLabel(it.text, attributes(it)) } + greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) }
+    item.tags.map { RowLabel(it.text, tagAttributes(it)) } + greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) }
 
 /** The texts of [rowLabels]. */
 internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> = item.tags.map { it.text } + greyLabels(item, quiet)
 
 private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
     val confidence = item.confidence?.takeUnless { quiet && it == Confidence.HIGH }
-    return listOfNotNull(item.note, confidence?.name?.lowercase(), if (item.reviewed) "reviewed" else null)
+    return listOfNotNull(item.note, confidence?.name?.lowercase(), if (item.reviewed) REVIEWED_LABEL else null)
 }
 
 /** The text of a quiet [item] in full (outline/17 R8). */
@@ -1145,7 +1239,8 @@ private fun appendRow(
     }
 }
 
-private fun attributes(tag: Tag): SimpleTextAttributes =
+/** How a row draws a change label; the label legend draws it the same way (outline/20 R4). */
+internal fun tagAttributes(tag: Tag): SimpleTextAttributes =
     if (tag in OutlineModel.COLORED_TAGS) SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, tagColor(tag)) else SimpleTextAttributes.GRAYED_ATTRIBUTES
 
 /** The IDE's diff color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one (outline/15 R5). */

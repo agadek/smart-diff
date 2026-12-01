@@ -67,6 +67,12 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Open a find field with the Find shortcut in the outline (outline/18 R1, settings/01 R32). */
         var findInOutline: Boolean = true
 
+        /** Offer the label legend and the notice about it (outline/20 R1, settings/01 R34). */
+        var labelLegend: Boolean = true
+
+        /** Whether the notice about the label legend was closed or the legend opened; not on the settings page (outline/20 R10). */
+        var labelLegendHintShown: Boolean = false
+
         /** Leave reviewed changes out of the outline (outline/12 R12). Off by default. */
         var hideReviewed: Boolean = false
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
@@ -236,6 +242,19 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.findInOutline
         set(value) = update { findInOutline = value }
 
+    /**
+     * Whether the outline offers the label legend and the notice about it (outline/20 R1). Display-only: applying it updates
+     * open outlines without comparing again (R12).
+     */
+    var labelLegend: Boolean
+        get() = current.labelLegend
+        set(value) = update { labelLegend = value }
+
+    /** Whether the notice about the label legend is done for this IDE installation (outline/20 R10). */
+    var labelLegendHintShown: Boolean
+        get() = current.labelLegendHintShown
+        set(value) = update { labelLegendHintShown = value }
+
     /** Whether the outline leaves reviewed changes out; a display setting for outline/10 R5 (outline/12 R12). */
     var hideReviewed: Boolean
         get() = current.hideReviewed
@@ -378,6 +397,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.reviewNavigation = old.reviewNavigation
             it.mentionHiddenUnreviewed = old.mentionHiddenUnreviewed
             it.findInOutline = old.findInOutline
+            it.labelLegend = old.labelLegend
+            it.labelLegendHintShown = old.labelLegendHintShown
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode
             it.groupRelationshipMarkers = old.groupRelationshipMarkers

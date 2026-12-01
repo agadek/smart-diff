@@ -196,6 +196,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .comment("The Find shortcut in the outline opens a field that keeps only the rows whose text matches.")
                 }
                 row {
+                    checkBox("Show label legend and first-run hint")
+                        .bindSelected(settings::labelLegend)
+                        .comment("A help button in the outline explains each label, and a notice points to it once.")
+                }
+                row {
                     // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.
                     checkBox("Group relationship markers in the editor gutter")
                         .bindSelected(settings::groupRelationshipMarkers)
