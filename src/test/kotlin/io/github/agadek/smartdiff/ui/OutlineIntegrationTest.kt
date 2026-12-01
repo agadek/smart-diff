@@ -1496,6 +1496,108 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("All changes reviewed", panel.statusLine.text)
     }
 
+    /** Three changed methods, an added one and a formatting-only one in a class, so a filter can hide some of them. */
+    private fun mixedOutline(): OutlineController {
+        fun method(name: String, at: Int, presence: Presence = Presence.MATCHED, content: Content = Content.CHANGED) = ChangeNode(
+            Subject.Declaration(DeclarationKind.METHOD, name, ""),
+            if (presence == Presence.ADDED) null else TextRange(at, at + 3), TextRange(at, at + 3), presence,
+            content = if (presence == Presence.ADDED) Content.UNCHANGED else content,
+        )
+        maskEngines(
+            CountingEngine(resultFactory = { _, _ ->
+                ComparisonResult(
+                    EngineId("smartdiff.test.hidden"), "1", Status.ANALYZED,
+                    changes = listOf(
+                        ChangeNode(
+                            Subject.Declaration(DeclarationKind.CLASS, "Outer", null), TextRange(0, 30), TextRange(0, 30), Presence.MATCHED,
+                            children = listOf(
+                                method("one", 1), method("two", 5), method("fresh", 9, Presence.ADDED),
+                                method("noise", 13, content = Content.FORMATTING_ONLY),
+                            ),
+                        ),
+                    ),
+                )
+            }),
+        )
+        return open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+    }
+
+    /** Marks every shown change from the first one on, and returns the message at the end. */
+    private fun markAllShown(outline: OutlineController): String {
+        val balloons = mutableListOf<String>()
+        outline.panel.balloonShower = { balloons += it }
+        outline.panel.stopStatusMessage()
+        outline.panel.tree.clearSelection()
+        repeat(10) {
+            if (outline.panel.statusMessage.isRunning || balloons.isNotEmpty()) return@repeat
+            perform("SmartDiff.MarkReviewedAndNext", outline)
+        }
+        return balloons.singleOrNull() ?: outline.panel.statusLine.text
+    }
+
+    fun `test outline 16 R20 the message counts hidden unreviewed changes`() {
+        // outline/16-review-navigation R4, R20
+        val outline = mixedOutline()
+        assertEquals("nothing is hidden", "All changes reviewed", markAllShown(outline))
+        assertTrue(outline.panel.summary.text.endsWith("4 of 4 reviewed"))
+
+        fun hide(types: Set<ChangeType>, reviewed: Boolean = false) {
+            outline.clearReviewedMarks()
+            settings.hiddenChangeTypes = types
+            settings.hideReviewed = reviewed
+            publishSettingsChanged()
+        }
+        hide(setOf(ChangeType.ADDED))
+        assertEquals("the change type filter", "All shown changes reviewed (1 hidden)", markAllShown(outline))
+        assertEquals("the accessible name says it too", "All shown changes reviewed (1 hidden)", outline.panel.statusLine.accessibleContext.accessibleName)
+        hide(setOf(ChangeType.ADDED, ChangeType.FORMATTING_ONLY))
+        assertEquals("All shown changes reviewed (2 hidden)", markAllShown(outline))
+        hide(setOf(ChangeType.CHANGED))
+        assertEquals("All shown changes reviewed (2 hidden)", markAllShown(outline))
+
+        hide(emptySet(), reviewed = true)
+        assertEquals("Hide Reviewed alone hides nothing unreviewed", "All changes reviewed", markAllShown(outline))
+        hide(setOf(ChangeType.ADDED), reviewed = true)
+        assertEquals("Hide Reviewed with the filter, in a balloon", "All shown changes reviewed (1 hidden)", markAllShown(outline))
+
+        hide(emptySet())
+        find(outline, "one")
+        assertEquals("the find field", "All shown changes reviewed (3 hidden)", markAllShown(outline))
+        find(outline, "changed")
+        outline.clearReviewedMarks()
+        assertEquals("one and two match by their label", "All shown changes reviewed (2 hidden)", markAllShown(outline))
+        perform(outline.panel.findCloseAction)
+
+        // A hidden change that has its mark is not counted.
+        hide(emptySet())
+        select(outline, "method fresh()  added")
+        outline.markSelected(true)
+        settings.hiddenChangeTypes = setOf(ChangeType.ADDED, ChangeType.FORMATTING_ONLY)
+        publishSettingsChanged()
+        assertEquals("All shown changes reviewed (1 hidden)", markAllShown(outline))
+
+        settings.outlineView = OutlineView.REFACTORINGS
+        hide(setOf(ChangeType.ADDED))
+        assertEquals("the refactorings view", "All shown changes reviewed (1 hidden)", markAllShown(outline))
+    }
+
+    fun `test outline 16 R21 with the setting off the message is always the same`() {
+        // outline/16-review-navigation R21
+        settings.mentionHiddenUnreviewed = false
+        val outline = mixedOutline()
+        settings.hiddenChangeTypes = setOf(ChangeType.ADDED)
+        publishSettingsChanged()
+        assertEquals("All changes reviewed", markAllShown(outline))
+        settings.hiddenChangeTypes = emptySet()
+        outline.clearReviewedMarks()
+        publishSettingsChanged()
+        find(outline, "one")
+        assertEquals("All changes reviewed", markAllShown(outline))
+        settings.mentionHiddenUnreviewed = true
+        outline.clearReviewedMarks()
+        assertEquals("an open outline follows the setting", "All shown changes reviewed (3 hidden)", markAllShown(outline))
+    }
+
     fun `test outline 16 R14 R15 the setting off hides everything and switching does not compare`() {
         // outline/16-review-navigation R14, R15; settings/01-settings-page R35
         val engine = CountingEngine(resultFactory = { _, _ ->
@@ -1752,7 +1854,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         assertEquals("method handshake(TlsConfig)", step("SmartDiff.MarkReviewedAndNext"))
         assertEquals("nothing shown is left", "method handshake(TlsConfig)", step("SmartDiff.MarkReviewedAndNext"))
-        assertEquals("All changes reviewed", panel.statusLine.text)
+        assertEquals("All shown changes reviewed (1 hidden)", panel.statusLine.text)
         panel.stopStatusMessage()
         assertEquals("the hidden row is not marked", listOf("class Server", "  method enableTLS()  changed, reviewed", "  method handshake(TlsConfig)  changed, reviewed"), rows(outline))
 

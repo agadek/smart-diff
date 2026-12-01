@@ -61,6 +61,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Offer the review navigation actions and the outline's status line (outline/16 R1, settings/01 R30). */
         var reviewNavigation: Boolean = true
 
+        /** Say that hidden changes are unreviewed when all shown ones are reviewed (outline/16 R21, settings/01 R36). */
+        var mentionHiddenUnreviewed: Boolean = true
+
         /** Open a find field with the Find shortcut in the outline (outline/18 R1, settings/01 R32). */
         var findInOutline: Boolean = true
 
@@ -223,6 +226,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.reviewNavigation
         set(value) = update { reviewNavigation = value }
 
+    /** Whether the last message of the review navigation counts hidden unreviewed changes (outline/16 R20, R21). Display-only. */
+    var mentionHiddenUnreviewed: Boolean
+        get() = current.mentionHiddenUnreviewed
+        set(value) = update { mentionHiddenUnreviewed = value }
+
     /**
      * Whether the Find shortcut opens a find field in the outline (outline/18 R1). Display-only: applying it updates open
      * outlines without comparing again (R15).
@@ -379,6 +387,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.compactOutlineHeader = old.compactOutlineHeader
             it.quieterOutlineRows = old.quieterOutlineRows
             it.reviewNavigation = old.reviewNavigation
+            it.mentionHiddenUnreviewed = old.mentionHiddenUnreviewed
             it.findInOutline = old.findInOutline
             it.labelLegend = old.labelLegend
             it.labelLegendHintShown = old.labelLegendHintShown

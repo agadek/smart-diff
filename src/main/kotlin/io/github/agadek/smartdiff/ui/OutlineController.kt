@@ -590,7 +590,14 @@ class OutlineController internal constructor(
         val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
         if (from != null && rows[from].isChange) setReviewed(rows[from].item, true)
         val next = ReviewNavigation.nextUnreviewed(rows, from, ::isUnreviewed)
-        if (next == null) panel.showAllReviewed() else panel.selectRow(rows[next].item)
+        if (next == null) panel.showAllReviewed(hiddenUnreviewed()) else panel.selectRow(rows[next].item)
+    }
+
+    /** How many unreviewed changes no row the tree shows stands for; 0 while the setting is off (outline/16 R20, R21). */
+    private fun hiddenUnreviewed(): Int {
+        if (!SmartDiffSettings.getInstance().mentionHiddenUnreviewed) return 0
+        val shown = identitySetOf(panel.changeRows().filter { it.isChange }.flatMap { reviewed.nodesOf(it.item) })
+        return reviewed.markable.count { it !in reviewed.reviewed && it !in shown }
     }
 
     /** Selects the next or previous change row, as a click does (outline/16 R5, R6). */

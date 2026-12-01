@@ -514,14 +514,19 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.scrollPathToVisible(path)
     }
 
-    /** Says that no unreviewed change is left: in the status line for a while, or in a balloon without one (outline/16 R4). */
-    internal fun showAllReviewed() {
+    /**
+     * Says that no unreviewed change is left, or that none is shown while [hidden] are hidden: in the status line for a
+     * while, or in a balloon without one (outline/16 R4, R20).
+     */
+    internal fun showAllReviewed(hidden: Int) {
+        val text = if (hidden > 0) "All shown changes reviewed ($hidden hidden)" else ALL_REVIEWED
         updateStatusLine()
         if (!statusLine.isVisible || controller.isMinimised) {
-            balloonShower(ALL_REVIEWED)
+            balloonShower(text)
             return
         }
-        statusLine.text = ALL_REVIEWED
+        statusLine.text = text
+        statusLine.accessibleContext.accessibleName = text
         statusMessage.restart()
     }
 

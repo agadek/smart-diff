@@ -146,12 +146,41 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertFalse(configurable.isModified)
             assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals("the settings are in order", boxes.indexOf("Review navigation in the outline") + 1, boxes.indexOf("Find in the outline"))
+            assertEquals("the settings are in order", boxes.indexOf("Review navigation in the outline") + 2, boxes.indexOf("Find in the outline"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
             configurable.apply()
             assertFalse("applying stores the setting", settings.findInOutline)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 16 R21 the hidden changes checkbox follows review navigation`() {
+        // outline/16-review-navigation R21; settings/01-settings-page R36
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val navigation = findBox(panel, "Review navigation in the outline")
+            val box = findBox(panel, "Mention hidden unreviewed changes when all shown ones are reviewed")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertTrue(box.isEnabled)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java)
+            assertEquals("right under its setting", boxes.indexOf(navigation) + 1, boxes.indexOf(box))
+
+            navigation.isSelected = false
+            assertFalse("enabled only with review navigation", box.isEnabled)
+            navigation.isSelected = true
+            assertTrue(box.isEnabled)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.mentionHiddenUnreviewed)
+            assertTrue(settings.reviewNavigation)
         } finally {
             configurable.disposeUIResources()
         }
