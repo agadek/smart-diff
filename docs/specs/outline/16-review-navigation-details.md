@@ -1,6 +1,6 @@
 # Review navigation: details
 
-Status: implemented, 2026-11-30; R20 and R21 accepted 2026-12-01
+Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01
 
 **Feature:** [Review navigation](16-review-navigation.md)
 
