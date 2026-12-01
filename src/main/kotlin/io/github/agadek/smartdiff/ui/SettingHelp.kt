@@ -1,0 +1,142 @@
+package io.github.agadek.smartdiff.ui
+
+import com.intellij.openapi.util.Key
+import io.github.agadek.smartdiff.engine.api.EquivalenceRule
+import io.github.agadek.smartdiff.engine.api.RelationshipKind
+
+/** What a settings checkbox does while it is on, and what changes when it is off (settings/02 R2 to R4). */
+data class ToggleHelp(val on: String, val off: String) {
+    /** The context help tooltip: `HelpTooltip` shows each part split at `<p>` as its own paragraph (settings/02 R2). */
+    val description: String get() = "On: $on<p>Off: $off"
+}
+
+/** The help icon text of every checkbox on the settings page (settings/02). */
+object SettingHelp {
+
+    /** Set on each checkbox and on its help icon, so tests can pair them (settings/02 R8). */
+    val KEY: Key<ToggleHelp> = Key.create("smartdiff.settingHelp")
+
+    private const val MARK_MOVED_CODE = "\"Mark moved code in the editors\""
+    private const val REVIEW_NAVIGATION = "\"Review navigation in the outline\""
+
+    /** Keyed by the checkbox text. */
+    val byText: Map<String, ToggleHelp> = mapOf(
+        "Show structural outline automatically" to ToggleHelp(
+            on = "Every diff opens with the structural outline next to the editors.",
+            off = "Every diff opens as the plain native diff. The outline button in the diff toolbar still shows the outline for that diff.",
+        ),
+        "Show structural summary in the Changes tree" to ToggleHelp(
+            on = "Each changed file in Local Changes, the Commit tool window, the Git log and pull request trees shows a summary such as \"2 changed · 1 added\".",
+            off = "File rows show only the file name, as the IDE shows them without the plugin. Same as the tree's \"Structural Summary\" view option.",
+        ),
+        "Show declarations in the Changes tree" to ToggleHelp(
+            on = "Each summarized file can be expanded to list its changed declarations, and selecting one opens the diff at it.",
+            off = "Files cannot be expanded to declarations. Same as the tree's \"Declarations\" view option.",
+        ),
+        "Follow the caret in the Changes tree" to ToggleHelp(
+            on = "Moving the caret in an editor or a diff selects the changed declaration under it in the Changes tree.",
+            off = "Moving the caret never changes the Changes tree selection.",
+        ),
+        "Use the IDE's structure view for other languages" to ToggleHelp(
+            on = "A language without a dedicated SMART Diff provider is compared by the declarations of the IDE's structure view.",
+            off = "Such a file is not compared by declarations: the outline says no comparison engine supports it, or lists moved lines when that setting is on.",
+        ),
+        "Show moved lines in files without an engine" to ToggleHelp(
+            on = "A two-sided diff of a file no comparison engine supports lists moved blocks of lines in the outline.",
+            off = "Such a diff's outline only says that no comparison engine supports the file. The native diff still shows every change.",
+        ),
+        "Compare languages the IDE cannot parse with Tree-sitter" to ToggleHelp(
+            on = "Swift, C#, C and C++ files the IDE opens as plain text get a structural outline from grammars bundled with the plugin, parsed on this computer.",
+            off = "Those files get no structural outline, as before this feature; the native diff is unchanged.",
+        ),
+        "Detect code moved inside declarations" to ToggleHelp(
+            on = "Statements moved inside a method, or between methods of the same file, are listed as moved code in the outline.",
+            off = "The methods are listed as changed, and the moved statements show only as removed and added lines in the native diff.",
+        ),
+        "Mark generated files" to ToggleHelp(
+            on = "Lock files, files with a generated-code header and paths .gitattributes marks as generated or vendored show \"generated\" in the Changes tree and are not compared there.",
+            off = "Generated files are summarized and compared like any other file, as before this feature.",
+        ),
+        "Summarize generated files in the Changes tree" to ToggleHelp(
+            on = "Generated files are compared all the same, and their summary follows \"generated · \".",
+            off = "Generated files show only \"generated\", and are not compared in the tree. Enabled only while \"Mark generated files\" is on.",
+        ),
+        "Mark comment-only changes" to ToggleHelp(
+            on = "Declarations whose only difference is in comments are labelled comment-only, so the change type filter can hide them.",
+            off = "Those declarations are labelled changed, and the filter has no comment-only entry.",
+        ),
+        "Mark rewrite-only changes" to ToggleHelp(
+            on = "Declarations whose only differences are the rewrites the rules below name are labelled rewrite-only, so the change type filter can hide them.",
+            off = "Those declarations are labelled changed, the rules below are disabled, and the filter has no rewrite-only entry.",
+        ),
+        "Mark moved code in the editors" to ToggleHelp(
+            on = "Moved declarations are marked in the gutter and on the scrollbar of both editors while the outline shows the result.",
+            off = "The editors show no moved-code or relationship markers, as without this feature.",
+        ),
+        "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
+            on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
+            off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",
+        ),
+        "Compact outline header" to ToggleHelp(
+            on = "The outline's summary has its own line under the buttons, and Refresh, Settings, Minimise and Hide are in one \"More\" menu.",
+            off = "The outline header is one row with every button and the summary, as before this feature.",
+        ),
+        "Quieter outline rows" to ToggleHelp(
+            on = "A relationship's evidence is in its row's tooltip, \"high\" confidence is left out, and rows too long for the outline are shortened with \"…\".",
+            off = "Evidence and confidence show as rows under each relationship, and long rows scroll sideways, as before this feature.",
+        ),
+        "Review navigation in the outline" to ToggleHelp(
+            on = "\"Mark Reviewed and Go to Next Unreviewed\", \"Next Change\" and \"Previous Change\" step through the changes, with the progress and the shortcuts at the bottom of the outline.",
+            off = "The outline has no review actions, progress line or shortcut hints, as before this feature.",
+        ),
+        "Mention hidden unreviewed changes when all shown ones are reviewed" to ToggleHelp(
+            on = "When every shown change is reviewed but the filter, Hide Reviewed or the find field hides unreviewed ones, the outline says \"All shown changes reviewed (N hidden)\".",
+            off = "The outline always says \"All changes reviewed\" then. Enabled only while $REVIEW_NAVIGATION is on.",
+        ),
+        "Find in the outline" to ToggleHelp(
+            on = "The Find shortcut with the focus in the outline opens a field that keeps only the rows whose text matches.",
+            off = "The Find shortcut in the outline does what it did before this feature, and no find field opens.",
+        ),
+        "Show label legend and first-run hint" to ToggleHelp(
+            on = "A help button in the outline explains each label, and a notice points to it once, the first time an outline shows rows.",
+            off = "The outline has no legend button and shows no notice.",
+        ),
+        "Group relationship markers in the editor gutter" to ToggleHelp(
+            on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",
+            off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",
+        ),
+    )
+
+    /** settings/02 R6: one checkbox per change type under "Hide from the outline and the Changes tree". */
+    fun changeType(type: ChangeType): ToggleHelp {
+        val name = type.text.lowercase()
+        val enabledOnly = when (type) {
+            ChangeType.COMMENT_ONLY -> " Enabled only while \"Mark comment-only changes\" is on."
+            ChangeType.REWRITE_ONLY -> " Enabled only while \"Mark rewrite-only changes\" is on."
+            else -> ""
+        }
+        val where = if (type in ChangeType.withoutCommentOnly) "the outline and the Changes tree" else "the outline"
+        return ToggleHelp(
+            on = "$name changes are hidden from $where. They still count in the file summary.",
+            off = "$name changes are shown.$enabledOnly",
+        )
+    }
+
+    /** settings/02 R6: one checkbox per relationship kind under "Hide from the refactorings view". */
+    fun relationshipKind(kind: RelationshipKind): ToggleHelp {
+        val name = relationshipKindText(kind)
+        return ToggleHelp(
+            on = "$name relationships are hidden from the refactorings view; their declarations stay in Other changes.",
+            off = "$name relationships are listed in the refactorings view.",
+        )
+    }
+
+    /** settings/02 R5, R6: one checkbox per rule under "Mark rewrite-only changes". */
+    fun equivalenceRule(rule: EquivalenceRule): ToggleHelp = ToggleHelp(
+        on = "In ${rule.language}, a declaration whose only difference is \"${rule.displayName.lowercase()}\" can be labelled rewrite-only.",
+        off = "That rewrite keeps the declaration labelled changed. Enabled only while \"Mark rewrite-only changes\" is on.",
+    )
+
+    /** The help of a fixed checkbox; a missing text is a programming error that the tests catch (settings/02 R8). */
+    fun of(text: String): ToggleHelp = byText[text] ?: error("No setting help for \"$text\"")
+}

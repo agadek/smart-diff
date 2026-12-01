@@ -59,4 +59,5 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [Moved-code markers](../outline/13-moved-code-markers.md) (R20)
 - [Moved lines in unsupported files](../engines/04-moved-lines.md) (R21)
 - [Compact outline header](../outline/15-compact-outline-header.md), [review navigation](../outline/16-review-navigation.md), [quieter outline rows](../outline/17-quieter-outline-rows.md), [find in the outline](../outline/18-find-in-outline.md), [relationship gutter marker](../outline/19-relationship-gutter-marker.md) and [label legend](../outline/20-label-legend.md) (R29 to R35)
+- [Setting help](02-setting-help.md): the help icon of each checkbox
 - [Technical specification §11](../../TECHNICAL-SPECIFICATION.md#11-settings)
