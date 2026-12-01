@@ -140,6 +140,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | --- | --- |
 | [01 Settings page](settings/01-settings-page.md) | implemented, 2026-10-22 |
 | [02 Setting help](settings/02-setting-help.md) | implemented, 2026-12-01 |
+| [03 Setting help examples](settings/03-setting-help-examples.md) | implemented, 2026-12-01 |
 
 ## Platform
 

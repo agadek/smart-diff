@@ -246,11 +246,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
 
     /**
      * A checkbox followed by its help icon, whose tooltip says what the setting does on and off (settings/02 R1, R2).
-     * Both carry the help as [SettingHelp.KEY] (settings/02 R8).
+     * Both carry the help as [SettingHelp.KEY] (settings/02 R8). A setting with a picture gets an icon whose popup adds
+     * it (settings/03 R1, R2).
      */
     private fun Row.toggle(text: String, help: ToggleHelp = SettingHelp.of(text)): Cell<JBCheckBox> {
         val box = checkBox(text).gap(RightGap.SMALL).applyToComponent { putClientProperty(SettingHelp.KEY, help) }
-        contextHelp(help.description).applyToComponent { putClientProperty(SettingHelp.KEY, help) }
+        if (text in SettingExamples.TEXTS) cell(SettingHelpIcon(help, text)) else contextHelp(help.description).applyToComponent { putClientProperty(SettingHelp.KEY, help) }
         return box
     }
 
