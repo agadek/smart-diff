@@ -14,16 +14,16 @@ Status: implemented, 2026-11-30
 - **R4** The copied text lists each selected file once, in tree order, up to 500 files.
 - **R5** A file bullet is ``- `path`: summary``, with the path relative to the project, the summary text the tree shows and its parts separated by commas instead of middle dots.
 - **R6** A file without a summary shows its change type, `added`, `deleted` or `modified`, and a file with a reason shows that reason.
-- **R7** Each file bullet is followed by nested bullets for its changed declaration rows, with the same nesting, titles and [labels](../../GLOSSARY.md#label) as the tree.
-- **R8** One declaration line uses ` › ` between its title parts, puts each part in a Markdown code span, and puts its labels after `: `.
-- **R9** Relationship, extraction, inlining and moved-code rows use the titles, labels and notes their tree rows show.
+- **R7** Each file bullet is followed by bullets for its changed declaration rows; a container row with no label is omitted, and its children stay at that level.
+- **R8** One declaration line carries its full title path, uses ` › ` between title parts, puts each part in a Markdown code span, and puts the row's [labels](../../GLOSSARY.md#label) after `: `.
+- **R9** Relationship, extraction, inlining and moved-code rows use the titles, labels and notes their tree rows show, and omit `high` confidence while quieter rows are on.
 - **R10** The text includes every reported change, including hidden and reviewed changes, without saying which ones the current reviewer hid.
 - **R11** Paths and titles are safe Markdown code spans even when they contain backticks or Markdown punctuation, and the copied text has no raw HTML.
 - **R12** The clipboard gets the Markdown as plain text and no other format.
 - **R13** At most 2 000 declaration lines are copied; after either limit the text ends with one italic line that gives the numbers of files and declaration lines left out.
 - **R14** A summary still being computed is computed in the background with cancellation before the text is copied, and no comparison runs on the UI thread.
 - **R15** A file that fails or times out while being computed shows its reason.
-- **R16** After copying N files, the status bar shows `Structural summary copied (N files)` and no notification opens.
+- **R16** After copying N files, the status bar shows `Structural summary copied (1 file)` or `Structural summary copied (N files)`, and no notification opens.
 - **R17** The copied text contains no source code, no footer and no plugin name.
 - **R18** The action sends nothing outside the IDE; the user decides where to paste the text.
 
@@ -32,9 +32,9 @@ Status: implemented, 2026-11-30
 For three selected files, one Java file with a rename and an extraction, one added file and one file over the analysis limit, the copied text is exactly:
 
 ```markdown
-- `src/Cart.java`: 1 changed, 1 extracted, 1 rename candidate
-  - `class Cart` › `method total() → sum()`: rename candidate
-  - `class Cart` › `method tax()`: added, extracted from method total()
+- `src/Cart.java`: 1 extracted, 1 rename candidate
+  - `class Cart` › `method total → sum()`: rename candidate
+  - `class Cart` › `method tax()`: added, extracted from total()
 - `src/NewService.java`: 1 added
   - `class NewService`: added
 - `src/generated/Large.java`: not analyzed: too large

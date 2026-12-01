@@ -11,7 +11,13 @@ object SummaryMarkdown {
     const val MAX_DECLARATION_LINES = 2_000
 
     /** One selected file, in tree order. [items] are the unfiltered rows of its structural summary (R10). */
-    data class FileEntry(val path: String, val summary: String, val items: List<OutlineItem> = emptyList())
+    data class FileEntry(
+        val path: String,
+        val summary: String,
+        val items: List<OutlineItem> = emptyList(),
+        /** The outline's default quiet rows omit `high` confidence (outline/17 R6). */
+        val quietRows: Boolean = true,
+    )
 
     /** The formatted text and the counts the clipboard action reports and tests. */
     data class Output(
@@ -27,24 +33,27 @@ object SummaryMarkdown {
         if (files.isEmpty()) return Output("", 0, 0, 0, 0)
         val included = files.take(MAX_FILES)
         val omittedFiles = files.size - included.size
-        val totalDeclarationLines = included.sumOf { count(it.items) }
+        val totalDeclarationLines = included.sumOf { count(it.items, it.quietRows) }
         val lines = mutableListOf<String>()
         var declarations = 0
         for (file in included) {
             lines += "- ${code(file.path)}: ${plain(file.summary.replace(" · ", ", "))}"
-            fun visit(items: List<OutlineItem>, titles: List<String>) {
+            fun visit(items: List<OutlineItem>, titles: List<String>, emittedDepth: Int) {
                 for (item in items) {
                     val nextTitles = titles + item.title
-                    if (declarations < MAX_DECLARATION_LINES) {
-                        val label = labels(item)
+                    val label = labels(item, file.quietRows)
+                    // Container-only rows repeat a path without adding a change. Omit them; their changed children stay
+                    // at this level and carry the full title path (R7, R8 and the spec's exact example).
+                    val emit = label.isNotEmpty()
+                    if (emit && declarations < MAX_DECLARATION_LINES) {
                         val title = nextTitles.joinToString(" › ") { code(it) }
-                        lines += "  ".repeat(nextTitles.size) + "- $title" + if (label.isEmpty()) "" else ": $label"
+                        lines += "  ".repeat(emittedDepth + 1) + "- $title: $label"
                         declarations++
                     }
-                    visit(item.children, nextTitles)
+                    visit(item.children, nextTitles, emittedDepth + if (emit) 1 else 0)
                 }
             }
-            visit(file.items, emptyList())
+            visit(file.items, emptyList(), 0)
         }
         val omittedDeclarationLines = totalDeclarationLines - declarations
         omittedLine(omittedFiles, omittedDeclarationLines)?.let(lines::add)
@@ -52,11 +61,13 @@ object SummaryMarkdown {
     }
 
     /** The labels the tree shows, except the current reviewer's `reviewed` state (R7, R9, R10). */
-    private fun labels(item: OutlineItem): String =
-        (item.tags.map { it.text } + listOfNotNull(item.note, item.confidence?.name?.lowercase()))
+    private fun labels(item: OutlineItem, quietRows: Boolean): String =
+        (item.tags.map { it.text } + listOfNotNull(item.note, item.confidence?.takeUnless { quietRows && it == io.github.agadek.smartdiff.engine.api.Confidence.HIGH }?.name?.lowercase()))
             .joinToString(", ") { plain(it) }
 
-    private fun count(items: List<OutlineItem>): Int = items.sumOf { 1 + count(it.children) }
+    /** Declaration lines the formatter would emit; container-only rows add no line. */
+    private fun count(items: List<OutlineItem>, quietRows: Boolean): Int =
+        items.sumOf { (if (labels(it, quietRows).isNotEmpty()) 1 else 0) + count(it.children, quietRows) }
 
     private fun omittedLine(files: Int, declarations: Int): String? {
         if (files == 0 && declarations == 0) return null
@@ -85,7 +96,7 @@ object SummaryMarkdown {
                 '&' -> "&amp;"
                 '<' -> "&lt;"
                 '>' -> "&gt;"
-                '\\', '*', '_', '[', ']', '#' -> "\\$char"
+                '\\', '*', '_', '[', ']', '#', '`' -> "\\$char"
                 else -> char
             },
         )

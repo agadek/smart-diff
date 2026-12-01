@@ -61,6 +61,20 @@ internal object StructuralSummaryCopy {
         return nodes.mapNotNull(::file).sortedBy { copy -> order[copy.node] ?: Int.MAX_VALUE }
     }
 
+    /** Cheap enabled check: stop at the first file in the selected rows, without sorting or walking the whole tree. */
+    fun hasSelectedFile(tree: JTree?): Boolean {
+        val selected = tree?.selectionPaths ?: return false
+        val review = (tree as? ChangesTree)?.let(ReviewTreeSummaries::of)
+        fun isFile(node: ChangesBrowserNode<*>): Boolean = when (node) {
+            is SummaryChangeNode, is ReviewSummaryNode, is ChangesBrowserChangeNode -> true
+            else -> review?.adapter?.changeOf(review.tree, node) != null
+        }
+        return selected.mapNotNull { it.lastPathComponent as? ChangesBrowserNode<*> }.any { selectedNode ->
+            isFile(selectedNode) || selectedNode.depthFirstEnumeration().asSequence()
+                .filterIsInstance<ChangesBrowserNode<*>>().drop(1).any(::isFile)
+        }
+    }
+
     /**
      * Gets the first 500 files' summaries, awaiting pending ones through the service on this background thread (R4,
      * R14). Files past the limit need no summary because the formatter omits them whole.
@@ -108,7 +122,8 @@ internal object StructuralSummaryCopy {
     fun copy(project: Project, output: SummaryMarkdown.Output) {
         if (output.text.isEmpty()) return
         clipboardWriter(output.text)
-        statusWriter(project, "Structural summary copied (${output.files} files)")
+        val noun = if (output.files == 1) "file" else "files"
+        statusWriter(project, "Structural summary copied (${output.files} $noun)")
     }
 }
 
@@ -122,7 +137,7 @@ class CopyStructuralSummaryAction : DumbAwareAction(
 
     override fun update(e: AnActionEvent) {
         val tree = e.getData(PlatformDataKeys.CONTEXT_COMPONENT) as? JTree
-        e.presentation.isEnabledAndVisible = e.project != null && StructuralSummaryCopy.selectedFiles(tree).isNotEmpty()
+        e.presentation.isEnabledAndVisible = e.project != null && StructuralSummaryCopy.hasSelectedFile(tree)
     }
 
     override fun actionPerformed(e: AnActionEvent) {

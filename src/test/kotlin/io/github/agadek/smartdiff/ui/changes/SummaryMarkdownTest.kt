@@ -1,5 +1,16 @@
 package io.github.agadek.smartdiff.ui.changes
 
+import io.github.agadek.smartdiff.engine.api.ChangeNode
+import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Content
+import io.github.agadek.smartdiff.engine.api.DeclarationKind
+import io.github.agadek.smartdiff.engine.api.EngineId
+import io.github.agadek.smartdiff.engine.api.Origin
+import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.Status
+import io.github.agadek.smartdiff.engine.api.Subject
+import io.github.agadek.smartdiff.engine.api.TextRange
+import io.github.agadek.smartdiff.ui.OutlineModel
 import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.ui.ItemKind
 import io.github.agadek.smartdiff.ui.OutlineItem
@@ -22,32 +33,59 @@ class SummaryMarkdownTest {
         kind: ItemKind = ItemKind.CHANGE,
     ) = OutlineItem(kind, title, tags.toList(), children = children, note = note, confidence = confidence, reviewed = reviewed)
 
-    // changes-tree/10-copy-summary R4 to R10: the full feature-file example exactly
-    @Test
-    fun `R4 to R10 the three-file example is exact`() {
-        val files = listOf(
-            SummaryMarkdown.FileEntry(
-                "src/Cart.java", "1 changed · 1 extracted · 1 rename candidate",
-                listOf(
-                    row(
-                        "class Cart",
-                        children = listOf(
-                            row("method total() → sum()", Tag.RENAME_CANDIDATE),
-                            row("method tax()", Tag.ADDED, note = "extracted, extracted from method total()"),
+    /** The exact container and extraction rows that [OutlineModel] builds; the formatter does not hand-make them. */
+    @Suppress("DEPRECATION")
+    private fun cartEntry(): SummaryMarkdown.FileEntry {
+        val old = "class Cart { int total() { return 1; } }"
+        val new = "class Cart { int sum() { return 1; } int tax() { return 1; } }"
+        fun range(text: String, piece: String): TextRange = text.indexOf(piece).let { TextRange(it, it + piece.length) }
+        val oldTotalText = "int total() { return 1; }"
+        val newSumText = "int sum() { return 1; }"
+        val taxText = "int tax() { return 1; }"
+        val oldTotalRange = range(old, oldTotalText)
+        val total = Subject.Declaration(DeclarationKind.METHOD, "total", "")
+        val sum = Subject.Declaration(DeclarationKind.METHOD, "sum", "")
+        val tax = Subject.Declaration(DeclarationKind.METHOD, "tax", "")
+        val result = ComparisonResult(
+            EngineId("test"), "1", Status.ANALYZED,
+            changes = listOf(
+                ChangeNode(
+                    Subject.Declaration(DeclarationKind.CLASS, "Cart", null),
+                    TextRange(0, old.length), TextRange(0, new.length), Presence.MATCHED, content = Content.UNCHANGED,
+                    children = listOf(
+                        ChangeNode(
+                            sum, oldTotalRange, range(new, newSumText), Presence.MATCHED,
+                            content = Content.UNCHANGED, renamedFrom = total,
+                        ),
+                        ChangeNode(
+                            tax, null, range(new, taxText), Presence.ADDED, content = Content.UNCHANGED,
+                            extractedFrom = listOf(Origin(total, oldTotalRange, oldTotalRange)),
                         ),
                     ),
                 ),
             ),
+        )
+        return SummaryMarkdown.FileEntry(
+            "src/Cart.java",
+            OutlineModel.summary(result, oldText = old, newText = new),
+            OutlineModel.build(result, old, new, formattingInline = true),
+        )
+    }
+
+    // changes-tree/10-copy-summary R4 to R10: the full feature-file example exactly
+    @Test
+    fun `R4 to R10 the three-file example is exact`() {
+        val files = listOf(
+            cartEntry(),
             SummaryMarkdown.FileEntry("src/NewService.java", "1 added", listOf(row("class NewService", Tag.ADDED))),
             SummaryMarkdown.FileEntry("src/generated/Large.java", "not analyzed: too large"),
         )
 
         assertEquals(
             """
-            - `src/Cart.java`: 1 changed, 1 extracted, 1 rename candidate
-              - `class Cart`
-                - `class Cart` › `method total() → sum()`: rename candidate
-                - `class Cart` › `method tax()`: added, extracted, extracted from method total()
+            - `src/Cart.java`: 1 extracted, 1 rename candidate
+              - `class Cart` › `method total → sum()`: rename candidate
+              - `class Cart` › `method tax()`: added, extracted from total()
             - `src/NewService.java`: 1 added
               - `class NewService`: added
             - `src/generated/Large.java`: not analyzed: too large
@@ -66,7 +104,7 @@ class SummaryMarkdownTest {
             row("source()", Tag.REMOVED, note = "inlined into method target()"),
             row("moved code lines 40–46 → 12–18", Tag.MOVED, kind = ItemKind.CODE_MOVE),
         )
-        val files = listOf(SummaryMarkdown.FileEntry("A.java", "summary", everyTag + relationships))
+        val files = listOf(SummaryMarkdown.FileEntry("A.java", "summary", everyTag + relationships, quietRows = false))
 
         val text = SummaryMarkdown.format(files).text
 
@@ -78,13 +116,29 @@ class SummaryMarkdownTest {
         assertFalse("review state is local and not copied", "reviewed" in text)
     }
 
+    // changes-tree/10-copy-summary R7, R9; outline/17 R6
+    @Test
+    fun `R7 R9 quiet rows omit high confidence and keep lower confidence`() {
+        val items = listOf(
+            row("certain", Tag.RENAME_CANDIDATE, confidence = Confidence.HIGH, kind = ItemKind.RELATIONSHIP),
+            row("possible", Tag.RENAME_CANDIDATE, confidence = Confidence.MEDIUM, kind = ItemKind.RELATIONSHIP),
+        )
+
+        val quiet = SummaryMarkdown.format(listOf(SummaryMarkdown.FileEntry("A.java", "summary", items))).text
+        val loud = SummaryMarkdown.format(listOf(SummaryMarkdown.FileEntry("A.java", "summary", items, quietRows = false))).text
+
+        assertTrue("quiet rows omit high", "`certain`: rename candidate\n" in quiet)
+        assertTrue("quiet rows keep medium", "`possible`: rename candidate, medium" in quiet)
+        assertTrue("non-quiet rows keep high", "`certain`: rename candidate, high" in loud)
+    }
+
     // changes-tree/10-copy-summary R11, R17
     @Test
     fun `R11 R17 paths and titles are safe code spans with no HTML or footer`() {
         val file = SummaryMarkdown.FileEntry(
             "src/a`b_[x]<tag>.kt",
             "1 changed <unsafe>",
-            listOf(row(" `fun *x*()` ", Tag.CHANGED, note = "from <old> & [new]")),
+            listOf(row(" `fun *x*()` ", Tag.CHANGED, note = "from `old` <old> & [new]")),
         )
 
         val text = SummaryMarkdown.format(listOf(file)).text
@@ -92,7 +146,7 @@ class SummaryMarkdownTest {
         assertTrue("a delimiter longer than the path's run", "``src/a`b_[x]<tag>.kt``" in text)
         assertTrue("a padded span for leading and trailing spaces/backticks", "``  `fun *x*()`  ``" in text)
         assertTrue("no raw HTML in summary", "&lt;unsafe&gt;" in text)
-        assertTrue("no raw HTML in note", "&lt;old&gt; &amp; \\[new\\]" in text)
+        assertTrue("no raw HTML in note", "from \\`old\\` &lt;old&gt; &amp; \\[new\\]" in text)
         assertFalse("no footer", "SMART Diff" in text || "Summarized by" in text)
     }
 

@@ -3346,13 +3346,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             assertEquals(
                 """
                 - `Greeter.kt`: 1 changed, 1 added
-                  - `class Greeter`
-                    - `class Greeter` › `function hello()`: changed
-                    - `class Greeter` › `function bye()`: added
+                  - `class Greeter` › `function hello()`: changed
+                  - `class Greeter` › `function bye()`: added
                 """.trimIndent(),
                 clipboard,
             )
-            assertEquals("Structural summary copied (1 files)", status)
+            assertEquals("Structural summary copied (1 file)", status)
             assertSame("copying never compares again", before, (outline.state as OutlineState.Shown).result)
         } finally {
             StructuralSummaryCopy.clipboardWriter = oldClipboard

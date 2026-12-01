@@ -20,15 +20,15 @@ data class FileEntry(
 
 The action supplies the unfiltered `FileSummary.items`, never the rows after `ChangesTreeFilter`, so hidden and reviewed changes remain in the copy (R10). A file without a `FileSummary` gets its change type as `summary` and no items. A file with a reason already has that reason in `FileSummary.text`.
 
-The formatter uses the same `OutlineItem.title`, `tags`, `note` and `confidence` that the tree draws; it does not derive labels from the result (R7 to R10). It leaves out `reviewed`, because R10 says the copy does not describe the current reviewer's view. A row's labels are its tags' text, then its note and confidence, joined with `, `.
+The formatter uses the same `OutlineItem.title`, `tags`, `note` and `confidence` that the tree draws; it does not derive labels from the result (R7 to R10). It leaves out `reviewed`, because R10 says the copy does not describe the current reviewer's view. A row's labels are its tags' text, then its note and confidence, joined with `, `. While quieter outline rows are on, the default, `high` confidence is left out as the outline leaves it out ([outline/17](../outline/17-quieter-outline-rows.md) R6); medium and low stay.
 
 ### Markdown
 
 - A file is `- <code(path)>: <summary>`, and each summary separator ` · ` becomes `, ` (R5).
-- Every declaration row is a bullet indented two spaces under its parent. Its title path consists of the titles from the file's top-level row down to the row, each as a code span and joined with ` › `. Labels follow `: ` (R7 to R9).
+- A changed declaration row is emitted when it has a label, note or visible confidence. A container-only row has none, so it is omitted and its children stay at that level. Each emitted line carries its full title path from the file's top-level row down, each part as a code span and joined with ` › `. A changed parent with its own label is emitted, and its emitted children remain indented under it. Labels follow `: ` (R7 to R9).
 - A row with no label has no colon.
 - `code(text)` finds the longest run of backticks in the text and uses a delimiter one backtick longer. When text begins or ends with a backtick or a space, one space is put inside each delimiter, as CommonMark requires. Markdown punctuation inside a code span needs no other escaping (R11).
-- No copied value is emitted outside a code span except the fixed summary and label words that SMART Diff itself owns. There is no HTML (R11).
+- Paths and title parts are code spans. Summary and label text, including notes that contain declaration names, is Markdown-escaped: backslashes, backticks and Markdown punctuation are prefixed with `\`, and `<`, `>` and `&` become entities. There is no raw HTML (R11).
 
 ### Limits
 
@@ -61,7 +61,7 @@ For a `SummaryChangeNode` or `ReviewSummaryNode`, the action reads the unfiltere
 
 The progress task is cancellable. Cancellation copies nothing. The task copies at most the first 500 files, matching the Changes tree limit.
 
-The action puts `StringSelection(output.text)` into `CopyPasteManager` and writes `Structural summary copied (N files)` to the current project's status bar through `WindowManager.getStatusBar(project)?.info`; it shows no notification (R12, R16).
+The action puts `StringSelection(output.text)` into `CopyPasteManager` and writes `Structural summary copied (1 file)` or `Structural summary copied (N files)` to the current project's status bar through `WindowManager.getStatusBar(project)?.info`; it shows no notification (R12, R16).
 
 ### Outline action (R3)
 

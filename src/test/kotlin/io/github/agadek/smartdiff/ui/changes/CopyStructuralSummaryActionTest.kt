@@ -97,6 +97,19 @@ class CopyStructuralSummaryActionTest : BasePlatformTestCase() {
         assertEquals(listOf("A.java", "B.java"), StructuralSummaryCopy.selectedFiles(tree).map { it.change.afterRevision!!.file.name })
     }
 
+    // changes-tree/10-copy-summary R2; review fix: update needs only a short enabled check
+    fun `test R2 action update stops at the selected file without sorting the whole tree`() {
+        val action = ActionManager.getInstance().getAction("SmartDiff.ChangesTree.CopyStructuralSummary") as CopyStructuralSummaryAction
+        val file = node(modified("A.java"))
+        val root = TrapRootNode().apply { add(file) }
+        val tree = Tree(DefaultTreeModel(root)).apply { selectionPath = TreePath(file.path) }
+        val event = event(action, tree)
+
+        action.update(event)
+
+        assertTrue(event.presentation.isEnabledAndVisible)
+    }
+
     // changes-tree/10-copy-summary R6
     fun `test R6 fallback change types are added deleted and modified`() {
         val path = VcsUtil.getFilePath("${project.basePath}/X.txt", false)
@@ -118,7 +131,7 @@ class CopyStructuralSummaryActionTest : BasePlatformTestCase() {
         StructuralSummaryCopy.copy(project, output)
 
         assertEquals("- `A.java`: 1 changed", clipboard)
-        assertEquals("Structural summary copied (1 files)", status)
+        assertEquals("Structural summary copied (1 file)", status)
     }
 
     // changes-tree/10-copy-summary R14
@@ -139,6 +152,33 @@ class CopyStructuralSummaryActionTest : BasePlatformTestCase() {
         assertEquals(1, engine.calls.get())
         assertEquals("1 changed", entries.single().summary)
         assertTrue(entries.single().items.isNotEmpty())
+    }
+
+    // changes-tree/10-copy-summary R14
+    fun `test R14 copying one pending file keeps every other ready and pending summary cached`() {
+        // Review fix: awaitSummaries pins selected keys without narrowing the tree's retained set.
+        val engine = BlockingEngine("C.java")
+        mask(engine)
+        val a = modified("A.java")
+        val b = modified("B.java")
+        val c = modified("C.java")
+        service.summaries(listOf(a, b))
+        service.waitForSummaries()
+        assertEquals(2, service.changesScope.size())
+        service.summaries(listOf(a, b, c))
+        assertTrue("C started and stays pending", engine.blocked.await(10, TimeUnit.SECONDS))
+        val awaitStarted = java.util.concurrent.CountDownLatch(1)
+
+        val copied = ApplicationManager.getApplication().executeOnPooledThread<List<FileSummary?>> {
+            service.awaitSummaries(listOf(c), Cancellation { awaitStarted.countDown() })
+        }
+        assertTrue("copy wait started", awaitStarted.await(10, TimeUnit.SECONDS))
+        assertEquals("A, B and C stay cached", 3, service.changesScope.size())
+        engine.release.countDown()
+        assertNotNull(copied.get(10, TimeUnit.SECONDS).single())
+
+        assertTrue("A is still ready", service.summaries(listOf(a, b)).all { it != null })
+        assertEquals(mapOf("A.java" to 1, "B.java" to 1, "C.java" to 1), engine.calls.toSortedMap())
     }
 
     // changes-tree/10-copy-summary R15
@@ -178,6 +218,13 @@ class CopyStructuralSummaryActionTest : BasePlatformTestCase() {
         override fun getTextPresentation(): String = text
     }
 
+    /** Old action updates sorted the whole root and reached this method; the enabled check must not. */
+    private class TrapRootNode : ChangesBrowserNode<String>("root") {
+        override fun getTextPresentation(): String = "root"
+        override fun depthFirstEnumeration(): java.util.Enumeration<javax.swing.tree.TreeNode> =
+            error("action update walked the whole tree")
+    }
+
     private fun mask(engine: ComparisonEngine) {
         ExtensionTestUtil.maskExtensions(
             ComparisonEngineFactory.EP_NAME,
@@ -185,6 +232,35 @@ class CopyStructuralSummaryActionTest : BasePlatformTestCase() {
             testRootDisposable,
         )
         service.clear()
+    }
+
+    private class BlockingEngine(private val blockedFile: String) : ComparisonEngine {
+        override val id = EngineId("smartdiff.test.copy.blocking")
+        override val displayName = "Blocking copy test"
+        override val version = "1"
+        val blocked = java.util.concurrent.CountDownLatch(1)
+        val release = java.util.concurrent.CountDownLatch(1)
+        val calls = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+        override fun supports(languageId: String) = true
+
+        override fun compare(request: ComparisonRequest, cancellation: Cancellation): ComparisonResult {
+            calls.merge(request.fileName ?: "", 1, Int::plus)
+            if (request.fileName == blockedFile) {
+                blocked.countDown()
+                while (!release.await(10, TimeUnit.MILLISECONDS)) cancellation.checkCanceled()
+            }
+            return ComparisonResult(
+                id, version, Status.ANALYZED,
+                changes = listOf(
+                    ChangeNode(
+                        Subject.Declaration(DeclarationKind.CLASS, "X", null),
+                        TextRange(0, request.oldText.length), TextRange(0, request.newText.length),
+                        Presence.MATCHED, content = Content.CHANGED,
+                    ),
+                ),
+            )
+        }
     }
 
     private class CheckedEngine(private val fail: Boolean = false) : ComparisonEngine {

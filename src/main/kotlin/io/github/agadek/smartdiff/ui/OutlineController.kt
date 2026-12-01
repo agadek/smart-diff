@@ -678,7 +678,7 @@ class OutlineController internal constructor(
             whitespacePolicy = policy, markCommentOnly = settings.markCommentOnly, rewriteOnly = settings.rewriteOnlyRules) +
             generatedPart(request, settings)?.let { " · ${it.text}" }.orEmpty()
         val path = ReviewedMarks.keyOf(file?.path, project.basePath) ?: fileName ?: file?.name ?: return null
-        return SummaryMarkdown.FileEntry(path, summary, items)
+        return SummaryMarkdown.FileEntry(path, summary, items, quietRows = settings.quieterOutlineRows)
     }
 
     /** Hides or shows relationships of [kind] in the refactorings view, without comparing the file again (R14). */
