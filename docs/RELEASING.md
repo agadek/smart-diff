@@ -54,8 +54,11 @@ Plugin Verifier runs on IntelliJ IDEA Community 2025.1.3 and the latest IntelliJ
 
 Before publishing, check that `CHANGELOG.md` and `ROADMAP.md` use the same release labels: work still marked as planned in the roadmap must not appear as released in the changelog, and the other way around. `./gradlew patchChangelog` moves the notes, so check the roadmap by hand.
 
-A pre-release suffix picks the Marketplace channel: `0.2.0-beta.1` is published to the `beta` channel, which users add
-as a custom plugin repository; a version without a suffix goes to the default channel.
+A pre-release suffix picks the Marketplace channel: `0.2.0-beta.1` is published to the `beta` channel and `0.6.0-rc.1`
+to the `rc` channel, which users add as a custom plugin repository; a version without a suffix goes to the default
+channel. Publish a pre-release as a GitHub pre-release, and give a release candidate its own manual check in
+`docs/releases/` (for example [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md)); the stable release follows once
+that check and the gates above pass.
 
 ## Marketplace publishing
 
