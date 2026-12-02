@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0-rc.1] - 2026-12-02
+
 ### Added
 
 - Copy structural summaries as Markdown: "Copy Structural Summary" in Local Changes, the Commit tool window, the Git log, GitHub and GitLab pull request trees, and the structural outline puts the selected files' summaries and declaration rows on the clipboard, ready for a pull request description, review comment or commit message. It copies every reported change, whatever the current filter hides, and no source code.
@@ -138,7 +140,8 @@
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.1...HEAD
+[0.6.0-rc.1]: https://github.com/agadek/smart-diff/compare/v0.5.0...v0.6.0-rc.1
 [0.5.0]: https://github.com/agadek/smart-diff/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/agadek/smart-diff/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/agadek/smart-diff/compare/v0.2.0...v0.3.0
