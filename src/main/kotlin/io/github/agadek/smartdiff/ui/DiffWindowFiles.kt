@@ -58,13 +58,19 @@ internal object DiffWindowFiles {
 
         override fun canGo(forward: Boolean): Boolean = guarded {
             val action = if (forward) next else previous
-            !panel.processor.isDisposed && ActionUtil.lastUpdateAndCheckDumb(action, event(action), false)
+            if (panel.processor.isDisposed) return@guarded false
+            // A plain update: the before-performed update may be skipped by a registry option, which would leave the
+            // action enabled in a one-file diff.
+            val event = event(action)
+            ActionUtil.performDumbAwareUpdate(action, event, false)
+            event.presentation.isEnabled
         } ?: false
 
         override fun go(forward: Boolean) {
             guarded {
                 val action = if (forward) next else previous
-                ActionUtil.invokeAction(action, event(action), null)
+                // The processor's action checks again that the file exists before it goes.
+                ActionUtil.performActionDumbAwareWithCallbacks(action, event(action))
             }
         }
 

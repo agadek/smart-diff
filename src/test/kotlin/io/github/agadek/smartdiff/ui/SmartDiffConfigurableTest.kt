@@ -146,7 +146,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertFalse(configurable.isModified)
             assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals("the settings are in order", boxes.indexOf("Review navigation in the outline") + 2, boxes.indexOf("Find in the outline"))
+            assertEquals("the settings are in order", boxes.indexOf("Review navigation in the outline") + 3, boxes.indexOf("Find in the outline"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
