@@ -43,6 +43,14 @@ class PhpKeywordCaseRuleTest : BasePlatformTestCase() {
         differ("\$Null = 1;", "\$null = 1;")
         differ("\$a = (INT) \$b;", "\$a = (int) \$b;")
         differ("class Identifier {}", "class identifier {}")
+        differ("class Enum {}", "class enum {}")
+        differ("interface From {}", "interface from {}")
+        differ("trait Enum {}", "trait enum {}")
+        differ("enum Enum {}", "enum enum {}")
+        differ("\$a = new Enum();", "\$a = new enum();")
+        differ("class K extends Enum implements From {}", "class K extends enum implements from {}")
+        differ("\$a = \$b instanceof Enum;", "\$a = \$b instanceof enum;")
+        differ("class List {}", "class list {}")
     }
 
     // declarations/13-php-equivalence-rules R3, R13

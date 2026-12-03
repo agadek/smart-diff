@@ -376,7 +376,9 @@ object PhpEquivalenceRules {
             val open = matchingOpen(tokens, indices, close) ?: return false
             val openType = tokens[indices[open]].type
             return when (tokens[indices[close]].type) {
-                ")" -> openType == "(" && isCallLike(tokens, indices, open)
+                // PHP 7.3 accepts a trailing comma in `isset(…)` and `unset(…)`, as in a call (R10).
+                ")" -> openType == "(" &&
+                    (isCallLike(tokens, indices, open) || typeAt(tokens, indices, open - 1) in setOf("isset keyword", "unset"))
                 "]" -> openType == ATTRIBUTE || (openType == "[" && !isDestructuring(tokens, indices, open))
                 "}" -> openType == "{" && (isMatchBody(tokens, indices, open) || typeAt(tokens, indices, open - 1) == NAMESPACE_SEPARATOR)
                 else -> false
@@ -429,7 +431,11 @@ object PhpEquivalenceRules {
 
         private val WORD = Regex("[A-Za-z_][A-Za-z0-9_]*")
         private val CONSTANTS = setOf("true", "false", "null")
-        private val KEEP_AFTER = setOf(NAMESPACE_SEPARATOR, SCOPE, ARROW, "function", "const", "case", "as", "insteadof")
+        private val KEEP_AFTER = setOf(
+            NAMESPACE_SEPARATOR, SCOPE, ARROW, "function", "const", "case", "as", "insteadof",
+            // A class-like name, such as `Enum` in `class Enum`, even where the lexer gives it a keyword type (R13).
+            "class", "interface", "trait", "enum", "new", "extends", "implements", "instanceof",
+        )
         private val KEEP_BEFORE = setOf(NAMESPACE_SEPARATOR, SCOPE, ASSIGN)
 
         override fun rewrite(tokens: List<Token>): List<Token> = outsideOpaqueStrings(tokens, ::lower)
