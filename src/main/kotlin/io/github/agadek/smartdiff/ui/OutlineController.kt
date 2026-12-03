@@ -609,11 +609,11 @@ class OutlineController internal constructor(
         val armedHere = armed?.takeIf { (armedStep, row) -> armedStep == step && sameRow(row, panel.selectedItem()) }
         armed = null
         when {
-            files == null -> message?.let(panel::showMessage)
+            files == null -> message?.let(panel::showStatusMessage)
             armedHere != null -> ReviewAcrossFiles.go(context, files, step, passed = 0)
             else -> {
                 armed = step to panel.selectedItem()
-                panel.showMessage(listOfNotNull(message, ReviewAcrossFiles.hint(step.forward)).joinToString(". "))
+                panel.showStatusMessage(listOfNotNull(message, ReviewAcrossFiles.hint(step.forward)).joinToString(". "))
             }
         }
     }
@@ -642,7 +642,7 @@ class OutlineController internal constructor(
         val passedText = if (pending.passed > 0) ReviewAcrossFiles.passedText(pending.passed) else null
         if (target != null) {
             panel.selectRow(rows[target].item)
-            passedText?.let(panel::showMessage)
+            passedText?.let(panel::showStatusMessage)
             return
         }
         if (pending.step == ReviewStep.MARK_AND_NEXT && reviewed.markable.isNotEmpty()) {
@@ -655,10 +655,10 @@ class OutlineController internal constructor(
                 }, modality)
                 return
             }
-            panel.showMessage(listOfNotNull(passedText, OutlinePanel.allReviewedText(hiddenUnreviewed())).joinToString(". "))
+            panel.showStatusMessage(listOfNotNull(passedText, OutlinePanel.allReviewedText(hiddenUnreviewed())).joinToString(". "))
             return
         }
-        passedText?.let(panel::showMessage)
+        passedText?.let(panel::showStatusMessage)
     }
 
     /** Stops a step pending from the file before at an outline that shows no result (outline/21 R5). */

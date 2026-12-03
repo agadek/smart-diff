@@ -525,13 +525,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }
 
     /**
-     * Says that no unreviewed change is left, or that none is shown while [hidden] are hidden: in the status line for a
-     * while, or in a balloon without one (outline/16 R4, R20).
+     * Shows a review navigation message, such as that no unreviewed change is left: in the status line for a while, or
+     * in a balloon without one (outline/16 R4, R20, outline/21 R2, R6).
      */
-    internal fun showAllReviewed(hidden: Int) = showMessage(allReviewedText(hidden))
-
-    /** Shows [text] as [showAllReviewed] does: in the status line for a while, or in a balloon (outline/16 R4, outline/21 R2, R6). */
-    internal fun showMessage(text: String) {
+    internal fun showStatusMessage(text: String) {
         updateStatusLine()
         if (!statusLine.isVisible || controller.isMinimised) {
             balloonShower(text)

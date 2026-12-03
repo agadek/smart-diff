@@ -11,7 +11,7 @@ import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.ui.ComponentUtil
+import javax.swing.SwingUtilities
 import java.awt.Component
 
 /**
@@ -41,7 +41,7 @@ internal object DiffWindowFiles {
      * `DiffManager.createRequestPanel`, or when the platform's file navigation cannot be reached (details, "The file list").
      */
     fun of(component: Component?, project: Project?): Steps? = guarded {
-        val panel = component?.let { ComponentUtil.getParentOfType(DiffRequestProcessor.MyPanel::class.java, it) }
+        val panel = component?.let { SwingUtilities.getAncestorOfClass(DiffRequestProcessor.MyPanel::class.java, it) as? DiffRequestProcessor.MyPanel }
             ?: return@guarded null
         val actions = ActionUtil.getActions(panel)
         val next = actions.firstOrNull { it is NextFileAction } ?: return@guarded null
