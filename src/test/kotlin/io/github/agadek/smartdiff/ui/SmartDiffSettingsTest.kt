@@ -679,6 +679,23 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue("and Python's", EquivalenceRule.PYTHON_TRAILING_COMMAS in settings.rewriteOnlyRules)
     }
 
+    // declarations/13-php-equivalence-rules R2
+    fun `test the PHP rules are on for a user who turned other rules off`() {
+        settings.loadState(SmartDiffSettings.SettingsState().apply {
+            markRewriteOnly = true
+            disabledEquivalenceRules = "${EquivalenceRule.JAVA_STRING_ESCAPES.name}, ${EquivalenceRule.RUST_TRAILING_COMMAS.name}"
+        })
+        val added = EquivalenceRule.entries.filter { it.language == "PHP" }
+        assertEquals(7, added.size)
+        assertTrue(settings.rewriteOnlyRules.containsAll(added))
+
+        settings.disabledEquivalenceRules = setOf(EquivalenceRule.PHP_TRAILING_COMMAS.name)
+        assertFalse(EquivalenceRule.PHP_TRAILING_COMMAS in settings.rewriteOnlyRules)
+        assertTrue("turning a PHP rule off leaves the other PHP rules on", EquivalenceRule.PHP_USE_ORDER in settings.rewriteOnlyRules)
+        assertTrue("and Rust's", EquivalenceRule.RUST_TRAILING_COMMAS in settings.rewriteOnlyRules)
+        assertTrue("and Go's", EquivalenceRule.GO_TRAILING_COMMAS in settings.rewriteOnlyRules)
+    }
+
     // declarations/08-equivalence-rules R2, R3; settings/01-settings-page R22
     fun `test the settings page round-trips rewrite-only marking and its rules`() {
         settings.loadState(SmartDiffSettings.SettingsState())
@@ -696,8 +713,9 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
             assertEquals(EquivalenceRule.entries.map { it.displayName }, rules.map { it.text })
             val labels = UIUtil.findComponentsOfType(panel, javax.swing.JLabel::class.java).map { it.text }
             val groups = EquivalenceRule.entries.map { it.language }.distinct()
-            // declarations/11 R2: the JavaScript and TypeScript, Python and Go groups follow Scala; declarations/12 R2: Rust follows Go.
-            assertEquals(listOf("Java", "Kotlin", "Scala", "JavaScript and TypeScript", "Python", "Go", "Rust"), groups)
+            // declarations/11 R2: the JavaScript and TypeScript, Python and Go groups follow Scala; declarations/12 R2: Rust
+            // follows Go; declarations/13 R2: PHP follows Rust.
+            assertEquals(listOf("Java", "Kotlin", "Scala", "JavaScript and TypeScript", "Python", "Go", "Rust", "PHP"), groups)
             assertEquals(groups, labels.filter { it in groups })
             val hide = boxes.single { it.text == ChangeType.REWRITE_ONLY.text }
             assertFalse("the option starts off", mark.isSelected)
