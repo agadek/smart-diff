@@ -29,7 +29,7 @@ Status: implemented, 2026-11-27
 - **R19** The Go **import order** rule: the specs of one parenthesized `import ( … )` block are the same in another order. A block with a comment inside, specs in several `import` declarations and a changed alias stay a change. The label claims only that the same packages are imported under the same names, and nothing about the order in which packages are initialized.
 - **R20** The JavaScript rules apply in JavaScript, JSX, TypeScript and TSX files.
 - **R21** A JavaScript, TypeScript, Python or Go declaration never uses another language's rules, and Java, Kotlin and Scala declarations are marked as before.
-- **R22** Languages other than Java, Kotlin, Scala, JavaScript, TypeScript, Python and Go never produce rewrite-only declarations; Rust gets its rules in [declarations/12](12-rust-equivalence-rules.md) (its R16).
+- **R22** Languages other than Java, Kotlin, Scala, JavaScript, TypeScript, Python and Go never produce rewrite-only declarations; Rust gets its rules in [declarations/12](12-rust-equivalence-rules.md) (its R16), and PHP in [declarations/13](13-php-equivalence-rules.md) (its R20).
 
 ## Out of scope
 
