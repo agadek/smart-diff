@@ -94,4 +94,25 @@ enum class EquivalenceRule(
 
     /** declarations/12 R12 to R14: the `use` declarations of one module scope, and a `use` brace group, in another order. */
     RUST_USE_ORDER("Rust", "Order of use declarations"),
+
+    /** declarations/13 R4, R5: a PHP quoted string without interpolation with other quotes or escapes, for the same bytes. */
+    PHP_STRING_QUOTES("PHP", "Strings with other quotes or escapes"),
+
+    /** declarations/13 R6, R7: a PHP integer or float literal in another base or format, same kind and exact value. */
+    PHP_NUMERIC_LITERALS("PHP", "Numeric literals in another base or format"),
+
+    /** declarations/13 R8, R9: a PHP `array(…)` literal written as `[…]`. */
+    PHP_ARRAY_SYNTAX("PHP", "Short array syntax"),
+
+    /** declarations/13 R10, R11: a PHP trailing comma where PHP allows one, outside a destructuring. */
+    PHP_TRAILING_COMMAS("PHP", "Trailing commas"),
+
+    /** declarations/13 R12, R13: a PHP keyword, or `true`, `false` or `null`, in another letter case. */
+    PHP_KEYWORD_CASE("PHP", "Keywords, true, false and null in another letter case"),
+
+    /** declarations/13 R14, R15: PHP parentheses around a whole expression where they cannot change its grouping. */
+    PHP_REDUNDANT_PARENTHESES("PHP", "Redundant parentheses"),
+
+    /** declarations/13 R16 to R18: the `use` imports of one file region or namespace body, and a group, in another order. */
+    PHP_USE_ORDER("PHP", "Order of use imports"),
 }
