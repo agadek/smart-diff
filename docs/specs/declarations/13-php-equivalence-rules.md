@@ -1,6 +1,6 @@
 # PHP equivalence rules
 
-Status: proposed, 2026-12-03
+Status: implemented, 2026-12-03
 
 **Description:** Adds PHP [equivalence rules](../../GLOSSARY.md#equivalence-rule) to the opt-in "Mark rewrite-only changes" option of [declarations/08](08-equivalence-rules.md), so a [changed](../../GLOSSARY.md#changed) PHP [declaration](../../GLOSSARY.md#declaration) or file region whose only differences are string quote, literal, array syntax, trailing comma, letter case, parenthesis or `use` order rewrites can be [rewrite-only](../../GLOSSARY.md#rewrite-only), as Java, Kotlin, Scala, JavaScript, Python, Go and Rust ones can.
 

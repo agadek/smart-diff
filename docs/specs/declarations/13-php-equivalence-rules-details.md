@@ -1,6 +1,6 @@
 # PHP equivalence rules: details
 
-Status: proposed, 2026-12-03
+Status: implemented, 2026-12-03
 
 **Feature:** [PHP equivalence rules](13-php-equivalence-rules.md)
 
