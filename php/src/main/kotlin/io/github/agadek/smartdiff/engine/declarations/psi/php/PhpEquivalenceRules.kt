@@ -433,8 +433,15 @@ object PhpEquivalenceRules {
         private val CONSTANTS = setOf("true", "false", "null")
         private val KEEP_AFTER = setOf(
             NAMESPACE_SEPARATOR, SCOPE, ARROW, "function", "const", "case", "as", "insteadof",
-            // A class-like name, such as `Enum` in `class Enum`, even where the lexer gives it a keyword type (R13).
-            "class", "interface", "trait", "enum", "new", "extends", "implements", "instanceof",
+            // A class-like name, even one the lexer gives a keyword type, such as `LIST` in `class LIST` (R13).
+            "class", "interface keyword", "trait", "enum", "new", "extends", "implements", "instanceof",
+        )
+
+        /** Keywords that follow a class-like keyword without being a name, so they are still lowered (R12). */
+        private val KEYWORDS_AFTER = mapOf(
+            "new" to setOf("class", "static keyword"),
+            "instanceof" to setOf("static keyword"),
+            "class" to setOf("extends", "implements"),
         )
         private val KEEP_BEFORE = setOf(NAMESPACE_SEPARATOR, SCOPE, ASSIGN)
 
@@ -461,7 +468,8 @@ object PhpEquivalenceRules {
                 if (token.text == lower) continue
                 val previous = typeAt(tokens, indices, p - 1)
                 val next = typeAt(tokens, indices, p + 1)
-                if (previous in KEEP_AFTER || next in KEEP_BEFORE) continue
+                val keywordAfter = KEYWORDS_AFTER[previous]?.contains(token.type) == true
+                if ((previous in KEEP_AFTER && !keywordAfter) || next in KEEP_BEFORE) continue
                 if (indices.getOrNull(p - 1)?.let { tokens[it].text } == "&" && typeAt(tokens, indices, p - 2) in setOf("function", "fn")) continue
                 if ((previous == "(" || previous == COMMA) && next == COLON) continue // a named argument
                 if (constant && next == "(") continue
