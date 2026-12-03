@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- "Mark rewrite-only changes" has rules for PHP: strings with other quotes or escapes, numeric literals in another base or format, `array(…)` written as `[…]`, trailing commas, keywords and `true`, `false` and `null` in another letter case, redundant parentheses, and the order of `use` imports. A function or a `use` block that PHP-CS-Fixer or PHP_CodeSniffer touched can show as `rewrite-only` instead of `changed`. Nothing inside an interpolated string, a heredoc or a nowdoc counts as a rewrite. Each rule has its own checkbox in a new "PHP" group on the settings page, on by default.
+
 ## [0.6.0-rc.1] - 2026-12-02
 
 ### Added
