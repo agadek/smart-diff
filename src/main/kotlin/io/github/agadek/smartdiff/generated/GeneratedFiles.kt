@@ -25,6 +25,11 @@ sealed interface GeneratedSource {
     data object LockFile : GeneratedSource {
         override val label: String get() = "generated: lock file"
     }
+
+    /** A generated name ending or a source map name (R21, R22). */
+    data object FileName : GeneratedSource {
+        override val label: String get() = "generated: file name"
+    }
 }
 
 /**
@@ -65,6 +70,8 @@ class GeneratedFiles {
             if (GitAttributes.isExplicitlyNotGenerated(states)) return null
         }
         if (GeneratedMarkers.isLockFile(name)) return GeneratedSource.LockFile
+        // R24: the name needs no content, so it is checked before the header is read.
+        if (GeneratedMarkers.hasGeneratedName(name)) return GeneratedSource.FileName
         val content = text?.invoke() ?: return null
         return if (GeneratedMarkers.hasHeaderMarker(content)) GeneratedSource.Header else null
     }
