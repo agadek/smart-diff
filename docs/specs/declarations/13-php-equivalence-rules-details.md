@@ -95,7 +95,7 @@ A token is a keyword when its type is its text in lower case, or its text in low
 
 - A keyword with an upper-case letter is written in lower case, keeping its type.
 - An `identifier` whose text is `true`, `false` or `null` in any letter case is written in lower case.
-- Neither is changed when the previous meaningful token is `namespace resolution`, `scope resolution`, `arrow`, `function`, `const`, `case`, `as` or `insteadof`, when the next is `namespace resolution`, `scope resolution`, `(` or `assign`, or when it is a named argument: the previous meaningful token is `(` or `comma` and the next is `colon`. So `\TRUE`, `Foo::TRUE`, `$x->NULL`, `function List()`, `const NULL = 1`, an enum's `case Null;`, `null\x` and `f(null: 1)` keep their text.
+- Neither is changed when the previous meaningful token is `namespace resolution`, `scope resolution`, `arrow`, `function`, `const`, `case`, `as` or `insteadof`, or `&` right after `function`, when the next is `namespace resolution`, `scope resolution` or `assign`, or when it is a named argument: the previous meaningful token is `(` or `comma` and the next is `colon`. `true`, `false` and `null` are also not changed when the next token is `(`. So `\TRUE`, `Foo::TRUE`, `$x->NULL`, `function List()`, `const NULL = 1`, an enum's `case Null;`, `null\x`, `NULL()` and `f(null: 1)` keep their text, while `IF (` becomes `if (`.
 - `match` is an `identifier` and keeps its case. Casts such as `(INT)` are one token that is not a word and keep their case.
 
 ### Redundant parentheses (R14, R15)
@@ -107,13 +107,13 @@ A token is a keyword when its type is its text in lower case, or its text in low
 | `assign` with the text `=`, and every compound assignment type | statement end, `comma`, `)` |
 | `return`, `print`, `yield`, `throw` | statement end |
 | `echo` | statement end, `comma` |
-| `(`, `[`, `comma` | `comma`, `)`, `]` |
+| `(`, `[`, `comma`, a marked variable argument's `(` | `comma`, `)`, `]` |
 
 A statement end is `semicolon`, `php closing tag` or the end of the tokens; PHP has no line-break rules. The `comma` row needs the pair directly inside `(` or `[`, as in declarations/09, 11 and 12.
 
 Before the scan, two kinds of token get a marker type, and get their own type back afterwards:
 
-- The `(` of a pair whose whole content is a variable (`variable`, `$`, `identifier`, `scope resolution`, `arrow` and `[…]` indexes, starting with a `variable` or an `identifier` followed by `scope resolution`) and that is a whole argument of a call (its enclosing `(` is one of the call rows of the trailing comma table other than `array`) is marked, so `f(($a))` keeps its pair: a by-reference parameter treats `($a)` as a value.
+- The `(` of a pair whose whole content is a variable (`variable`, `$`, `identifier`, `scope resolution`, `arrow` and `[…]` and `{…}` indexes, starting with a `variable` or an `identifier` followed by `scope resolution`), looking inside pairs that wrap the whole content, and that is a whole argument of a call (its enclosing `(` is one of the call rows of the trailing comma table other than `array`) is marked, so `f(($a))` and `f((($a)))` keep one pair: a by-reference parameter treats `($a)` as a value. A pair directly inside the marked pair can still go, so `f((($a)))` and `f(($a))` are the same.
 - In tokens that hold `function` or `fn` followed by a token whose text is `&` (`function &f()`), every `return` and `yield` is marked and matches no row: a by-reference function returns `($a)` as a value.
 
 What the table never matches (R15): a cast (one token), `new (`, `clone (`, `@(`, `&(`, an operand (followed by `arrow`, `(`, `[`, an operator or `scope resolution`), `print (…) . …` and `include (…)`, `=&` (an `assign` whose text is not `=`), and a single `if`, `elseif`, `while`, `switch` or `foreach` condition, whose parentheses are syntax. A doubled condition such as `if (($a))` loses the inner pair through the `(` row.
@@ -143,7 +143,7 @@ As in declarations/08: the rules are pure token functions run after classificati
 | `PhpKeywordCaseRuleTest`: every example of R12 and R13, each kept position, a keyword inside a string and a heredoc | R3, R12, R13 |
 | `PhpRedundantParenthesesRuleTest`: each row of the table, each kept case of R15, nested pairs, a pair inside an interpolated string | R3, R14, R15 |
 | `PhpUseOrderRuleTest`: a run of imports, groups, aliases and kinds kept together, a changed name, alias or kind, a comment, a trait `use` in a class body, a closure's `use`, a braced namespace body, the statement-form namespace's tokens | R16 to R18 |
-| `PhpRewriteOnlyEngineTest` (php module): a function with each rule, the file region with `use` order, a rule turned off leaving its declaration changed, a comment change, a rewrite inside an interpolated string, other languages' escapes staying changed, and the smallest set with parentheses and a trailing comma together | R1 to R19 |
+| `PhpRewriteOnlyEngineTest` (php module): a function with each rule, the file region and a statement-form namespace with `use` order, a rule turned off leaving its declaration changed, a comment change, a rewrite inside an interpolated string, JavaScript's and Rust's escapes staying changed, and the smallest set with parentheses, array syntax and a trailing comma (`ContentClassifier.rewriteRules` on PHP tokens, here because the core tests cannot see the `php` module) | R1 to R19 |
 | `RewriteOnlyOutlineTest`: a disabled PHP rule keeps a PHP row changed and leaves Java, Go and Rust rows rewrite-only | R2 |
 | `SmartDiffSettingsTest`: the "PHP" group after "Rust" on the settings page, all PHP rules on with other rules turned off before, a PHP rule turned off leaving the others on | R2 |
 
