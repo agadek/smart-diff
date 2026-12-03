@@ -190,7 +190,8 @@ An attribute file that cannot be read is treated as missing. An exception in a c
 | R21, R22 | `GeneratedMarkersTest`: every ending and every row of the name table |
 | R23 | `GeneratedMarkersTest`: every phrase and every row of the generator phrase table |
 | R9, R24 | `GeneratedFilesSummaryTest`: an unset attribute wins over a generated name, a set attribute names `.gitattributes`, and a name with a header marker names the file name |
-| R13, R17, R21 | `GeneratedFilesSummaryTest`: `app.min.js` shows `generated` with the tooltip `generated: file name` and is not compared; with "Mark generated files" off it shows its summary |
+| R13, R17, R21 | `GeneratedFilesSummaryTest`: `app.min.js`, with no engine, and `Form1.Designer.cs` show `generated` with the tooltip `generated: file name` and are not compared; with "Mark generated files" off `Form1.Designer.cs` shows its summary and `app.min.js` keeps the platform row |
+| R22 | `GeneratedFilesSummaryTest`: `app.js.map` shows `generated` with the tooltip `generated: file name` |
 | R9, R10 | `GeneratedFilesSummaryTest`: an unset attribute wins over a lock file name; a file with no `.git` entry above it is checked by name and header only, and with no marker is not generated |
 | R11, R12, R13 | `GeneratedFilesSummaryTest`: a generated file shows `generated` with no rows and the engine is not called; a lock file without an engine shows `generated`; the tooltip names the source, for a lock file, a header and a `linguist-vendored` path |
 | R14 | `GeneratedFilesSummaryTest`: with the setting on, `generated · 1 changed` and the rows; a generated file with no engine keeps `generated` |

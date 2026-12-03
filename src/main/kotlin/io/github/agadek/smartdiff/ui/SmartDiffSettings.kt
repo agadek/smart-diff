@@ -116,7 +116,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Detect code moved inside and between declarations in the outline (relationships/08 R1, settings/01 R24). */
         var detectCodeMoves: Boolean = true
 
-        /** Mark generated, vendored and lock files in the trees and the outline (changes-tree/08, settings/01 R27). */
+        /** Mark generated, vendored, minified and lock files in the trees and the outline (changes-tree/08, settings/01 R27). */
         var markGeneratedFiles: Boolean = true
 
         /** Compare and summarize generated files in the Changes tree all the same (changes-tree/08 R14, settings/01 R28). */
