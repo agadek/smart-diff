@@ -54,7 +54,7 @@ object SettingHelp {
             off = "The methods are listed as changed, and the moved statements show only as removed and added lines in the native diff.",
         ),
         "Mark generated files" to ToggleHelp(
-            on = "Lock files, files with a generated-code header and paths .gitattributes marks as generated or vendored show \"generated\" in the Changes tree and are not compared there.",
+            on = "Lock files, minified files, code generator output such as protobuf stubs, files with a generated-code header and paths .gitattributes marks as generated or vendored show \"generated\" in the Changes tree and are not compared there.",
             off = "Generated files are summarized and compared like any other file, as before this feature.",
         ),
         "Summarize generated files in the Changes tree" to ToggleHelp(

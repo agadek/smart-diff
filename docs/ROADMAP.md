@@ -99,7 +99,7 @@ A summary line and expandable declaration rows for each file in Local Changes an
 
 ### Generated files
 
-*(gap review)* Lock files, files with a generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated` show `generated` in the Changes tree and the review trees instead of a summary, and are not compared there; the outline still compares them and ends its summary line with `· generated` ([changes-tree/08](specs/changes-tree/08-generated-files.md), next release).
+*(gap review)* Lock files, minified files and source maps, the output of common code generators such as protobuf, gRPC, Dart build_runner and .NET designers (by file name), files with a generated-code header, including protoc, Thrift, ANTLR and Cython headers, and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated` show `generated` in the Changes tree and the review trees instead of a summary, and are not compared there; the outline still compares them and ends its summary line with `· generated` ([changes-tree/08](specs/changes-tree/08-generated-files.md), next release).
 
 ### Summaries for added and deleted files
 

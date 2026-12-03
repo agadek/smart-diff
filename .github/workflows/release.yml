@@ -76,11 +76,12 @@ jobs:
           PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
         run: ./gradlew signPlugin
 
+      # --clobber replaces a zip an earlier attempt attached, so "Re-run failed jobs" can reach the Marketplace step.
       - name: Attach the signed plugin to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" build/distributions/*-signed.zip
+        run: gh release upload "$TAG" build/distributions/*-signed.zip --clobber
 
       - name: Publish to the JetBrains Marketplace
         if: ${{ vars.PUBLISH_TO_MARKETPLACE == 'true' }}
