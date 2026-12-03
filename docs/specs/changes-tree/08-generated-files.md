@@ -1,8 +1,8 @@
 # Generated files
 
-Status: implemented, 2026-11-30
+Status: implemented, 2026-11-30; R13 amended and R21 to R24 added 2026-12-03
 
-**Description:** A [generated file](../../GLOSSARY.md#generated-file), such as a lock file, a file with a generated-code header or a path that `.gitattributes` marks as generated or vendored, shows `generated` in the [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree) instead of a [summary line](../../GLOSSARY.md#summary-line), and is not compared there.
+**Description:** A [generated file](../../GLOSSARY.md#generated-file), such as a lock file, a minified file, a code generator's output, a file with a generated-code header or a path that `.gitattributes` marks as generated or vendored, shows `generated` in the [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree) instead of a [summary line](../../GLOSSARY.md#summary-line), and is not compared there.
 
 **Use case:** A reviewer opens a pull request that regenerates a gRPC stub and bumps `package-lock.json`. The two files show `generated` with no declaration rows, so the reviewer reads the hand-written files first. The trees spend no analysis time on the generated ones, and the files are still there, one click away in the [native diff](../../GLOSSARY.md#native-diff).
 
@@ -20,7 +20,7 @@ Status: implemented, 2026-11-30
 - **R10** When it is unclear whether a file is generated, it is not.
 - **R11** In the Changes tree and the review trees, a generated file shows `generated` in grey after its name, with no declaration rows, and no [comparison engine](../../GLOSSARY.md#comparison-engine) compares it.
 - **R12** A generated file whose language has no engine also shows `generated`.
-- **R13** The `generated` text has a tooltip that names its source: `generated: .gitattributes linguist-generated`, `generated: .gitattributes linguist-vendored`, `generated: .gitattributes gitlab-generated`, `generated: header` or `generated: lock file`.
+- **R13** The `generated` text has a tooltip that names its source: `generated: .gitattributes linguist-generated`, `generated: .gitattributes linguist-vendored`, `generated: .gitattributes gitlab-generated`, `generated: header`, `generated: lock file` or `generated: file name`.
 - **R14** With "Summarize generated files in the Changes tree" on, a generated file is compared and shows its usual summary after `generated · `, with its declaration rows.
 - **R15** A generated file's row is never hidden, removed, reordered or left out of a commit.
 - **R16** In the [structural outline](../../GLOSSARY.md#structural-outline), a generated file is compared as any other file, and its summary line ends with `· generated`.
@@ -28,11 +28,17 @@ Status: implemented, 2026-11-30
 - **R18** Changing a `.gitattributes` file or `.git/info/attributes` updates the trees' summaries and the next outline without a restart.
 - **R19** A review tree reads the attribute files of the project's working tree, and checks the header in the revision it compares.
 - **R20** No process is started to read attributes, and nothing leaves the IDE.
+- **R21** A file is generated when its name ends with one of the generated name endings in the details and has at least one character before that ending.
+- **R22** A file whose name ends with `.map` is generated when the rest of its name ends with `.js`, `.mjs`, `.cjs` or `.css` and has at least one character before that.
+- **R23** A file is generated when a comment line in the header of R7 contains one of the code generator phrases in the details.
+- **R24** The file name of R21 and R22 is checked after the attribute files and the lock file names, and before the header.
 
 ## Out of scope
 
 - Hiding generated file rows from any tree, or a filter that hides them.
-- Other attributes, such as `-diff`, `binary`, `linguist-documentation` or `linguist-language`, and GitHub Linguist's own path rules, such as `vendor/` or `node_modules/`.
+- Other attributes, such as `-diff`, `binary`, `linguist-documentation` or `linguist-language`, and GitHub Linguist's own path rules, such as `vendor/`, `node_modules/`, `dist/` or `build/`.
+- Finding minified files by their line length or content.
+- Xcode `project.pbxproj` files, Jest `.snap` snapshots, `.lock` files other than the listed lock files, and generated test fixtures: people review these by hand.
 - Running `git check-attr` or any other process.
 - Macro attributes that expand to one of the three attributes.
 - The merge outline and three-sided diffs.

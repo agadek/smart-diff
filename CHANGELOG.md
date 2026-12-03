@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- More generated files: minified files such as `app.min.js`, source maps such as `app.js.map`, and the output of common code generators by file name, such as protobuf and gRPC stubs (`orders.pb.go`, `orders_pb2.py`), Dart build_runner files (`user.g.dart`, `user.freezed.dart`) and .NET designer files (`Form1.Designer.cs`), show `generated` in the Changes tree and the review trees without a `.gitattributes` line. Their tooltip says `generated: file name`. Files whose header says protoc, Thrift, ANTLR or Cython generated them show `generated` too. A `.gitattributes` line that unsets `linguist-generated` still wins, and "Mark generated files" off turns all of it off.
+
 ## [0.6.0-rc.1] - 2026-12-02
 
 ### Added
