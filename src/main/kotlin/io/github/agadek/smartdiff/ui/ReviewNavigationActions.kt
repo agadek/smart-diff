@@ -4,23 +4,31 @@ import com.intellij.diff.tools.util.DiffDataKeys
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
+import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
 import com.intellij.openapi.project.DumbAwareAction
 
 /**
  * An action that steps through the outline's change rows (outline/16 R7, R9). It finds the outline from the editor it is
  * used in, or from the diff the focus is in, and is hidden without one, with the setting off, and while the outline shows
- * no change row (R14).
+ * no change row (R14). Where no outline shows a change row, it goes to the next or previous file of the diff window
+ * while review across files is on and the window has one (outline/21 R10).
  */
-abstract class ReviewNavigationAction : DumbAwareAction() {
+abstract class ReviewNavigationAction internal constructor(private val step: ReviewStep) : DumbAwareAction() {
 
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
 
     override fun update(e: AnActionEvent) {
-        e.presentation.isEnabledAndVisible = target(e) != null
+        e.presentation.isEnabledAndVisible = target(e) != null || otherFile(e) != null
     }
 
     override fun actionPerformed(e: AnActionEvent) {
-        target(e)?.let(::perform)
+        val controller = target(e)
+        if (controller != null) {
+            perform(controller)
+            return
+        }
+        val context = e.getData(DiffDataKeys.DIFF_CONTEXT) ?: return
+        otherFile(e)?.let { ReviewAcrossFiles.go(context, it, step, passed = 0) }
     }
 
     protected abstract fun perform(controller: OutlineController)
@@ -31,19 +39,26 @@ abstract class ReviewNavigationAction : DumbAwareAction() {
             ?: OutlineController.of(e.getData(DiffDataKeys.DIFF_VIEWER))
         return controller?.takeIf { it.panel.hasChangeRows() }
     }
+
+    /** The diff window's file list, while it has a file in this action's direction and the setting is on (outline/21 R10). */
+    private fun otherFile(e: AnActionEvent): DiffWindowFiles.Steps? {
+        if (!ReviewAcrossFiles.enabled() || e.getData(DiffDataKeys.DIFF_CONTEXT) == null) return null
+        val component = e.getData(DiffDataKeys.DIFF_VIEWER)?.component ?: e.getData(PlatformCoreDataKeys.CONTEXT_COMPONENT)
+        return DiffWindowFiles.of(component, e.project)?.takeIf { it.canGo(step.forward) }
+    }
 }
 
 /** "Mark Reviewed and Go to Next Unreviewed" (outline/16 R2 to R4). */
-class MarkReviewedAndNextAction : ReviewNavigationAction() {
+class MarkReviewedAndNextAction : ReviewNavigationAction(ReviewStep.MARK_AND_NEXT) {
     override fun perform(controller: OutlineController) = controller.markAndNext()
 }
 
 /** "Next Change" (outline/16 R5). */
-class NextChangeAction : ReviewNavigationAction() {
+class NextChangeAction : ReviewNavigationAction(ReviewStep.NEXT) {
     override fun perform(controller: OutlineController) = controller.goToChange(forward = true)
 }
 
 /** "Previous Change" (outline/16 R5). */
-class PreviousChangeAction : ReviewNavigationAction() {
+class PreviousChangeAction : ReviewNavigationAction(ReviewStep.PREVIOUS) {
     override fun perform(controller: OutlineController) = controller.goToChange(forward = false)
 }

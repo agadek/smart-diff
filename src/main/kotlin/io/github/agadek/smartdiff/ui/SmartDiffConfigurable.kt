@@ -191,6 +191,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         toggle("Mention hidden unreviewed changes when all shown ones are reviewed")
                             .bindSelected(settings::mentionHiddenUnreviewed)
                     }.enabledIf(reviewNavigation.selected)
+                    // settings/01 R37, outline/21 R1.
+                    row {
+                        toggle("Continue review navigation in the next file")
+                            .bindSelected(settings::reviewAcrossFiles)
+                    }.enabledIf(reviewNavigation.selected)
                 }
                 row {
                     toggle("Find in the outline")

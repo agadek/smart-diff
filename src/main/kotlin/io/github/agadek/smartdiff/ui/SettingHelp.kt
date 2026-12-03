@@ -93,6 +93,10 @@ object SettingHelp {
             on = "When every shown change is reviewed but the filter, Hide Reviewed or the find field hides unreviewed ones, the outline says \"All shown changes reviewed (N hidden)\".",
             off = "The outline always says \"All changes reviewed\" then. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
+        "Continue review navigation in the next file" to ToggleHelp(
+            on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Go to Next Unreviewed\" passes files whose changes are all reviewed and selects the first unreviewed change.",
+            off = "The review actions stop at the end of each file. Enabled only while $REVIEW_NAVIGATION is on.",
+        ),
         "Find in the outline" to ToggleHelp(
             on = "The Find shortcut with the focus in the outline opens a field that keeps only the rows whose text matches.",
             off = "The Find shortcut in the outline does what it did before this feature, and no find field opens.",

@@ -34,6 +34,8 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 
 **Size:** M.
 
+**Specified:** [outline/21 Review across files](specs/outline/21-review-across-files.md), 2026-12-03; its details answer the open questions below.
+
 **Open questions:**
 - How to get the diff window's file list and switch file through the platform's diff chain, and whether that works the same in the pull request diff.
 - Whether files without an outline (binary, not analyzed) are skipped or stopped at.

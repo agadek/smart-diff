@@ -186,6 +186,37 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 21 R1 the checkbox is under review navigation and is stored`() {
+        // outline/21-review-across-files R1; settings/01-settings-page R37
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val navigation = findBox(panel, "Review navigation in the outline")
+            val hidden = findBox(panel, "Mention hidden unreviewed changes when all shown ones are reviewed")
+            val box = findBox(panel, "Continue review navigation in the next file")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertTrue(box.isEnabled)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java)
+            assertEquals("after the hidden changes checkbox", boxes.indexOf(hidden) + 1, boxes.indexOf(box))
+            assertTrue("after review navigation", boxes.indexOf(navigation) < boxes.indexOf(box))
+
+            navigation.isSelected = false
+            assertFalse("enabled only with review navigation", box.isEnabled)
+            navigation.isSelected = true
+            assertTrue(box.isEnabled)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.reviewAcrossFiles)
+            assertTrue(settings.reviewNavigation)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 20 R1 the legend checkbox is in the Interface group and is stored`() {
         // outline/20-label-legend R1, R10; settings/01-settings-page R34
         val configurable = SmartDiffConfigurable()

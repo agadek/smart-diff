@@ -593,7 +593,77 @@ class OutlineController internal constructor(
         val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
         if (from != null && rows[from].isChange) setReviewed(rows[from].item, true)
         val next = ReviewNavigation.nextUnreviewed(rows, from, ::isUnreviewed)
-        if (next == null) panel.showAllReviewed(hiddenUnreviewed()) else panel.selectRow(rows[next].item)
+        if (next == null) atEnd(ReviewStep.MARK_AND_NEXT, OutlinePanel.allReviewedText(hiddenUnreviewed())) else panel.selectRow(rows[next].item)
+    }
+
+    /** The step a first press at the end of the file armed, and the row it was pressed on (outline/21 R2, R8, R11). */
+    private var armed: Pair<ReviewStep, OutlineItem?>? = null
+
+    /**
+     * The file has nothing more in [step]'s direction: shows [message] as outline/16 does, or, with the setting on and
+     * another file in the diff window's file list, asks for a second press and goes to that file on it (outline/21 R2,
+     * R3, R8, R9, R12, R14).
+     */
+    private fun atEnd(step: ReviewStep, message: String?) {
+        val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component, project)?.takeIf { it.canGo(step.forward) } else null
+        val armedHere = armed?.takeIf { (armedStep, row) -> armedStep == step && sameRow(row, panel.selectedItem()) }
+        armed = null
+        when {
+            files == null -> message?.let(panel::showMessage)
+            armedHere != null -> ReviewAcrossFiles.go(context, files, step, passed = 0)
+            else -> {
+                armed = step to panel.selectedItem()
+                panel.showMessage(listOfNotNull(message, ReviewAcrossFiles.hint(step.forward)).joinToString(". "))
+            }
+        }
+    }
+
+    private fun sameRow(a: OutlineItem?, b: OutlineItem?): Boolean =
+        if (a == null || b == null) a === b else ReviewNavigation.same(a, b)
+
+    /** Another row selected between the two presses cancels the second one (outline/21 R11). */
+    internal fun rowSelected(item: OutlineItem?) {
+        val (_, row) = armed ?: return
+        if (item != null && !sameRow(row, item)) armed = null
+    }
+
+    /**
+     * Takes the step pending from the file before, once this outline shows its first result (outline/21 R3 to R7, R9):
+     * selects the row the step looks for, passes a file whose changes are all reviewed, or stops.
+     */
+    private fun arrive() {
+        val pending = ReviewAcrossFiles.take(context) ?: return
+        val rows = panel.changeRows()
+        val target = when (pending.step) {
+            ReviewStep.MARK_AND_NEXT -> ReviewNavigation.next(rows, null, ::isUnreviewed)
+            ReviewStep.NEXT -> ReviewNavigation.next(rows, null)
+            ReviewStep.PREVIOUS -> ReviewNavigation.previous(rows, null)
+        }
+        val passedText = if (pending.passed > 0) ReviewAcrossFiles.passedText(pending.passed) else null
+        if (target != null) {
+            panel.selectRow(rows[target].item)
+            passedText?.let(panel::showMessage)
+            return
+        }
+        if (pending.step == ReviewStep.MARK_AND_NEXT && reviewed.markable.isNotEmpty()) {
+            val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component, project)?.takeIf { it.canGo(true) } else null
+            if (files != null) {
+                // Later, so this viewer is not replaced while it is still showing its result (R4).
+                val modality = ModalityState.stateForComponent(viewer.component)
+                ApplicationManager.getApplication().invokeLater({
+                    if (!disposed) ReviewAcrossFiles.go(context, files, ReviewStep.MARK_AND_NEXT, pending.passed + 1)
+                }, modality)
+                return
+            }
+            panel.showMessage(listOfNotNull(passedText, OutlinePanel.allReviewedText(hiddenUnreviewed())).joinToString(". "))
+            return
+        }
+        passedText?.let(panel::showMessage)
+    }
+
+    /** Stops a step pending from the file before at an outline that shows no result (outline/21 R5). */
+    internal fun stopPendingStep() {
+        ReviewAcrossFiles.take(context)
     }
 
     /** How many unreviewed changes no row the tree shows stands for; 0 while the setting is off (outline/16 R20, R21). */
@@ -608,7 +678,7 @@ class OutlineController internal constructor(
         val rows = panel.changeRows()
         val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
         val to = if (forward) ReviewNavigation.next(rows, from) else ReviewNavigation.previous(rows, from)
-        if (to != null) panel.selectRow(rows[to].item)
+        if (to != null) panel.selectRow(rows[to].item) else atEnd(if (forward) ReviewStep.NEXT else ReviewStep.PREVIOUS, message = null)
     }
 
     /** Space toggles a row: all its nodes reviewed unmarks them, otherwise they are marked (outline/12 R2). */
@@ -798,6 +868,7 @@ class OutlineController internal constructor(
             !keepSelection -> reveal?.let(panel::reveal)
         }
         if (!keepSelection) reveal = null
+        if (!keepSelection) arrive()
         // declarations/10 R1, R11, R18: the changed runs, built only while the setting is on.
         val runs = if (settings.highlightChangedTokens) ChangedRuns.of(result, request.oldText, request.newText) else ChangedRuns.NONE
         (viewer as? FilteringDiffViewer)?.hide(HiddenLines.of(result, hidden, request.oldText, request.newText, markCommentOnly, rewriteOnly), runs)
@@ -830,6 +901,8 @@ class OutlineController internal constructor(
         this.state = state
         panel.show(state)
         strip.show(stripDetail(state))
+        // A file whose outline shows no result stops a step from the file before (outline/21 R5).
+        if (state !is OutlineState.Shown && state !is OutlineState.Loading) stopPendingStep()
     }
 
     private fun caretListener(side: CaretSide): CaretListener = object : CaretListener {

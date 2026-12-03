@@ -43,6 +43,9 @@ class OutlineDiffExtension : DiffExtension() {
             is ThreesideTextDiffViewer -> attachThreeSided(viewer, context, request)
             is OnesideTextDiffViewer -> attachOneSided(viewer, context, request)
         }
+        // A file without an outline, or with the outline hidden, stops a review step from the file before (outline/21 R5).
+        val outline = OutlineController.of(viewer)
+        if (outline == null || !outline.isOutlineVisible) ReviewAcrossFiles.take(context)
     }
 
     private fun attachTwoSided(viewer: TwosideTextDiffViewer, context: DiffContext, request: DiffRequest) {
