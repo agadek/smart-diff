@@ -605,7 +605,7 @@ class OutlineController internal constructor(
      * R3, R8, R9, R12, R14).
      */
     private fun atEnd(step: ReviewStep, message: String?) {
-        val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component, project)?.takeIf { it.canGo(step.forward) } else null
+        val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component)?.takeIf { it.canGo(step.forward) } else null
         val armedHere = armed?.takeIf { (armedStep, row) -> armedStep == step && sameRow(row, panel.selectedItem()) }
         armed = null
         when {
@@ -646,7 +646,7 @@ class OutlineController internal constructor(
             return
         }
         if (pending.step == ReviewStep.MARK_AND_NEXT && reviewed.markable.isNotEmpty()) {
-            val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component, project)?.takeIf { it.canGo(true) } else null
+            val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component)?.takeIf { it.canGo(true) } else null
             if (files != null) {
                 // Later, so this viewer is not replaced while it is still showing its result (R4).
                 val modality = ModalityState.stateForComponent(viewer.component)

@@ -44,7 +44,7 @@ abstract class ReviewNavigationAction internal constructor(private val step: Rev
     private fun otherFile(e: AnActionEvent): DiffWindowFiles.Steps? {
         if (!ReviewAcrossFiles.enabled() || e.getData(DiffDataKeys.DIFF_CONTEXT) == null) return null
         val component = e.getData(DiffDataKeys.DIFF_VIEWER)?.component ?: e.getData(PlatformCoreDataKeys.CONTEXT_COMPONENT)
-        return DiffWindowFiles.of(component, e.project)?.takeIf { it.canGo(step.forward) }
+        return DiffWindowFiles.of(component)?.takeIf { it.canGo(step.forward) }
     }
 }
 
