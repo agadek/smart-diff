@@ -62,6 +62,7 @@ Phase B5 of the [format coverage plan](FORMAT-COVERAGE.md#5-phases): a Ruby prov
 
 - **Relationships across files and cross-file extraction:** not specified; only if the product scope is extended, with a separate design and benchmark ([extraction detection §11](EXTRACTION-DETECTION.md#11-later)).
 - **More stylesheet coverage:** rule sets inside SCSS control directives and the indented Sass syntax ([languages/18](specs/languages/18-css.md)).
+- **UI ideas:** seven interface ideas from 2026-12-03 to refine, among them review across files, links and previews for code moved to another file, and pull request comments, ranked with sizes and open questions in [UI-IDEAS.md](UI-IDEAS.md).
 - **Third-party engines:** consider making the `comparisonEngine` extension point public once a second production engine has used the result model without breaking changes (technical spec Q5).
 - **Licence:** whether the PolyForm Noncommercial license, which rules out most use at work, stays as it is or gains a commercial option is the maintainer's decision and stays an open question.
 
