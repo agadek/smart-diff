@@ -176,6 +176,32 @@ class RewriteOnlyOutlineTest {
         )
     }
 
+    // declarations/14-css-equivalence-rules R2
+    @Test
+    fun `a disabled stylesheet rule keeps a stylesheet row changed and leaves Java, Rust and PHP rows rewrite-only`() {
+        val mixed = result.copy(
+            fileRegion = null,
+            changes = listOf(
+                node("java", setOf(JAVA_REDUNDANT_PARENTHESES)),
+                node("rust", setOf(EquivalenceRule.RUST_TRAILING_COMMAS)),
+                node("php", setOf(EquivalenceRule.PHP_TRAILING_COMMAS)),
+                node("css", setOf(EquivalenceRule.CSS_ZERO_LENGTHS)),
+                node("cssCase", setOf(EquivalenceRule.CSS_CASE)),
+            ),
+        )
+        val rows = render(OutlineModel.build(mixed, "", "", formattingInline = true, rewriteOnly = all - EquivalenceRule.CSS_ZERO_LENGTHS))
+        assertEquals(
+            """
+            method java()  rewrite-only
+            method rust()  rewrite-only
+            method php()  rewrite-only
+            method css()  changed
+            method cssCase()  rewrite-only
+            """.trimIndent(),
+            rows,
+        )
+    }
+
     // declarations/08-equivalence-rules R15
     @Test
     fun `the summary counts rewrite-only after comment-only`() {
