@@ -1,6 +1,6 @@
 # PHP equivalence rules: details
 
-Status: implemented, 2026-12-03
+Status: implemented, 2026-12-03; R10, R11, R13 and R15 amended 2026-12-03
 
 **Feature:** [PHP equivalence rules](13-php-equivalence-rules.md)
 
@@ -82,12 +82,13 @@ An `array` keyword token followed by `(` is an array literal, unless the previou
 | `)` | `(` after `function`, `fn`, or `array` | always: a closure's or arrow function's parameters, an array |
 | `)` | `(` after `use` that follows `)` | always: a closure's `use` list |
 | `)` | `(` after `static keyword` or `class` that follows `new` | always: `new static(…)` and an anonymous class's arguments |
+| `)` | `(` after `isset keyword` or `unset` | always: PHP 7.3 accepts a trailing comma in both, as in a call |
 | `]` | `Attribute start` | always: an attribute group |
 | `]` | `[` | unless it is a destructuring |
 | `}` | `{` after `)` whose `(` follows `match` | always: a `match` body |
 | `}` | `{` after `namespace resolution` | always: a grouped `use` import |
 
-Any other pair, such as `(` after `isset keyword`, `unset`, `list`, `exit`, `die`, `declare`, `if`, `for` or `&`, keeps its comma (R11). A `[` pair is a destructuring when it, or the outermost of the `[` and `list(` pairs around it, is followed by an `assign` token or lies in a `foreach (` pair after its top-level `as`. A comma before `;`, as in a `for` header, is never looked at.
+Any other pair, such as `(` after `empty`, `eval`, `list`, `exit`, `die`, `declare`, `if`, `for` or `&`, keeps its comma (R11); `empty($a,)` and `eval('…',)` are parse errors. A `[` pair is a destructuring when it, or the outermost of the `[` and `list(` pairs around it, is followed by an `assign` token or lies in a `foreach (` pair after its top-level `as`. A comma before `;`, as in a `for` header, is never looked at.
 
 ### Keyword case (R12, R13)
 
@@ -95,8 +96,10 @@ A token is a keyword when its type is its text in lower case, or its text in low
 
 - A keyword with an upper-case letter is written in lower case, keeping its type.
 - An `identifier` whose text is `true`, `false` or `null` in any letter case is written in lower case.
-- Neither is changed when the previous meaningful token is `namespace resolution`, `scope resolution`, `arrow`, `function`, `const`, `case`, `as` or `insteadof`, or `&` right after `function`, when the next is `namespace resolution`, `scope resolution` or `assign`, or when it is a named argument: the previous meaningful token is `(` or `comma` and the next is `colon`. `true`, `false` and `null` are also not changed when the next token is `(`. So `\TRUE`, `Foo::TRUE`, `$x->NULL`, `function List()`, `const NULL = 1`, an enum's `case Null;`, `null\x`, `NULL()` and `f(null: 1)` keep their text, while `IF (` becomes `if (`.
-- `match` is an `identifier` and keeps its case. Casts such as `(INT)` are one token that is not a word and keep their case.
+- Neither is changed when the previous meaningful token is `namespace resolution`, `scope resolution`, `arrow`, `function`, `const`, `case`, `as`, `insteadof`, `class`, `interface keyword`, `trait`, `enum`, `new`, `extends`, `implements` or `instanceof`, or `&` right after `function`, when the next is `namespace resolution`, `scope resolution` or `assign`, or when it is a named argument: the previous meaningful token is `(` or `comma` and the next is `colon`. `true`, `false` and `null` are also not changed when the next token is `(`. So `\TRUE`, `Foo::TRUE`, `$x->NULL`, `function List()`, `class LIST`, `new LIST`, `instanceof LIST`, `const NULL = 1`, an enum's `case Null;`, `null\x`, `NULL()` and `f(null: 1)` keep their text, while `IF (` becomes `if (`.
+- A keyword after a class-like keyword is still lowered where it is no name: `class` and `static keyword` after `new` (`new CLASS(…) {}`, `new STATIC()`), `static keyword` after `instanceof`, and `extends` and `implements` after `class` (`new class EXTENDS Foo {}`).
+- The lexer gives the names after these keywords as `identifier` (`class Enum`, `interface From`) unless the name is a reserved word such as `list`; the tests pin each entry with such a word, which is not valid PHP there but shows the token rule.
+- `match` and `readonly` are `identifier`s and keep their case. Casts such as `(INT)` are one token that is not a word and keep their case.
 
 ### Redundant parentheses (R14, R15)
 
@@ -113,7 +116,7 @@ A statement end is `semicolon`, `php closing tag` or the end of the tokens; PHP 
 
 Before the scan, two kinds of token get a marker type, and get their own type back afterwards:
 
-- The `(` of a pair whose whole content is a variable (`variable`, `$`, `identifier`, `scope resolution`, `arrow` and `[…]` and `{…}` indexes, starting with a `variable` or an `identifier` followed by `scope resolution`), looking inside pairs that wrap the whole content, and that is a whole argument of a call (its enclosing `(` is one of the call rows of the trailing comma table other than `array`) is marked, so `f(($a))` and `f((($a)))` keep one pair: a by-reference parameter treats `($a)` as a value. A pair directly inside the marked pair can still go, so `f((($a)))` and `f(($a))` are the same.
+- The `(` of a pair whose whole content is a variable (`variable`, `$`, `identifier`, `scope resolution`, `arrow` and `[…]` and `{…}` indexes, starting with a `variable` or an `identifier` followed by `scope resolution`), looking inside pairs that wrap the whole content, and that is a whole argument of a call (its enclosing `(` is one of the call rows of the trailing comma table other than `array`) is marked, so `f(($a))` and `f((($a)))` keep one pair. PHP 8 still passes `($a)` by reference to a by-reference parameter, so this is only caution: whether the argument is by reference is not in the tokens. A pair directly inside the marked pair can still go, so `f((($a)))` and `f(($a))` are the same.
 - In tokens that hold `function` or `fn` followed by a token whose text is `&` (`function &f()`), every `return` and `yield` is marked and matches no row: a by-reference function returns `($a)` as a value.
 
 What the table never matches (R15): a cast (one token), `new (`, `clone (`, `@(`, `&(`, an operand (followed by `arrow`, `(`, `[`, an operator or `scope resolution`), `print (…) . …` and `include (…)`, `=&` (an `assign` whose text is not `=`), and a single `if`, `elseif`, `while`, `switch` or `foreach` condition, whose parentheses are syntax. A doubled condition such as `if (($a))` loses the inner pair through the `(` row.
@@ -139,8 +142,8 @@ As in declarations/08: the rules are pure token functions run after classificati
 | `PhpStringRuleTest`: every example of R4 and R5, each escape of both quote kinds, the `b` prefix, empty strings, a heredoc, a nowdoc, a backtick string and an interpolated string | R3 to R5 |
 | `PhpNumericLiteralRuleTest`: every example of R6 and R7, each base, `PHP_INT_MAX` and one above, a literal inside an interpolated string | R3, R6, R7 |
 | `PhpArraySyntaxRuleTest`: every example of R8 and R9, nested literals, `array` as a parameter and return type, `Foo::array()`, `$x->array()`, `list(…)`, `array(…)` inside an interpolated string | R3, R8, R9 |
-| `PhpTrailingCommaRuleTest`: each row of the table, every kept case of R11, destructuring after `=`, nested and in `foreach`, a comma inside an interpolated string | R3, R10, R11 |
-| `PhpKeywordCaseRuleTest`: every example of R12 and R13, each kept position, a keyword inside a string and a heredoc | R3, R12, R13 |
+| `PhpTrailingCommaRuleTest`: each row of the table, `isset` and `unset`, every kept case of R11 with `empty` and `eval`, destructuring after `=`, nested and in `foreach`, a comma inside an interpolated string | R3, R10, R11 |
+| `PhpKeywordCaseRuleTest`: every example of R12 and R13, each kept position, `class Enum` and the other names after a class-like keyword, a keyword inside a string and a heredoc | R3, R12, R13 |
 | `PhpRedundantParenthesesRuleTest`: each row of the table, each kept case of R15, nested pairs, a pair inside an interpolated string | R3, R14, R15 |
 | `PhpUseOrderRuleTest`: a run of imports, groups, aliases and kinds kept together, a changed name, alias or kind, a comment, a trait `use` in a class body, a closure's `use`, a braced namespace body, the statement-form namespace's tokens | R16 to R18 |
 | `PhpRewriteOnlyEngineTest` (php module): a function with each rule, the file region and a statement-form namespace with `use` order, a rule turned off leaving its declaration changed, a comment change, a rewrite inside an interpolated string, JavaScript's and Rust's escapes staying changed, and the smallest set with parentheses, array syntax and a trailing comma (`ContentClassifier.rewriteRules` on PHP tokens, here because the core tests cannot see the `php` module) | R1 to R19 |
@@ -151,6 +154,5 @@ The golden fixtures, the relationship benchmark and the corpus validation must g
 
 ## Open questions
 
-- **`isset` and `unset`.** PHP 7.3 may accept a trailing comma in `isset(…)` and `unset(…)` as in a call. They keep their comma until a reviewer confirms it.
 - **`match` and type names.** `MATCH`, `INT` and `(INT)` are the same in PHP, but the lexer gives them as names or casts, not keywords. Left out.
 - **Single conditions.** `if ($a)` against `if $a` is not PHP; only a doubled pair is removed.

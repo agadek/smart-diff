@@ -43,6 +43,31 @@ class PhpKeywordCaseRuleTest : BasePlatformTestCase() {
         differ("\$Null = 1;", "\$null = 1;")
         differ("\$a = (INT) \$b;", "\$a = (int) \$b;")
         differ("class Identifier {}", "class identifier {}")
+        differ("\$a = new READONLY class {};", "\$a = new readonly class {};")
+    }
+
+    // declarations/13-php-equivalence-rules R13
+    fun `test a keyword-typed name after a class-like keyword keeps its case`() {
+        // `list` is a reserved word, so none of these is valid PHP; the lexer still gives `LIST` its keyword type, and
+        // each line fails without its entry in KEEP_AFTER. Other names, such as `Enum`, are identifiers.
+        differ("class LIST {}", "class list {}")
+        differ("interface LIST {}", "interface list {}")
+        differ("trait LIST {}", "trait list {}")
+        differ("enum LIST {}", "enum list {}")
+        differ("class K extends LIST {}", "class K extends list {}")
+        differ("class K implements LIST {}", "class K implements list {}")
+        differ("\$a = new LIST();", "\$a = new list();")
+        differ("\$a = \$b instanceof LIST;", "\$a = \$b instanceof list;")
+    }
+
+    // declarations/13-php-equivalence-rules R12
+    fun `test a keyword after a class-like keyword that is no name is still lowered`() {
+        same("\$a = new CLASS(\$b) {};", "\$a = new class(\$b) {};")
+        same("\$a = new STATIC();", "\$a = new static();")
+        same("\$a = \$b instanceof STATIC;", "\$a = \$b instanceof static;")
+        same("\$a = new class EXTENDS Foo IMPLEMENTS Bar {};", "\$a = new class extends Foo implements Bar {};")
+        same("class K EXTENDS A IMPLEMENTS B {}", "class K extends A implements B {}")
+        same("INTERFACE I {} TRAIT T {} ENUM E {}", "interface I {} trait T {} enum E {}")
     }
 
     // declarations/13-php-equivalence-rules R3, R13

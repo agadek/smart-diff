@@ -27,6 +27,9 @@ class PhpTrailingCommaRuleTest : BasePlatformTestCase() {
         same("\$c = function (\$x,) {};", "\$c = function (\$x) {};")
         same("\$c = fn (\$x,) => \$x;", "\$c = fn (\$x) => \$x;")
         same("\$c = function () use (\$y, \$z,) {};", "\$c = function () use (\$y, \$z) {};")
+        same("\$a = isset(\$a, \$b,);", "\$a = isset(\$a, \$b);")
+        same("unset(\$a,);", "unset(\$a);")
+        same("unset(\$a, \$b,);", "unset(\$a, \$b);")
     }
 
     // declarations/13-php-equivalence-rules R10
@@ -54,8 +57,9 @@ class PhpTrailingCommaRuleTest : BasePlatformTestCase() {
 
     // declarations/13-php-equivalence-rules R11
     fun `test a comma before the parenthesis of anything that is not a call stays`() {
-        differ("isset(\$a, \$b,);", "isset(\$a, \$b);")
-        differ("unset(\$a,);", "unset(\$a);")
+        differ("\$a = empty(\$a,);", "\$a = empty(\$a);")
+        differ("eval('1;',);", "eval('1;');")
+        differ("isset(\$a, , \$b);", "isset(\$a, \$b);")
         differ("exit(1,);", "exit(1);")
         differ("declare(strict_types=1,);", "declare(strict_types=1);")
         differ("for (\$i = 0, \$j = 1,; ;) {}", "for (\$i = 0, \$j = 1; ;) {}")
