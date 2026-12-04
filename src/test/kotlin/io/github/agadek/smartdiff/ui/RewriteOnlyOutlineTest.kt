@@ -150,6 +150,32 @@ class RewriteOnlyOutlineTest {
         )
     }
 
+    // declarations/13-php-equivalence-rules R2
+    @Test
+    fun `a disabled PHP rule keeps a PHP row changed and leaves Java, Go and Rust rows rewrite-only`() {
+        val mixed = result.copy(
+            fileRegion = null,
+            changes = listOf(
+                node("java", setOf(JAVA_REDUNDANT_PARENTHESES)),
+                node("go", setOf(EquivalenceRule.GO_TRAILING_COMMAS)),
+                node("rust", setOf(EquivalenceRule.RUST_TRAILING_COMMAS)),
+                node("php", setOf(EquivalenceRule.PHP_TRAILING_COMMAS)),
+                node("phpArray", setOf(EquivalenceRule.PHP_ARRAY_SYNTAX)),
+            ),
+        )
+        val rows = render(OutlineModel.build(mixed, "", "", formattingInline = true, rewriteOnly = all - EquivalenceRule.PHP_TRAILING_COMMAS))
+        assertEquals(
+            """
+            method java()  rewrite-only
+            method go()  rewrite-only
+            method rust()  rewrite-only
+            method php()  changed
+            method phpArray()  rewrite-only
+            """.trimIndent(),
+            rows,
+        )
+    }
+
     // declarations/08-equivalence-rules R15
     @Test
     fun `the summary counts rewrite-only after comment-only`() {

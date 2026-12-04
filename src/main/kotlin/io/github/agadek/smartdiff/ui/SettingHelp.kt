@@ -54,7 +54,7 @@ object SettingHelp {
             off = "The methods are listed as changed, and the moved statements show only as removed and added lines in the native diff.",
         ),
         "Mark generated files" to ToggleHelp(
-            on = "Lock files, files with a generated-code header and paths .gitattributes marks as generated or vendored show \"generated\" in the Changes tree and are not compared there.",
+            on = "Lock files, minified files, code generator output such as protobuf stubs, files with a generated-code header and paths .gitattributes marks as generated or vendored show \"generated\" in the Changes tree and are not compared there.",
             off = "Generated files are summarized and compared like any other file, as before this feature.",
         ),
         "Summarize generated files in the Changes tree" to ToggleHelp(
@@ -92,6 +92,10 @@ object SettingHelp {
         "Mention hidden unreviewed changes when all shown ones are reviewed" to ToggleHelp(
             on = "When every shown change is reviewed but the filter, Hide Reviewed or the find field hides unreviewed ones, the outline says \"All shown changes reviewed (N hidden)\".",
             off = "The outline always says \"All changes reviewed\" then. Enabled only while $REVIEW_NAVIGATION is on.",
+        ),
+        "Continue review navigation in the next file" to ToggleHelp(
+            on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Go to Next Unreviewed\" passes files whose changes are all reviewed and selects the first unreviewed change.",
+            off = "The review actions stop at the end of each file. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
         "Find in the outline" to ToggleHelp(
             on = "The Find shortcut with the focus in the outline opens a field that keeps only the rows whose text matches.",

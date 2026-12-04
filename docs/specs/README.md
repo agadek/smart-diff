@@ -68,6 +68,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [10 Fine-grained differencing](declarations/10-fine-grained-differencing.md) | implemented, 2026-11-23; R24 and R25 2026-11-30 |
 | [11 JavaScript, Python and Go equivalence rules](declarations/11-javascript-python-go-equivalence-rules.md) | implemented, 2026-11-27 |
 | [12 Rust equivalence rules](declarations/12-rust-equivalence-rules.md) | implemented, 2026-11-30 |
+| [13 PHP equivalence rules](declarations/13-php-equivalence-rules.md) | implemented, 2026-12-03; R10, R11, R13 and R15 amended 2026-12-03 |
 
 ## Languages
 
@@ -118,6 +119,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [18 Find in the outline](outline/18-find-in-outline.md) | implemented, 2026-11-30 |
 | [19 Relationship gutter marker](outline/19-relationship-gutter-marker.md) | implemented, 2026-12-01 |
 | [20 Label legend](outline/20-label-legend.md) | implemented, 2026-12-01 |
+| [21 Review across files](outline/21-review-across-files.md) | implemented, 2026-12-03 |
 
 ## Changes tree
 
@@ -130,7 +132,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [05 Changes tree caret follow](changes-tree/05-changes-tree-caret-follow.md) | implemented, 2026-11-07 |
 | [06 Summaries for added and deleted files](changes-tree/06-added-deleted-file-summaries.md) | implemented, 2026-11-15 |
 | [07 Summaries in the Git log and pull requests](changes-tree/07-review-tree-summaries.md) | implemented, 2026-11-17 |
-| [08 Generated files](changes-tree/08-generated-files.md) | implemented, 2026-11-30 |
+| [08 Generated files](changes-tree/08-generated-files.md) | implemented, 2026-11-30; R13 amended and R21 to R24 added 2026-12-03 |
 | [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30 |
 | [10 Copy the structural summary](changes-tree/10-copy-summary.md) | implemented, 2026-11-30 |
 

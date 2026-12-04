@@ -77,7 +77,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
             row {
                 markGenerated = toggle("Mark generated files")
                     .bindSelected(settings::markGeneratedFiles)
-                    .comment("Lock files, files with a generated-code header and paths .gitattributes marks linguist-generated, linguist-vendored or gitlab-generated show \"generated\" in the Changes tree instead of a summary, and are not compared there. Their rows stay.")
+                    .comment("Lock files, minified files, code generator output such as protobuf stubs, files with a generated-code header and paths .gitattributes marks linguist-generated, linguist-vendored or gitlab-generated show \"generated\" in the Changes tree instead of a summary, and are not compared there. Their rows stay.")
             }
             indent {
                 row {
@@ -190,6 +190,11 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                     row {
                         toggle("Mention hidden unreviewed changes when all shown ones are reviewed")
                             .bindSelected(settings::mentionHiddenUnreviewed)
+                    }.enabledIf(reviewNavigation.selected)
+                    // settings/01 R37, outline/21 R1.
+                    row {
+                        toggle("Continue review navigation in the next file")
+                            .bindSelected(settings::reviewAcrossFiles)
                     }.enabledIf(reviewNavigation.selected)
                 }
                 row {

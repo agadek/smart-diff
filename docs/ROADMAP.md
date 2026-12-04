@@ -62,6 +62,7 @@ Phase B5 of the [format coverage plan](FORMAT-COVERAGE.md#5-phases): a Ruby prov
 
 - **Relationships across files and cross-file extraction:** not specified; only if the product scope is extended, with a separate design and benchmark ([extraction detection §11](EXTRACTION-DETECTION.md#11-later)).
 - **More stylesheet coverage:** rule sets inside SCSS control directives and the indented Sass syntax ([languages/18](specs/languages/18-css.md)).
+- **UI ideas:** seven interface ideas from 2026-12-03 to refine, among them review across files, links and previews for code moved to another file, and pull request comments, ranked with sizes and open questions in [UI-IDEAS.md](UI-IDEAS.md).
 - **Third-party engines:** consider making the `comparisonEngine` extension point public once a second production engine has used the result model without breaking changes (technical spec Q5).
 - **Licence:** whether the PolyForm Noncommercial license, which rules out most use at work, stays as it is or gains a commercial option is the maintainer's decision and stays an open question.
 
@@ -99,7 +100,7 @@ A summary line and expandable declaration rows for each file in Local Changes an
 
 ### Generated files
 
-*(gap review)* Lock files, files with a generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated` show `generated` in the Changes tree and the review trees instead of a summary, and are not compared there; the outline still compares them and ends its summary line with `· generated` ([changes-tree/08](specs/changes-tree/08-generated-files.md), next release).
+*(gap review)* Lock files, minified files and source maps, the output of common code generators such as protobuf, gRPC, Dart build_runner and .NET designers (by file name), files with a generated-code header, including protoc, Thrift, ANTLR and Cython headers, and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated` show `generated` in the Changes tree and the review trees instead of a summary, and are not compared there; the outline still compares them and ends its summary line with `· generated` ([changes-tree/08](specs/changes-tree/08-generated-files.md), next release).
 
 ### Summaries for added and deleted files
 
@@ -147,7 +148,7 @@ A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) an
 
 ### Opt-in equivalence rules
 
-*(gap review)* Opt-in rules that mark numeric literal, string escape and redundant parenthesis rewrites `rewrite-only`, for Java ([declarations/08](specs/declarations/08-equivalence-rules.md), [ADR 0012](adr/0012-opt-in-equivalence-rules.md)) and Kotlin and Scala ([declarations/09](specs/declarations/09-kotlin-scala-equivalence-rules.md)), 0.4.0. JavaScript and TypeScript, Python and Go add quote, trailing comma and redundant parenthesis rules, and Go an import order rule ([declarations/11](specs/declarations/11-javascript-python-go-equivalence-rules.md)). Rust adds the same literal, trailing comma and parenthesis rules and a `use` order rule, leaving macro arguments and attributes alone ([declarations/12](specs/declarations/12-rust-equivalence-rules.md)).
+*(gap review)* Opt-in rules that mark numeric literal, string escape and redundant parenthesis rewrites `rewrite-only`, for Java ([declarations/08](specs/declarations/08-equivalence-rules.md), [ADR 0012](adr/0012-opt-in-equivalence-rules.md)) and Kotlin and Scala ([declarations/09](specs/declarations/09-kotlin-scala-equivalence-rules.md)), 0.4.0. JavaScript and TypeScript, Python and Go add quote, trailing comma and redundant parenthesis rules, and Go an import order rule ([declarations/11](specs/declarations/11-javascript-python-go-equivalence-rules.md)). Rust adds the same literal, trailing comma and parenthesis rules and a `use` order rule, leaving macro arguments and attributes alone ([declarations/12](specs/declarations/12-rust-equivalence-rules.md)). PHP adds quote, literal, short array syntax, trailing comma, keyword case, parenthesis and `use` import order rules, leaving interpolated strings, heredocs and nowdocs alone ([declarations/13](specs/declarations/13-php-equivalence-rules.md)).
 
 ### Formatting-only recall in Kotlin and Scala
 

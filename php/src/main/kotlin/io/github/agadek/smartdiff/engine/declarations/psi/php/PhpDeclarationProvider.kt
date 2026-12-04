@@ -7,6 +7,7 @@ import com.intellij.psi.PsiFile
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
+import io.github.agadek.smartdiff.engine.declarations.model.EquivalenceRuleImpl
 import io.github.agadek.smartdiff.engine.declarations.psi.DeclarationInfo
 import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
 
@@ -20,6 +21,9 @@ class PhpDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIFI
     override val guardedFeature: GuardedFeature get() = GuardedFeature.PHP_PROVIDER
 
     override fun supports(languageId: String): Boolean = languageId == "PHP"
+
+    // declarations/13: the opt-in rewrite-only rules, pure token functions with no PHP plugin class.
+    override val equivalenceRules: List<EquivalenceRuleImpl> get() = PhpEquivalenceRules.ALL
 
     override fun parse(project: Project, text: CharSequence, fileName: String?, dialect: Language?): PsiFile =
         PhpInterop.parse(project, text)

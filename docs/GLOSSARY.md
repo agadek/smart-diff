@@ -408,6 +408,11 @@ _Avoid_: outline switch, show outline button
 The structural outline reduced to a thin strip at the right edge of a diff; it keeps its result and comes back when the strip is clicked.
 _Avoid_: collapsed outline, hidden outline
 
+### File list
+
+The files a diff window, an editor-tab diff or a review diff shows one after another, in the order its "Compare Next File" and "Compare Previous File" step through them.
+_Avoid_: chain, change list, file queue
+
 ### Engine dropdown
 
 The outline toolbar's list of the comparison engines that support the file's language.
@@ -425,7 +430,7 @@ _Avoid_: change list, commit tree
 
 ### Generated file
 
-A file that a tool writes, such as a lock file, a file whose header says it is generated, or a path that `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`. The trees show `generated` for it instead of its summary.
+A file that a tool writes, such as a lock file, a file whose header says it is generated, a file with a name that common code generators use, or a path that `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`. The trees show `generated` for it instead of its summary.
 _Avoid_: auto-generated file, machine file, ignored file
 
 ### Review tree
