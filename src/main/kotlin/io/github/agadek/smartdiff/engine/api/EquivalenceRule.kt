@@ -115,4 +115,22 @@ enum class EquivalenceRule(
 
     /** declarations/13 R16 to R18: the `use` imports of one file region or namespace body, and a group, in another order. */
     PHP_USE_ORDER("PHP", "Order of use imports"),
+
+    /** declarations/14 R12, R13: the semicolon after the last property declaration of a CSS, SCSS or Less block. */
+    CSS_LAST_SEMICOLON("CSS, SCSS and Less", "Last semicolon in a block"),
+
+    /** declarations/14 R10, R11: a stylesheet string with other quotes, and `url(x)` against `url("x")`. */
+    CSS_STRING_QUOTES("CSS, SCSS and Less", "Strings with other quotes"),
+
+    /** declarations/14 R4, R5: a hex colour in another letter case or in its short form. */
+    CSS_HEX_COLORS("CSS, SCSS and Less", "Hex colours in another case or short form"),
+
+    /** declarations/14 R6, R7: a number with or without its leading zero or trailing zeros. */
+    CSS_NUMBERS("CSS, SCSS and Less", "Numbers with other zeros"),
+
+    /** declarations/14 R8, R9: a zero length written without its unit. */
+    CSS_ZERO_LENGTHS("CSS, SCSS and Less", "Zero lengths without a unit"),
+
+    /** declarations/14 R14, R15: a property name, a known unit or `!important` in another letter case. */
+    CSS_CASE("CSS, SCSS and Less", "Case of property names, units and !important"),
 }
