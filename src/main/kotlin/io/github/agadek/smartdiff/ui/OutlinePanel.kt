@@ -145,6 +145,32 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
+    /** Opens the other file's diff of the selected row's cross-file move (relationships/09 R14, R19). */
+    internal val goToCrossFileMoveAction = object : DumbAwareAction(
+        GO_TO_MOVED_DECLARATION, "Open the diff of the other file with the moved declaration selected", null,
+    ) {
+        override fun actionPerformed(e: AnActionEvent) {
+            selectedItem()?.crossFileMove?.let(controller::goToCrossFileMove)
+        }
+        override fun update(e: AnActionEvent) {
+            e.presentation.isEnabledAndVisible = selectedItem()?.crossFileMove != null
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** Shows the selected row's cross-file move side by side with its original (relationships/09 R15, R19). */
+    internal val compareCrossFileMoveAction = object : DumbAwareAction(
+        COMPARE_WITH_ORIGINAL, "Compare the removed declaration with the declaration added in the other file", null,
+    ) {
+        override fun actionPerformed(e: AnActionEvent) {
+            selectedItem()?.crossFileMove?.let(controller::compareCrossFileMove)
+        }
+        override fun update(e: AnActionEvent) {
+            e.presentation.isEnabledAndVisible = selectedItem()?.crossFileMove != null
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
     /** The context menu's mark actions; enabled from the selected row's markable nodes (outline/12 R2, R11, R14). */
     internal val markReviewedAction = object : DumbAwareAction("Mark as Reviewed", "Mark the selected change as reviewed", null) {
         override fun actionPerformed(e: AnActionEvent) = controller.markSelected(true)
@@ -180,7 +206,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      * and review navigation (outline/12 R17, outline/14 R1, changes-tree/10 R3).
      */
     internal val reviewedActionGroup = DefaultActionGroup(
-        expandDeclarationAction, copySummaryAction, Separator.getInstance(),
+        expandDeclarationAction, goToCrossFileMoveAction, compareCrossFileMoveAction, copySummaryAction, Separator.getInstance(),
         markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
         Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
@@ -540,6 +566,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }
 
     internal fun stopStatusMessage() = statusMessage.stop()
+
+    /** Shows [text], plain, in a balloon over the outline. */
+    internal fun showMessageBalloon(text: String) = showBalloon(escape(text))
 
     private fun showBalloon(text: String) {
         val target = if (isShowing) this else controller.viewer.component
@@ -1139,6 +1168,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             val color = if (part.tag == null) UIUtil.getContextHelpForeground() else tagColor(part.tag) ?: UIUtil.getLabelForeground()
             "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>${escape(part.text)}</span>"
         }
+
+        const val GO_TO_MOVED_DECLARATION = "Go to Moved Declaration"
+        const val COMPARE_WITH_ORIGINAL = "Compare with Original"
 
         fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     }

@@ -109,6 +109,10 @@ object SettingHelp {
             on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",
             off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",
         ),
+        "Link declarations moved to another file" to ToggleHelp(
+            on = "A declaration removed from one file of the change set and added to another shows `moved to OrderRepository.java` and `moved from OrderService.java`, with \"Go to Moved Declaration\" and \"Compare with Original\" in its context menu and gutter marker.",
+            off = "Such a declaration shows only as removed in one file and added in the other, as before this feature.",
+        ),
     )
 
     /** settings/02 R6: one checkbox per change type under "Hide from the outline and the Changes tree". */

@@ -168,7 +168,9 @@ class ReviewTreeSummaries internal constructor(
         if (!showSummary && !showDeclarations) return false
         val nodes = fileNodes(root)
         val service = ChangesSummaryService.getInstance(project)
-        val summaries = service.summaries(nodes.map { it.second }, scope)
+        val changes = nodes.map { it.second }
+        // relationships/09 R13: the rows of declarations moved to another file of the tree carry their notes.
+        val summaries = CrossFileMoveService.annotate(project, changes, service.summaries(changes, scope))
         var changed = false
         for ((pair, summary) in nodes.zip(summaries)) {
             if (summary == null) continue

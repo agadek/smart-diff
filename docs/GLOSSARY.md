@@ -212,6 +212,16 @@ _Avoid_: token diff, word diff, inner change, hunk
 A matched declaration whose container or order among its siblings differs. It may also be changed or formatting-only.
 _Avoid_: relocated, refactored
 
+### Cross-file move
+
+A declaration removed from one file of a change set and added, with the same kind, name and signature and mostly the same code, to another file of it. Both stay removed and added, with a note naming the other file ([relationships/09](specs/relationships/09-moves-across-files.md)).
+_Avoid_: moved file, file move, cross-file relationship
+
+### Change set
+
+The files a diff belongs to: every file of the Changes tree or review tree it was opened from, or of the local change list that holds its file.
+_Avoid_: commit, file list, change list
+
 ### Moved-code marker
 
 A gutter icon and a scrollbar mark that the structural outline adds in each editor at a moved declaration, linking its old and new positions.
