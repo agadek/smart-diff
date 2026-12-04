@@ -408,6 +408,11 @@ _Avoid_: outline switch, show outline button
 The structural outline reduced to a thin strip at the right edge of a diff; it keeps its result and comes back when the strip is clicked.
 _Avoid_: collapsed outline, hidden outline
 
+### File list
+
+The files a diff window, an editor-tab diff or a review diff shows one after another, in the order its "Compare Next File" and "Compare Previous File" step through them.
+_Avoid_: chain, change list, file queue
+
 ### Engine dropdown
 
 The outline toolbar's list of the comparison engines that support the file's language.
