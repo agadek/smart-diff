@@ -1,6 +1,6 @@
 # CSS, SCSS and Less equivalence rules: details
 
-Status: proposed, 2026-12-04
+Status: implemented, 2026-12-04
 
 **Feature:** [CSS, SCSS and Less equivalence rules](14-css-equivalence-rules.md)
 

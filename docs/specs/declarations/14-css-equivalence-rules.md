@@ -1,6 +1,6 @@
 # CSS, SCSS and Less equivalence rules
 
-Status: proposed, 2026-12-04
+Status: implemented, 2026-12-04
 
 **Description:** Adds CSS, SCSS and Less [equivalence rules](../../GLOSSARY.md#equivalence-rule) to the opt-in "Mark rewrite-only changes" option of [declarations/08](08-equivalence-rules.md), so a [changed](../../GLOSSARY.md#changed) [rule set](../../GLOSSARY.md#rule-set) or file region whose only differences are hex colour, number, zero length, string quote, last semicolon or letter case rewrites in its property declarations can be [rewrite-only](../../GLOSSARY.md#rewrite-only), as Java, Kotlin, Scala, JavaScript, Python, Go, Rust and PHP ones can.
 
