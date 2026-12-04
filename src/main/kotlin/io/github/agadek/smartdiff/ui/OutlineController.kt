@@ -610,7 +610,7 @@ class OutlineController internal constructor(
         armed = null
         when {
             files == null -> message?.let(panel::showStatusMessage)
-            armedHere != null -> ReviewAcrossFiles.go(context, files, step, passed = 0)
+            armedHere != null -> ReviewAcrossFiles.go(context, files, step, passed = 0, source = viewer)
             else -> {
                 armed = step to panel.selectedItem()
                 panel.showStatusMessage(listOfNotNull(message, ReviewAcrossFiles.hint(step.forward)).joinToString(". "))
@@ -632,7 +632,7 @@ class OutlineController internal constructor(
      * selects the row the step looks for, passes a file whose changes are all reviewed, or stops.
      */
     private fun arrive() {
-        val pending = ReviewAcrossFiles.take(context) ?: return
+        val pending = ReviewAcrossFiles.take(context, viewer) ?: return
         val rows = panel.changeRows()
         val target = when (pending.step) {
             ReviewStep.MARK_AND_NEXT -> ReviewNavigation.next(rows, null, ::isUnreviewed)
@@ -651,7 +651,7 @@ class OutlineController internal constructor(
                 // Later, so this viewer is not replaced while it is still showing its result (R4).
                 val modality = ModalityState.stateForComponent(viewer.component)
                 ApplicationManager.getApplication().invokeLater({
-                    if (!disposed) ReviewAcrossFiles.go(context, files, ReviewStep.MARK_AND_NEXT, pending.passed + 1)
+                    if (!disposed) ReviewAcrossFiles.go(context, files, ReviewStep.MARK_AND_NEXT, pending.passed + 1, source = viewer)
                 }, modality)
                 return
             }
@@ -663,7 +663,7 @@ class OutlineController internal constructor(
 
     /** Stops a step pending from the file before at an outline that shows no result (outline/21 R5). */
     internal fun stopPendingStep() {
-        ReviewAcrossFiles.take(context)
+        ReviewAcrossFiles.take(context, viewer)
     }
 
     /** How many unreviewed changes no row the tree shows stands for; 0 while the setting is off (outline/16 R20, R21). */

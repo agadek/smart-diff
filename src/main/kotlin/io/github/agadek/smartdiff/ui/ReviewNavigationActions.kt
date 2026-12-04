@@ -28,7 +28,9 @@ abstract class ReviewNavigationAction internal constructor(private val step: Rev
             return
         }
         val context = e.getData(DiffDataKeys.DIFF_CONTEXT) ?: return
-        otherFile(e)?.let { ReviewAcrossFiles.go(context, it, step, passed = 0) }
+        otherFile(e)?.let {
+            ReviewAcrossFiles.go(context, it, step, passed = 0, source = e.getData(DiffDataKeys.DIFF_VIEWER))
+        }
     }
 
     protected abstract fun perform(controller: OutlineController)

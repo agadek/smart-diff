@@ -45,7 +45,7 @@ class OutlineDiffExtension : DiffExtension() {
         }
         // A file without an outline, or with the outline hidden, stops a review step from the file before (outline/21 R5).
         val outline = OutlineController.of(viewer)
-        if (outline == null || !outline.isOutlineVisible) ReviewAcrossFiles.take(context)
+        if (outline == null || !outline.isOutlineVisible) ReviewAcrossFiles.take(context, viewer)
     }
 
     private fun attachTwoSided(viewer: TwosideTextDiffViewer, context: DiffContext, request: DiffRequest) {

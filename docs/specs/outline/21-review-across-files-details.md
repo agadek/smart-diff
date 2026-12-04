@@ -29,7 +29,7 @@ A selection change in the outline tree that the second press did not make clears
 
 ### Going to the other file (R3 to R7, R9, R13)
 
-Before calling `go`, the controller puts a `ReviewAcrossFiles.Pending(step, passed, startedAt)` in the `DiffContext`'s user data. The processor keeps one `DiffContext` for every file it shows, so the outline of the next file finds it. `passed` counts the files passed so far.
+Before calling `go`, the controller puts a `ReviewAcrossFiles.Pending(step, passed, startedAt, source)` in the `DiffContext`'s user data. The processor keeps one `DiffContext` for every file it shows, so the outline of the next file finds it. `passed` counts the files passed so far, and `source` is the viewer of the file the step starts from.
 
 The next viewer takes the pending step once, when it can decide:
 
@@ -40,7 +40,7 @@ The next viewer takes the pending step once, when it can decide:
 - **An outline that shows no result** (`NoEngine`, `NoMovedLines`, `Hidden`), at its first state that is not `Loading`: a stop with no row selected (R5).
 - **A viewer with no outline**, such as a binary file, or a language no engine supports while the line comparison is off: `OutlineDiffExtension.onViewerCreated` finds no controller on the viewer and stops (R5). The processor's loading and error screens are not viewers the extension sees, so they never take the step; the next real viewer does.
 
-A pending step older than 60 s is dropped instead of taken, so a file the user opens much later by hand is never passed by an old press. 60 s is well above the time a pull request diff takes to load one file.
+A pending step is dropped when the viewer it started from would take it: the window did not switch, for example because the window's action found no file when it was performed, and that file's next comparison, such as after an edit, must never pass the file itself or say "Passed 1 reviewed file". A pending step older than 60 s is dropped instead of taken, so a file the user opens much later by hand is never passed by an old press. 60 s is well above the time a pull request diff takes to load one file.
 
 Passing re-uses `go`, so each passed file is loaded and shown for a moment before the next one; the selection is made only in the file it stops at. Nothing is marked in a file that is passed or entered (R13): only outline/16 R2 marks, in the file the press started from.
 
@@ -68,6 +68,7 @@ Passing re-uses `go`, so each passed file is loaded and shown for a moment befor
 | R5, R10 | `ReviewAcrossFilesTest` `test outline 21 R5 R10 it stops at a file without an outline and goes on at once from there`: a plain text file with the line comparison off between two Java files; the actions are offered there and go on at the first press |
 | R7, R12 | `ReviewAcrossFilesTest` `test outline 21 R7 R12 the last file shows the message without a second press` |
 | R8, R9, R12 | `ReviewAcrossFilesTest` `test outline 21 R8 R9 next and previous change cross files`: last row of the first file to the first row of the second, back to the last row of the first, and no file before the first |
+| R4, R6 (the pending step) | `ReviewAcrossFilesTest` `test outline 21 a step is never taken by the file it started from`: a fully reviewed file compared again while a step it started is pending neither passes itself nor says "Passed"; `test outline 21 a pending step is taken only by another viewer`; `test outline 21 a pending step older than 60 s is dropped`: taken at 60 s, dropped after |
 | R14, R15 | `ReviewAcrossFilesTest` `test outline 21 R14 with the setting off the actions stop at the end of the file`, then turned on in the open window; the outline/16 tests of `OutlineIntegrationTest`, whose one-file diffs have no file list, are unchanged |
 
 Manual check (R16): with the setting on, review a commit of four files from Local Changes, the Git log and a GitHub pull request with "Mark Reviewed and Go to Next Unreviewed" only, one file fully marked beforehand; the reviewed file is passed and the status line says so. Repeat "Next Change" and "Previous Change" across a file boundary in the Local Changes editor-tab preview.

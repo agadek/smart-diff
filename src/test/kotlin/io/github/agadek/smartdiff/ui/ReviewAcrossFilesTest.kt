@@ -13,6 +13,7 @@ import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
@@ -51,6 +52,7 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
     override fun tearDown() {
         try {
             savedSettings?.let(settings::loadState)
+            ReviewAcrossFiles.clock = System::currentTimeMillis
             ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
         } catch (e: Throwable) {
             addSuppressedException(e)
@@ -203,6 +205,52 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
         window.outline(b)
     }
 
+    fun `test outline 21 a step is never taken by the file it started from`() {
+        // outline/21-review-across-files-details "Going to the other file": the window did not switch
+        val a = file("A")
+        val b = file("B")
+        val window = Window(a, b)
+        val first = window.outline(a)
+        reviewToTheEnd(first)
+        // The step is pending but the window stays at this file, as when its action finds no file when performed.
+        ReviewAcrossFiles.go(window.processor.context, STAYS, ReviewStep.MARK_AND_NEXT, passed = 0, source = first.viewer)
+        first.panel.stopStatusMessage()
+        first.refresh()
+        PlatformTestUtil.waitWithEventsDispatching({ "no result; state is ${first.state}" }, { first.state is OutlineState.Shown }, 10)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertFalse("the reviewed file does not pass itself", window.shown(b))
+        assertFalse(first.panel.statusLine.text.startsWith("Passed"))
+        assertNull("the step was dropped", ReviewAcrossFiles.take(window.processor.context, null))
+    }
+
+    fun `test outline 21 a pending step is taken only by another viewer`() {
+        // outline/21-review-across-files-details "Going to the other file"
+        val context = UserDataHolderBase()
+        val source = Any()
+        ReviewAcrossFiles.go(context, STAYS, ReviewStep.NEXT, passed = 0, source = source)
+        assertNull("its own viewer drops it", ReviewAcrossFiles.take(context, source))
+        assertNull("dropped, not kept", ReviewAcrossFiles.take(context, Any()))
+
+        ReviewAcrossFiles.go(context, STAYS, ReviewStep.NEXT, passed = 2, source = source)
+        assertEquals(2, ReviewAcrossFiles.take(context, Any())?.passed)
+        assertNull("taken once", ReviewAcrossFiles.take(context, Any()))
+    }
+
+    fun `test outline 21 a pending step older than 60 s is dropped`() {
+        // outline/21-review-across-files-details "Going to the other file", 60 s
+        val context = UserDataHolderBase()
+        var now = 1_000_000L
+        ReviewAcrossFiles.clock = { now }
+        ReviewAcrossFiles.go(context, STAYS, ReviewStep.MARK_AND_NEXT, passed = 1, source = Any())
+        now += ReviewAcrossFiles.PENDING_MILLIS
+        assertEquals("taken at 60 s", 1, ReviewAcrossFiles.take(context, Any())?.passed)
+
+        ReviewAcrossFiles.go(context, STAYS, ReviewStep.MARK_AND_NEXT, passed = 1, source = Any())
+        now += ReviewAcrossFiles.PENDING_MILLIS + 1
+        assertNull("dropped after 60 s", ReviewAcrossFiles.take(context, Any()))
+        assertNull("and not kept", ReviewAcrossFiles.take(context, Any()))
+    }
+
     /** A diff window that shows [requests] one after another, opened at the first. */
     private inner class Window(vararg val requests: SimpleDiffRequest) {
         val processor = CacheDiffRequestChainProcessor(project, SimpleDiffRequestChain(requests.toList())).also {
@@ -300,6 +348,12 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
     }
 
     private companion object {
+        /** A file list whose steps go nowhere, so the window stays at the file shown. */
+        val STAYS = object : DiffWindowFiles.Steps {
+            override fun canGo(forward: Boolean) = true
+            override fun go(forward: Boolean) = Unit
+        }
+
         const val MARK_AND_NEXT = "SmartDiff.MarkReviewedAndNext"
         const val NEXT_CHANGE = "SmartDiff.NextChange"
         const val PREVIOUS_CHANGE = "SmartDiff.PreviousChange"
