@@ -72,6 +72,8 @@ internal class RelationshipGutterIcon(
     private val newSide: Boolean,
     private val onClick: (OutlinePath) -> Unit,
     private val chooser: (List<RelationshipRow>, AnActionEvent, (RelationshipRow) -> Unit) -> Unit,
+    /** Offers a cross-file move's two actions (relationships/09 R21). */
+    private val crossFile: (CrossFileLink, AnActionEvent) -> Unit = { _, _ -> },
 ) : GutterIconRenderer() {
 
     private val rows get() = target.rows
@@ -93,7 +95,12 @@ internal class RelationshipGutterIcon(
 
     override fun getClickAction(): AnAction = object : DumbAwareAction() {
         override fun actionPerformed(e: AnActionEvent) {
-            if (rows.size == 1) onClick(rows.single().path) else chooser(rows, e) { onClick(it.path) }
+            if (rows.size == 1) open(rows.single(), e) else chooser(rows, e) { open(it, e) }
+        }
+
+        private fun open(row: RelationshipRow, e: AnActionEvent) {
+            val link = row.crossFile
+            if (link != null) crossFile(link, e) else onClick(row.path)
         }
     }
 
@@ -112,6 +119,17 @@ internal class RelationshipGutterIcon(
                     }
                 })
                 .setItemChosenCallback { chosen(it) }
+                .createPopup()
+            val mouse = e.inputEvent as? MouseEvent
+            if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(e.dataContext)
+        }
+
+        /** Lists "Go to Moved Declaration" and "Compare with Original" for [link] under the clicked icon (relationships/09 R21). */
+        fun chooseCrossFileAction(link: CrossFileLink, e: AnActionEvent, goTo: (CrossFileLink) -> Unit, compare: (CrossFileLink) -> Unit) {
+            val actions = listOf(OutlinePanel.GO_TO_MOVED_DECLARATION, OutlinePanel.COMPARE_WITH_ORIGINAL)
+            val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(actions)
+                .setTitle(link.note)
+                .setItemChosenCallback { if (it == OutlinePanel.GO_TO_MOVED_DECLARATION) goTo(link) else compare(link) }
                 .createPopup()
             val mouse = e.inputEvent as? MouseEvent
             if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(e.dataContext)
@@ -175,6 +193,9 @@ internal class MovedCodeMarkers(
     /** Lists several relationships to choose one of; a test seam. */
     internal var chooser: (List<RelationshipRow>, AnActionEvent, (RelationshipRow) -> Unit) -> Unit = RelationshipGutterIcon::choose
 
+    /** Offers a cross-file move's actions when its row is chosen (relationships/09 R21); the outline sets it. */
+    internal var crossFile: (CrossFileLink, AnActionEvent) -> Unit = { _, _ -> }
+
     /**
      * Replaces the markers with those of [targets] and of the declarations of [grouped]; a viewer that is not a two-sided
      * text diff gets none. A moved declaration that is in [grouped] keeps only its scrollbar mark (outline/19 R3, R9).
@@ -218,7 +239,9 @@ internal class MovedCodeMarkers(
             null,
             HighlighterTargetArea.LINES_IN_RANGE,
         )
-        highlighter.gutterIconRenderer = RelationshipGutterIcon(target, newSide, onClick) { rows, e, chosen -> chooser(rows, e, chosen) }
+        highlighter.gutterIconRenderer = RelationshipGutterIcon(
+            target, newSide, onClick, { rows, e, chosen -> chooser(rows, e, chosen) }, { link, e -> crossFile(link, e) },
+        )
         relationships += highlighter
     }
 

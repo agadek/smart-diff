@@ -213,6 +213,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::groupRelationshipMarkers)
                         .comment("One gutter icon shows how many relationships a declaration has and lists them, while \"Mark moved code in the editors\" is on.")
                 }.enabledIf(markMovedCode.selected)
+                // settings/01 R38, relationships/09 R1.
+                row {
+                    toggle("Link declarations moved to another file")
+                        .bindSelected(settings::linkCrossFileMoves)
+                        .comment("A declaration removed from one file of a commit, pull request or change list and added to another says where it went, with \"Go to Moved Declaration\" and \"Compare with Original\".")
+                }
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)

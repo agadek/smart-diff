@@ -19,7 +19,9 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFile
 import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
+import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
 import io.github.agadek.smartdiff.ui.merge.MergeOutlineController
+import com.intellij.openapi.vcs.changes.Change
 
 /**
  * Attaches the structural outline beside the editors of IntelliJ's own diff viewers (technical specification
@@ -49,6 +51,8 @@ class OutlineDiffExtension : DiffExtension() {
     }
 
     private fun attachTwoSided(viewer: TwosideTextDiffViewer, context: DiffContext, request: DiffRequest) {
+        // relationships/09 R15: the Compare with Original popup shows one declaration and no outline.
+        if (request.getUserData(CompareWithOriginal.NO_OUTLINE) == true) return
         val contents = (request as? ContentDiffRequest)?.contents ?: return
         if (contents.size != 2) return
         val old = contents[0] as? DocumentContent ?: return
@@ -75,6 +79,7 @@ class OutlineDiffExtension : DiffExtension() {
             project, viewer, context, splitter, languageId, fileName, file,
             old.document, new.document, viewer.editor1, viewer.editor2, reveal,
             lineComparison = true,
+            change = request.change(),
         )
         Disposer.register(viewer, controller)
         controller.start()
@@ -103,6 +108,7 @@ class OutlineDiffExtension : DiffExtension() {
         val controller = OutlineController(
             project, viewer, context, splitter, languageId, fileName, file,
             oldDocument, newDocument, oldEditor, newEditor, reveal,
+            change = request.change(),
         )
         Disposer.register(viewer, controller)
         controller.start()
@@ -135,6 +141,9 @@ class OutlineDiffExtension : DiffExtension() {
         controller.start()
     }
 }
+
+/** The change a request built from a change shows, for its change set (relationships/09 R3, R4); null for any other. */
+private fun DiffRequest.change(): Change? = CrossFileMoveService.changeKey()?.let(::getUserData)
 
 /**
  * The outline path a review tree left for the diff of [file], or of a file named [fileName] when the diff's content has

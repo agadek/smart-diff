@@ -84,6 +84,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show one gutter marker for all relationships of a declaration (outline/19 R1, settings/01 R33). */
         var groupRelationshipMarkers: Boolean = true
 
+        /** Link declarations moved to another file of the change set (relationships/09 R1, settings/01 R38). */
+        var linkCrossFileMoves: Boolean = true
+
         /** Highlight the changed runs inside changed lines in the SMART Diff viewer (declarations/10 R1). */
         var highlightChangedTokens: Boolean = true
 
@@ -276,6 +279,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.groupRelationshipMarkers
         set(value) = update { groupRelationshipMarkers = value }
 
+    /** Whether declarations moved to another file are linked (relationships/09 R1). Display-only: no new comparison (R25). */
+    var linkCrossFileMoves: Boolean
+        get() = current.linkCrossFileMoves
+        set(value) = update { linkCrossFileMoves = value }
+
     /**
      * Whether the SMART Diff viewer highlights changed runs in place of the native word highlights (declarations/10 R1).
      * Display-only: applying it rebuilds open outlines from the kept result without comparing again (R18).
@@ -410,6 +418,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode
             it.groupRelationshipMarkers = old.groupRelationshipMarkers
+            it.linkCrossFileMoves = old.linkCrossFileMoves
             it.highlightChangedTokens = old.highlightChangedTokens
             it.mergeGroupedBySide = old.mergeGroupedBySide
             it.mergeHideBothSides = old.mergeHideBothSides
@@ -448,7 +457,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         listOf(
             showChangesSummary, showChangesDeclarations, hiddenChangeTypes,
             formattingOnlyInline, maxChars, maxDeclarations, timeoutMillis, useStructureViewFallback, treeSitterLanguages,
-            markGeneratedFiles, summarizeGeneratedFiles, hideReviewed,
+            markGeneratedFiles, summarizeGeneratedFiles, hideReviewed, linkCrossFileMoves,
         )
 
     /** Told after the settings page is applied, so views that show results outside a diff can update. */

@@ -110,6 +110,8 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 
 **Size:** L in two steps. Step 1, whole declarations moved across files with links and Compare with Original, is L; most of the work is detection, the preview adds S–M. Step 2, code extracted into another file, is L.
 
+**Specified:** step 1 as [relationships/09 Moves across files](specs/relationships/09-moves-across-files.md), 2026-12-04: the change set is every file of the tree the diff was opened from, not only the open files, and the other file's diff opens with the declaration selected.
+
 **Open questions:**
 - The [relationship benchmark](RELATIONSHIP-BENCHMARK.md) needs cross-file cases, and the `no-new-wrong-pairs` gate still applies.
 - Which change sets are compared: only the files of the open diff window, or every file of the commit or pull request, and the cost of that on large sets.

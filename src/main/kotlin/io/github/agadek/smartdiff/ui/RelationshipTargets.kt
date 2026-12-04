@@ -9,7 +9,13 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import java.util.IdentityHashMap
 
 /** One relationship of a marked declaration: its wording in the refactorings view, and the row it leads to (outline/19 R5 to R7). */
-internal class RelationshipRow(val title: String, val path: OutlinePath, val kinds: Set<RelationshipKind>)
+internal class RelationshipRow(
+    val title: String,
+    val path: OutlinePath,
+    val kinds: Set<RelationshipKind>,
+    /** The cross-file move this row shows, whose marker offers its two actions (relationships/09 R21). */
+    val crossFile: CrossFileLink? = null,
+)
 
 /** A declaration to mark in the gutter, with its range on each side where it exists (outline/19 R2). */
 internal class RelationshipTarget(val oldRange: TextRange?, val newRange: TextRange?, val rows: List<RelationshipRow>)
