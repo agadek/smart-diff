@@ -409,6 +409,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
             select(selectedItem())
+            controller.rowSelected(selectedItem())
         }
         tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
@@ -524,11 +525,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }
 
     /**
-     * Says that no unreviewed change is left, or that none is shown while [hidden] are hidden: in the status line for a
-     * while, or in a balloon without one (outline/16 R4, R20).
+     * Shows a review navigation message, such as that no unreviewed change is left: in the status line for a while, or
+     * in a balloon without one (outline/16 R4, R20, outline/21 R2, R6).
      */
-    internal fun showAllReviewed(hidden: Int) {
-        val text = allReviewedText(hidden)
+    internal fun showStatusMessage(text: String) {
         updateStatusLine()
         if (!statusLine.isVisible || controller.isMinimised) {
             balloonShower(text)

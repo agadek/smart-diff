@@ -64,6 +64,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Say that hidden changes are unreviewed when all shown ones are reviewed (outline/16 R21, settings/01 R36). */
         var mentionHiddenUnreviewed: Boolean = true
 
+        /** Go on into the next or previous file of the diff window at the end of a file (outline/21 R1, settings/01 R37). */
+        var reviewAcrossFiles: Boolean = true
+
         /** Open a find field with the Find shortcut in the outline (outline/18 R1, settings/01 R32). */
         var findInOutline: Boolean = true
 
@@ -234,6 +237,10 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.mentionHiddenUnreviewed
         set(value) = update { mentionHiddenUnreviewed = value }
 
+    var reviewAcrossFiles: Boolean
+        get() = current.reviewAcrossFiles
+        set(value) = update { reviewAcrossFiles = value }
+
     /**
      * Whether the Find shortcut opens a find field in the outline (outline/18 R1). Display-only: applying it updates open
      * outlines without comparing again (R15).
@@ -396,6 +403,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.quieterOutlineRows = old.quieterOutlineRows
             it.reviewNavigation = old.reviewNavigation
             it.mentionHiddenUnreviewed = old.mentionHiddenUnreviewed
+            it.reviewAcrossFiles = old.reviewAcrossFiles
             it.findInOutline = old.findInOutline
             it.labelLegend = old.labelLegend
             it.labelLegendHintShown = old.labelLegendHintShown

@@ -67,6 +67,7 @@ class SettingHelpTest : BasePlatformTestCase() {
         val dependsOn = mapOf(
             "Summarize generated files in the Changes tree" to "Mark generated files",
             "Mention hidden unreviewed changes when all shown ones are reviewed" to "Review navigation in the outline",
+            "Continue review navigation in the next file" to "Review navigation in the outline",
             "Group relationship markers in the editor gutter" to "Mark moved code in the editors",
         )
         for ((text, parent) in dependsOn) {

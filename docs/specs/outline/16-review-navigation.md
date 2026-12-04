@@ -33,7 +33,7 @@ Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01
 ## Out of scope
 
 - Review progress across files in the Changes tree and the review trees ([changes-tree/09](../changes-tree/09-review-progress.md)).
-- Moving to the next file with unreviewed changes.
+- Moving to the next file with unreviewed changes: [review across files](21-review-across-files.md) adds it.
 - Shortcuts that a desktop environment takes before the IDE sees them; the user can change the shortcuts in Keymap.
 - The merge outline and three-sided diffs.
 
@@ -43,4 +43,5 @@ Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01
 - [Find in the outline](18-find-in-outline.md) (R16)
 - [Reviewed marks](12-reviewed-marks.md), [outline caret follow](07-outline-caret-follow.md), [wheel steps through rows](08-wheel-steps-through-rows.md), [outline toggle](02-outline-toggle.md) R12
 - [Settings page](../settings/01-settings-page.md) R30
+- [Review across files](21-review-across-files.md): the actions go on into the next file
 - [Product scope](../README.md#product-scope) P8

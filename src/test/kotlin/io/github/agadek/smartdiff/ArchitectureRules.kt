@@ -83,6 +83,7 @@ class ArchitectureRules(private val root: String) {
         "org.jetbrains.plugins.scala.." to listOf("$root.engine.declarations.psi.scala..", "$root.references.ScalaReferenceResolver"),
         "com.jetbrains.python.." to listOf("$root.engine.declarations.psi.python..", "$root.references.PythonReferenceResolver"),
         "org.jetbrains.kotlin.analysis.." to listOf("$root.references.KotlinReferenceResolver"),
+        "com.intellij.openapi.actionSystem.ex.ActionUtil" to listOf("$root.ui.DiffWindowFiles"),
     )
 
     /** One rule per entry of [platformApiAdapters], by API (platform/01 R7). */

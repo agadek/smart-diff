@@ -45,7 +45,7 @@ internal object ReviewNavigation {
             ?: rows.indices.firstOrNull { same(rows[it].item, item) }
 
     /** Titles are not unique in a file, so the ranges tell two rows apart too. */
-    private fun same(a: OutlineItem, b: OutlineItem): Boolean =
+    fun same(a: OutlineItem, b: OutlineItem): Boolean =
         a.kind == b.kind && a.title == b.title && a.node === b.node && a.oldRange == b.oldRange && a.newRange == b.newRange &&
             a.frames == b.frames
 }

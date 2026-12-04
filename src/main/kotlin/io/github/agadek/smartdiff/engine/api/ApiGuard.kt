@@ -27,6 +27,7 @@ enum class GuardedFeature(val displayName: String, val api: String) {
     SQL_REFERENCES("SQL rename usages", "the Database Tools and SQL plugin PSI"),
     CHANGES_TREE_HOOK("the Changes tree summaries", "the experimental Changes view API"),
     REVIEW_TREE_HOOK("the Git log and pull request tree summaries", "the changes tree, Git or collaboration tools API"),
+    REVIEW_ACROSS_FILES("review navigation into the next file", "the diff window's file navigation actions"),
 }
 
 /**
