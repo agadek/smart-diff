@@ -43,3 +43,4 @@ Status: implemented, 2026-11-24
 - [ADR 0011](../../adr/0011-rust-provider-build-target-spike.md)
 - [Format coverage plan, phase B3](../../FORMAT-COVERAGE.md#5-phases)
 - [Roadmap: More languages](../../ROADMAP.md#more-languages)
+- [CSS, SCSS and Less equivalence rules](../declarations/14-css-equivalence-rules.md), the opt-in rewrite-only rules for stylesheets

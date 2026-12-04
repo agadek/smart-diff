@@ -8,6 +8,7 @@ import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
+import io.github.agadek.smartdiff.engine.declarations.model.EquivalenceRuleImpl
 import io.github.agadek.smartdiff.engine.declarations.psi.DeclarationInfo
 import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
 
@@ -20,6 +21,9 @@ class CssDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIFI
     override val guardedFeature: GuardedFeature get() = GuardedFeature.CSS_PROVIDER
 
     override fun supports(languageId: String): Boolean = languageId in CssInterop.LANGUAGE_IDS
+
+    // declarations/14: the opt-in rewrite-only rules for CSS, SCSS and Less, pure token functions with no plugin class.
+    override val equivalenceRules: List<EquivalenceRuleImpl> get() = CssEquivalenceRules.ALL
 
     override fun parse(project: Project, text: CharSequence, fileName: String?, dialect: Language?): PsiFile =
         CssInterop.parse(project, text, languageOf(fileName))
