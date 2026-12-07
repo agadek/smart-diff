@@ -18,7 +18,7 @@ The feature works through this public surface only: it reads and sets `FoldRegio
 
 ### The row's ranges (R3, R7)
 
-For an `OutlineItem`, the ranges on each side are the same ones `OutlineNavigator.select` frames: `oldRange` and `newRange`, plus each entry of `frames`, so a relationship row covers every declaration it links (R7). A container row shown only because of changes under it uses its own range, which covers its children. A group row (`isGroup`) and a `FILE_REGION` row give no ranges: the file region's range is the whole file, and expanding it is the platform's own "expand all" (R8). An `UNANALYZED` row keeps its ranges, since they are the lines the engine could not read. Ranges are clamped to the document as in `OutlineNavigator`, because the documents may have changed since the comparison.
+For an `OutlineItem`, the ranges on each side are the same ones `OutlineNavigator.select` frames: `oldRange` and `newRange`, plus each entry of `frames`, so a relationship row covers every declaration it links (R7). A container row shown only because of changes under it uses its own range, which covers its children. A group row (`isGroup`) and a `FILE_REGION` row give no ranges: the file region can be spread over the whole file, and expanding it is the platform's own "expand all" (R8). An `UNANALYZED` row keeps its ranges, since they are the lines the engine could not read. Ranges are clamped to the document as in `OutlineNavigator`, because the documents may have changed since the comparison.
 
 ### Expanding (R3 to R6)
 

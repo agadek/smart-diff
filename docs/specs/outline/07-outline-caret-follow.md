@@ -41,6 +41,10 @@ does not stay on a method they have left.
   whose header was reformatted, keeps the selection as R3 does, so the whole class is not framed for unchanged code. An
   added, removed or moved container, or one whose own source was not compared by tokens, is followed anywhere in its
   range.
+- **R13** The "File region" row is selected by following only when the caret is in a part of the
+  [file region](../../GLOSSARY.md#file-region) that changed ([outline/01](01-structural-outline.md) R28). A caret on an
+  unchanged comment, or on an unchanged key of a YAML or JSON file whose file region is spread between its keys, keeps
+  the selection as R3 does, so the whole file is not framed.
 
 ## Out of scope
 
