@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui
 
+import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import io.github.agadek.smartdiff.engine.api.Confidence
@@ -217,9 +218,17 @@ object OutlineModel {
      * part on each side is the row's range and the others are its frames. A side with no changed part, such as the old
      * side of an added comment, has no range. Changed runs, when the region has them, show the changed tokens; otherwise
      * the changed parts are the row's details. When no part can be told apart the row keeps the region's span and parts.
+     * A line comparison's region ([lines], engines/04 R12) is kept as it is too: its parts are already the changed lines,
+     * a removed and an added line with the same text are both changes there, and its details hold within-line ranges.
      */
-    internal fun fileRegionRow(region: ChangeNode, tags: List<Tag>, oldText: CharSequence, newText: CharSequence): OutlineItem {
-        val parts = FileRegionParts.changed(region, oldText, newText)
+    internal fun fileRegionRow(
+        region: ChangeNode,
+        tags: List<Tag>,
+        oldText: CharSequence,
+        newText: CharSequence,
+        lines: Boolean = false,
+    ): OutlineItem {
+        val parts = (if (lines) null else FileRegionParts.changed(region, oldText, newText))
             ?: return OutlineItem(ItemKind.FILE_REGION, FILE_REGION_TITLE, tags, region.oldRange, region.newRange, region.details, node = region)
         val spans = parts.old.map { RangePair(it, null) } + parts.new.map { RangePair(null, it) }
         val details = if (region.comparedByTokens && region.changedRuns.isNotEmpty()) emptyList() else spans
@@ -261,7 +270,7 @@ object OutlineModel {
         )
         val rows = mutableListOf<OutlineItem>()
         result.fileRegion?.takeIf { it.isReported && !isHidden(it, hidden, markCommentOnly = markCommentOnly, hideReviewed = hideReviewed, reviewed = reviewedSet, rewriteOnly = rewriteOnly) }?.let { region ->
-            rows += fileRegionRow(region, tags(region, markCommentOnly = markCommentOnly, rewriteOnly = rewriteOnly), oldText, newText)
+            rows += fileRegionRow(region, tags(region, markCommentOnly = markCommentOnly, rewriteOnly = rewriteOnly), oldText, newText, result.analysisNote == AnalysisNote.LINES)
                 .also { it.reviewed = reviewedState.isReviewed(it) }
         }
         rows += builder.children(result.changes)

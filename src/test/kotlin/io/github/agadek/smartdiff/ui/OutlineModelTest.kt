@@ -432,6 +432,36 @@ class OutlineModelTest {
         assertEquals(TextRange(0, 2), row.newRange)
     }
 
+    // outline/01 R28, engines/04 R12
+    @Test
+    fun `a line comparison's file region keeps its lines, same-text pairs and within-line ranges`() {
+        // A lone brace removed and added elsewhere, and an edited line with its within-line ranges.
+        val old = "a\n}\nb\nfoo bar\n"
+        val new = "a\nb\n}\nfoo baz\n"
+        val removedBrace = TextRange(2, 4)
+        val addedBrace = TextRange(4, 6)
+        val oldEdited = TextRange(6, 14)
+        val newEdited = TextRange(6, 14)
+        val inner = RangePair(TextRange(10, 13), TextRange(10, 13))
+        val details = listOf(
+            RangePair(removedBrace, null), RangePair(oldEdited, null),
+            RangePair(null, addedBrace), RangePair(null, newEdited),
+            inner,
+        )
+        val region = ChangeNode(
+            Subject.Region("file"), TextRange(2, 14), TextRange(4, 14), Presence.MATCHED,
+            content = Content.CHANGED, details = details,
+        )
+        val result = ComparisonResult(EngineId("lines"), "1", Status.ANALYZED, fileRegion = region, analysisNote = AnalysisNote.LINES)
+
+        val row = OutlineModel.build(result, old, new, formattingInline = false).single()
+
+        assertEquals("both braces and the edited line stay framed", TextRange(2, 14), row.oldRange)
+        assertEquals(TextRange(4, 14), row.newRange)
+        assertTrue(row.frames.isEmpty())
+        assertEquals("the within-line ranges stay in the details", details, row.details)
+    }
+
     /** A changed file region made of the parts [olds] and [news], found in order in [old] and [new]. */
     private fun regionNode(
         old: String,
