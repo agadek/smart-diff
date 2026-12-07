@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0-rc.2] - 2026-12-07
+
 ### Added
 
 - "Mark rewrite-only changes" has rules for CSS, SCSS and Less: hex colours in another case or short form (`#FFFFFF` and `#fff`), numbers with other zeros (`0.50` and `.5`), zero lengths without a unit (`margin: 0px` and `margin: 0`), strings with other quotes, the last semicolon of a block, and the case of property names, units and `!important`. A rule set that Prettier or a Stylelint fixer touched can show as `rewrite-only` instead of `changed`. Nothing in a selector, a custom property, an `@media` or other at-rule prelude, an SCSS or Less interpolation or a Less escape counts as a rewrite. Each rule has its own checkbox in a new "CSS, SCSS and Less" group on the settings page, on by default.
@@ -147,7 +149,8 @@
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.1...HEAD
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.2...HEAD
+[0.6.0-rc.2]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.1...v0.6.0-rc.2
 [0.6.0-rc.1]: https://github.com/agadek/smart-diff/compare/v0.5.0...v0.6.0-rc.1
 [0.5.0]: https://github.com/agadek/smart-diff/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/agadek/smart-diff/compare/v0.3.0...v0.4.0

@@ -2,7 +2,7 @@
 
 Status: 2026-11-30. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
 
-The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). 0.6.0-rc.1, a release candidate with the work marked "next release" below and the [interface improvements](#interface-improvements), is pending its [manual check](releases/0.6.0-rc.1-manual-check.md).
+The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). 0.6.0-rc.2, a release candidate with the work marked "next release" below and the [interface improvements](#interface-improvements), is pending the [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md) and [0.6.0-rc.2](releases/0.6.0-rc.2-manual-check.md) manual checks.
 
 ## Releases
 
@@ -37,6 +37,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 - **The [refactorings view manual check](VALIDATION.md#2026-11-09-refactorings-view-manual-check).**
 - **The 0.4.0 and 0.5.0 physical checks** on IC 2025.1.3 and IU 2026.3, pending since each release's validation.
 - **The [0.6.0-rc.1 manual check](releases/0.6.0-rc.1-manual-check.md):** the six outline interface improvements, the settings help, copy as Markdown, review progress, generated files, Rust equivalence rules and Tree-sitter code moves.
+- **The [0.6.0-rc.2 manual check](releases/0.6.0-rc.2-manual-check.md):** review across files from the keyboard, generated files by file name, and the PHP and CSS, SCSS and Less equivalence rules.
 - **Generated files** ([changes-tree/08](specs/changes-tree/08-generated-files.md), PR #239): a project with a `.gitattributes` marking one file `linguist-generated`, a changed `package-lock.json`, a Go file with the `Code generated … DO NOT EDIT.` header and an ordinary changed file; what Local Changes and the Commit tool window show with "Summarize generated files" off and on, and the outline's summary line for the generated file.
 - **Review progress in the Changes tree** ([changes-tree/09](specs/changes-tree/09-review-progress.md), PR #242): marking a file in Local Changes marks every change in its outline; marking one declaration in the outline shows `1 of M reviewed` in the tree; editing it drops the mark; the marks survive a restart; the same in a pull request's changes tree when an account is configured.
 
