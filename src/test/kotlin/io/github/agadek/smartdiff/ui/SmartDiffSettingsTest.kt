@@ -251,6 +251,25 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.reviewAcrossFiles)
     }
 
+    // relationships/09-moves-across-files R1, R24, R25; settings/01-settings-page R38
+    fun `test relationships 09 R1 cross-file moves are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.linkCrossFileMoves)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.linkCrossFileMoves = false
+
+        assertFalse(settings.state.linkCrossFileMoves)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertTrue("it rebuilds the trees", settings.treeRevision > tree)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.linkCrossFileMoves)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { linkCrossFileMoves = false })
+        assertFalse("a stored false value is read back", settings.linkCrossFileMoves)
+    }
+
     // outline/20-label-legend R1, R10, R12; settings/01-settings-page R34
     fun `test outline 20 R1 the legend is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

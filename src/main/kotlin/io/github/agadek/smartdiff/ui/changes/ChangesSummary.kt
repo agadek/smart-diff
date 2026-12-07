@@ -41,6 +41,8 @@ import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.generated.GeneratedFiles
+import io.github.agadek.smartdiff.ui.CrossFileMoves
+import io.github.agadek.smartdiff.ui.MoveCandidate
 import io.github.agadek.smartdiff.ui.OutlineItem
 import io.github.agadek.smartdiff.ui.OutlineModel
 import io.github.agadek.smartdiff.ui.OutlinePath
@@ -94,7 +96,9 @@ class ChangesSummaryModifier internal constructor(
         }
         val root = (builder as? TreeModelBuilder)?.myRoot ?: return
         val nodes = changeNodes(root)
-        val summaries = ChangesSummaryService.getInstance(project).summaries(nodes.map { it.userObject })
+        val changes = nodes.map { it.userObject }
+        // relationships/09 R13: the rows of declarations moved to another file of the tree carry their notes.
+        val summaries = CrossFileMoveService.annotate(project, changes, ChangesSummaryService.getInstance(project).summaries(changes))
         var hasDeclarationRows = false
         val service = ChangesSummaryService.getInstance(project)
         for ((node, summary) in nodes.zip(summaries)) {
@@ -306,6 +310,8 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
      */
     inner class SummaryScope internal constructor(
         private val maxExtraEntries: Int,
+        /** Whether this scope is a tree's, whose changes are a change set (relationships/09 R3); an outline's is not. */
+        internal val isTree: Boolean = true,
         private val refresh: () -> Unit,
     ) : com.intellij.openapi.Disposable {
         internal val cache = ConcurrentHashMap<Key, Entry>()
@@ -323,6 +329,10 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         @Volatile
         internal var current: Set<Key> = emptySet()
             private set
+
+        /** The changes this scope's tree last asked for, in order: its change set (relationships/09 R3). */
+        @Volatile
+        internal var changes: List<Change> = emptyList()
 
         @Volatile
         internal var generation = 0L
@@ -419,7 +429,8 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         parent: com.intellij.openapi.Disposable,
         refresh: () -> Unit,
         maxExtraEntries: Int = MAX_EXTRA_ENTRIES,
-    ): SummaryScope = SummaryScope(maxExtraEntries, refresh).also { com.intellij.openapi.util.Disposer.register(parent, it) }
+        isTree: Boolean = true,
+    ): SummaryScope = SummaryScope(maxExtraEntries, isTree, refresh).also { com.intellij.openapi.util.Disposer.register(parent, it) }
 
     /**
      * The summary of each of [changes], or null where it is not known yet or there is none: a file without an engine, a
@@ -436,6 +447,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         val stamp = currentAnalysisStamp()
         useStamp(stamp)
         val requests = changes.map { request(it, stamp) }
+        scope.changes = changes
         scope.retain(requests.mapNotNullTo(LinkedHashSet()) { it?.key })
         val generation = scope.generation
         val cache = scope.cache
@@ -616,6 +628,13 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             cache.remove(request.key, Entry.Pending)
             return
         }
+        // relationships/09: a summary another tree already computed for the same key is taken instead of comparing again.
+        val shared = computedElsewhere(request.key, scope)
+        if (shared != null) {
+            val current = cache[request.key] ?: return
+            if (cache.replace(request.key, current, shared)) scope.scheduleRefresh()
+            return
+        }
         val summary = try {
             summarize(request)
         } catch (e: ProcessCanceledException) {
@@ -714,13 +733,29 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             }
             else -> null
         }
+        // relationships/09 R2: the removed and added declarations another file's moves are matched against.
+        val candidates = when (result.status) {
+            Status.ANALYZED, Status.PARTIAL -> CrossFileMoves.candidates(items, oldText, newText)
+            else -> emptyList()
+        }
         return FileSummary(
             text, items,
             retryable = result.status == Status.FAILED && isTimedOut(result),
             tooltip = generated?.label,
             review = review,
+            candidates = candidates,
         )
     }
+
+    /** A summary of [key] that another scope holds, computed and not waiting for a retry. */
+    private fun computedElsewhere(key: Key, scope: SummaryScope): Entry.Done? =
+        scopes.firstNotNullOfOrNull { other ->
+            if (other === scope || other.isDisposed) null else (other.cache[key] as? Entry.Done)?.takeIf { it.retried || it.retryAt == Long.MAX_VALUE }
+        }
+
+    /** The change sets the trees last asked for (relationships/09 R3); an outline's own scope is not a tree's. */
+    internal fun changeSets(): List<List<Change>> =
+        scopes.filter { it.isTree && !it.isDisposed && it.changes.isNotEmpty() }.map { it.changes }
 
     /** A failed result for the time limit, or null when the cancellation came from somewhere else, such as project disposal. */
     private fun timedOut(engine: ComparisonEngine, deadline: Deadline, limits: Limits): ComparisonResult? =
@@ -821,7 +856,12 @@ class FileSummary(
     val tooltip: String? = null,
     /** What the tree needs to match reviewed marks; null for a file with a reason or `generated` (changes-tree/09 R10). */
     val review: ReviewIndex? = null,
-)
+    /** The file's removed and added declarations, for cross-file moves (relationships/09 R2); empty when not analyzed. */
+    val candidates: List<MoveCandidate> = emptyList(),
+) {
+    /** A copy with [items] in place of the rows, such as the rows with cross-file move notes (relationships/09 R13). */
+    fun withItems(items: List<OutlineItem>): FileSummary = FileSummary(text, items, retryable, tooltip, review, candidates)
+}
 
 /**
  * What [ChangesSummaryService.snapshot] finds for one change without computing anything: a summary for the current
