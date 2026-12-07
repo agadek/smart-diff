@@ -1,0 +1,171 @@
+case: okhttp-59b1dc7-RealConnection
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "okhttp"
+  commit: 59b1dc7e7f78e12d854d9e69dad84920ecb1b782
+  path: "okhttp/src/jvmMain/kotlin/okhttp3/internal/connection/RealConnection.kt"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "RealConnection", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "rawSocket", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "socket", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "handshake", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "protocol", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "http2Connection", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "source", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "sink", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "noNewExchanges", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "noCoalescedConnections", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "routeFailureCount", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "successCount", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "refusedStreamCount", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "allocationLimit", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "calls", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "idleAtNs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "isMultiplexed", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: PROPERTY, name: "isNew", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "noNewExchanges", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "noCoalescedConnections", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "incrementSuccessCount", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "connect", signature: "Int,Int,Int,Int,Boolean,Call,EventListener" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "connectTunnel", signature: "Int,Int,Int,Call,EventListener" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "connectSocket", signature: "Int,Int,Call,EventListener" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "establishProtocol", signature: "ConnectionSpecSelector,Int,Call,EventListener" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "startHttp2", signature: "Int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "connectTls", signature: "ConnectionSpecSelector" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "createTunnel", signature: "Int,Int,Request,HttpUrl" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "createTunnelRequest", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "isEligible", signature: "Address,List<Route>?" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "routeMatchesAny", signature: "List<Route>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "supportsUrl", signature: "HttpUrl" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "certificateSupportHost", signature: "HttpUrl,Handshake" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "newCodec", signature: "OkHttpClient,RealInterceptorChain" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "newWebSocketStreams", signature: "Exchange" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "route", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "cancel", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "socket", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "isHealthy", signature: "Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "onStream", signature: "Http2Stream" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "onSettings", signature: "Http2Connection,Settings" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "handshake", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "connectFailed", signature: "OkHttpClient,Route,IOException" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "trackFailure", signature: "RealCall,IOException?" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "protocol", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: FUNCTION, name: "toString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection", kind: OBJECT, name: "Companion", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection / object Companion", kind: PROPERTY, name: "NPE_THROW_WITH_NULL", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection / object Companion", kind: PROPERTY, name: "MAX_TUNNEL_ATTEMPTS", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection / object Companion", kind: PROPERTY, name: "IDLE_CONNECTION_HEALTHY_NS", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealConnection / object Companion", kind: FUNCTION, name: "newTestConnection", signature: "TaskRunner,RealConnectionPool,Route,Socket,Long" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. An isNew property is added."

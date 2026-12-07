@@ -1,0 +1,81 @@
+case: Exposed-eb8d09d-TestDbDsl
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "Exposed"
+  commit: eb8d09d2d69d6f2ad7810926dc4196d7adbf9aac
+  path: "buildSrc/src/main/kotlin/org/jetbrains/exposed/gradle/TestDbDsl.kt"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "", kind: FUNCTION, name: "testDb", signature: "String,TestDb.()->Unit" }
+      new: { path: "", kind: FUNCTION, name: "createDbTestTaskByDialect", signature: "TestDb,String,String" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: PROPERTY, name: "HEALTH_TIMEOUT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "TestDb", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb", kind: PROPERTY, name: "dialects", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb", kind: PROPERTY, name: "port", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb", kind: PROPERTY, name: "container", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb", kind: PROPERTY, name: "withContainer", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb", kind: PROPERTY, name: "colima", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb", kind: PROPERTY, name: "dependencies", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb", kind: PROPERTY, name: "ignoresSpringTests", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class TestDb", kind: CLASS, name: "DependencyBlock", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb / class DependencyBlock", kind: FUNCTION, name: "dependency", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb / class DependencyBlock", kind: FUNCTION, name: "dependency", signature: "Provider<MinimalExternalModuleDependency>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb", kind: FUNCTION, name: "dependencies", signature: "DependencyBlock.()->Unit" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDb", kind: FUNCTION, name: "dialects", signature: "vararg String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "testDb", signature: "String,TestDb.()->Unit" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: FUNCTION, name: "createDbTestTask", signature: "TestDb" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "formatDatabaseWithDialectTaskName", signature: "String,String" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "createDbTestTaskByDialect", signature: "TestDb,String,String" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "configureCompose", signature: "TestDb" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "delegatedTo", signature: "vararg TaskProvider<out AbstractTestTask>" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The test task registration of testDb is extracted into createDbTestTaskByDialect, called once per dialect; the draft is right."

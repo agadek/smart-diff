@@ -1,0 +1,135 @@
+case: okhttp-6846f1f-DnsOverHttps
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "okhttp"
+  commit: 6846f1f6795c393c278aa2c04ed8d4928d7c6520
+  path: "okhttp-dnsoverhttps/src/main/kotlin/okhttp3/dnsoverhttps/DnsOverHttps.kt"
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "includeHttps", signature: "Boolean" }
+      new: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "includeServiceMetadata", signature: "Boolean" }
+      usages: []
+    - kinds: [RENAME]
+      old: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "includeHttps", signature: null }
+      new: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "includeServiceMetadata", signature: null }
+      usages:
+        - old: "7850..7862"
+          new: "7889..7911"
+        - old: "8494..8506"
+          new: "8476..8498"
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "DnsOverHttps", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttps", kind: FUNCTION, name: "newCall", signature: "Dns.Request" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps", kind: FUNCTION, name: "validate", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps", kind: FUNCTION, name: "lookup", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps", kind: FUNCTION, name: "executeRequests", signature: "List<Call>,MutableList<InetAddress>,MutableList<Exception>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps", kind: FUNCTION, name: "processResponse", signature: "Response,MutableList<InetAddress>,MutableList<Exception>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps", kind: FUNCTION, name: "throwBestFailure", signature: "String,List<Exception>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps", kind: FUNCTION, name: "createCall", signature: "String,Int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps", kind: FUNCTION, name: "callsList", signature: "String,Boolean" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttps", kind: CLASS, name: "Builder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "client", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "url", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "includeIPv6", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "includeServiceMetadata", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "post", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "systemDns", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "bootstrapDnsHosts", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "resolvePrivateAddresses", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: PROPERTY, name: "resolvePublicAddresses", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "build", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "client", signature: "OkHttpClient" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "url", signature: "HttpUrl" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "includeServiceMetadata", signature: "Boolean" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "includeIPv6", signature: "Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "post", signature: "Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "resolvePrivateAddresses", signature: "Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "resolvePublicAddresses", signature: "Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "bootstrapDnsHosts", signature: "List<InetAddress>?" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "bootstrapDnsHosts", signature: "vararg InetAddress" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / class Builder", kind: FUNCTION, name: "systemDns", signature: "Dns" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps", kind: OBJECT, name: "Companion", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / object Companion", kind: PROPERTY, name: "DNS_MESSAGE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / object Companion", kind: PROPERTY, name: "MAX_RESPONSE_SIZE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / object Companion", kind: FUNCTION, name: "buildBootstrapClient", signature: "Builder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttps / object Companion", kind: FUNCTION, name: "isPrivateHost", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "includeHttps is renamed to includeServiceMetadata: the Builder function and the Builder property (whose default also changes to true). The draft found the function; the property rename is added."

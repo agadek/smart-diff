@@ -1,0 +1,120 @@
+case: commons-lang-13e38e1-CharRange
+language: JAVA
+corpus: java
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "commons-lang"
+  commit: 13e38e1fb3b37c93c2ce0497c5ab1428695ccf96
+  path: "src/main/java/org/apache/commons/lang3/CharRange.java"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "class CharRange / class CharacterIterator", kind: CONSTRUCTOR, name: "CharacterIterator", signature: "CharRange" }
+      new: { path: "class CharRange", kind: METHOD, name: "isEmpty", signature: "" }
+    - kinds: [EXTRACT]
+      old: { path: "class CharRange", kind: METHOD, name: "contains", signature: "CharRange" }
+      new: { path: "class CharRange", kind: METHOD, name: "isEmpty", signature: "" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "CharRange", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: CLASS, name: "CharacterIterator", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange / class CharacterIterator", kind: FIELD, name: "current", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange / class CharacterIterator", kind: FIELD, name: "range", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange / class CharacterIterator", kind: FIELD, name: "hasNext", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange / class CharacterIterator", kind: CONSTRUCTOR, name: "CharacterIterator", signature: "CharRange" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class CharRange / class CharacterIterator", kind: METHOD, name: "hasNext", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange / class CharacterIterator", kind: METHOD, name: "next", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange / class CharacterIterator", kind: METHOD, name: "prepareNext", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange / class CharacterIterator", kind: METHOD, name: "remove", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: FIELD, name: "serialVersionUID", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: FIELD, name: "EMPTY_ARRAY", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "is", signature: "char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "isIn", signature: "char,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "isNot", signature: "char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "isNotIn", signature: "char,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: FIELD, name: "start", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: FIELD, name: "end", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: FIELD, name: "negated", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: FIELD, name: "iToString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: CONSTRUCTOR, name: "CharRange", signature: "char,char,boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "contains", signature: "char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "contains", signature: "CharRange" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "equals", signature: "Object" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "getEnd", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "getStart", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "hashCode", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "isEmpty", signature: "" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "isNegated", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "iterator", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "readObject", signature: "ObjectInputStream" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRange", kind: METHOD, name: "toString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "isEmpty() is extracted from the empty-set checks of the CharacterIterator constructor and of contains(CharRange); the draft found only the constructor, contains(CharRange) is added."

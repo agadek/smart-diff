@@ -1,0 +1,348 @@
+case: attrs-deb9763-_make
+language: Python
+corpus: python
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "attrs"
+  commit: deb97638a7d01b58319c9c2279a201830cd45671
+  path: "src/attr/_make.py"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "", kind: FUNCTION, name: "_attrs_to_init_script", signature: "attrs, frozen, slots, pre_init, pre_init_has_args, post_init, cache_hash, base_attr_map, is_exc, needs_cached_setattr, has_cls_on_setattr, attrs_init" }
+      new: { path: "", kind: FUNCTION, name: "_determine_setters", signature: "frozen, slots, base_attr_map" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_OBJ_SETATTR", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_INIT_CONVERTER_PAT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_INIT_FACTORY_PAT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_CLASSVAR_PREFIXES", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_HASH_CACHE_FIELD", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_EMPTY_METADATA_SINGLETON", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_SENTINEL", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_DEFAULT_ON_SETATTR", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "_Nothing", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _Nothing", kind: VARIABLE, name: "NOTHING", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _Nothing", kind: FUNCTION, name: "__repr__", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _Nothing", kind: FUNCTION, name: "__bool__", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "NOTHING", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "_CacheHashWrapper", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _CacheHashWrapper", kind: FUNCTION, name: "__reduce__", signature: "self, _none_constructor, _args" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "attrib", signature: "default, validator, repr, cmp, hash, init, metadata, type, converter, factory, kw_only, eq, order, on_setattr, alias" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_compile_and_eval", signature: "script, globs, locs, filename" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_method", signature: "name, script, filename, globs, locals" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_attr_tuple_class", signature: "cls_name, attr_names" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_Attributes", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_is_class_var", signature: "annot" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_has_own_attribute", signature: "cls, attrib_name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_get_annotations", signature: "cls" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_collect_base_attrs", signature: "cls, taken_attr_names" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_collect_base_attrs_broken", signature: "cls, taken_attr_names" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_transform_attrs", signature: "cls, these, auto_attribs, kw_only, collect_by_mro, field_transformer" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_cached_property_getattr", signature: "cached_properties, original_getattr, cls" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_frozen_setattrs", signature: "self, name, value" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_frozen_delattrs", signature: "self, name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "_ClassBuilder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: VARIABLE, name: "__slots__", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "__init__", signature: "self, cls, these, slots, frozen, weakref_slot, getstate_setstate, auto_attribs, kw_only, cache_hash, is_exc, collect_by_mro, on_setattr, has_custom_setattr, field_transformer" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "__repr__", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "build_class", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "build_class", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "_patch_original_class", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "_create_slots_class", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "add_repr", signature: "self, ns" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "add_str", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "_make_getstate_setstate", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "make_unhashable", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "add_hash", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "add_init", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "add_match_args", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "add_attrs_init", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "add_eq", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "add_order", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "add_setattr", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _ClassBuilder", kind: FUNCTION, name: "_add_method_dunders", signature: "self, method" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_determine_attrs_eq_order", signature: "cmp, eq, order, default_eq" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_determine_attrib_eq_order", signature: "cmp, eq, order, default_eq" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_determine_whether_to_implement", signature: "cls, flag, auto_detect, dunders, default" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "attrs", signature: "maybe_cls, these, repr_ns, repr, cmp, hash, init, slots, frozen, weakref_slot, str, auto_attribs, kw_only, cache_hash, auto_exc, eq, order, auto_detect, collect_by_mro, getstate_setstate, on_setattr, field_transformer, match_args, unsafe_hash" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_attrs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_has_frozen_base_class", signature: "cls" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_generate_unique_filename", signature: "cls, func_name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_hash", signature: "cls, attrs, frozen, cache_hash" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_add_hash", signature: "cls, attrs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_ne", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_eq", signature: "cls, attrs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_order", signature: "cls, attrs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_add_eq", signature: "cls, attrs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_repr", signature: "attrs, ns, cls" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_add_repr", signature: "cls, ns, attrs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "fields", signature: "cls" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "fields_dict", signature: "cls" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "validate", signature: "inst" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_is_slot_cls", signature: "cls" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_is_slot_attr", signature: "a_name, base_attr_map" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_init", signature: "cls, attrs, pre_init, pre_init_has_args, post_init, frozen, slots, cache_hash, base_attr_map, is_exc, cls_on_setattr, attrs_init" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_setattr", signature: "attr_name, value_var, has_on_setattr" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_setattr_with_converter", signature: "attr_name, value_var, has_on_setattr" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_assign", signature: "attr_name, value, has_on_setattr" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_assign_with_converter", signature: "attr_name, value_var, has_on_setattr" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_determine_setters", signature: "frozen, slots, base_attr_map" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_attrs_to_init_script", signature: "attrs, frozen, slots, pre_init, pre_init_has_args, post_init, cache_hash, base_attr_map, is_exc, needs_cached_setattr, has_cls_on_setattr, attrs_init" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_default_init_alias_for", signature: "name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Attribute", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Attribute", kind: VARIABLE, name: "__slots__", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Attribute", kind: FUNCTION, name: "__init__", signature: "self, name, default, validator, repr, cmp, hash, init, inherited, metadata, type, converter, kw_only, eq, eq_key, order, order_key, on_setattr, alias" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Attribute", kind: FUNCTION, name: "__setattr__", signature: "self, name, value" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Attribute", kind: FUNCTION, name: "from_counting_attr", signature: "cls, name, ca, type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Attribute", kind: FUNCTION, name: "evolve", signature: "self, **changes" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Attribute", kind: FUNCTION, name: "__getstate__", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Attribute", kind: FUNCTION, name: "__setstate__", signature: "self, state" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Attribute", kind: FUNCTION, name: "_setattrs", signature: "self, name_values_pairs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_a", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "Attribute", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "_CountingAttr", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _CountingAttr", kind: VARIABLE, name: "__slots__", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _CountingAttr", kind: VARIABLE, name: "__attrs_attrs__", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _CountingAttr", kind: VARIABLE, name: "cls_counter", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _CountingAttr", kind: FUNCTION, name: "__init__", signature: "self, default, validator, repr, cmp, hash, init, converter, metadata, type, kw_only, eq, eq_key, order, order_key, on_setattr, alias" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _CountingAttr", kind: FUNCTION, name: "validator", signature: "self, meth" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _CountingAttr", kind: FUNCTION, name: "default", signature: "self, meth" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_CountingAttr", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Factory", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Factory", kind: VARIABLE, name: "__slots__", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Factory", kind: FUNCTION, name: "__init__", signature: "self, factory, takes_self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Factory", kind: FUNCTION, name: "__getstate__", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Factory", kind: FUNCTION, name: "__setstate__", signature: "self, state" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_f", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "Factory", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "make_class", signature: "name, attrs, bases, class_body, **attributes_arguments" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "_AndValidator", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _AndValidator", kind: VARIABLE, name: "_validators", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _AndValidator", kind: FUNCTION, name: "__call__", signature: "self, inst, attr, value" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "and_", signature: "*validators" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "pipe", signature: "*converters" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The setter selection of _attrs_to_init_script is extracted into _determine_setters, as the commit message says; the draft is right."

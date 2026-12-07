@@ -1,0 +1,255 @@
+case: Exposed-ce00bdd-OracleDialect
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "Exposed"
+  commit: ce00bdd03e812e543ed00eb46d560f36273120ec
+  path: "exposed-core/src/main/kotlin/org/jetbrains/exposed/sql/vendors/OracleDialect.kt"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "update", signature: "Table,List<Pair<Column<*>,Any?>>,Int?,Op<Boolean>?,Transaction" }
+      new: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "appendLimitClause", signature: "Int?,Boolean" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "OracleDataTypeProvider", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "byteType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "ubyteType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "shortType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "ushortType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "integerType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "integerAutoincType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "uintegerType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "uintegerAutoincType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "longType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "longAutoincType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "ulongType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "ulongAutoincType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "varcharType", signature: "Int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "textType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "mediumTextType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "largeTextType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "timeType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "binaryType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "binaryType", signature: "Int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "uuidType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "uuidToDB", signature: "UUID" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "dateTimeType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "booleanType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "booleanToStatementString", signature: "Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "booleanFromStringToBoolean", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "jsonType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleDataTypeProvider", kind: FUNCTION, name: "hexToDb", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "OracleFunctionProvider", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "random", signature: "Int?" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "charLength", signature: "Expression<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "substring", signature: "Expression<T>,Expression<Int>,Expression<Int>,QueryBuilder,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "concat", signature: "String,QueryBuilder,vararg Expression<*>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "groupConcat", signature: "GroupConcat<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "locate", signature: "QueryBuilder,Expression<T>,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "date", signature: "Expression<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "time", signature: "Expression<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "year", signature: "Expression<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "month", signature: "Expression<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "day", signature: "Expression<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "hour", signature: "Expression<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "minute", signature: "Expression<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "second", signature: "Expression<T>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "jsonExtract", signature: "Expression<T>,vararg String,Boolean,IColumnType<*>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "jsonExists", signature: "Expression<*>,vararg String,String?,IColumnType<*>,QueryBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "update", signature: "Table,List<Pair<Column<*>,Any?>>,Int?,Op<Boolean>?,Transaction" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "update", signature: "Join,List<Pair<Column<*>,Any?>>,Int?,Op<Boolean>?,Transaction" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "upsert", signature: "Table,List<Pair<Column<*>,Any?>>,String,List<Pair<Column<*>,Any?>>,List<Column<*>>,Op<Boolean>?,Transaction" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "delete", signature: "Boolean,Table,String?,Int?,Transaction" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "appendLimitClause", signature: "Int?,Boolean" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "delete", signature: "Boolean,Join,List<Table>,Op<Boolean>?,Int?,Transaction" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "queryLimitAndOffset", signature: "Int?,Long,Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "explain", signature: "Boolean,String?,String,Transaction" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "merge", signature: "Table,Table,Transaction,List<MergeStatement.Clause>,Op<Boolean>?" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object OracleFunctionProvider", kind: FUNCTION, name: "mergeSelect", signature: "Table,QueryAlias,Transaction,List<MergeStatement.Clause>,Op<Boolean>,Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "validateMergeCommandClauses", signature: "Transaction,List<MergeStatement.Clause>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "OracleDialect", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "supportsIfNotExists", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "needsSequenceToAutoInc", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "defaultReferenceOption", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "needsQuotesWhenSymbolsInNames", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "supportsMultipleGeneratedKeys", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "supportsOnlyIdentifiersInGeneratedKeys", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "supportsDualTableConcept", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "supportsOrderByNullsFirstLast", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "supportsOnUpdate", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "supportsSetDefaultReferenceOption", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: PROPERTY, name: "supportsRestrictReferenceOption", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: FUNCTION, name: "isAllowedAsColumnDefault", signature: "Expression<*>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: FUNCTION, name: "dropIndex", signature: "String,String,Boolean,Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: FUNCTION, name: "modifyColumn", signature: "Column<*>,ColumnDiff" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: FUNCTION, name: "createDatabase", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: FUNCTION, name: "listDatabases", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: FUNCTION, name: "dropDatabase", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: FUNCTION, name: "setSchema", signature: "Schema" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: FUNCTION, name: "createSchema", signature: "Schema" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: FUNCTION, name: "dropSchema", signature: "Schema,Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class OracleDialect", kind: OBJECT, name: "Companion", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The ROWNUM limit clause of update is extracted into appendLimitClause, which the rewritten delete also uses; the draft is right."

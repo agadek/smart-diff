@@ -227,8 +227,8 @@ class RelationshipBenchmarkTest : BasePlatformTestCase() {
         val entries = RelationshipBenchmark.parseCorpus(File("src/test/testData/relationships-corpus-full.txt"))
         assertEquals("453 checked-in cases", 453, entries.count { it.path != null })
         assertEquals(
-            "150 real commits",
-            150,
+            "176 real commits: 30 per corpus and 26 fresh held-out ones",
+            176,
             entries.filter { it.repository != null }.sumOf { entry -> entry.arguments.count { Regex("[0-9a-f]{40}").matches(it) } },
         )
         val labels = entries.mapNotNull { it.path }.map { RelationshipBenchmark.parseLabel(File(it, "label.yaml")) }
@@ -250,7 +250,7 @@ class RelationshipBenchmarkTest : BasePlatformTestCase() {
                 .toList()
         }
         val commitRenames = commitLabels.flatMap { it.relationships }.filter { RelationshipBenchmark.Kind.RENAME in it.kinds }
-        assertEquals("136 labelled renames; gate reports may list misses", 136, renames + commitRenames.size)
+        assertEquals("146 labelled renames; gate reports may list misses", 146, renames + commitRenames.size)
         assertTrue("the real commits have renames to review", commitRenames.isNotEmpty())
         assertTrue("every real-commit rename has a usages list", commitRenames.all { it.usages != null })
     }
@@ -353,7 +353,9 @@ class RelationshipBenchmarkTest : BasePlatformTestCase() {
         assertTrue("the full list names the real-commit clones", commits.size >= 4)
         val hashes = commits.flatMap { line -> Regex("[0-9a-f]{40}").findAll(line.line).map { it.value }.toList() }
         val folders = checkedInCommitFolders()
-        assertEquals("every checked-in labelled commit is in the list, once", folders.size, hashes.distinct().size)
+        // A commit that changed files of two corpora, such as a Kotlin file and a Java test, has a folder in each.
+        val commitFolders = folders.map { "${it.parentFile.name}/${it.name}" }.distinct()
+        assertEquals("every checked-in labelled commit is in the list, once", commitFolders.size, hashes.distinct().size)
         for (folder in folders) {
             assertTrue(
                 "the list names the commit folder ${folder.parentFile.name}/${folder.name}",

@@ -1,0 +1,48 @@
+case: Exposed-ce00bdd-DeleteTests
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "Exposed"
+  commit: ce00bdd03e812e543ed00eb46d560f36273120ec
+  path: "exposed-tests/src/test/kotlin/org/jetbrains/exposed/sql/tests/shared/dml/DeleteTests.kt"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "DeleteTests", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DeleteTests", kind: PROPERTY, name: "limitNotSupported", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DeleteTests", kind: FUNCTION, name: "testDelete01", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DeleteTests", kind: FUNCTION, name: "testDeleteTableInContext", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DeleteTests", kind: FUNCTION, name: "testDeleteWithLimit", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DeleteTests", kind: FUNCTION, name: "testDeleteWithSingleJoin", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DeleteTests", kind: FUNCTION, name: "testDeleteWithMultipleAliasJoins", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DeleteTests", kind: FUNCTION, name: "testDeleteWithJoinQuery", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DeleteTests", kind: FUNCTION, name: "testDeleteWithJoinAndLimit", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DeleteTests", kind: FUNCTION, name: "testDeleteIgnoreWithJoin", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file."

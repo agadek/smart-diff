@@ -1,0 +1,54 @@
+case: Exposed-eb8d09d-H2Tests
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "Exposed"
+  commit: eb8d09d2d69d6f2ad7810926dc4196d7adbf9aac
+  path: "exposed-tests/src/test/kotlin/org/jetbrains/exposed/sql/tests/h2/H2Tests.kt"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: CLASS, name: "H2Tests", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests", kind: FUNCTION, name: "testH2VersionIsCorrect", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class H2Tests", kind: FUNCTION, name: "insertInH2", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests", kind: FUNCTION, name: "replaceAsInsertInH2", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests", kind: FUNCTION, name: "closeAndUnregister", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests", kind: FUNCTION, name: "addAutoPrimaryKey", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests", kind: FUNCTION, name: "testH2V1WithBigDecimalFunctionThatReturnsShort", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests", kind: CLASS, name: "WrappedTransactionManager", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests", kind: OBJECT, name: "Testing", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests / object Testing", kind: PROPERTY, name: "id", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests / object Testing", kind: PROPERTY, name: "string", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class H2Tests / object Testing", kind: PROPERTY, name: "primaryKey", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file."

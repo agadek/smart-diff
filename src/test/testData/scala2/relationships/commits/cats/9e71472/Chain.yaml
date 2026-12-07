@@ -1,0 +1,382 @@
+case: cats-9e71472-Chain
+language: Scala
+corpus: scala2
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "cats"
+  commit: 9e71472d09f00afe329163b7fffa3863b14296a3
+  path: "core/src/main/scala/cats/data/Chain.scala"
+expected:
+  relationships:
+    - kinds: [INLINE]
+      old: { path: "object ChainMonoid", kind: FUNCTION, name: "apply", signature: null }
+      new: { path: "class ChainInstances", kind: FUNCTION, name: "catsDataMonoidForChain", signature: null }
+    - kinds: [RENAME, MOVE]
+      old: { path: "object ChainMonoid", kind: PROPERTY, name: "singleton", signature: null }
+      new: { path: "class ChainInstances", kind: PROPERTY, name: "theMonoid", signature: null }
+      usages:
+        - old: "44579..44588"
+          new: "35947..35956"
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Chain", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "uncons", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "initLast", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "headOption", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "lastOption", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "isEmpty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "nonEmpty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "isEmptyOrSingleton", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "concat", signature: "Chain[A2]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "++", signature: "Chain[A2]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "prepend", signature: "A2" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "+:", signature: "A2" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "append", signature: "A2" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: ":+", signature: "A2" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "map", signature: "A => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "flatMap", signature: "A => Chain[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "foldLeft", signature: "B;(B,A) => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "takeWhile", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "dropWhile", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "foldRight", signature: "B;(A,B) => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "collect", signature: "PartialFunction[A,B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "collectFirst", signature: "PartialFunction[A,B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "collectFirstSome", signature: "A => Option[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "filter", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "filterNot", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "find", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "exists", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "forall", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "contains", signature: "AA;implicit Eq[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "zipWith", signature: "Chain[B];(A,B) => C" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "zipWithIndex", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "groupBy", signature: "A => B;implicit Order[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "groupMap", signature: "A => K;A => B;implicit Order[K]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "groupMapReduce", signature: "A => K;A => B;implicit Order[K],Semigroup[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "groupMapReduceWith", signature: "A => K;A => B;(B,B) => B;implicit Order[K]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "reverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "deleteFirst", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "foreachUntil", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "iterator", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "reverseIterator", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "length", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "size", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "lengthCompare", signature: "Long" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "sizeCompare", signature: "Long" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "toList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "toVector", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "===", signature: "Chain[AA];implicit Eq[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "distinct", signature: "implicit Order[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "distinctBy", signature: "A => B;implicit Order[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "show", signature: "implicit Show[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "hash", signature: "implicit Hash[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "equals", signature: "Any" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "hashCode", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "get", signature: "Long" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "sortBy", signature: "A => B;implicit Order[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Chain", kind: FUNCTION, name: "sorted", signature: "implicit Order[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "Chain", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: PROPERTY, name: "sentinel", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: CLASS, name: "NonEmpty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: OBJECT, name: "Empty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: CLASS, name: "Singleton", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: CLASS, name: "Append", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class Append", kind: CONSTRUCTOR, name: "", signature: "Chain[A],Chain[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class Append", kind: FUNCTION, name: "left", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class Append", kind: FUNCTION, name: "right", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class Append", kind: FUNCTION, name: "copy", signature: "Chain[A],Chain[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class Append", kind: FUNCTION, name: "`copy$default$1`", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class Append", kind: FUNCTION, name: "`copy$default$2`", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: OBJECT, name: "Append", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / object Append", kind: FUNCTION, name: "apply", signature: "Chain[A],Chain[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: CLASS, name: "Wrap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: FUNCTION, name: "unapplySeq", signature: "Chain[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: OBJECT, name: "==:", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / object ==:", kind: FUNCTION, name: "unapply", signature: "Chain[T]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: OBJECT, name: ":==", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / object :==", kind: FUNCTION, name: "unapply", signature: "Chain[T]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: PROPERTY, name: "nil", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: FUNCTION, name: "empty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: FUNCTION, name: "one", signature: "A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: FUNCTION, name: "concat", signature: "Chain[A],Chain[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: FUNCTION, name: "fromOption", signature: "Option[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: FUNCTION, name: "apply", signature: "A*" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: FUNCTION, name: "traverseViaChain", signature: "immutable.IndexedSeq[A];A => G[B];implicit Applicative[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: FUNCTION, name: "traverseFilterViaChain", signature: "immutable.IndexedSeq[A];A => G[Option[B]];implicit Applicative[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: CLASS, name: "ChainIterator", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainIterator", kind: CONSTRUCTOR, name: "", signature: "Chain[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainIterator", kind: PROPERTY, name: "c", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainIterator", kind: PROPERTY, name: "rights", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainIterator", kind: PROPERTY, name: "currentIterator", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainIterator", kind: FUNCTION, name: "hasNext", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainIterator", kind: FUNCTION, name: "next", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain", kind: CLASS, name: "ChainReverseIterator", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainReverseIterator", kind: CONSTRUCTOR, name: "", signature: "Chain[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainReverseIterator", kind: PROPERTY, name: "c", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainReverseIterator", kind: PROPERTY, name: "lefts", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainReverseIterator", kind: PROPERTY, name: "currentIterator", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainReverseIterator", kind: FUNCTION, name: "hasNext", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Chain / class ChainReverseIterator", kind: FUNCTION, name: "next", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "ChainInstances", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ChainInstances", kind: FUNCTION, name: "catsDataMonoidForChain", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class ChainInstances", kind: PROPERTY, name: "catsDataInstancesForChain", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ChainInstances", kind: FUNCTION, name: "catsDataShowForChain", signature: "implicit Show[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ChainInstances", kind: FUNCTION, name: "catsDataOrderForChain", signature: "implicit Order[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ChainInstances", kind: PROPERTY, name: "catsDataTraverseFilterForChain", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ChainInstances", kind: PROPERTY, name: "theMonoid", signature: null }
+      presence: MATCHED
+      content: CHANGED
+      moved: true
+    - subject: { path: "", kind: CLASS, name: "ChainInstances1", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ChainInstances1", kind: FUNCTION, name: "catsDataPartialOrderForChain", signature: "implicit PartialOrder[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "ChainInstances2", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ChainInstances2", kind: FUNCTION, name: "catsDataHashForChain", signature: "implicit Hash[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "ChainInstances3", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ChainInstances3", kind: FUNCTION, name: "catsDataEqForChain", signature: "implicit Eq[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "ChainPartialOrder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait ChainPartialOrder", kind: FUNCTION, name: "A", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait ChainPartialOrder", kind: FUNCTION, name: "partialCompare", signature: "Chain[A],Chain[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait ChainPartialOrder", kind: FUNCTION, name: "eqv", signature: "Chain[A],Chain[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "ChainMonoid", signature: null }
+      presence: REMOVED
+      content: UNCHANGED
+    - subject: { path: "object ChainMonoid", kind: FUNCTION, name: "apply", signature: null }
+      presence: REMOVED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The ChainMonoid object is removed: apply is inlined into catsDataMonoidForChain, and its singleton value moves into ChainInstances as theMonoid. The draft found the inlining; the rename and move of the value is added."

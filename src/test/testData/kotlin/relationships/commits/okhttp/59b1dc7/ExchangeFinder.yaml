@@ -1,0 +1,78 @@
+case: okhttp-59b1dc7-ExchangeFinder
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "okhttp"
+  commit: 59b1dc7e7f78e12d854d9e69dad84920ecb1b782
+  path: "okhttp/src/jvmMain/kotlin/okhttp3/internal/connection/ExchangeFinder.kt"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "class ExchangeFinder", kind: FUNCTION, name: "findConnection", signature: "Int,Int,Int,Int,Boolean" }
+      new: { path: "class ExchangeFinder", kind: FUNCTION, name: "tryReuseCallConnection", signature: "" }
+    - kinds: [EXTRACT]
+      old: { path: "class ExchangeFinder", kind: FUNCTION, name: "findConnection", signature: "Int,Int,Int,Int,Boolean" }
+      new: { path: "class ExchangeFinder", kind: FUNCTION, name: "routeNewConnection", signature: "" }
+    - kinds: [EXTRACT]
+      old: { path: "class ExchangeFinder", kind: FUNCTION, name: "findConnection", signature: "Int,Int,Int,Int,Boolean" }
+      new: { path: "class ExchangeFinder", kind: FUNCTION, name: "findPooledConnection", signature: "RealConnection?,List<Route>?" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "ExchangeFinder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: PROPERTY, name: "routeSelection", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: PROPERTY, name: "routeSelector", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: PROPERTY, name: "refusedStreamCount", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: PROPERTY, name: "connectionShutdownCount", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: PROPERTY, name: "otherFailureCount", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: PROPERTY, name: "nextRouteToTry", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "find", signature: "OkHttpClient,RealInterceptorChain" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "findHealthyConnection", signature: "Int,Int,Int,Int,Boolean,Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "findConnection", signature: "Int,Int,Int,Int,Boolean" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "tryReuseCallConnection", signature: "" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "routeNewConnection", signature: "" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "findPooledConnection", signature: "RealConnection?,List<Route>?" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "trackFailure", signature: "IOException" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "retryAfterFailure", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "retryRoute", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ExchangeFinder", kind: FUNCTION, name: "sameHostAndPort", signature: "HttpUrl" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "findConnection is split into tryReuseCallConnection, routeNewConnection and findPooledConnection, each from its own block of findConnection; the draft found only tryReuseCallConnection, the other two are added."

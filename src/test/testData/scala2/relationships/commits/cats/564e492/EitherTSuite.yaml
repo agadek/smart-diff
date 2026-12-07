@@ -1,0 +1,21 @@
+case: cats-564e492-EitherTSuite
+language: Scala
+corpus: scala2
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "cats"
+  commit: 564e4922e9e388a4056c39e64cf23807b12f5d6a
+  path: "tests/src/test/scala/cats/tests/EitherTSuite.scala"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: CLASS, name: "EitherTSuite", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class EitherTSuite", kind: PROPERTY, name: "iso", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. The tests follow the rename."

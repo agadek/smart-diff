@@ -1,0 +1,36 @@
+case: spring-petclinic-a6efbed-ValidatorTests
+language: JAVA
+corpus: java
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "spring-petclinic"
+  commit: a6efbed773f61a271c071461326940786998722e
+  path: "src/test/java/org/springframework/samples/petclinic/model/ValidatorTests.java"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "class ValidatorTests", kind: METHOD, name: "shouldNotValidateWhenFirstNameEmpty", signature: "" }
+      new: { path: "class ValidatorTests", kind: METHOD, name: "getOnlyViolation", signature: "Set<ConstraintViolation<T>>" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "ValidatorTests", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ValidatorTests", kind: METHOD, name: "createValidator", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ValidatorTests", kind: METHOD, name: "getOnlyViolation", signature: "Set<ConstraintViolation<T>>" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class ValidatorTests", kind: METHOD, name: "shouldNotValidateWhenFirstNameEmpty", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class ValidatorTests", kind: METHOD, name: "shouldNotValidateWhenLastNameEmpty", signature: "" }
+      presence: ADDED
+      content: UNCHANGED
+  ambiguous: []
+notes: "getOnlyViolation is extracted from shouldNotValidateWhenFirstNameEmpty and reused by the new lastName test; the draft is right."

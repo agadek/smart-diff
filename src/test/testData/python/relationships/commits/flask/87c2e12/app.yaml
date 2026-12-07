@@ -1,0 +1,333 @@
+case: flask-87c2e12-app
+language: Python
+corpus: python
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "flask"
+  commit: 87c2e121e0bf32f5234eabbf4773a82f9d5523d2
+  path: "flask/app.py"
+expected:
+  relationships:
+    - kinds: [INLINE]
+      old: { path: "class Flask", kind: FUNCTION, name: "_set_debug_value", signature: "self, value" }
+      new: { path: "class Flask", kind: FUNCTION, name: "_set_debug", signature: "self, value" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_sentinel", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_make_timedelta", signature: "value" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "setupmethod", signature: "f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Flask", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "request_class", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "response_class", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "jinja_environment", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "app_ctx_globals_class", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "config_class", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "testing", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "secret_key", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "session_cookie_name", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "permanent_session_lifetime", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "send_file_max_age_default", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "use_x_sendfile", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "json_encoder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "json_decoder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "jinja_options", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "default_config", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "url_rule_class", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "test_client_class", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "session_interface", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "import_name", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "template_folder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "root_path", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "__init__", signature: "self, import_name, static_url_path, static_folder, static_host, host_matching, template_folder, instance_path, instance_relative_config, root_path" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "name", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "propagate_exceptions", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "preserve_context_on_exception", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "logger", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "jinja_env", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "got_first_request", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "make_config", signature: "self, instance_relative" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "auto_find_instance_path", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "open_instance_resource", signature: "self, resource, mode" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "_get_templates_auto_reload", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "_set_templates_auto_reload", signature: "self, value" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "templates_auto_reload", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "create_jinja_environment", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "create_global_jinja_loader", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "select_jinja_autoescape", signature: "self, filename" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "update_template_context", signature: "self, context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "make_shell_context", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "env", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "_get_debug", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "_set_debug", signature: "self, value" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class Flask", kind: VARIABLE, name: "debug", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "_set_debug_value", signature: "self, value" }
+      presence: REMOVED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "run", signature: "self, host, port, debug, load_dotenv, **options" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "test_client", signature: "self, use_cookies, **kwargs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "open_session", signature: "self, request" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "save_session", signature: "self, session, response" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "make_null_session", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "register_blueprint", signature: "self, blueprint, **options" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "iter_blueprints", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "add_url_rule", signature: "self, rule, endpoint, view_func, provide_automatic_options, **options" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "route", signature: "self, rule, **options" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "endpoint", signature: "self, endpoint" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "_get_exc_class_and_code", signature: "exc_class_or_code" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "errorhandler", signature: "self, code_or_exception" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "register_error_handler", signature: "self, code_or_exception, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "_register_error_handler", signature: "self, key, code_or_exception, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "template_filter", signature: "self, name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "add_template_filter", signature: "self, f, name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "template_test", signature: "self, name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "add_template_test", signature: "self, f, name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "template_global", signature: "self, name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "add_template_global", signature: "self, f, name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "before_request", signature: "self, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "before_first_request", signature: "self, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "after_request", signature: "self, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "teardown_request", signature: "self, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "teardown_appcontext", signature: "self, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "context_processor", signature: "self, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "shell_context_processor", signature: "self, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "url_value_preprocessor", signature: "self, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "url_defaults", signature: "self, f" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "_find_error_handler", signature: "self, e" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "handle_http_exception", signature: "self, e" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "trap_http_exception", signature: "self, e" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "handle_user_exception", signature: "self, e" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "handle_exception", signature: "self, e" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "log_exception", signature: "self, exc_info" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "raise_routing_exception", signature: "self, request" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "dispatch_request", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "full_dispatch_request", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "finalize_request", signature: "self, rv, from_error_handler" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "try_trigger_before_first_request_functions", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "make_default_options_response", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "should_ignore_error", signature: "self, error" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "make_response", signature: "self, rv" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "create_url_adapter", signature: "self, request" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "inject_url_defaults", signature: "self, endpoint, values" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "handle_url_build_error", signature: "self, error, endpoint, values" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "preprocess_request", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "process_response", signature: "self, response" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "do_teardown_request", signature: "self, exc" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "do_teardown_appcontext", signature: "self, exc" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "app_context", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "request_context", signature: "self, environ" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "test_request_context", signature: "self, *args, **kwargs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "wsgi_app", signature: "self, environ, start_response" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "__call__", signature: "self, environ, start_response" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Flask", kind: FUNCTION, name: "__repr__", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "_set_debug_value is inlined into the debug setter _set_debug; the draft is right."

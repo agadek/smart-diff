@@ -1,0 +1,192 @@
+case: cats-9654b3d-FreeT
+language: Scala
+corpus: scala2
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "cats"
+  commit: 9654b3d6fc4c520ae321af1a903f96e1dde1159c
+  path: "free/src/main/scala/cats/free/FreeT.scala"
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "object FreeT", kind: CLASS, name: "Gosub", signature: null }
+      new: { path: "object FreeT", kind: CLASS, name: "FlatMapped", signature: null }
+      usages:
+        - old: "499..504"
+          new: "499..509"
+        - old: "725..730"
+          new: "730..740"
+        - old: "748..753"
+          new: "758..768"
+        - old: "1017..1022"
+          new: "1032..1042"
+        - old: "1040..1045"
+          new: "1060..1070"
+        - old: "1637..1642"
+          new: "1662..1672"
+        - old: "1871..1876"
+          new: "1901..1911"
+        - old: "2326..2331"
+          new: "2361..2371"
+        - old: "2554..2559"
+          new: "2594..2604"
+        - old: "3548..3553"
+          new: "3593..3603"
+        - old: "3746..3751"
+          new: "3796..3806"
+        - old: "3896..3901"
+          new: "3951..3961"
+        - old: "3941..3946"
+          new: "4001..4011"
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "FreeT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FreeT", kind: FUNCTION, name: "map", signature: "A => B;implicit Applicative[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FreeT", kind: FUNCTION, name: "flatMap", signature: "A => FreeT[S,M,B]" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class FreeT", kind: FUNCTION, name: "hoist", signature: "M ~> N" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class FreeT", kind: FUNCTION, name: "interpret", signature: "S ~> T;implicit Functor[M]" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class FreeT", kind: FUNCTION, name: "foldMap", signature: "S ~> M;implicit MonadRec[M]" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class FreeT", kind: FUNCTION, name: "resume", signature: "implicit Functor[S],MonadRec[M]" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class FreeT", kind: FUNCTION, name: "runM", signature: "S[FreeT[S,M,A]] => M[FreeT[S,M,A]];implicit Functor[S],MonadRec[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FreeT", kind: FUNCTION, name: "toM", signature: "implicit Applicative[M]" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class FreeT", kind: FUNCTION, name: "step", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: OBJECT, name: "FreeT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT", kind: CLASS, name: "Suspend", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT", kind: CLASS, name: "FlatMapped", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT / class FlatMapped", kind: TYPE_ALIAS, name: "A", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT / class FlatMapped", kind: FUNCTION, name: "a", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT / class FlatMapped", kind: FUNCTION, name: "f", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT", kind: FUNCTION, name: "pure", signature: "A;implicit Applicative[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT", kind: FUNCTION, name: "suspend", signature: "M[A Xor S[FreeT[S,M,A]]];implicit Applicative[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT", kind: FUNCTION, name: "tailRecM", signature: "A;A => FreeT[S,M,A Xor B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT", kind: FUNCTION, name: "liftT", signature: "M[A];implicit Functor[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT", kind: FUNCTION, name: "liftTU", signature: "MA;implicit Unapply[Functor,MA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT", kind: FUNCTION, name: "liftF", signature: "S[A];implicit Applicative[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object FreeT", kind: FUNCTION, name: "roll", signature: "S[FreeT[S,M,A]];implicit Applicative[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FreeTInstances3", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTInstances3", kind: FUNCTION, name: "catsFreeMonadStateForFreeT", signature: "implicit MonadState[M,E]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FreeTInstances2", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTInstances2", kind: FUNCTION, name: "catsFreeMonadErrorForFreeT", signature: "implicit MonadError[M,E]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FreeTInstances1", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTInstances1", kind: FUNCTION, name: "catsFreeFlatMapForFreeT", signature: "implicit Applicative[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTInstances1", kind: FUNCTION, name: "catsFreeTransLiftForFreeT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FreeTInstances0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTInstances0", kind: FUNCTION, name: "catsFreeMonadForFreeT", signature: "implicit Applicative[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTInstances0", kind: FUNCTION, name: "catsFreeCombineForFreeT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FreeTInstances", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTInstances", kind: FUNCTION, name: "catsFreeMonadCombineForFreeT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FreeTFlatMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTFlatMap", kind: FUNCTION, name: "M", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTFlatMap", kind: FUNCTION, name: "map", signature: "FreeT[S,M,A];A => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTFlatMap", kind: FUNCTION, name: "flatMap", signature: "FreeT[S,M,A];A => FreeT[S,M,B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FreeTMonad", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTMonad", kind: FUNCTION, name: "M", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTMonad", kind: FUNCTION, name: "pure", signature: "A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTMonad", kind: FUNCTION, name: "tailRecM", signature: "A;A => FreeT[S,M,A Xor B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FreeTCombine", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTCombine", kind: FUNCTION, name: "M", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTCombine", kind: FUNCTION, name: "M1", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTCombine", kind: FUNCTION, name: "M2", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FreeTCombine", kind: FUNCTION, name: "combineK", signature: "FreeT[S,M,A],FreeT[S,M,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The case class Gosub is renamed to FlatMapped; every construction and pattern in FreeT follows; the draft is right."

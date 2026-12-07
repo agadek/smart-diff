@@ -1,0 +1,36 @@
+case: cats-2fd530b-EvalTests
+language: Scala
+corpus: scala2
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "cats"
+  commit: 2fd530bee28642570f7566467d2141f78c83c820
+  path: "tests/src/test/scala/cats/tests/EvalTests.scala"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "EvalTests", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class EvalTests", kind: PROPERTY, name: "eqThrow", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EvalTests", kind: FUNCTION, name: "runValue", signature: "A;A => (Spooky,Eval[A]);Int => Int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EvalTests", kind: FUNCTION, name: "memoized", signature: "A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EvalTests", kind: FUNCTION, name: "eager", signature: "A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EvalTests", kind: FUNCTION, name: "always", signature: "A" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. The tests follow the rename."

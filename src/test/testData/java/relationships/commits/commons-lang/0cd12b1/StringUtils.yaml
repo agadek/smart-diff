@@ -1,0 +1,793 @@
+case: commons-lang-0cd12b1-StringUtils
+language: JAVA
+corpus: java
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "commons-lang"
+  commit: 0cd12b10588b09895a370198d87303c8774205af
+  path: "src/main/java/org/apache/commons/lang3/StringUtils.java"
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "class StringUtils", kind: METHOD, name: "trimControl", signature: "String" }
+      new: { path: "class StringUtils", kind: METHOD, name: "trimAsciiControl", signature: "String" }
+      usages: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "StringUtils", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "ELLIPSIS3", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "SPACE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "EMPTY", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "NULL", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "LF", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "CR", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "INDEX_NOT_FOUND", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "PAD_LIMIT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "DEFAULT_TTL", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: FIELD, name: "STRIP_ACCENTS_PATTERN", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "abbreviate", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "abbreviate", signature: "String,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "abbreviate", signature: "String,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "abbreviate", signature: "String,String,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "abbreviateMiddle", signature: "String,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "appendIfMissing", signature: "String,CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "appendIfMissingIgnoreCase", signature: "String,CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "capacity", signature: "int,byte" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "capitalize", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "center", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "center", signature: "String,int,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "center", signature: "String,int,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "checkFromToIndex", signature: "int,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "chomp", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "chomp", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "chop", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "compare", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "compare", signature: "String,String,boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "compareIgnoreCase", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "compareIgnoreCase", signature: "String,String,boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "contains", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "contains", signature: "CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsAny", signature: "CharSequence,char..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsAny", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsAny", signature: "CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsAnyIgnoreCase", signature: "CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsIgnoreCase", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsNone", signature: "CharSequence,char..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsNone", signature: "CharSequence,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsOnly", signature: "CharSequence,char..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsOnly", signature: "CharSequence,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "containsWhitespace", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "convertRemainingAccentCharacters", signature: "StringBuilder" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "countMatches", signature: "CharSequence,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "countMatches", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "defaultIfBlank", signature: "T,T" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "defaultIfEmpty", signature: "T,T" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "defaultString", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "defaultString", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "deleteWhitespace", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "difference", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "endsWith", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "endsWithAny", signature: "CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "endsWithIgnoreCase", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "equals", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "equalsAny", signature: "CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "equalsAnyIgnoreCase", signature: "CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "equalsIgnoreCase", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "firstNonBlank", signature: "T..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "firstNonEmpty", signature: "T..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getBytes", signature: "String,Charset" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getBytes", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getCommonPrefix", signature: "String..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getDigits", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getFuzzyDistance", signature: "CharSequence,CharSequence,Locale" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getIfBlank", signature: "T,Supplier<T>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getIfEmpty", signature: "T,Supplier<T>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getJaroWinklerDistance", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getLevenshteinDistance", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "getLevenshteinDistance", signature: "CharSequence,CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOf", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOf", signature: "CharSequence,CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOf", signature: "CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOf", signature: "CharSequence,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfAny", signature: "CharSequence,char..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfAny", signature: "CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfAny", signature: "CharSequence,int,char..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfAny", signature: "CharSequence,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfAnyBut", signature: "CharSequence,char..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfAnyBut", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfDifference", signature: "CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfDifference", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfIgnoreCase", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "indexOfIgnoreCase", signature: "CharSequence,CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAllBlank", signature: "CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAllEmpty", signature: "CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAllLowerCase", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAllUpperCase", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAlpha", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAlphanumeric", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAlphanumericSpace", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAlphaSpace", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAnyBlank", signature: "CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAnyEmpty", signature: "CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isAsciiPrintable", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isBlank", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isEmpty", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isMixedCase", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isNoneBlank", signature: "CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isNoneEmpty", signature: "CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isNotBlank", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isNotEmpty", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isNumeric", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isNumericSpace", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "isWhitespace", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "boolean[],char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "boolean[],char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "byte[],char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "byte[],char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "char[],char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "char[],char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "double[],char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "double[],char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "float[],char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "float[],char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "int[],char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "int[],char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "Iterable<?>,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "Iterable<?>,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "Iterator<?>,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "Iterator<?>,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "List<?>,char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "List<?>,String,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "long[],char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "long[],char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "Object[],char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "Object[],char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "Object[],String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "Object[],String,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "short[],char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "short[],char,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "join", signature: "T..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "joinWith", signature: "String,Object..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lastIndexOf", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lastIndexOf", signature: "CharSequence,CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lastIndexOf", signature: "CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lastIndexOf", signature: "CharSequence,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lastIndexOfAny", signature: "CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lastIndexOfIgnoreCase", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lastIndexOfIgnoreCase", signature: "CharSequence,CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lastOrdinalIndexOf", signature: "CharSequence,CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "left", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "leftPad", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "leftPad", signature: "String,int,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "leftPad", signature: "String,int,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "length", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lowerCase", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "lowerCase", signature: "String,Locale" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "matches", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "mid", signature: "String,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "normalizeSpace", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "ordinalIndexOf", signature: "CharSequence,CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "ordinalIndexOf", signature: "CharSequence,CharSequence,int,boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "overlay", signature: "String,String,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "prependIfMissing", signature: "String,CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "prependIfMissingIgnoreCase", signature: "String,CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "remove", signature: "String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "remove", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "removeAll", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "removeEnd", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "removeEndIgnoreCase", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "removeFirst", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "removeIgnoreCase", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "removePattern", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "removeStart", signature: "String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "removeStart", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "removeStartIgnoreCase", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "repeat", signature: "char,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "repeat", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "repeat", signature: "String,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replace", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replace", signature: "String,String,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceAll", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceChars", signature: "String,char,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceChars", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceEach", signature: "String,String[],String[]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceEach", signature: "String,String[],String[],boolean,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceEachRepeatedly", signature: "String,String[],String[]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceFirst", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceIgnoreCase", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceIgnoreCase", signature: "String,String,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceOnce", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replaceOnceIgnoreCase", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "replacePattern", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "reverse", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "reverseDelimited", signature: "String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "right", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "rightPad", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "rightPad", signature: "String,int,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "rightPad", signature: "String,int,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "rotate", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "split", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "split", signature: "String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "split", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "split", signature: "String,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitByCharacterType", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitByCharacterType", signature: "String,boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitByCharacterTypeCamelCase", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitByWholeSeparator", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitByWholeSeparator", signature: "String,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitByWholeSeparatorPreserveAllTokens", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitByWholeSeparatorPreserveAllTokens", signature: "String,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitByWholeSeparatorWorker", signature: "String,String,int,boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitPreserveAllTokens", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitPreserveAllTokens", signature: "String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitPreserveAllTokens", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitPreserveAllTokens", signature: "String,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitWorker", signature: "String,char,boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "splitWorker", signature: "String,String,int,boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "startsWith", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "startsWithAny", signature: "CharSequence,CharSequence..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "startsWithIgnoreCase", signature: "CharSequence,CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "strip", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "strip", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "stripAccents", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "stripAll", signature: "String..." }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "stripAll", signature: "String[],String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "stripEnd", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "stripStart", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "stripToEmpty", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "stripToNull", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substring", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substring", signature: "String,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringAfter", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringAfter", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringAfterLast", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringAfterLast", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringBefore", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringBefore", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringBeforeLast", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringBetween", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringBetween", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "substringsBetween", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "swapCase", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "toCodePoints", signature: "CharSequence" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "toEncodedString", signature: "byte[],Charset" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "toRootLowerCase", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "toRootUpperCase", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "toString", signature: "byte[],String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "trim", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "trimAsciiControl", signature: "String" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "trimToEmpty", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "trimToNull", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "truncate", signature: "String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "truncate", signature: "String,int,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "uncapitalize", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "unwrap", signature: "String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "unwrap", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "upperCase", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "upperCase", signature: "String,Locale" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "valueOf", signature: "char[]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "wrap", signature: "String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "wrap", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "wrapIfMissing", signature: "String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: METHOD, name: "wrapIfMissing", signature: "String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtils", kind: CONSTRUCTOR, name: "StringUtils", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "trimControl is renamed to trimAsciiControl and now also trims DEL; the draft is right."

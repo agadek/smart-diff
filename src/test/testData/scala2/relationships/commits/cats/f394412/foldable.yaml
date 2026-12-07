@@ -1,0 +1,102 @@
+case: cats-f394412-foldable
+language: Scala
+corpus: scala2
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "cats"
+  commit: f394412631e862f329a72cbdd5fda04139578664
+  path: "core/src/main/scala/cats/syntax/foldable.scala"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "class FoldableOps1", kind: FUNCTION, name: "partitionEitherM", signature: "F[A];A => G[Either[B,C]];implicit Alternative[F],Monad[G]" }
+      new: { path: "class FoldableOps1", kind: FUNCTION, name: "partitionBifoldableM", signature: "F[A];A => G[H[B,C]];implicit Alternative[F],Monad[G],Bifoldable[H]" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FoldableSyntax", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FoldableSyntax", kind: FUNCTION, name: "catsSyntaxNestedFoldable", signature: "F[G[A]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FoldableSyntax", kind: FUNCTION, name: "catsSyntaxFoldOps", signature: "F[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FoldableSyntaxBinCompat0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FoldableSyntaxBinCompat0", kind: FUNCTION, name: "catsSyntaxFoldableOps0", signature: "F[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "FoldableSyntaxBinCompat1", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait FoldableSyntaxBinCompat1", kind: FUNCTION, name: "catsSyntaxFoldableBinCompat0", signature: "Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "NestedFoldableOps", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NestedFoldableOps", kind: FUNCTION, name: "sequence_", signature: "implicit Foldable[F],Applicative[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NestedFoldableOps", kind: FUNCTION, name: "foldK", signature: "implicit Foldable[F],MonoidK[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "FoldableOps", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps", kind: FUNCTION, name: "foldl", signature: "B;(B,A) => B;implicit Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps", kind: FUNCTION, name: "foldr", signature: "Eval[B];(A,Eval[B]) => Eval[B];implicit Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps", kind: FUNCTION, name: "contains_", signature: "A;implicit Eq[A],Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps", kind: FUNCTION, name: "foldSmash", signature: "A,A,A;implicit Monoid[A],Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps", kind: FUNCTION, name: "mkString_", signature: "String,String,String;implicit Show[A],Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps", kind: FUNCTION, name: "collectFirstSomeM", signature: "A => G[Option[B]];implicit Foldable[F],Monad[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps", kind: FUNCTION, name: "findM", signature: "A => G[Boolean];implicit Foldable[F],Monad[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps", kind: FUNCTION, name: "collectFold", signature: "PartialFunction[A,M];implicit Foldable[F],Monoid[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps", kind: FUNCTION, name: "collectSomeFold", signature: "A ⇒ Option[M];implicit Foldable[F],Monoid[M]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "FoldableOps0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps0", kind: FUNCTION, name: "foldMapK", signature: "A => G[B];implicit Foldable[F],MonoidK[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps0", kind: FUNCTION, name: "partitionBifoldableM", signature: "F[A];A => G[H[B,C]];implicit Alternative[F],Foldable[F],Monad[G],Bifoldable[H]" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps0", kind: FUNCTION, name: "partitionEitherM", signature: "A => G[Either[B,C]];implicit Alternative[F],Foldable[F],Monad[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "FoldableOps1", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps1", kind: FUNCTION, name: "partitionBifoldableM", signature: "F[A];A => G[H[B,C]];implicit Alternative[F],Monad[G],Bifoldable[H]" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class FoldableOps1", kind: FUNCTION, name: "partitionEitherM", signature: "F[A];A => G[Either[B,C]];implicit Alternative[F],Monad[G]" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "partitionBifoldableM is split out of partitionEitherM in FoldableOps1, which now calls it; a second partitionBifoldableM in FoldableOps0 is new. The draft is right."
