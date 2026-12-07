@@ -94,7 +94,7 @@ still scrolls.
 | R12 | `OutlineCaretFollowTest` `test an unchanged line of a container with an own change elsewhere keeps the selection`, `test an unchanged line of a reformatted class does not frame the whole class` |
 | R13 | `OutlineCaretFollowTest` `test a YAML file region is followed and framed only on its changed comment` |
 | outline/01 R27 | `OutlineIntegrationTest` `test a rebuild keeps the selected row without scrolling the editors` |
-| outline/01 R28 | `OutlineModelTest` `the file region row frames only its changed parts, not the span of the whole file`, `the file region row frames each changed part and leaves the details to the changed runs`, `a file region whose parts cannot be told apart keeps its span`; `OutlineCaretFollowTest` `test a YAML file region is followed and framed only on its changed comment` |
+| outline/01 R28 | `OutlineModelTest` `the file region row frames only its changed parts, not the span of the whole file`, `the file region row frames each changed part and leaves the details to the changed runs`, `a file region whose parts cannot be told apart keeps its span`, `a line comparison's file region keeps its lines, same-text pairs and within-line ranges`; `OutlineCaretFollowTest` `test a YAML file region is followed and framed only on its changed comment` |
 
 Tests use `BasePlatformTestCase` with a real two-sided diff viewer, as `OutlineIntegrationTest` does, and drive the
 debounce timer through a test hook that fires it at once.
