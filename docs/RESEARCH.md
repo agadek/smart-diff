@@ -18,6 +18,18 @@ SemanticDiff publishes a high-level description, but its diff-engine source is n
 
 The article does not identify the parser technology used for every supported language or disclose the exact tree-matching algorithm. One concrete implementation detail is public: the [0.10.0 release notes](https://semanticdiff.com/blog/semanticdiff-0.10.0/) state that SemanticDiff switched its C# parser to Roslyn, and that old/new parsing was parallelized in that release. Do not infer from this that it uses Tree-sitter for the other languages. Its [VS Code Marketplace listing](https://marketplace.visualstudio.com/items?itemName=semanticdiff.semanticdiff) says processing happens locally; that describes deployment, not its internal architecture.
 
+### RefactorInsight
+
+*Added 2026-12-04.* [RefactorInsight](https://plugins.jetbrains.com/plugin/14704-refactorinsight) is a JetBrains Research plugin ([repository](https://github.com/JetBrains-Research/RefactorInsight), MIT, [ASE 2021 paper](https://arxiv.org/abs/2108.11202)) that adds refactoring information to Java and Kotlin changes. It folds refactored methods in commit diffs with a hint such as "Moved to Foo.java without changes", has a "Hide non-functional changes" toggle that also folds changed imports, lists a commit's or pull request's refactorings in the Git log with a diff of only the refactored code, and shows a refactoring history for a method, class or field. Detection is RefactoringMiner 2.4.0 for Java and kotlinRMiner for Kotlin, run per commit on the repository, so it works on commits only, not on Local Changes; results are cached per commit.
+
+Its last release, 2023.3-1.0 (2024-01-03), supports IDE builds 223 to 233, so it no longer installs on current IDEs. Its open issues are mostly about drawing refactorings in the diff: hiding acts on one side only (#128, #110), alignment makes small refactorings hard to read (#120), many-to-one refactorings are drawn wrongly (#131), and offsets from the outside parser drift (#118).
+
+What SMART Diff takes from it is listed under [code moved or extracted to another file](ROADMAP.md#code-moved-or-extracted-to-another-file) and [labels and folding in the code](ROADMAP.md#labels-and-folding-in-the-code): matching across the whole change set, `moved unchanged` on the link, a diff chain over every move, grouping of many-to-one moves, and folding in both panes.
+
+### RAID
+
+[RAID](https://arxiv.org/abs/2103.11453) (Brito and Valente, ICPC 2021) annotates GitHub diffs with refactorings found by RefDiff, through a GitHub Action and a Chrome extension. In a field study with 8 developers, 325 pull requests and 685 refactorings, 71.8% of moves crossed files, the median lines to review fell from 14.5 to 2 for moves and from 113 to 55 for extractions, and only 13% of the annotations for Change Signature, 73% of the refactorings, were opened. 13.2% of the moves and extractions checked were false positives.
+
 ### AST differencing research
 
 AST differencing can express insertions, deletions, updates, and moves at syntax-node level. GumTree is a prominent implementation and its [ASE paper](https://www.labri.fr/perso/xblanc/data/papers/ASE14.pdf) describes fine-grained source-code differencing. However, mapping is uncertain: the [differential evaluation of AST mapping algorithms](https://arxiv.org/abs/2103.00141) reports inaccurate mappings for a material share of revisions across several algorithms. A recent [semantic-aware AST differencing study](https://arxiv.org/abs/2403.05939) identifies unresolved issues including incompatible node matches, language clues, refactoring awareness, and commit-level support.
@@ -115,6 +127,8 @@ On balance, PSI is the most practical first provider for SMART Diff: reviewers m
 
 [RefactoringMiner](https://github.com/tsantalis/RefactoringMiner) is a Java library aimed at detecting refactorings in repository history. Since version 3.0 it also produces AST diffs, including cross-file moves and cross-language migration cases. It is a strong candidate if the product expands toward Java refactoring explanations or commit-level change maps, but its core emphasis is Java/repository history and recognized refactorings rather than a general, language-agnostic PSI viewer. The repository is MIT-licensed.
 
+*Update 2026-12-04:* the current release, 3.1.6 (2026-09-16), covers Java, Python, Kotlin, JavaScript, TypeScript, C and C++, and `detectAtFileContents` takes the before and after contents of a set of files, so it also runs on uncommitted changes. It reports 0.998 precision and 0.977 recall on its Java oracle of 546 commits. It also ships a "Refactoring-aware commit" Chrome extension and a web diff viewer with diffs of code moved between files and GitHub review comments, plus an MCP server. Across files it pairs moved and renamed classes first, then pools the remaining removed and added methods of the change set, maps their bodies statement by statement, and names a pair Pull Up, Push Down, Move or Move and Rename from the class hierarchy and the signature. SMART Diff plans to use it as a check on the relationship benchmark's cross-file labels, not as an engine ([roadmap](ROADMAP.md#code-moved-or-extracted-to-another-file)).
+
 ### Other relevant options
 
 - **Tree-sitter with a project-owned matcher:** offers broad parser coverage and resilient syntax trees, while leaving the matcher and review UI under SMART Diff's control. It is the leading candidate for extending coverage beyond the languages the host IDE parses. The cost is integrating/packaging native grammars, tracking grammar licenses and versions, and reproducing language-specific configuration that Difftastic has already built.
@@ -202,6 +216,9 @@ The normal IDE diff viewer already supports navigation, editing, and comparisons
 - [ChangeDistiller project page](https://www.ifi.uzh.ch/en/seal/research/tools/changeDistiller.html)
 - [RefDiff repository](https://github.com/aserg-ufmg/RefDiff)
 - [RefactoringMiner repository](https://github.com/tsantalis/RefactoringMiner)
+- [RefactorInsight on the JetBrains Marketplace](https://plugins.jetbrains.com/plugin/14704-refactorinsight) and [repository](https://github.com/JetBrains-Research/RefactorInsight)
+- [Kurbatova et al., RefactorInsight: Enhancing IDE Representation of Changes in Git with Refactorings Information (ASE 2021)](https://arxiv.org/abs/2108.11202)
+- [Brito and Valente, RAID: Tool Support for Refactoring-Aware Code Reviews (ICPC 2021)](https://arxiv.org/abs/2103.11453)
 - [Falleri et al., Fine-grained and Accurate Source Code Differencing (ASE 2014)](https://www.labri.fr/perso/xblanc/data/papers/ASE14.pdf)
 - [Wang et al., A Differential Testing Approach for Evaluating AST Mapping Algorithms](https://arxiv.org/abs/2103.00141)
 - [Alikhanifard and Tsantalis, A Novel Refactoring and Semantic Aware AST Differencing Tool (2024)](https://arxiv.org/abs/2403.05939)
