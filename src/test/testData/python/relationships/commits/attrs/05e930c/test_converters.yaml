@@ -1,0 +1,67 @@
+case: attrs-05e930c-test_converters
+language: Python
+corpus: python
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "attrs"
+  commit: 05e930c36f5e16fe579c7b49ca1667821d9ffd1e
+  path: "tests/test_converters.py"
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "", kind: CLASS, name: "TestChain", signature: null }
+      new: { path: "", kind: CLASS, name: "TestPipe", signature: null }
+      usages: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: CLASS, name: "TestOptional", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestOptional", kind: FUNCTION, name: "test_success_with_type", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestOptional", kind: FUNCTION, name: "test_success_with_none", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestOptional", kind: FUNCTION, name: "test_fail", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "TestDefaultIfNone", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDefaultIfNone", kind: FUNCTION, name: "test_missing_default", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDefaultIfNone", kind: FUNCTION, name: "test_too_many_defaults", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDefaultIfNone", kind: FUNCTION, name: "test_factory_takes_self", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDefaultIfNone", kind: FUNCTION, name: "test_not_none", signature: "self, val" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDefaultIfNone", kind: FUNCTION, name: "test_none_value", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestDefaultIfNone", kind: FUNCTION, name: "test_none_factory", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "TestPipe", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class TestPipe", kind: FUNCTION, name: "test_success", signature: "self" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class TestPipe", kind: FUNCTION, name: "test_fail", signature: "self" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class TestPipe", kind: FUNCTION, name: "test_sugar", signature: "self" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "The test class TestChain is renamed to TestPipe; the draft is right."

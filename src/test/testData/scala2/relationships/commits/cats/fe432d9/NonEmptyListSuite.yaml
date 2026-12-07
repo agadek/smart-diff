@@ -1,0 +1,48 @@
+case: cats-fe432d9-NonEmptyListSuite
+language: Scala
+corpus: scala2
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "cats"
+  commit: fe432d9f0b6e307472f68a51daf451e72f4f1e6e
+  path: "tests/shared/src/test/scala/cats/tests/NonEmptyListSuite.scala"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "NonEmptyListSuite", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class NonEmptyListSuite", kind: FUNCTION, name: "toList", signature: "NonEmptyList[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListSuite", kind: FUNCTION, name: "underlyingToList", signature: "List[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListSuite", kind: FUNCTION, name: "toNonEmptyCollection", signature: "NonEmptyList[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListSuite", kind: PROPERTY, name: "scalaCheckTestParameters", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "DeprecatedNonEmptyListSuite", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "ReducibleNonEmptyListSuite", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ReducibleNonEmptyListSuite", kind: FUNCTION, name: "iterator", signature: "NonEmptyList[T]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ReducibleNonEmptyListSuite", kind: FUNCTION, name: "range", signature: "Long,Long" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class ReducibleNonEmptyListSuite", kind: FUNCTION, name: "fromValues", signature: "A,A*" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. The test follows the rename."

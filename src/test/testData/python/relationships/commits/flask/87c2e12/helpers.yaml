@@ -1,0 +1,132 @@
+case: flask-87c2e12-helpers
+language: Python
+corpus: python
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "flask"
+  commit: 87c2e121e0bf32f5234eabbf4773a82f9d5523d2
+  path: "flask/helpers.py"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_missing", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "_os_alt_seps", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "get_env", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: FUNCTION, name: "get_debug_flag", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_endpoint_from_view_func", signature: "view_func" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "stream_with_context", signature: "generator_or_function" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "make_response", signature: "*args" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "url_for", signature: "endpoint, **values" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "get_template_attribute", signature: "template_name, attribute" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "flash", signature: "message, category" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "get_flashed_messages", signature: "with_categories, category_filter" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "send_file", signature: "filename_or_fp, mimetype, as_attachment, attachment_filename, add_etags, cache_timeout, conditional, last_modified" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "safe_join", signature: "directory, *pathnames" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "send_from_directory", signature: "directory, filename, **options" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "get_root_path", signature: "import_name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_matching_loader_thinks_module_is_package", signature: "loader, mod_name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "find_package", signature: "import_name" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "locked_cached_property", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class locked_cached_property", kind: FUNCTION, name: "__init__", signature: "self, func, name, doc" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class locked_cached_property", kind: FUNCTION, name: "__get__", signature: "self, obj, type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "_PackageBoundObject", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: VARIABLE, name: "import_name", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: VARIABLE, name: "template_folder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: VARIABLE, name: "root_path", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "__init__", signature: "self, import_name, template_folder, root_path" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "_get_static_folder", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "_set_static_folder", signature: "self, value" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: VARIABLE, name: "static_folder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "_get_static_url_path", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "_set_static_url_path", signature: "self, value" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: VARIABLE, name: "static_url_path", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "has_static_folder", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "jinja_loader", signature: "self" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "get_send_file_max_age", signature: "self, filename" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "send_static_file", signature: "self, filename" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class _PackageBoundObject", kind: FUNCTION, name: "open_resource", signature: "self, resource, mode" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "total_seconds", signature: "td" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "is_ip", signature: "value" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file."

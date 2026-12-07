@@ -1,0 +1,665 @@
+case: commons-lang-9c86ffe-StringUtilsTest
+language: JAVA
+corpus: java
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "commons-lang"
+  commit: 9c86ffe308e7c682df3b1cf76f27dfc5bb6a2243
+  path: "src/test/java/org/apache/commons/lang3/StringUtilsTest.java"
+expected:
+  relationships:
+    - kinds: [MOVE]
+      old: { path: "class StringUtilsTest", kind: METHOD, name: "assertNoLoneSurrogates", signature: "String" }
+      new: { path: "class StringUtilsTest", kind: METHOD, name: "assertNoLoneSurrogates", signature: "String" }
+    - kinds: [MOVE]
+      old: { path: "class StringUtilsTest", kind: METHOD, name: "testPadSurrogatePair", signature: "" }
+      new: { path: "class StringUtilsTest", kind: METHOD, name: "testPadSurrogatePair", signature: "" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "StringUtilsTest", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "WHITESPACE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "NON_WHITESPACE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "HARD_SPACE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "TRIMMABLE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "NON_TRIMMABLE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: INITIALIZER, name: "static", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "ARRAY_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "EMPTY_ARRAY_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "NULL_ARRAY_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "NULL_TO_STRING_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "MIXED_ARRAY_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "MIXED_TYPE_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "LONG_PRIM_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "INT_PRIM_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "BYTE_PRIM_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "SHORT_PRIM_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "CHAR_PRIM_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "FLOAT_PRIM_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "DOUBLE_PRIM_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "MIXED_STRING_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "MIXED_TYPE_OBJECT_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "STRING_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "EMPTY_STRING_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "NULL_STRING_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "SEPARATOR", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "SEPARATOR_CHAR", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "COMMA_SEPARATOR_CHAR", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "TEXT_LIST", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "TEXT_LIST_CHAR", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "TEXT_LIST_NOSEP", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "FOO_UNCAP", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "FOO_CAP", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "SENTENCE_UNCAP", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "SENTENCE_CAP", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "EMPTY", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "ARRAY_FALSE_FALSE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "ARRAY_FALSE_TRUE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: FIELD, name: "ARRAY_FALSE_TRUE_FALSE", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "assertNoLoneSurrogates", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+      moved: true
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testPadSurrogatePair", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+      moved: true
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "innerTestSplit", signature: "char,String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "innerTestSplitPreserveAllTokens", signature: "char,String,char" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testAppendIfMissing", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testAppendIfMissingIgnoreCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testCapitalize", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testCenter_StringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testCenter_StringIntChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testCenter_StringIntString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testCenterSurrogatePair", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testChomp", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testChop", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testConstructor", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefault_String", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefault_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefaultIfBlank_CharBuffers", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefaultIfBlank_StringBuffers", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefaultIfBlank_StringBuilders", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefaultIfBlank_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefaultIfEmpty_CharBuffers", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefaultIfEmpty_StringBuffers", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefaultIfEmpty_StringBuilders", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDefaultIfEmpty_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDeleteWhitespace_String", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDifference_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDifferenceAt_StringArray", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testDifferenceAt_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testEMPTY", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testEscapeSurrogatePairs", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testEscapeSurrogatePairsLang858", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGeorgianSample", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetBytes_Charset", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetBytes_String", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetCommonPrefix_StringArray", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetDigits", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetDigitsKeycaps", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetDigitsSupplementary", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetFuzzyDistance", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetFuzzyDistance_NullNullNull", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetFuzzyDistance_NullStringLocale", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetFuzzyDistance_StringNullLoclae", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetFuzzyDistance_StringStringNull", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetIfBlank_StringStringSupplier", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetIfEmpty_StringStringSupplier", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetJaroWinklerDistance_NullNull", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetJaroWinklerDistance_NullString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetJaroWinklerDistance_StringNull", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetJaroWinklerDistance_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetLevenshteinDistance_NullString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetLevenshteinDistance_NullStringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetLevenshteinDistance_StringNull", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetLevenshteinDistance_StringNullInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetLevenshteinDistance_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetLevenshteinDistance_StringStringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testGetLevenshteinDistance_StringStringNegativeInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testIsAllLowerCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testIsAllLowerCaseSupplementary", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testIsAllUpperCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testIsAllUpperCaseSupplementary", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testIsMixedCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testIsMixedCaseSupplementary", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayCharSeparator", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayOfBooleans", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayOfBytes", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayOfChars", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayOfDoubles", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayOfFloats", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayOfInts", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayOfLongs", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayOfShorts", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayString_EmptyDelimiter", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_ArrayString_NonEmptyDelimiter", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_IterableChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_IterableString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_IteratorChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_IteratorString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_List_CharDelimiter", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_List_EmptyDelimiter", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_List_NonEmptyDelimiter", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_Objectarray", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoin_Objects", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoinWith", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testJoinWithThrowsException", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLang1593", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLang623", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLANG666", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLeftPad_StringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLeftPad_StringIntChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLeftPad_StringIntString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLeftPadSurrogatePair", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLength_CharBuffer", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLengthString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLengthStringBuffer", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLengthStringBuilder", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testLowerCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testNormalizeSpace", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testNormalizeSpaceNonBreakingSpace", signature: "" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testNormalizeSpaceUnicodeWhitespace", signature: "" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testOverlay_StringStringIntInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testOverlaySurrogatePair", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testPadMixedSurrogatePair", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testPadSurrogatePair", signature: "TriFunction<String,Integer,String,String>" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testPrependIfMissing", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testPrependIfMissingIgnoreCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReCapitalize", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemove_char", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemove_String", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemoveAll_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemoveEnd", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemoveEndIgnoreCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemoveFirst_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemoveIgnoreCase_String", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemovePattern_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemoveStartChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemoveStartIgnoreCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRemoveStartString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRepeat_CharInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRepeat_StringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRepeat_StringStringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplace_StringStringArrayStringArray", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplace_StringStringArrayStringArrayBoolean", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplace_StringStringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplace_StringStringStringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplaceAll_StringStringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplaceChars_StringCharChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplaceChars_StringStringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplaceFirst_StringStringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplaceIgnoreCase_StringStringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplaceIgnoreCase_StringStringStringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplaceOnce_StringStringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplaceOnceIgnoreCase_StringStringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReplacePattern_StringStringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReverse_String", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testReverseDelimited_StringChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRightPad_StringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRightPad_StringIntChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRightPad_StringIntString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRightPadSurrogatePair", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testRotate_StringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplit_String", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplit_StringChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplit_StringString_StringStringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitByCharacterType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitByCharacterTypeCamelCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitByWholeSeparatorPreserveAllTokens_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitByWholeSeparatorPreserveAllTokens_StringStringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitByWholeString_StringStringBoolean", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitByWholeString_StringStringBooleanInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitByWholeStringDropsTrailingEmpty", signature: "String,String,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitPreserveAllTokens_String", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitPreserveAllTokens_StringChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSplitPreserveAllTokens_StringString_StringStringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testStringUtilsCharSequenceContract", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testSwapCase_String", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testToCodePoints", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testToCodePointsEmoji", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testToEncodedString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testToRootLowerCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testToRootLowerCaseTurkish", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testToRootUpperCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testToString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testTruncate_StringInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testTruncate_StringIntInt", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testTruncate_StringIntInt_surrogatePair", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testUnCapitalize", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testUnescapeSurrogatePairs", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testUnwrap_StringChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testUnwrap_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testUpperCase", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testWrap_StringChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testWrap_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testWrapIfMissing_StringChar", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTest", kind: METHOD, name: "testWrapIfMissing_StringString", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The surrogate helpers assertNoLoneSurrogates and the testPadSurrogatePair provider move unchanged to the top of the class; the draft's two moves are right."

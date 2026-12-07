@@ -1,0 +1,249 @@
+case: scala3-3b8e20e-Space
+language: Scala
+corpus: scala3
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "scala3"
+  commit: 3b8e20e3975f3032ee642a0f3d3eada9c35b643c
+  path: "compiler/src/dotty/tools/dotc/transform/patmat/Space.scala"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "object SpaceEngine", kind: FUNCTION, name: "checkReachability", signature: "Match;using Context" }
+      new: { path: "object SpaceEngine", kind: FUNCTION, name: "resolveCaseDef", signature: "CaseDef,Tree => Space;using Context" }
+    - kinds: [EXTRACT]
+      old: { path: "object SpaceEngine", kind: FUNCTION, name: "projectCaseDef", signature: "CaseDef;using Context" }
+      new: { path: "object SpaceEngine", kind: FUNCTION, name: "resolveCaseDef", signature: "CaseDef,Tree => Space;using Context" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: PROPERTY, name: "IsSubspaceCacheKey", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: PROPERTY, name: "ExpandingCaseClassesKey", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "Space", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait Space", kind: FUNCTION, name: "isSubspace", signature: "Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait Space", kind: PROPERTY, name: "mySimplified", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait Space", kind: FUNCTION, name: "simplify", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait Space", kind: FUNCTION, name: "toText", signature: "Printer" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "Empty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Typ", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Typ", kind: PROPERTY, name: "myDecompose", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Typ", kind: FUNCTION, name: "canDecompose", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Typ", kind: FUNCTION, name: "decompose", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Prod", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Or", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "SpaceEngine", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "simplify", signature: "Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "isSubspace", signature: "Space,Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "canDecompose", signature: "Typ;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "decompose", signature: "Typ;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "nullSpace", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "computeSimplify", signature: "Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "expandCaseClass", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "dedup", signature: "Seq[Space];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "flatten", signature: "Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "computeIsSubspace", signature: "Space,Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "intersect", signature: "Space,Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "minus", signature: "Space,Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "isIrrefutable", signature: "TermRef,Int;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "isIrrefutable", signature: "Tree,Int;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "isIrrefutableQuotePattern", signature: "QuotePattern,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "intersectUnrelatedAtomicTypes", signature: "Type,Type;Typ | Prod;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "project", signature: "Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "project", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "unapplySeqInfo", signature: "Type,SrcPos;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "erase", signature: "Type,Boolean,Boolean,Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "projectSeq", signature: "List[Tree];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "isPrimToBox", signature: "Type,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "isSubType", signature: "Type,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "isSameUnapply", signature: "TermRef,TermRef;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "signature", signature: "TermRef,Type,Int;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "covers", signature: "TermRef,Type,Int;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "decompose", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: EXTENSION, name: "Type", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / extension Type", kind: FUNCTION, name: "isDecomposableToChildren", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: EXTENSION, name: "TypeRef", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / extension TypeRef", kind: FUNCTION, name: "isUpperBoundedAbstract", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: PROPERTY, name: "ListOfNoType", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: PROPERTY, name: "ListOfTypNoType", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: OBJECT, name: "Parts", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / object Parts", kind: FUNCTION, name: "unapply", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: CLASS, name: "PartsExtractor", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / class PartsExtractor", kind: FUNCTION, name: "isEmpty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: OBJECT, name: "Childless", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / object Childless", kind: FUNCTION, name: "unapply", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / object Childless", kind: CLASS, name: "Result", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / object Childless / class Result", kind: FUNCTION, name: "isEmpty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: CLASS, name: "LocalPrinter", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / class LocalPrinter", kind: PROPERTY, name: "enclosingCls", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / class LocalPrinter", kind: FUNCTION, name: "isOmittablePrefix", signature: "Symbol" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "satisfiable", signature: "Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "display", signature: "Space;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: EXTENSION, name: "Type", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine / extension Type", kind: FUNCTION, name: "stripUnsafeNulls", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "exhaustivityCheckable", signature: "Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "shouldCheckExamples", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "toUnderlying", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "selectorIsBoundVar", signature: "Tree,Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "selectorParamIndex", signature: "Tree,Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "projectSubMatch", signature: "Tree,SubMatch;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "resolveCaseDef", signature: "CaseDef,Tree => Space;using Context" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "projectCaseDef", signature: "CaseDef;using Context" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "checkExhaustivity", signature: "Match;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "reachabilityCheckable", signature: "Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "checkReachability", signature: "Match;using Context" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object SpaceEngine", kind: FUNCTION, name: "checkMatch", signature: "Match;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The guard and SubMatch handling of projectCaseDef and checkReachability is unified into the new resolveCaseDef, which both now call. The draft reported resolveCaseDef as added; both extractions are added."

@@ -1,0 +1,122 @@
+case: scala3-5fcc152-AbstractFileClassLoaderTest
+language: Scala
+corpus: scala3
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "scala3"
+  commit: 5fcc1524ed94374b70a7e5e6751482ca0c1ebf5f
+  path: "repl/test/dotty/tools/repl/AbstractFileClassLoaderTest.scala"
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "class AbstractFileClassLoaderTest", kind: PROPERTY, name: "NoClassLoader", signature: null }
+      new: { path: "class AbstractFileClassLoaderTest", kind: PROPERTY, name: "noResourcesParent", signature: null }
+      usages:
+        - old: "2557..2570"
+          new: "2817..2834"
+        - old: "2961..2974"
+          new: "3225..3242"
+        - old: "3469..3482"
+          new: "3737..3754"
+        - old: "3839..3852"
+          new: "4111..4128"
+        - old: "4307..4320"
+          new: "4583..4600"
+        - old: "4800..4813"
+          new: "5080..5097"
+        - old: "5141..5154"
+          new: "5428..5445"
+        - old: "5515..5528"
+          new: "5806..5823"
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: CLASS, name: "InterruptProbe", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "AbstractFileClassLoaderTest", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: GIVEN, name: "`we love utf8`", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "closing", signature: "T;T => U" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: EXTENSION, name: "AbstractFile", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest / extension AbstractFile", kind: FUNCTION, name: "writeContent", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "slurp", signature: "=> InputStream;implicit Codec" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "slurp", signature: "URL;implicit Codec" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: EXTENSION, name: "InputStream", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest / extension InputStream", kind: FUNCTION, name: "bytes", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: EXTENSION, name: "ClassLoader", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest / extension ClassLoader", kind: FUNCTION, name: "classAsStream", signature: "String" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest / extension ClassLoader", kind: FUNCTION, name: "classBytes", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: PROPERTY, name: "noResourcesParent", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "fuzzBuzzBooz", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "afclGetsParent", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "afclGetsResource", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "afclGetsResourceFromParent", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "afclGetsResourceInDefaultPackage", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "afclGetsResources", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "afclGetsResourcesFromParent", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "afclGetsResourceAsStream", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "afclGetsClassBytes", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "afclGetsClassBytesFromParent", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "probeIsInterruptible", signature: "InterruptInstrumentation" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "replClassesAreNotInstrumentedWhenDisabled", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "replClassesAreInstrumentedWhenEnabled", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class AbstractFileClassLoaderTest", kind: FUNCTION, name: "replClassesAreInstrumentedWhenLocal", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "NoClassLoader is renamed to noResourcesParent and its value changes from null to an empty class loader; every use follows. The draft reported a removal and an addition."

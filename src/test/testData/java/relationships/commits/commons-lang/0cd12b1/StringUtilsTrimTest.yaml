@@ -1,0 +1,41 @@
+case: commons-lang-0cd12b1-StringUtilsTrimTest
+language: JAVA
+corpus: java
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "commons-lang"
+  commit: 0cd12b10588b09895a370198d87303c8774205af
+  path: "src/test/java/org/apache/commons/lang3/StringUtilsTrimTest.java"
+expected:
+  relationships:
+    - kinds: [RENAME, MOVE]
+      old: { path: "class StringUtilsTrimTest", kind: METHOD, name: "testTrimControl", signature: "" }
+      new: { path: "class StringUtilsTrimTest", kind: METHOD, name: "testAsciiTrimControl", signature: "" }
+      usages: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "StringUtilsTrimTest", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTrimTest", kind: FIELD, name: "FOO", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTrimTest", kind: METHOD, name: "testAsciiTrimControl", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+      moved: true
+    - subject: { path: "class StringUtilsTrimTest", kind: METHOD, name: "testTrim", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTrimTest", kind: METHOD, name: "testTrimToEmpty", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class StringUtilsTrimTest", kind: METHOD, name: "testTrimToNull", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "testTrimControl is renamed to testAsciiTrimControl and moves above testTrim, as the methods are now in name order; the draft's rename and move are kept as one rename-and-move."

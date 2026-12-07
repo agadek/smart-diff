@@ -1,0 +1,84 @@
+case: commons-lang-13e38e1-CharRangeTest
+language: JAVA
+corpus: java
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "commons-lang"
+  commit: 13e38e1fb3b37c93c2ce0497c5ab1428695ccf96
+  path: "src/test/java/org/apache/commons/lang3/CharRangeTest.java"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "CharRangeTest", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testClass", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testConstructorAccessors_is", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testConstructorAccessors_isIn_Normal", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testConstructorAccessors_isIn_Reversed", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testConstructorAccessors_isIn_Same", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testConstructorAccessors_isNot", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testConstructorAccessors_isNotIn_Normal", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testConstructorAccessors_isNotIn_Reversed", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testConstructorAccessors_isNotIn_Same", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testContains_Char", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testContains_Charrange", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testContains_Charrange_negatedArgumentTouchingBounds", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testContainsNullArg", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testEmptySet", signature: "" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testEquals_Object", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testHashCode", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testHashCodeLang1802", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testIsEmpty", signature: "" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testIterator", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testIteratorRemove", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CharRangeTest", kind: METHOD, name: "testSerialization", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. Two tests are added."

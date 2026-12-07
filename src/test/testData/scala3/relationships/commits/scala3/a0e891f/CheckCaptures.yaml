@@ -1,0 +1,423 @@
+case: scala3-a0e891f-CheckCaptures
+language: Scala
+corpus: scala3
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "scala3"
+  commit: a0e891fc9fdd5ead59aa080d8280f556ac16dcb1
+  path: "compiler/src/dotty/tools/dotc/cc/CheckCaptures.scala"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckClassDef", signature: "TypeDef,Template,ClassSymbol;using Context" }
+      new: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkFieldCaptures", signature: "ClassSymbol;using Context" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "CheckCaptures", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: PROPERTY, name: "name", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: PROPERTY, name: "description", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: PROPERTY, name: "NoWiden", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: ENUM, name: "EnvKind", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / enum EnvKind", kind: ENUM_CONSTANT, name: "Regular", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / enum EnvKind", kind: ENUM_CONSTANT, name: "NestedInOwner", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / enum EnvKind", kind: ENUM_CONSTANT, name: "Boxed", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: CLASS, name: "Env", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / class Env", kind: FUNCTION, name: "outer", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / class Env", kind: FUNCTION, name: "isRoot", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / class Env", kind: FUNCTION, name: "outersIterator", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: FUNCTION, name: "definesEnv", signature: "Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: CLASS, name: "SubstParamsMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / class SubstParamsMap", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / class SubstParamsMap", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: FUNCTION, name: "checkWellformedRetains", signature: "Tree,Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: FUNCTION, name: "disallowBadRootsIn", signature: "Type,Symbol,=> String,=> String,=> String,SrcPos;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: FUNCTION, name: "contributesLocalCapToClass", signature: "Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures", kind: TRAIT, name: "CheckerAPI", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / trait CheckerAPI", kind: FUNCTION, name: "completeDef", signature: "ValOrDefDef,Symbol,LazyType;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / trait CheckerAPI", kind: EXTENSION, name: "T", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / trait CheckerAPI / extension T", kind: FUNCTION, name: "setNuType", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / trait CheckerAPI / extension T", kind: FUNCTION, name: "nuType", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / trait CheckerAPI / extension T", kind: FUNCTION, name: "hasNuType", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / trait CheckerAPI / extension T", kind: FUNCTION, name: "needsSepCheck", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / trait CheckerAPI / extension T", kind: FUNCTION, name: "formalType", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CheckCaptures / trait CheckerAPI / extension T", kind: FUNCTION, name: "markedFree", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "CheckCaptures", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures", kind: FUNCTION, name: "phaseName", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures", kind: FUNCTION, name: "description", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures", kind: FUNCTION, name: "isRunnable", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures", kind: FUNCTION, name: "needsRecompute", signature: "NamedType,SingleDenotation;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures", kind: FUNCTION, name: "newRechecker", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures", kind: FUNCTION, name: "runOn", signature: "List[CompilationUnit];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures", kind: FUNCTION, name: "run", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures", kind: PROPERTY, name: "ccState1", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures", kind: CLASS, name: "CaptureChecker", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "rootEnv", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "curEnv", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "openClosures", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "todoAtPostCheck", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "sepCheckFormals", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "useInfos", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "usedSet", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "completed", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "needAnotherRun", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "resetIteration", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: EXTENSION, name: "T", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker / extension T", kind: FUNCTION, name: "needsSepCheck", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker / extension T", kind: FUNCTION, name: "formalType", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker / extension T", kind: FUNCTION, name: "markedFree", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "interpolate", signature: "Type,Symbol,Int;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "anchorCaps", signature: "Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "interpolateIfInferred", signature: "Tree,Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "assertSub", signature: "CaptureSet,CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: CLASS, name: "WhyCapability", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker / class WhyCapability", kind: FUNCTION, name: "descr", signature: "CoreCapability,Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker / class WhyCapability", kind: FUNCTION, name: "render", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkOK", signature: "TypeComparer.CompareResult,Capability | CaptureSet,CaptureSet,Symbol,=> String,SrcPos;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkElem", signature: "Capability,CaptureSet,SrcPos,Symbol,=> String;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkSubset", signature: "CaptureSet,CaptureSet,SrcPos,Symbol,=> String;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "nextEnvToCharge", signature: "Env;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "provenance", signature: "Env;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "isOfNestedMethod", signature: "Env;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "markFree", signature: "Symbol,Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "markFree", signature: "Symbol,Capability,Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "markFree", signature: "Capability,Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "markFree", signature: "CaptureSet,Tree,Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "includeCallCaptures", signature: "Symbol,Type,Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "markFreeTypeArgs", signature: "Tree,Symbol,List[Tree];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkUseDeclared", signature: "Capability,SrcPos;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkNoUnboxedReaches", signature: "DefDef;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "mapResultRoots", signature: "Type,Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckIdent", signature: "Ident,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckThis", signature: "This,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "markPathFree", signature: "TermRef | ThisType,Type,Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "selectionProto", signature: "Select,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckSelection", signature: "Select,Type,Name,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "applyAssumePure", signature: "Apply,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckApply", signature: "Apply,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckArg", signature: "Tree,Type,ParamRef,Apply;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckApplication", signature: "Apply,Type,MethodType,List[Type];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "isDistinct", signature: "List[Type]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "instantiate", signature: "MethodType,List[Type],Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "refineConstructorInstance", signature: "Type,MethodType,List[Type],ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckTypeApply", signature: "TypeApply,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkContains", signature: "TypeApply;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckAssign", signature: "Assign;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckClosure", signature: "Closure,Type,Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckClosureBlock", signature: "DefDef,Closure,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "canConstrainClosureBody", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "constrainClosureCaptures", signature: "Symbol,CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "avoidLocals", signature: "Type,=> List[Symbol];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "seqLiteralElemProto", signature: "SeqLiteral,Type,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckNew", signature: "New,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckValDef", signature: "ValDef,Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckDefDef", signature: "DefDef,Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "isExemptFromExplicitChecks", signature: "Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkInferredResult", signature: "Type,ValOrDefDef;using Context" }
+      presence: MATCHED
+      content: UNANALYZED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkFieldCaptures", signature: "ClassSymbol;using Context" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "skipRecheck", signature: "Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "completeDef", signature: "ValOrDefDef,Symbol,LazyType;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckTypeDef", signature: "TypeDef,Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckClassDef", signature: "TypeDef,Template,ClassSymbol;using Context" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckTyped", signature: "Typed;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckTry", signature: "Try,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckTypeTree", signature: "TypeTree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "pushConstructorEnv", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheckStat", signature: "Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "recheck", signature: "Tree,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "debugSuccesses", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: TYPE_ALIAS, name: "BoxErrors", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "addApproxAddenda", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkConformsExpr", signature: "Type,Type,Tree,List[Note];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "findImpureUpperBound", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "testAdapted", signature: "Type,Type,Tree,List[Note];(Tree,Type,List[Note]) => Unit;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "alignDependentFunction", signature: "Type,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "unalignFunction", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "addOuterRefs", signature: "Type,Type,SrcPos;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "debugShowEnvs", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "adaptBoxed", signature: "Type,Type,Tree,Boolean,Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "improveCaptures", signature: "Type,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "noWiden", signature: "Type,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "adapt", signature: "Type,Type,Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkOverrides", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: PROPERTY, name: "setup", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkUnit", signature: "CompilationUnit;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkSelfTypes", signature: "tpd.Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkTypeParam", signature: "Tree,TypeName,Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkEscapingReachUses", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "checkStatefulInheritance", signature: "ClassSymbol,List[Tree];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "postCheck", signature: "tpd.Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CheckCaptures / class CaptureChecker", kind: FUNCTION, name: "postCheckWF", signature: "tpd.Tree;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The field capture checks of recheckClassDef are broken out into checkFieldCaptures, as the commit message says; the draft is right."

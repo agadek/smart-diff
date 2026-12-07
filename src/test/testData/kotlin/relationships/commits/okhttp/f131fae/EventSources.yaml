@@ -1,0 +1,33 @@
+case: okhttp-f131fae-EventSources
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "okhttp"
+  commit: f131fae164a44140e0fa2823f36ce5b771c3f94a
+  path: "okhttp-sse/src/main/kotlin/okhttp3/sse/EventSources.kt"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "object EventSources", kind: FUNCTION, name: "createFactory", signature: "OkHttpClient" }
+      new: { path: "object EventSources", kind: FUNCTION, name: "createFactory", signature: "Call.Factory" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: OBJECT, name: "EventSources", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EventSources", kind: FUNCTION, name: "createFactory", signature: "OkHttpClient" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object EventSources", kind: FUNCTION, name: "createFactory", signature: "Call.Factory" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object EventSources", kind: FUNCTION, name: "processResponse", signature: "Response,EventSourceListener" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The body of createFactory(OkHttpClient) moves into the new createFactory(Call.Factory), which the old one now calls; the draft's extraction is right."

@@ -1,0 +1,141 @@
+case: okhttp-6846f1f-DnsOverHttpsTest
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "okhttp"
+  commit: 6846f1f6795c393c278aa2c04ed8d4928d7c6520
+  path: "okhttp-dnsoverhttps/src/test/java/okhttp3/dnsoverhttps/DnsOverHttpsTest.kt"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "DnsOverHttpsTest", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "platform", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "server", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "mockWebServer", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "completedRunnables", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "executorService", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "dns", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "dispatcher", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "cacheFs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "eventRecorder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "bootstrapClient", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: PROPERTY, name: "interceptor", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "setUp", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "getOne", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "getIpv6", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "failure", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "resolveForbiddenPrivateDomain", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "resolveForbiddenPublicDomain", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "failOnExcessiveResponse", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "failOnBadResponse", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "usesCache", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "usesCacheEvenForPost", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "usesCacheOnlyIfFresh", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "completeHttpsRecordsReturned", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "serviceMetadataEmptyTargetNameAliasesToRequestHostname", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "httpsFailureIsDeliveredAfterIpv6AndIpv4Records", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "ipv6FailureIsDeliveredAfterIpv4Records", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "emptyResultsAreSkipped", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "lastEventIsDeliveredEventIfItIsEmpty", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "callIsCanceledBeforeItIsStarted", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "callIsCanceledBeforeItReachesTheNetwork", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "callIsCanceledAfterPartialSuccess", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "callbackIsCalledSequentiallyWhenHttpCallsAreParallel", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "callbackIsCalledSequentiallyWhenCallsFail", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "callbackIsCalledSequentially", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "cacheEvents", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "buildLocalhost", signature: "OkHttpClient,Boolean,Boolean,Boolean,Boolean,Boolean" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "overrideResponse", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: FUNCTION, name: "queryRequest", signature: "String,Int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest", kind: OBJECT, name: "Companion", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DnsOverHttpsTest / object Companion", kind: FUNCTION, name: "address", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. The test calls follow the rename."

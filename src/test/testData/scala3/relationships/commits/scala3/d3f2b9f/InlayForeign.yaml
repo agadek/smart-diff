@@ -1,0 +1,36 @@
+case: scala3-d3f2b9f-InlayForeign
+language: Scala
+corpus: scala3
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "scala3"
+  commit: d3f2b9f069bb091627509461d2020842e622c0b4
+  path: "presentation-compiler-testcases/src/tests/inlayHints/InlayForeign.scala"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Into", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "into", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "Lib", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object Lib", kind: FUNCTION, name: "plain", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object Lib", kind: FUNCTION, name: "noLocals", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object Lib", kind: FUNCTION, name: "withLocals", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. An object with three inline methods is added."
