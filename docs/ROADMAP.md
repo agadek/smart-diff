@@ -17,7 +17,7 @@ The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBr
 
 ## Open
 
-Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.md#semanticdiff) on 2026-10-22, items marked *(weak-point review)* from a review of the plugin's strengths and weaknesses on 2026-11-13, and items marked *(UI idea N)* from the [UI ideas](UI-IDEAS.md) of 2026-12-03, ranked there and refined by a comparison with [RefactorInsight](https://plugins.jetbrains.com/plugin/14704-refactorinsight) on 2026-12-04. The UI ideas follow the 0.6.0 work, in the ranking of UI-IDEAS.md; each gets a feature spec first ([SPEC-GUIDE.md](SPEC-GUIDE.md)) and its own setting in the "Interface" group that restores today's interface when turned off.
+Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.md#semanticdiff) on 2026-10-22, items marked *(weak-point review)* from a review of the plugin's strengths and weaknesses on 2026-11-13, and items marked *(UI idea N)* from the [UI ideas](UI-IDEAS.md) of 2026-12-03, ranked there and refined by a comparison with [RefactorInsight](RESEARCH.md#refactorinsight) on 2026-12-04. The UI ideas follow the 0.6.0 work, in the ranking of UI-IDEAS.md; each gets a feature spec first ([SPEC-GUIDE.md](SPEC-GUIDE.md)) and its own setting in the "Interface" group that restores today's interface when turned off.
 
 | Item | Spec |
 | --- | --- |
@@ -77,7 +77,9 @@ Before the other UI ideas: a double-click on a Changes tree file or declaration 
 - **Match the whole change set:** every file of Local Changes, the commit or the pull request, not only those of the open diff window, within the Changes tree's 500-file limit. Pair moved and renamed files and classes first, then pool the remaining removed and added declarations, as RefactoringMiner does.
 - **Say whether the code changed:** `moved unchanged` or `moved, 3 edits` on the link, so the reviewer opens Compare with Original only when needed.
 - **Compare with Original as a chain:** one diff chain over every cross-file relationship in the change set, so Next and Previous step through them, opened from the outline, the Changes tree and the Git log rows.
-- **Group many-to-one moves:** methods pulled up into a new superclass read as one `extracted superclass` relationship with its members, not as separate moves.
+- **Group many-to-one moves:** methods pulled up into a new superclass read as one `extracted superclass` relationship with its members, not as separate moves, and members moved from one class into a new class read as one `extracted class`. Compare with Original shows such a group with the source snippets stacked on one side, in SMART Diff's own panel rather than by rewiring the platform viewer.
+- **Guard short declarations:** across a whole change set, one-statement accessors are the main source of wrong pairs. A getter or setter pairs across files only on an exact match with a single candidate, and the pairing floor reuses the extraction thresholds ([EXTRACTION-DETECTION.md](EXTRACTION-DETECTION.md) §4.5) before any new one is tuned.
+- **Pull up and push down need the type hierarchy:** the PSI providers can tell a move into a superclass or subclass from a plain move; the Tree-sitter languages cannot, so they show `moved`.
 - **Benchmark first:** cross-file cases in the [relationship benchmark](RELATIONSHIP-BENCHMARK.md) from RefactoringMiner's list (move class, move method, move and rename, extract and move, pull up and push down, extract superclass and interface), under the `no-new-wrong-pairs` gate. RefactoringMiner (MIT) can flag cases the labels miss on the Java and Kotlin commits, as a check on the labels, not as an engine.
 
 In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71.8% of moves crossed files, which is why this item ranks above the smaller ideas.
@@ -105,6 +107,7 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 ### Later
 
 - **More stylesheet coverage:** rule sets inside SCSS control directives and the indented Sass syntax ([languages/18](specs/languages/18-css.md)).
+- **Refactorings in commit messages:** a Markdown list of the change set's relationships, ready for a commit message or pull request description, building on [copy as Markdown](#copy-the-structural-summary-as-markdown); RefactorInsight has it as an open request (issue #141).
 - **Refactoring history:** a per-declaration history of refactorings, as RefactorInsight offers; not a review feature, so only if history becomes a goal.
 - **Third-party engines:** consider making the `comparisonEngine` extension point public once a second production engine has used the result model without breaking changes (technical spec Q5).
 - **Licence:** whether the PolyForm Noncommercial license, which rules out most use at work, stays as it is or gains a commercial option is the maintainer's decision and stays an open question.
