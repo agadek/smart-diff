@@ -2,8 +2,11 @@
 
 ## [Unreleased]
 
+## [0.6.0-rc.2] - 2026-12-07
+
 ### Added
 
+- "Mark rewrite-only changes" has rules for CSS, SCSS and Less: hex colours in another case or short form (`#FFFFFF` and `#fff`), numbers with other zeros (`0.50` and `.5`), zero lengths without a unit (`margin: 0px` and `margin: 0`), strings with other quotes, the last semicolon of a block, and the case of property names, units and `!important`. A rule set that Prettier or a Stylelint fixer touched can show as `rewrite-only` instead of `changed`. Nothing in a selector, a custom property, an `@media` or other at-rule prelude, an SCSS or Less interpolation or a Less escape counts as a rewrite. Each rule has its own checkbox in a new "CSS, SCSS and Less" group on the settings page, on by default.
 - More generated files: minified files such as `app.min.js`, source maps such as `app.js.map`, and the output of common code generators by file name, such as protobuf and gRPC stubs (`orders.pb.go`, `orders_pb2.py`), Dart build_runner files (`user.g.dart`, `user.freezed.dart`) and .NET designer files (`Form1.Designer.cs`), show `generated` in the Changes tree and the review trees without a `.gitattributes` line. Their tooltip says `generated: file name`. Files whose header says protoc, Thrift, ANTLR or Cython generated them show `generated` too. A `.gitattributes` line that unsets `linguist-generated` still wins, and "Mark generated files" off turns all of it off.
 - "Mark rewrite-only changes" has rules for PHP: strings with other quotes or escapes, numeric literals in another base or format, `array(…)` written as `[…]`, trailing commas, keywords and `true`, `false` and `null` in another letter case, redundant parentheses, and the order of `use` imports. A function or a `use` block that PHP-CS-Fixer or PHP_CodeSniffer touched can show as `rewrite-only` instead of `changed`. Nothing inside an interpolated string, a heredoc or a nowdoc counts as a rewrite. Each rule has its own checkbox in a new "PHP" group on the settings page, on by default.
 - Review across files from the keyboard: in a diff window, editor tab or pull request diff that shows several files, "Mark Reviewed and Go to Next Unreviewed" at the end of a file says "Press again to go to the next file", and the second press opens the next file that still has unreviewed changes and selects its first one, passing files whose changes are all reviewed. "Next Change" and "Previous Change" go on into the next and previous file the same way. "Continue review navigation in the next file", under "Review navigation in the outline" on the settings page, is on by default, and turning it off keeps the actions inside one file.
@@ -147,7 +150,8 @@
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.1...HEAD
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.2...HEAD
+[0.6.0-rc.2]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.1...v0.6.0-rc.2
 [0.6.0-rc.1]: https://github.com/agadek/smart-diff/compare/v0.5.0...v0.6.0-rc.1
 [0.5.0]: https://github.com/agadek/smart-diff/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/agadek/smart-diff/compare/v0.3.0...v0.4.0

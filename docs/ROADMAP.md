@@ -1,8 +1,8 @@
 # SMART Diff Roadmap
 
-Status: 2026-11-30. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
+Status: 2026-12-07. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
 
-The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). 0.6.0-rc.1, a release candidate with the work marked "next release" below and the [interface improvements](#interface-improvements), is pending its [manual check](releases/0.6.0-rc.1-manual-check.md).
+The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). 0.6.0-rc.2, a release candidate with the work marked "next release" below and the [interface improvements](#interface-improvements), is pending the [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md) and [0.6.0-rc.2](releases/0.6.0-rc.2-manual-check.md) manual checks.
 
 ## Releases
 
@@ -17,7 +17,7 @@ The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBr
 
 ## Open
 
-Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.md#semanticdiff) on 2026-10-22, and items marked *(weak-point review)* from a review of the plugin's strengths and weaknesses on 2026-11-13.
+Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.md#semanticdiff) on 2026-10-22, items marked *(weak-point review)* from a review of the plugin's strengths and weaknesses on 2026-11-13, and items marked *(UI idea N)* from the [UI ideas](UI-IDEAS.md) of 2026-12-03, ranked there and refined by a comparison with [RefactorInsight](RESEARCH.md#refactorinsight) on 2026-12-04. The UI ideas follow the 0.6.0 work, in the ranking of UI-IDEAS.md; each gets a feature spec first ([SPEC-GUIDE.md](SPEC-GUIDE.md)) and its own setting in the "Interface" group that restores today's interface when turned off.
 
 | Item | Spec |
 | --- | --- |
@@ -26,6 +26,13 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Relationship recall](#relationship-recall) | [relationships/03](specs/relationships/03-relationship-matching.md), [relationships/05](specs/relationships/05-inlining-detection.md) |
 | [Interface improvements](#interface-improvements) | [outline/15](specs/outline/15-compact-outline-header.md) to [outline/20](specs/outline/20-label-legend.md) (implemented) |
 | [Ruby](#ruby) | [Format coverage plan](FORMAT-COVERAGE.md) phase B5; not specified yet |
+| [Changes tree opening bugs](#changes-tree-opening-bugs) | Issues #111 and #144 |
+| [Code moved or extracted to another file](#code-moved-or-extracted-to-another-file) | Step 1 specified and implemented: [relationships/09](specs/relationships/09-moves-across-files.md); step 2 not specified yet; [UI idea 6](UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file) |
+| [Pull request comments](#pull-request-comments) | Not specified yet; [UI idea 7](UI-IDEAS.md#7-pr-comments-in-smart-diff) |
+| [Old and new signature](#old-and-new-signature) | Not specified yet; [UI idea 2](UI-IDEAS.md#2-old-and-new-signature) |
+| [Riskiest changes first](#riskiest-changes-first) | Not specified yet; [UI idea 3](UI-IDEAS.md#3-riskiest-changes-first) |
+| [Labels and folding in the code](#labels-and-folding-in-the-code) | Not specified yet; [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
+| [Overview by change type across files](#overview-by-change-type-across-files) | Not specified yet; [UI idea 5](UI-IDEAS.md#5-overview-by-change-type-across-files) |
 | [Later](#later) | Not specified yet |
 
 ### Close the open manual checks
@@ -37,6 +44,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 - **The [refactorings view manual check](VALIDATION.md#2026-11-09-refactorings-view-manual-check).**
 - **The 0.4.0 and 0.5.0 physical checks** on IC 2025.1.3 and IU 2026.3, pending since each release's validation.
 - **The [0.6.0-rc.1 manual check](releases/0.6.0-rc.1-manual-check.md):** the six outline interface improvements, the settings help, copy as Markdown, review progress, generated files, Rust equivalence rules and Tree-sitter code moves.
+- **The [0.6.0-rc.2 manual check](releases/0.6.0-rc.2-manual-check.md):** review across files from the keyboard, generated files by file name, and the PHP and CSS, SCSS and Less equivalence rules.
 - **Generated files** ([changes-tree/08](specs/changes-tree/08-generated-files.md), PR #239): a project with a `.gitattributes` marking one file `linguist-generated`, a changed `package-lock.json`, a Go file with the `Code generated … DO NOT EDIT.` header and an ordinary changed file; what Local Changes and the Commit tool window show with "Summarize generated files" off and on, and the outline's summary line for the generated file.
 - **Review progress in the Changes tree** ([changes-tree/09](specs/changes-tree/09-review-progress.md), PR #242): marking a file in Local Changes marks every change in its outline; marking one declaration in the outline shows `1 of M reviewed` in the tree; editing it drops the mark; the marks survive a restart; the same in a pull request's changes tree when an account is configured.
 
@@ -52,17 +60,55 @@ Decided 2026-11-01 as the check that the outline meets its main goal. A small, r
 
 ### Interface improvements
 
-*(UI review)* A review of the outline's interface on 2026-11-30 found six changes, each behind its own setting in a new "Interface" group, on by default, and each restoring today's interface when turned off ([settings/01](specs/settings/01-settings-page.md) R29 to R35): a compact header with the summary on its own line ([outline/15](specs/outline/15-compact-outline-header.md)), keyboard review navigation ([outline/16](specs/outline/16-review-navigation.md)), quieter rows ([outline/17](specs/outline/17-quieter-outline-rows.md)), find in the outline ([outline/18](specs/outline/18-find-in-outline.md)), one relationship marker per declaration in the gutter ([outline/19](specs/outline/19-relationship-gutter-marker.md)) and a label legend ([outline/20](specs/outline/20-label-legend.md)). They are built one at a time in the order 15, 17, 16, 18, 20, 19. Delivered: the compact header ([outline/15](specs/outline/15-compact-outline-header.md), 2026-11-30), quieter rows ([outline/17](specs/outline/17-quieter-outline-rows.md), 2026-11-30), review navigation ([outline/16](specs/outline/16-review-navigation.md), 2026-11-30), find in the outline ([outline/18](specs/outline/18-find-in-outline.md), 2026-11-30), the label legend ([outline/20](specs/outline/20-label-legend.md), 2026-12-01) and the relationship gutter marker ([outline/19](specs/outline/19-relationship-gutter-marker.md), 2026-12-01).
+*(UI review)* A review of the outline's interface on 2026-11-30 found six changes, each behind its own setting in a new "Interface" group, on by default, and each restoring today's interface when turned off ([settings/01](specs/settings/01-settings-page.md) R29 to R35): a compact header with the summary on its own line ([outline/15](specs/outline/15-compact-outline-header.md)), keyboard review navigation ([outline/16](specs/outline/16-review-navigation.md)), quieter rows ([outline/17](specs/outline/17-quieter-outline-rows.md)), find in the outline ([outline/18](specs/outline/18-find-in-outline.md)), one relationship marker per declaration in the gutter ([outline/19](specs/outline/19-relationship-gutter-marker.md)) and a label legend ([outline/20](specs/outline/20-label-legend.md)). They are built one at a time in the order 15, 17, 16, 18, 20, 19. Delivered: the compact header ([outline/15](specs/outline/15-compact-outline-header.md), 2026-11-30), quieter rows ([outline/17](specs/outline/17-quieter-outline-rows.md), 2026-11-30), review navigation ([outline/16](specs/outline/16-review-navigation.md), 2026-11-30), find in the outline ([outline/18](specs/outline/18-find-in-outline.md), 2026-11-30), the label legend ([outline/20](specs/outline/20-label-legend.md), 2026-12-01) and the relationship gutter marker ([outline/19](specs/outline/19-relationship-gutter-marker.md), 2026-12-01). Review across files from the keyboard ([outline/21](specs/outline/21-review-across-files.md), 2026-12-03), UI idea 1, follows in 0.6.0-rc.2.
 
 ### Ruby
 
 Phase B5 of the [format coverage plan](FORMAT-COVERAGE.md#5-phases): a Ruby provider on the JetBrains Ruby plugin's PSI (`org.jetbrains.plugins.ruby`), bundled in RubyMine, built on the paid-IDE pattern the other B phases use, with a RubyMine verifier family. Modules, classes, methods, singleton methods and constants are declarations; `attr_*` and DSL calls stay content. RubyMine's licensing is open question F5.
 
+### Changes tree opening bugs
+
+Before the other UI ideas: a double-click on a Changes tree file or declaration row opens nothing (issue #111), and the single-click preview is not verified with both preview settings (issue #144). Both sit on the review path that review across files uses.
+
+### Code moved or extracted to another file
+
+*(UI idea 6)* A declaration moved to another file shows today as `removed` in one file and `added` in the other. The idea links the two on both sides (`moved to OrderRepository.java`, `moved from OrderService.java`, `extracted to PriceCalculator.costFor`) in the outline, the gutter marker popup and the Changes tree rows, with a "Compare with Original" diff of just the moved code. Step 1 covers whole declarations moved across files, step 2 code extracted into another file; each is L. Both need the product scope extended, since [specs/README.md](specs/README.md) leaves cross-file refactoring detection out; this item replaces "Relationships across files" in [Later](#later). Step 1 is [relationships/09 Moves across files](specs/relationships/09-moves-across-files.md), 2026-12-04: it matches the whole change set and guards short declarations, with whole-declaration moves of the same kind, name and signature only; the other points below remain for later steps. The RefactorInsight comparison adds:
+
+- **Match the whole change set:** every file of Local Changes, the commit or the pull request, not only those of the open diff window, within the Changes tree's 500-file limit. Pair moved and renamed files and classes first, then pool the remaining removed and added declarations, as RefactoringMiner does.
+- **Say whether the code changed:** `moved unchanged` or `moved, 3 edits` on the link, so the reviewer opens Compare with Original only when needed.
+- **Compare with Original as a chain:** one diff chain over every cross-file relationship in the change set, so Next and Previous step through them, opened from the outline, the Changes tree and the Git log rows.
+- **Group many-to-one moves:** methods pulled up into a new superclass read as one `extracted superclass` relationship with its members, not as separate moves, and members moved from one class into a new class read as one `extracted class`. Compare with Original shows such a group with the source snippets stacked on one side, in SMART Diff's own panel rather than by rewiring the platform viewer.
+- **Guard short declarations:** across a whole change set, one-statement accessors are the main source of wrong pairs. A getter or setter pairs across files only on an exact match with a single candidate, and the pairing floor reuses the extraction thresholds ([EXTRACTION-DETECTION.md](EXTRACTION-DETECTION.md) §4.5) before any new one is tuned.
+- **Pull up and push down need the type hierarchy:** the PSI providers can tell a move into a superclass or subclass from a plain move; the Tree-sitter languages cannot, so they show `moved`.
+- **Benchmark first:** cross-file cases in the [relationship benchmark](RELATIONSHIP-BENCHMARK.md) from RefactoringMiner's list (move class, move method, move and rename, extract and move, pull up and push down, extract superclass and interface), under the `no-new-wrong-pairs` gate. RefactoringMiner (MIT) can flag cases the labels miss on the Java and Kotlin commits, as a check on the labels, not as an engine.
+
+In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71.8% of moves crossed files, which is why this item ranks above the smaller ideas.
+
+### Pull request comments
+
+*(UI idea 7)* Pull request review comments from SMART Diff, in three steps: a "Comment on This Change" action that opens the GitHub or GitLab plugin's own comment editor at the declaration's first changed line (S–M); comment badges on outline rows, "Next Unresolved Comment" and a "with unresolved comments" filter (M–L); and, optionally, SMART Diff's own comment popup (L). First check in a real IDE that the plugins' inline threads show in the SMART Diff viewer. Steps 2 and 3 use internal plugin classes, so each needs an entry in [PLATFORM-API.md](PLATFORM-API.md) and an `ApiGuard` feature.
+
+### Old and new signature
+
+*(UI idea 2)* Show what changed in a signature, such as `applyDiscount(Order, double → BigDecimal)`, in the outline row or its tooltip, and in the Changes tree rows and the Markdown summary. Size S. Reviewers in the RAID study rarely opened signature changes, so it ranks below the cross-file work.
+
+### Riskiest changes first
+
+*(UI idea 3)* An optional order that lists behaviour changes (changed, signature, added, removed) before moved, formatting-only, rewrite-only and comment-only ones. Size S–M. Whether it earns a control next to the change type filter waits for the [usability study](#usability-validation).
+
+### Labels and folding in the code
+
+*(UI idea 4)* An inlay next to each changed declaration's header in the diff editors, such as `formatting-only`, `moved from Foo` or `extracted to describeItems`; and, from the RefactorInsight comparison, a setting that folds moved, renamed and formatting-only declarations in both panes, switched per diff, so the change type filter reaches the code. Size M. How the inlay relates to the gutter marker ([outline/19](specs/outline/19-relationship-gutter-marker.md)) is open.
+
+### Overview by change type across files
+
+*(UI idea 5)* A view of the selected files or a whole pull request grouped by label, for example every signature change, with each row opening its file's diff at the declaration. Size L. Where it lives and its cost on large change sets are open.
+
 ### Later
 
-- **Relationships across files and cross-file extraction:** moves of whole declarations across files are [relationships/09](specs/relationships/09-moves-across-files.md); the rest is not specified; only if the product scope is extended, with a separate design and benchmark ([extraction detection §11](EXTRACTION-DETECTION.md#11-later)).
 - **More stylesheet coverage:** rule sets inside SCSS control directives and the indented Sass syntax ([languages/18](specs/languages/18-css.md)).
-- **UI ideas:** seven interface ideas from 2026-12-03 to refine, among them review across files, links and previews for code moved to another file, and pull request comments, ranked with sizes and open questions in [UI-IDEAS.md](UI-IDEAS.md).
+- **Refactorings in commit messages:** a Markdown list of the change set's relationships, ready for a commit message or pull request description, building on [copy as Markdown](#copy-the-structural-summary-as-markdown); RefactorInsight has it as an open request (issue #141).
+- **Refactoring history:** a per-declaration history of refactorings, as RefactorInsight offers; not a review feature, so only if history becomes a goal.
 - **Third-party engines:** consider making the `comparisonEngine` extension point public once a second production engine has used the result model without breaking changes (technical spec Q5).
 - **Licence:** whether the PolyForm Noncommercial license, which rules out most use at work, stays as it is or gains a commercial option is the maintainer's decision and stays an open question.
 
@@ -148,7 +194,7 @@ A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) an
 
 ### Opt-in equivalence rules
 
-*(gap review)* Opt-in rules that mark numeric literal, string escape and redundant parenthesis rewrites `rewrite-only`, for Java ([declarations/08](specs/declarations/08-equivalence-rules.md), [ADR 0012](adr/0012-opt-in-equivalence-rules.md)) and Kotlin and Scala ([declarations/09](specs/declarations/09-kotlin-scala-equivalence-rules.md)), 0.4.0. JavaScript and TypeScript, Python and Go add quote, trailing comma and redundant parenthesis rules, and Go an import order rule ([declarations/11](specs/declarations/11-javascript-python-go-equivalence-rules.md)). Rust adds the same literal, trailing comma and parenthesis rules and a `use` order rule, leaving macro arguments and attributes alone ([declarations/12](specs/declarations/12-rust-equivalence-rules.md)). PHP adds quote, literal, short array syntax, trailing comma, keyword case, parenthesis and `use` import order rules, leaving interpolated strings, heredocs and nowdocs alone ([declarations/13](specs/declarations/13-php-equivalence-rules.md)).
+*(gap review)* Opt-in rules that mark numeric literal, string escape and redundant parenthesis rewrites `rewrite-only`, for Java ([declarations/08](specs/declarations/08-equivalence-rules.md), [ADR 0012](adr/0012-opt-in-equivalence-rules.md)) and Kotlin and Scala ([declarations/09](specs/declarations/09-kotlin-scala-equivalence-rules.md)), 0.4.0. JavaScript and TypeScript, Python and Go add quote, trailing comma and redundant parenthesis rules, and Go an import order rule ([declarations/11](specs/declarations/11-javascript-python-go-equivalence-rules.md)). Rust adds the same literal, trailing comma and parenthesis rules and a `use` order rule, leaving macro arguments and attributes alone ([declarations/12](specs/declarations/12-rust-equivalence-rules.md)). PHP adds quote, literal, short array syntax, trailing comma, keyword case, parenthesis and `use` import order rules, leaving interpolated strings, heredocs and nowdocs alone ([declarations/13](specs/declarations/13-php-equivalence-rules.md)). CSS, SCSS and Less add hex colour, number, zero length, string quote, last semicolon and letter case rules for property declarations, leaving selectors, custom properties, at-rule preludes, interpolations and Less escapes alone ([declarations/14](specs/declarations/14-css-equivalence-rules.md)).
 
 ### Formatting-only recall in Kotlin and Scala
 

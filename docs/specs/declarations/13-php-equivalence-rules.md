@@ -27,7 +27,7 @@ Status: implemented, 2026-12-03; R10, R11, R13 and R15 amended 2026-12-03
 - **R17** Under the `use` order rule, these stay a change: a changed name, alias or kind, a `use` with a comment before it, inside it or between it and the next, a trait `use` inside a class body, and a closure's `use (…)` list. A `use` import never moves across anything but whitespace.
 - **R18** The `use` order rule claims only that the same names are imported (declarations/08 R19). `use` imports are not PHP declarations ([languages/19](../languages/19-php.md) R7), so the rule applies to the [file region](../../GLOSSARY.md#file-region) and to a namespace's own tokens (declarations/08 R9).
 - **R19** A PHP declaration never uses another language's rules, and Java, Kotlin, Scala, JavaScript, TypeScript, Python, Go and Rust declarations are marked as before.
-- **R20** Languages other than Java, Kotlin, Scala, JavaScript, TypeScript, Python, Go, Rust and PHP never produce rewrite-only declarations.
+- **R20** Languages other than Java, Kotlin, Scala, JavaScript, TypeScript, Python, Go, Rust and PHP never produce rewrite-only declarations; CSS, SCSS and Less get their rules in [declarations/14](14-css-equivalence-rules.md) (its R17).
 
 ## Out of scope
 

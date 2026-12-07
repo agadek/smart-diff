@@ -23,7 +23,7 @@ Status: implemented, 2026-11-30
 - **R13** Under the `use` order rule, these stay a change: a changed path, alias or visibility, a `use` with an attribute (`#[cfg(…)] use …;`) or a doc comment before it, a `use` with a comment inside it or between it and the next, a `use` inside a function body or any other block that is not an inline module, `extern crate`, and `mod` declarations. A `use` declaration never moves across anything but whitespace.
 - **R14** The `use` order rule claims only that the same names are imported (declarations/08 R19). `use` declarations are not Rust declarations ([languages/05](../languages/05-rust.md) R9), so the rule applies to the [file region](../../GLOSSARY.md#file-region) and to an inline module's own tokens (declarations/08 R9).
 - **R15** A Rust declaration never uses another language's rules, and Java, Kotlin, Scala, JavaScript, TypeScript, Python and Go declarations are marked as before.
-- **R16** Languages other than Java, Kotlin, Scala, JavaScript, TypeScript, Python, Go and Rust never produce rewrite-only declarations; PHP gets its rules in [declarations/13](13-php-equivalence-rules.md) (its R20).
+- **R16** Languages other than Java, Kotlin, Scala, JavaScript, TypeScript, Python, Go and Rust never produce rewrite-only declarations; PHP gets its rules in [declarations/13](13-php-equivalence-rules.md) (its R20), and CSS, SCSS and Less in [declarations/14](14-css-equivalence-rules.md) (its R17).
 
 ## Out of scope
 

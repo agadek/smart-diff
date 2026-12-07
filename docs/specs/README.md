@@ -69,6 +69,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [11 JavaScript, Python and Go equivalence rules](declarations/11-javascript-python-go-equivalence-rules.md) | implemented, 2026-11-27 |
 | [12 Rust equivalence rules](declarations/12-rust-equivalence-rules.md) | implemented, 2026-11-30 |
 | [13 PHP equivalence rules](declarations/13-php-equivalence-rules.md) | implemented, 2026-12-03; R10, R11, R13 and R15 amended 2026-12-03 |
+| [14 CSS, SCSS and Less equivalence rules](declarations/14-css-equivalence-rules.md) | implemented, 2026-12-04 |
 
 ## Languages
 
