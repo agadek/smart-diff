@@ -59,8 +59,9 @@ Before publishing, check that `CHANGELOG.md` and `ROADMAP.md` use the same relea
 A pre-release suffix picks the Marketplace channel: `0.2.0-beta.1` is published to the `beta` channel and `0.6.0-rc.1`
 to the `rc` channel, which users add as a custom plugin repository; a version without a suffix goes to the default
 channel. Publish a pre-release as a GitHub pre-release, and give a release candidate its own manual check in
-`docs/releases/` (for example [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md)); the stable release follows once
-that check and the gates above pass.
+`docs/releases/` (for example [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md)); a later candidate's check lists only
+what changed since the one before it, as [0.6.0-rc.2](releases/0.6.0-rc.2-manual-check.md) does. The stable release
+follows once those checks and the gates above pass.
 
 ## Marketplace publishing
 
