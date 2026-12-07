@@ -162,11 +162,14 @@ object ExtractionDetector {
         thresholds: Thresholds,
     ): List<Extraction> {
         val keys = Keys()
-        val targets = matching.added.filter { it.kind in TARGET_KINDS }.mapNotNull { declaration ->
+        val bodies = matching.added.filter { it.kind in TARGET_KINDS }.mapNotNull { declaration ->
             val body = declaration.body ?: return@mapNotNull null
-            keys.significant(declaration) { it in body }?.takeIf { it.size >= MIN_TOKENS }?.let { Target(declaration, it) }
+            keys.significant(declaration) { it in body }?.let { Target(declaration, it) }
         }
-        if (targets.isEmpty()) return emptyList()
+        val targets = bodies.filter { it.tokens.size >= MIN_TOKENS }
+        // declarations/05 R18: a short helper links only where a call to it replaced its code (§4.4a).
+        val short = bodies.filter { it.tokens.size in MIN_TILE until MIN_TOKENS }
+        if (targets.isEmpty() && short.isEmpty()) return emptyList()
         val candidates = matching.matches.filter { it.old.kind in CODE_OWNER_KINDS && changed(it) }
         if (candidates.isEmpty()) return emptyList()
 
@@ -177,7 +180,8 @@ object ExtractionDetector {
                 Source(match, old, removedOutsideRuns(old.keys, new.keys, budget))
             }
             val pairs = targets.flatMap { target -> sources.filter { overlaps(target, it) }.map { target to it } }
-            pairs.mapNotNull { (target, source) -> link(target, source, budget, thresholds) }
+            val long = pairs.mapNotNull { (target, source) -> link(target, source, budget, thresholds) }
+            long + if (short.isEmpty()) emptyList() else shortLinks(short, sources, keys, budget)
         } catch (e: OverBudget) {
             return emptyList()
         }
@@ -292,6 +296,67 @@ object ExtractionDetector {
             shared = tiled,
             total = target.tokens.size,
         )
+    }
+
+    /**
+     * §4.4a: the links of short helpers (declarations/05 R18). A helper links to a source when one run of its body, at
+     * least [MIN_TILE] tokens, is removed code of the source, and the source's new version has the helper's name in the
+     * gap that run left. A run of [MIN_TILE] tokens is always more than half of a body under [MIN_TOKENS].
+     */
+    private fun shortLinks(short: List<Target>, sources: List<Source>, keys: Keys, budget: Budget): List<Extraction> {
+        val found = mutableListOf<Extraction>()
+        for (source in sources) {
+            val new = keys.significant(source.match.new) ?: continue
+            val alignedNew = alignment(source.old.keys, new.keys, budget).second
+            for (target in short) {
+                val names = keys.ids(target.declaration.name)
+                if (names.isEmpty()) continue
+                val run = removedRun(target.tokens.keys, source, budget) ?: continue
+                if (run.length < MIN_TILE) continue
+                if (!calledInGap(run, alignedNew, new.keys, names)) continue
+                found += Extraction(
+                    target = target.declaration,
+                    source = source.match,
+                    origin = TextRange(source.old.starts[run.source], source.old.ends[run.source + run.length - 1]),
+                    covered = run.length.toDouble() / target.tokens.size,
+                    removed = 1.0,
+                    shared = run.length,
+                    total = target.tokens.size,
+                )
+            }
+        }
+        return found
+    }
+
+    /** The longest run of [body] equal to consecutive removed old tokens of [source], first in the source on a tie. */
+    private fun removedRun(body: IntArray, source: Source, budget: Budget): Tile? {
+        val old = source.old.keys
+        budget.check(body.size.toLong() * old.size)
+        var best: Tile? = null
+        for (i in body.indices) {
+            for (j in old.indices) {
+                var length = 0
+                while (i + length < body.size && j + length < old.size && body[i + length] == old[j + length] &&
+                    source.removed[j + length]
+                ) length++
+                if (length > (best?.length ?: 0)) best = Tile(i, j, length)
+            }
+        }
+        budget.spend(body.size.toLong() * old.size)
+        return best
+    }
+
+    /**
+     * Whether [new] holds one of [names] between the new tokens aligned to the last kept old token before [run] and the
+     * first kept old token after it, by the plain alignment.
+     */
+    private fun calledInGap(run: Tile, alignedNew: IntArray, new: IntArray, names: Set<Int>): Boolean {
+        var before = -1
+        for (k in run.source - 1 downTo 0) if (alignedNew[k] >= 0) { before = alignedNew[k]; break }
+        var after = new.size
+        for (k in run.source + run.length until alignedNew.size) if (alignedNew[k] >= 0) { after = alignedNew[k]; break }
+        for (k in before + 1 until after) if (new[k] in names) return true
+        return false
     }
 
     /** §4.4 swapped: the inlining of [source]'s body into [target], if the tiles cover enough and are new there. */
@@ -531,6 +596,12 @@ object ExtractionDetector {
     private class Keys {
         private val ids = HashMap<Pair<String, String>, Int>()
 
+        /** The keys seen for each token text, so a name is found whatever its token type. */
+        private val byText = HashMap<String, MutableSet<Int>>()
+
+        /** Every key seen whose text is [text]. */
+        fun ids(text: String): Set<Int> = byText[text].orEmpty()
+
         /** The significant own tokens of [declaration] that start where [include] says; null without token offsets. */
         fun significant(declaration: Declaration, include: (Int) -> Boolean = { true }): Significant? {
             val tokens = declaration.ownTokens
@@ -541,7 +612,9 @@ object ExtractionDetector {
             val to = mutableListOf<Int>()
             for ((i, token) in tokens.withIndex()) {
                 if (token.kind != TokenKind.OTHER || !include(starts[i])) continue
-                keys += ids.getOrPut(token.type to token.text) { ids.size }
+                val id = ids.getOrPut(token.type to token.text) { ids.size }
+                byText.getOrPut(token.text, ::mutableSetOf) += id
+                keys += id
                 from += starts[i]
                 to += starts[i] + token.text.length
             }

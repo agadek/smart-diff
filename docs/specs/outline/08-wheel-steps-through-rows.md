@@ -1,6 +1,6 @@
 # Wheel steps through rows
 
-Status: implemented, 2026-11-14
+Status: implemented, 2026-11-14; R9 implemented with [quieter outline rows](17-quieter-outline-rows.md), 2026-11-30
 
 **Description:** While a row of the [structural outline](../../GLOSSARY.md#structural-outline) is selected, the mouse
 wheel over the outline selects the next or previous change row, so a reviewer can walk through the changes with the
@@ -24,6 +24,8 @@ aiming at the next row.
 - **R7** A horizontal scroll, including Shift with the wheel, scrolls the outline horizontally and never changes the
   selection.
 - **R8** Stepping with the wheel does not move keyboard focus.
+- **R9** While "Quieter outline rows" is on, rows fit the outline, so a horizontal scroll moves nothing and still never
+  changes the selection ([outline/17](17-quieter-outline-rows.md) R10).
 
 ## Out of scope
 

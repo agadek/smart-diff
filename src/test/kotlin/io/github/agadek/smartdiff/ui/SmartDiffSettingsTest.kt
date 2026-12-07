@@ -66,10 +66,34 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue(settings.state.hideReviewed)
         assertTrue(settings.hideReviewed)
         assertEquals("hiding does not compare files again", analysis, settings.analysisRevision)
-        assertEquals("hiding does not rebuild the Changes tree", tree, settings.treeRevision)
+        // changes-tree/09-review-progress R15, R16: the trees hide reviewed rows too, so they rebuild without comparing.
+        assertEquals("hiding rebuilds the Changes tree", tree + 1, settings.treeRevision)
 
         settings.loadState(SmartDiffSettings.SettingsState().apply { hideReviewed = true })
         assertTrue("a stored true value is read back", settings.hideReviewed)
+    }
+
+    // settings/01 R27, R28; changes-tree/08 R14, R17
+    fun `test settings 01 R27 R28 generated files are marked and not summarized by default, and both change the trees`() {
+        // settings/01-settings-page R27, R28; changes-tree/08-generated-files R14, R17
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("generated files are marked by default", settings.markGeneratedFiles)
+        assertFalse("generated files are not summarized by default", settings.summarizeGeneratedFiles)
+
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+        settings.summarizeGeneratedFiles = true
+        assertTrue(settings.state.summarizeGeneratedFiles)
+        assertEquals("summarizing computes the summaries again", analysis + 1, settings.analysisRevision)
+        assertEquals("summarizing rebuilds the trees", tree + 1, settings.treeRevision)
+        settings.markGeneratedFiles = false
+        assertFalse(settings.state.markGeneratedFiles)
+        assertEquals(analysis + 2, settings.analysisRevision)
+        assertEquals("turning marking off rebuilds the trees", tree + 2, settings.treeRevision)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { markGeneratedFiles = false; summarizeGeneratedFiles = true })
+        assertFalse("a stored value is read back", settings.markGeneratedFiles)
+        assertTrue(settings.summarizeGeneratedFiles)
     }
 
     // outline/11-comment-only-changes R1, R2, R12
@@ -103,6 +127,172 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
             configurable.disposeUIResources()
         }
         assertTrue("applying the page keeps the option", settings.markCommentOnly)
+    }
+
+    // outline/15-compact-outline-header R1, R11; settings/01-settings-page R29
+    fun `test outline 15 R1 the compact header is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("the compact header is on by default", settings.compactOutlineHeader)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.compactOutlineHeader = false
+
+        assertFalse(settings.state.compactOutlineHeader)
+        assertFalse(settings.compactOutlineHeader)
+        assertEquals("the header does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("the header does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.compactOutlineHeader)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { compactOutlineHeader = false })
+        assertFalse("a stored false value is read back", settings.compactOutlineHeader)
+    }
+
+    // outline/17-quieter-outline-rows R1, R13; settings/01-settings-page R31
+    fun `test outline 17 R1 quieter rows are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("quieter rows are on by default", settings.quieterOutlineRows)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.quieterOutlineRows = false
+
+        assertFalse(settings.state.quieterOutlineRows)
+        assertFalse(settings.quieterOutlineRows)
+        assertEquals("the rows do not compare files again", analysis, settings.analysisRevision)
+        assertEquals("the rows do not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.quieterOutlineRows)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { quieterOutlineRows = false })
+        assertFalse("a stored false value is read back", settings.quieterOutlineRows)
+    }
+
+    // outline/16-review-navigation R1, R15; settings/01-settings-page R30
+    fun `test outline 16 R1 review navigation is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("review navigation is on by default", settings.reviewNavigation)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.reviewNavigation = false
+
+        assertFalse(settings.state.reviewNavigation)
+        assertFalse(settings.reviewNavigation)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.reviewNavigation)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { reviewNavigation = false })
+        assertFalse("a stored false value is read back", settings.reviewNavigation)
+    }
+
+    // outline/18-find-in-outline R1, R15; settings/01-settings-page R32
+    fun `test outline 18 R1 find is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("find is on by default", settings.findInOutline)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.findInOutline = false
+
+        assertFalse(settings.state.findInOutline)
+        assertFalse(settings.findInOutline)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.findInOutline)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { findInOutline = false })
+        assertFalse("a stored false value is read back", settings.findInOutline)
+    }
+
+    // outline/16-review-navigation R21; settings/01-settings-page R36
+    fun `test outline 16 R21 hidden unreviewed changes are mentioned by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.mentionHiddenUnreviewed)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.mentionHiddenUnreviewed = false
+
+        assertFalse(settings.state.mentionHiddenUnreviewed)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.mentionHiddenUnreviewed)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { mentionHiddenUnreviewed = false })
+        assertFalse("a stored false value is read back", settings.mentionHiddenUnreviewed)
+    }
+
+    // outline/21-review-across-files R1, R15; settings/01-settings-page R37
+    fun `test outline 21 R1 review across files is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.reviewAcrossFiles)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.reviewAcrossFiles = false
+
+        assertFalse(settings.state.reviewAcrossFiles)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.reviewAcrossFiles)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { reviewAcrossFiles = false })
+        assertFalse("a stored false value is read back", settings.reviewAcrossFiles)
+    }
+
+    // outline/20-label-legend R1, R10, R12; settings/01-settings-page R34
+    fun `test outline 20 R1 the legend is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("the legend is on by default", settings.labelLegend)
+        assertFalse("the notice has not shown", settings.labelLegendHintShown)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.labelLegend = false
+        settings.labelLegendHintShown = true
+
+        assertFalse(settings.state.labelLegend)
+        assertTrue(settings.state.labelLegendHintShown)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.labelLegend)
+        assertTrue("and that the notice has shown", settings.labelLegendHintShown)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { labelLegend = false; labelLegendHintShown = true })
+        assertFalse("a stored value is read back", settings.labelLegend)
+        assertTrue(settings.labelLegendHintShown)
+    }
+
+    // outline/19-relationship-gutter-marker R1, R14; settings/01-settings-page R33
+    fun `test outline 19 R1 grouped markers are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue("grouped markers are on by default", settings.groupRelationshipMarkers)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.groupRelationshipMarkers = false
+
+        assertFalse(settings.state.groupRelationshipMarkers)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.groupRelationshipMarkers)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { groupRelationshipMarkers = false })
+        assertFalse("a stored false value is read back", settings.groupRelationshipMarkers)
     }
 
     // outline/13 R1, R13; settings/01 R20
@@ -474,6 +664,74 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue("a rule no stored name turns off stays on", EquivalenceRule.JAVA_REDUNDANT_PARENTHESES in settings.rewriteOnlyRules)
     }
 
+    // declarations/11-javascript-python-go-equivalence-rules R2, R3
+    fun `test the JavaScript, Python and Go rules are on for a user who turned another rule off`() {
+        settings.loadState(SmartDiffSettings.SettingsState().apply {
+            markRewriteOnly = true
+            disabledEquivalenceRules = "${EquivalenceRule.JAVA_STRING_ESCAPES.name}, ${EquivalenceRule.KOTLIN_STRING_ESCAPES.name}"
+        })
+        val added = EquivalenceRule.entries.filter { it.language in setOf("JavaScript and TypeScript", "Python", "Go") }
+        assertEquals(13, added.size)
+        assertTrue(settings.rewriteOnlyRules.containsAll(added))
+
+        settings.disabledEquivalenceRules = setOf(EquivalenceRule.PYTHON_STRING_QUOTES.name)
+        assertFalse(EquivalenceRule.PYTHON_STRING_QUOTES in settings.rewriteOnlyRules)
+        assertTrue("turning a Python rule off leaves JavaScript's on", EquivalenceRule.JS_STRING_QUOTES in settings.rewriteOnlyRules)
+        assertTrue("and Go's", EquivalenceRule.GO_STRING_LITERALS in settings.rewriteOnlyRules)
+        assertTrue("and Kotlin's", EquivalenceRule.KOTLIN_STRING_ESCAPES in settings.rewriteOnlyRules)
+    }
+
+    // declarations/12-rust-equivalence-rules R2
+    fun `test the Rust rules are on for a user who turned other rules off`() {
+        settings.loadState(SmartDiffSettings.SettingsState().apply {
+            markRewriteOnly = true
+            disabledEquivalenceRules = "${EquivalenceRule.JAVA_STRING_ESCAPES.name}, ${EquivalenceRule.GO_TRAILING_COMMAS.name}"
+        })
+        val added = EquivalenceRule.entries.filter { it.language == "Rust" }
+        assertEquals(5, added.size)
+        assertTrue(settings.rewriteOnlyRules.containsAll(added))
+
+        settings.disabledEquivalenceRules = setOf(EquivalenceRule.RUST_TRAILING_COMMAS.name)
+        assertFalse(EquivalenceRule.RUST_TRAILING_COMMAS in settings.rewriteOnlyRules)
+        assertTrue("turning a Rust rule off leaves the other Rust rules on", EquivalenceRule.RUST_USE_ORDER in settings.rewriteOnlyRules)
+        assertTrue("and Go's", EquivalenceRule.GO_TRAILING_COMMAS in settings.rewriteOnlyRules)
+        assertTrue("and Python's", EquivalenceRule.PYTHON_TRAILING_COMMAS in settings.rewriteOnlyRules)
+    }
+
+    // declarations/14-css-equivalence-rules R2
+    fun `test the stylesheet rules are on for a user who turned other rules off`() {
+        settings.loadState(SmartDiffSettings.SettingsState().apply {
+            markRewriteOnly = true
+            disabledEquivalenceRules = "${EquivalenceRule.JAVA_STRING_ESCAPES.name}, ${EquivalenceRule.PHP_TRAILING_COMMAS.name}"
+        })
+        val added = EquivalenceRule.entries.filter { it.language == "CSS, SCSS and Less" }
+        assertEquals(6, added.size)
+        assertTrue(settings.rewriteOnlyRules.containsAll(added))
+
+        settings.disabledEquivalenceRules = setOf(EquivalenceRule.CSS_ZERO_LENGTHS.name)
+        assertFalse(EquivalenceRule.CSS_ZERO_LENGTHS in settings.rewriteOnlyRules)
+        assertTrue("turning a stylesheet rule off leaves the other stylesheet rules on", EquivalenceRule.CSS_CASE in settings.rewriteOnlyRules)
+        assertTrue("and PHP's", EquivalenceRule.PHP_TRAILING_COMMAS in settings.rewriteOnlyRules)
+        assertTrue("and Rust's", EquivalenceRule.RUST_TRAILING_COMMAS in settings.rewriteOnlyRules)
+    }
+
+    // declarations/13-php-equivalence-rules R2
+    fun `test the PHP rules are on for a user who turned other rules off`() {
+        settings.loadState(SmartDiffSettings.SettingsState().apply {
+            markRewriteOnly = true
+            disabledEquivalenceRules = "${EquivalenceRule.JAVA_STRING_ESCAPES.name}, ${EquivalenceRule.RUST_TRAILING_COMMAS.name}"
+        })
+        val added = EquivalenceRule.entries.filter { it.language == "PHP" }
+        assertEquals(7, added.size)
+        assertTrue(settings.rewriteOnlyRules.containsAll(added))
+
+        settings.disabledEquivalenceRules = setOf(EquivalenceRule.PHP_TRAILING_COMMAS.name)
+        assertFalse(EquivalenceRule.PHP_TRAILING_COMMAS in settings.rewriteOnlyRules)
+        assertTrue("turning a PHP rule off leaves the other PHP rules on", EquivalenceRule.PHP_USE_ORDER in settings.rewriteOnlyRules)
+        assertTrue("and Rust's", EquivalenceRule.RUST_TRAILING_COMMAS in settings.rewriteOnlyRules)
+        assertTrue("and Go's", EquivalenceRule.GO_TRAILING_COMMAS in settings.rewriteOnlyRules)
+    }
+
     // declarations/08-equivalence-rules R2, R3; settings/01-settings-page R22
     fun `test the settings page round-trips rewrite-only marking and its rules`() {
         settings.loadState(SmartDiffSettings.SettingsState())
@@ -491,7 +749,9 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
             assertEquals(EquivalenceRule.entries.map { it.displayName }, rules.map { it.text })
             val labels = UIUtil.findComponentsOfType(panel, javax.swing.JLabel::class.java).map { it.text }
             val groups = EquivalenceRule.entries.map { it.language }.distinct()
-            assertEquals(listOf("Java", "Kotlin", "Scala"), groups)
+            // declarations/11 R2: the JavaScript and TypeScript, Python and Go groups follow Scala; declarations/12 R2: Rust
+            // follows Go; declarations/13 R2: PHP follows Rust; declarations/14 R2: CSS, SCSS and Less follow PHP.
+            assertEquals(listOf("Java", "Kotlin", "Scala", "JavaScript and TypeScript", "Python", "Go", "Rust", "PHP", "CSS, SCSS and Less"), groups)
             assertEquals(groups, labels.filter { it in groups })
             val hide = boxes.single { it.text == ChangeType.REWRITE_ONLY.text }
             assertFalse("the option starts off", mark.isSelected)

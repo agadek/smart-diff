@@ -16,7 +16,7 @@ import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
  * registers on the engine-internal `io.github.agadek.smartdiff.referenceResolver` extension point in the optional
  * descriptor of its language plugin, so the plugin still loads when a language plugin is absent.
  */
-internal interface ReferenceResolver {
+interface ReferenceResolver {
     /** Whether this resolver handles [languageId], an IntelliJ `Language.getID()`. */
     fun supports(languageId: String): Boolean
 

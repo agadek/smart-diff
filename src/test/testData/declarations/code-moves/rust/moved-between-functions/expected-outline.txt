@@ -1,0 +1,13 @@
+status: ANALYZED
+summary: 2 changed
+container tree:
+  impl OrderService
+    function process(&mut self, &mut Order)  changed, code moved to finish(&mut self, &Order)
+    function finish(&mut self, &Order)  changed
+      moved code lines 9–11 → 14–16  moved, from process(&mut self, &mut Order)
+refactorings:
+  moved code process → finish  high
+code moves:
+  moved code process → finish  high
+    - "for item in &order.items {\n            log::info!("processed item {} for {:?}", item.id, order.customer);\n        }"
+    + "for item in &order.items {\n            log::info!("processed item {} for {:?}", item.id, order.customer);\n        }"

@@ -59,6 +59,20 @@ internal interface TreeSitterLanguage {
     /** Symbol names of leaves whose text is split into words and whitespace, such as a C macro's body (§7). */
     val splitLeaves: Set<String> get() = emptySet()
 
+    /**
+     * Whether [node] is a code block whose children are statements for code move detection (relationships/08 R29), such
+     * as a C compound statement. [inBody] is true inside another statement block, so a block that only counts inside a
+     * function body, such as a C preprocessor branch, can say so.
+     */
+    fun isStatementBlock(node: Int, syntax: TreeSitterSyntax, inBody: Boolean): Boolean = false
+
+    /**
+     * Whether [node], a named child of a statement block that is not a comment, is a statement (relationships/08 R29),
+     * by default any node but a parse error. A child that is not, such as a local function or a directive, still
+     * separates the statements around it.
+     */
+    fun isStatement(node: Int, syntax: TreeSitterSyntax): Boolean = syntax.type(node) != "ERROR"
+
     /** Whether [recover] can return a text to parse again. */
     val recovers: Boolean get() = false
 
@@ -80,6 +94,17 @@ internal object SwiftLanguage : TreeSitterLanguage {
     )
 
     override fun isOpaque(type: String) = type in OPAQUE
+
+    /** relationships/08 R29: every block of statements, in a function, closure, accessor or control statement. */
+    override fun isStatementBlock(node: Int, syntax: TreeSitterSyntax, inBody: Boolean) = syntax.type(node) == "statements"
+
+    /** A local function or type is not a statement (relationships/08 R29). */
+    override fun isStatement(node: Int, syntax: TreeSitterSyntax) = syntax.type(node) !in LOCAL_DECLARATIONS
+
+    private val LOCAL_DECLARATIONS = setOf(
+        "ERROR", "function_declaration", "class_declaration", "protocol_declaration", "typealias_declaration",
+        "operator_declaration", "precedence_group_declaration",
+    )
 
     override fun isDocComment(text: String) = text.startsWith("///") || (text.startsWith("/**") && !text.startsWith("/**/"))
 

@@ -1,0 +1,12 @@
+status: ANALYZED
+summary: 2 changed · tree-sitter
+container tree:
+  function process(struct order*)  changed, code moved to finish(struct order*)
+  function finish(struct order*)  changed
+    moved code lines 10–12 → 14–16  moved, from process(struct order*)
+refactorings:
+  moved code process → finish  high
+code moves:
+  moved code process → finish  high
+    - "for (size_t i = 0; i < order->item_count; i++) {\n        log_info("processed item %d for %s", order->items[i].id, order->customer);\n    }"
+    + "for (size_t i = 0; i < order->item_count; i++) {\n        log_info("processed item %d for %s", order->items[i].id, order->customer);\n    }"

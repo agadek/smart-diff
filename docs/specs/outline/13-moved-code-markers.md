@@ -1,6 +1,6 @@
 # Moved-code markers
 
-Status: implemented, 2026-11-16
+Status: implemented, 2026-11-16; R14 implemented with the [relationship gutter marker](19-relationship-gutter-marker.md), 2026-12-01
 
 **Description:** While the [structural outline](../../GLOSSARY.md#structural-outline) shows a result, each [moved](../../GLOSSARY.md#moved) [declaration](../../GLOSSARY.md#declaration) it lists gets a [moved-code marker](../../GLOSSARY.md#moved-code-marker) in both editors: a gutter icon on its first line that names the line on the other side, and a mark on the scrollbar. Clicking the icon selects the declaration in the outline, so both positions are framed without searching for the row first.
 
@@ -21,6 +21,7 @@ Status: implemented, 2026-11-16
 - **R11** A fallback state, `Comparing…` and an engine without a result show no markers.
 - **R12** Changing the filter, the outline view or the setting updates the markers of open diffs without comparing the file again.
 - **R13** The setting is a checkbox on the settings page, and changing it there applies to open diffs when applied.
+- **R14** While "Group relationship markers in the editor gutter" is on, a declaration with a [relationship marker](../../GLOSSARY.md#relationship-marker) shows it instead of a moved-code marker ([outline/19](19-relationship-gutter-marker.md)).
 
 ## Out of scope
 

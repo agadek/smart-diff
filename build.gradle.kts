@@ -341,6 +341,17 @@ kotlin {
     jvmToolchain(21)
 }
 
+// Checks are never taken from the build cache, which only saves rebuilding unchanged code: tests read fixtures, docs
+// and the Tree-sitter helper by path, which Gradle does not see as inputs, and Plugin Verifier always verifies afresh.
+allprojects {
+    tasks.withType<Test>().configureEach {
+        outputs.cacheIf("tests read files Gradle does not track") { false }
+    }
+    tasks.matching { it.name.startsWith("verifyPlugin") }.configureEach {
+        outputs.cacheIf("Plugin Verifier always runs") { false }
+    }
+}
+
 tasks.test {
     // K2 is the Kotlin plugin's default mode from 2025.1; set it explicitly so the Kotlin tests always run in it.
     systemProperty("idea.kotlin.plugin.use.k2", "true")

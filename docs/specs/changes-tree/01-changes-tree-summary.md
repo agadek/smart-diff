@@ -21,6 +21,7 @@ Status: implemented, 2026-10-22
 - **R11** The summary counts every change, including changes the [change type filter](../../GLOSSARY.md#change-type-filter) hides.
 - **R12** The tree's "Structural Summary" toggle and the setting "Show structural summary in the Changes tree" turn it off.
 - **R13** Changing an analysis setting, such as an engine or a limit, computes the summaries again.
+- **R14** A [generated file](../../GLOSSARY.md#generated-file) shows `generated` in place of its summary, as [changes-tree/08](08-generated-files.md) specifies.
 
 ## Out of scope
 
@@ -29,5 +30,6 @@ Status: implemented, 2026-10-22
 ## References
 
 - [Hide and filter in the Changes tree](04-hide-and-filter.md)
+- [Generated files](08-generated-files.md) (R14)
 - [ADR 0006](../../adr/0006-changes-tree-summary-through-changes-view-modifier.md)
 - [Technical specification §9.4](../../TECHNICAL-SPECIFICATION.md#94-changes-tree-summary)

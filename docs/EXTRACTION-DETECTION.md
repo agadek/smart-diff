@@ -58,7 +58,7 @@ Detection runs inside the declaration engine, after matching (§7) and classific
 
 ### 4.1 Candidates
 
-- **Targets:** added declarations of kind `METHOD` or `FUNCTION` that have a body (§5.1) of at least `MIN_TOKENS` significant tokens. Members of an added class are targets too, which covers extracting into a new class. Constructors, fields and properties are not targets in this item ([open question X2](#10-open-questions)).
+- **Targets:** added declarations of kind `METHOD` or `FUNCTION` that have a body (§5.1) of at least `MIN_TOKENS` significant tokens, or of at least `MIN_TILE` tokens under the rule for short helpers (§4.4a). Members of an added class are targets too, which covers extracting into a new class. Constructors, fields and properties are not targets in this item ([open question X2](#10-open-questions)).
 - **Sources:** matched declarations whose content is `CHANGED`, of any kind that owns code: methods, functions, constructors, initializers, fields and properties (an initializer or getter can lose code too), including rename candidates and signature changes. Declarations with content `UNANALYZED` (a parse error) are not sources.
 - Declarations that are not added (matched, rename candidates, uncertain) are never targets. If rule M5 has already paired an extracted method with a removed one as a rename candidate, the rename candidate stands.
 
@@ -83,6 +83,17 @@ For each target and each source:
 
 A target links to every source that passes, ordered by covered share, then by old-side source order. Different targets may link to the same source code; that is code copied into two helpers and both are shown.
 
+### 4.4a Short helpers that replace their code
+
+A helper that names one condition or expression, such as `isEndMax()` for `end == Character.MAX_VALUE`, has a body under `MIN_TOKENS`, so §4.4 never links it. The call that replaced the code is the evidence a short body lacks ([declarations/05](specs/declarations/05-extraction-detection.md) R18). An added `METHOD` or `FUNCTION` whose body has at least `MIN_TILE` and fewer than `MIN_TOKENS` significant tokens links to a source when:
+
+1. A run of consecutive target body tokens, at least `MIN_TILE` long, equals a run of consecutive source old tokens that are all removed tokens (§4.3). The longest such run is taken, the first in the source when two are as long.
+2. The source's new version holds the target's name as a token in the gap the run left: after the new token aligned to the last kept old token before the run, and before the new token aligned to the first kept old token after it, by the plain alignment of §4.3 (without the run rule of R17).
+
+A run of `MIN_TILE` tokens is always more than half of a body under `MIN_TOKENS`, so the run covers most of the helper and the rest is its wrapper, such as `{ return … ; }`; no share threshold is needed.
+
+The **origin** is the run's old-side range, the covered share is the run's share of the body, and the removed share is 1. A target links to every source that passes, so a helper that replaced the same expression in three methods has three sources. A getter, a constant or a one-call wrapper that was not called where the code went stays added, because its name is not in the gap.
+
 ### 4.5 Thresholds
 
 | Constant | Value | Why |
@@ -93,7 +104,7 @@ A target links to every source that passes, ordered by covered share, then by ol
 | `MIN_REMOVED` | 0.75 | The source must have lost the code, not kept it |
 | `MAX_WORK` | 2 × 10^7 token comparisons | Keeps detection within a small part of the 5 s limit (§9.3) |
 
-The values were tuned on the validation corpus (§8). They are constants, not settings.
+The values were tuned on the validation corpus (§8). The rule for short helpers (§4.4a) adds no threshold; it was found on the relationship benchmark's held-out commons-lang `CharRange` case ([VALIDATION.md](VALIDATION.md#2026-11-28-short-extraction-helpers-and-label-fixes)). They are constants, not settings.
 
 ### 4.6 Cost
 
@@ -192,6 +203,7 @@ The results and the chosen thresholds are in VALIDATION.md.
 ## 9. Tests
 
 - **Analysis unit tests** (no IDE, trees built by hand as in `Trees.kt`): an extraction from a changed method; reformatted extracted code; a few changed tokens inside the extracted code (tiling); code copied while kept in the source is not linked; code from an unchanged declaration is not linked; a short body is not linked; a body only partly made of removed code is not linked; tiles scattered across the source are not linked; two sources for one target; one source for two targets; an extraction into a member of an added class; a rename candidate is not turned into an extraction; detection skipped above `MAX_WORK`; cancellation.
+- **`ShortExtractionTest`** (platform test on the Java and Kotlin providers' real tokens, §4.4a, declarations/05 R5 and R18): a short helper linked from three methods whose code a call to it replaced; one not linked when it is not called where the code went; one not linked when it is called there but its removed run is under `MIN_TILE`; a getter shorter than a tile; and a Kotlin expression-bodied helper.
 - **Provider tests:** `body` and `ownTokenStarts` for Java methods and constructors, Kotlin block and expression bodies, secondary constructors, declarations without a body, and Scala 2 and 3 definitions.
 - **Golden fixtures:** `noisy-change` (Java) shows both links. New fixtures `extract-method` for Java and Kotlin cover extraction into the same class, a new class, and (Kotlin) an extension function and an expression body.
 - **Contract suite:** the origin checks in §5.3.

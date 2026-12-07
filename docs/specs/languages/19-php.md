@@ -22,10 +22,11 @@ Status: implemented, 2026-11-24
 - **R12** Extraction detection, inlining detection, rename candidates, kind changes and moves inside declarations work for PHP as for the other languages.
 - **R13** The merge outline and the Changes tree show PHP files as they show Java files.
 - **R14** PHP has golden fixtures, merge fixtures and relationship benchmark fixtures, as the other languages do.
+- **R15** Renames are grouped with their usages in the same file, as in [relationships/04](../relationships/04-rename-grouping.md) R20.
 
 ## Out of scope
 
-- Grouping renames with their usages; S15 showed that in-file references resolve without a PHP interpreter, so a `PhpReferenceResolver` is its own change to [relationships/04](../relationships/04-rename-grouping.md).
+- Grouping a member usage on a variable other than `$this`, such as `$o->total()`, or on `self` or `static` ([relationships/04](../relationships/04-rename-grouping.md) R22).
 - Blade, Twig and other template languages, and files that are mostly inline HTML; their HTML is content of the file region.
 - Conditional declarations, such as a function declared inside `if (!function_exists(…))`; they are content of the code around them.
 
@@ -36,3 +37,4 @@ Status: implemented, 2026-11-24
 - [ADR 0011](../../adr/0011-rust-provider-build-target-spike.md)
 - [Format coverage plan, phase B4](../../FORMAT-COVERAGE.md#5-phases)
 - [Roadmap: More languages](../../ROADMAP.md#more-languages)
+- [PHP equivalence rules](../declarations/13-php-equivalence-rules.md), the opt-in rewrite-only rules for PHP

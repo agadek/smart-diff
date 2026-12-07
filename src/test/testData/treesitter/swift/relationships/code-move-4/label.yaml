@@ -1,0 +1,13 @@
+case: code-move-4
+language: tree-sitter.swift
+corpus: swift
+category: code-move
+split: held-out
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: FUNCTION, name: "process", signature: "id: Int" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A validation block is copied to the start of process and also kept at the end; nothing moved."

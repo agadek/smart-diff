@@ -1,23 +1,18 @@
 package io.github.agadek.smartdiff.engine.declarations.psi
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import io.github.agadek.smartdiff.engine.api.Cancellation
-import io.github.agadek.smartdiff.engine.api.ComparisonRequest
-import io.github.agadek.smartdiff.engine.api.ComparisonResult
-import io.github.agadek.smartdiff.engine.api.Evidence
-import io.github.agadek.smartdiff.engine.api.RelationshipKind
-import io.github.agadek.smartdiff.engine.api.TextRange
-import io.github.agadek.smartdiff.ui.OutlineItem
-import io.github.agadek.smartdiff.ui.OutlineModel
-import io.github.agadek.smartdiff.ui.RefactoringsModel
+import io.github.agadek.smartdiff.engine.api.ComparisonEngine
+import io.github.agadek.smartdiff.engine.api.LanguageIds
+import io.github.agadek.smartdiff.engine.treesitter.TreeSitterEngine
+import io.github.agadek.smartdiff.engine.treesitter.TreeSitterHelpers
 import java.io.File
+import java.nio.file.Path
 
 /**
  * Golden fixtures of code moves (relationships/08-moves-inside-declarations, Tests):
- * `src/test/testData/declarations/code-moves/<language>/<case>/{old,new}.<ext>` and `expected-outline.txt`, which lists
- * the container tree, the refactorings view's relationship rows and every code move with its moved text, `-` for the old
- * side and `+` for the new side. Run the build with `-Psmartdiff.updateGolden=true` to write the expected files; review
- * every change.
+ * `src/test/testData/declarations/code-moves/<language>/<case>/{old,new}.<ext>` and `expected-outline.txt`, checked by
+ * [CodeMovesFixtures]. Run the build with `-Psmartdiff.updateGolden=true` to write the expected files; review every
+ * change.
  */
 class CodeMovesFixturesTest : BasePlatformTestCase() {
 
@@ -36,60 +31,27 @@ class CodeMovesFixturesTest : BasePlatformTestCase() {
     // relationships/08-moves-inside-declarations R2 to R16, R20, R22, R27
     fun `test Python code moves`() = checkFixtures("python", "Python", "py")
 
-    private fun checkFixtures(directory: String, languageId: String, extension: String) {
-        val root = File(TEST_DATA, directory)
-        val cases = root.listFiles { file -> file.isDirectory }.orEmpty().sortedBy { it.name }
-        assertTrue("no fixtures in ${root.absolutePath}", cases.isNotEmpty())
-        val engine = DeclarationEngine(project)
-        val failures = mutableListOf<String>()
-        for (case in cases) {
-            val old = read(File(case, "old.$extension"))
-            val new = read(File(case, "new.$extension"))
-            val result = engine.compare(ComparisonRequest(old, new, languageId, "${case.name}.$extension"), Cancellation.NONE)
-            val actual = render(result, old, new)
-            val expectedFile = File(case, "expected-outline.txt")
-            val expected = if (expectedFile.isFile) read(expectedFile) else null
-            if (actual == expected) continue
-            if (UPDATE) {
-                expectedFile.writeText(actual)
-                println("GOLDEN updated ${expectedFile.path}")
-            } else {
-                failures += "${case.name}: expected\n${expected ?: "(no ${expectedFile.name})\n"}but was\n$actual"
-            }
-        }
-        if (failures.isNotEmpty()) fail("${failures.size} of ${cases.size} $directory fixtures failed:\n\n" + failures.joinToString("\n"))
-    }
+    // relationships/08-moves-inside-declarations R2 to R16, R20, R22, R29
+    fun `test Swift code moves`() = checkFixtures("swift", LanguageIds.TREE_SITTER_SWIFT, "swift", treeSitter())
 
-    private fun render(result: ComparisonResult, old: String, new: String): String = buildString {
-        appendLine("status: ${result.status}")
-        appendLine("summary: ${OutlineModel.summary(result, oldText = old, newText = new)}")
-        appendLine("container tree:")
-        fun rows(items: List<OutlineItem>, depth: Int) {
-            for (item in items) {
-                appendLine("  ".repeat(depth) + item.label)
-                rows(item.children, depth + 1)
-            }
-        }
-        rows(OutlineModel.build(result, old, new, formattingInline = true), 1)
-        appendLine("refactorings:")
-        val sections = RefactoringsModel.build(result, old, new, formattingInline = true)
-        sections.first().children.forEach { appendLine("  " + it.label) }
-        appendLine("code moves:")
-        fun text(source: String, range: TextRange) = source.substring(range.start, range.end)
-            .replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t")
-        for (relationship in result.relationships.filter { RelationshipKind.CODE_MOVE in it.kinds }) {
-            val content = relationship.evidence.filterIsInstance<Evidence.Content>().single()
-            appendLine("  ${RefactoringsModel.title(relationship)}  ${relationship.confidence.name.lowercase()}")
-            appendLine("    - \"${text(old, content.oldRange)}\"")
-            appendLine("    + \"${text(new, content.newRange)}\"")
-        }
-    }
+    // relationships/08-moves-inside-declarations R2 to R16, R20, R22, R29
+    fun `test C# code moves`() = checkFixtures("c-sharp", LanguageIds.TREE_SITTER_C_SHARP, "cs", treeSitter())
 
-    /** Fixture texts are LF-separated like document snapshots, whatever the checkout's line ends. */
-    private fun read(file: File): String = file.readText().replace("\r\n", "\n")
+    // relationships/08-moves-inside-declarations R2 to R16, R20, R22, R29, R30
+    fun `test C code moves`() = checkFixtures("c", LanguageIds.TREE_SITTER_C, "c", treeSitter())
+
+    // relationships/08-moves-inside-declarations R2 to R16, R20, R22, R29
+    fun `test C++ code moves`() = checkFixtures("cpp", LanguageIds.TREE_SITTER_CPP, "cpp", treeSitter())
+
+    private fun treeSitter(): ComparisonEngine =
+        TreeSitterEngine(TreeSitterHelpers { Path.of(System.getProperty(TreeSitterHelpers.HELPER_PROPERTY)) }, enabled = { true })
+
+    private fun checkFixtures(directory: String, languageId: String, extension: String, engine: ComparisonEngine = DeclarationEngine(project)) {
+        val failures = CodeMovesFixtures.check(File(TEST_DATA, directory), engine, languageId, extension)
+        if (failures.isNotEmpty()) fail("${failures.size} $directory fixtures failed:\n\n" + failures.joinToString("\n"))
+    }
 
     private companion object {
         val TEST_DATA = File("src/test/testData/declarations/code-moves")
-        val UPDATE = System.getProperty("smartdiff.updateGolden").toBoolean()
     }
 }

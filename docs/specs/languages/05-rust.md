@@ -1,6 +1,6 @@
 # Rust
 
-Status: implemented, 2026-11-15
+Status: implemented, 2026-11-15; R19 and R20 2026-11-30
 
 **Description:** The [declaration engine](../../GLOSSARY.md#declaration-engine) supports Rust files, through the JetBrains Rust plugin's parser, when the IDE has the Rust plugin.
 
@@ -25,15 +25,20 @@ Status: implemented, 2026-11-15
 - **R15** Extraction detection, inlining detection, rename candidates and kind changes work for Rust as for the other languages.
 - **R16** The merge outline and the Changes tree show Rust files as they show Java files.
 - **R17** Rust has golden fixtures, merge fixtures and relationship benchmark fixtures, as the other languages do.
+- **R18** Renames are grouped with their usages in the same file, as in [relationships/04](../relationships/04-rename-grouping.md) R20.
+- **R19** Statements moved inside and between declarations are found as [code moves](../relationships/08-moves-inside-declarations.md), as in the other languages.
+- **R20** An item inside a function body is not a statement and separates the statements around it, and the code inside a macro invocation's arguments holds no statements.
 
 ## Out of scope
 
 - Expanding macros, or declarations that only a macro generates.
-- Grouping renames with their usages; the Rust plugin resolves in-file references without Cargo (S8), so a `RustReferenceResolver` is its own change to [relationships/04](../relationships/04-rename-grouping.md).
+- Grouping a method call such as `self.total()` with its rename: the Rust plugin resolves it only with the standard library ([relationships/04](../relationships/04-rename-grouping.md) R21).
 - Items gated by `#[cfg]` being told apart by their configuration; they repeat a key.
 
 ## References
 
 - [Details](05-rust-details.md)
 - [ADR 0003](../../adr/0003-conservative-classification.md)
+- [Rust equivalence rules](../declarations/12-rust-equivalence-rules.md), the opt-in rewrite-only rules for Rust
+- [Moves inside declarations](../relationships/08-moves-inside-declarations.md) R22, for R19 and R20
 - [Roadmap: Rust](../../ROADMAP.md#rust)

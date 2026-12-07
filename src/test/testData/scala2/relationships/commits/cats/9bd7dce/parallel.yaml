@@ -9,10 +9,7 @@ source:
   commit: 9bd7dce35ff0b86f490b2dbd24f5210f9459fab7
   path: "core/src/main/scala/cats/syntax/parallel.scala"
 expected:
-  relationships:
-    - kinds: [MOVE]
-      old: { path: "class ParallelApOps1", kind: FUNCTION, name: "parReplicateA", signature: "Int;implicit Parallel[M]" }
-      new: { path: "class ParallelApOps", kind: FUNCTION, name: "parReplicateA", signature: "Int;implicit Parallel[M]" }
+  relationships: []
   changes:
     - subject: { path: "trait ParallelSyntax", kind: FUNCTION, name: "catsSyntaxParallelAp1", signature: "M[A]" }
       presence: MATCHED
@@ -38,7 +35,6 @@ expected:
     - subject: { path: "class ParallelApOps", kind: FUNCTION, name: "parReplicateA", signature: "Int;implicit Parallel[M]" }
       presence: MATCHED
       content: UNCHANGED
-      moved: true
     - subject: { path: "", kind: CLASS, name: "ParallelApOps1", signature: null }
       presence: REMOVED
       content: UNCHANGED
@@ -52,4 +48,4 @@ expected:
       presence: MATCHED
       content: CHANGED
   ambiguous: []
-notes: "parReplicateA moves from ParallelApOps1 into ParallelApOps; the draft reported it removed."
+notes: "ParallelApOps already had parReplicateA, which stays unchanged; ParallelApOps1 and its copy of parReplicateA are removed. An earlier label read the removed copy as a move."

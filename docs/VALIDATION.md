@@ -37,6 +37,71 @@ The Tree-sitter languages have their own run, with the same list format and the 
 
 Its report is written to `build/reports/smartdiff-treesitter-validation/`.
 
+## 2026-11-30: changed runs and code moves for Tree-sitter languages and Rust
+
+[Fine-grained differencing](specs/declarations/10-fine-grained-differencing.md) R24 and R25 and [moves inside
+declarations](specs/relationships/08-moves-inside-declarations.md) R22, R29 and R30 for Swift, C#, C, C++ and Rust, on
+the engines `smartdiff.treesitter` **4** and `smartdiff.declarations` **28**, each run against main (`99a92d7`, engines 3
+and 27) on the same machine.
+
+**Relationship benchmark.** The full list (`relationships-corpus-full.txt`, 623 cases) with the `no-new-wrong-pairs`
+gate and main's report as the baseline: precision 1.000 and recall 0.992 on both, tp 351, fp 0, fn 3, no wrong, forced
+or wrong-usage pair, the gate passed, and `summary.tsv` is identical to main's. The three misses are the ones of the
+[2026-11-28 run](#2026-11-28-short-extraction-helpers-and-label-fixes). `TreeSitterRelationshipBenchmarkTest` now has 10
+cases per language, with `code-move-1` (a reordered block), `code-move-2` (a block moved between two functions) and
+`code-move-4` (a duplicated block that must give none): tp=9, fp=0, fn=0 in each of `swift`, `c-sharp`, `c` and `cpp`
+(main: tp=7 on 7 cases). The Rust list gained the same three cases: 10 cases, tp=9, fp=0, fn=0.
+
+**Corpus validation.** `TreeSitterCorpusValidationTest` on the T3 list of the
+[2026-11-24 run](#2026-11-24-tree-sitter-merge-fixtures-benchmark-cases-and-corpus-validation), the 40 most recent
+non-merge commits of `apple/swift-argument-parser` (`d225b6fe`), `App-vNext/Polly` (`ad7d87bf`), `jqlang/jq`
+(`5c001b18`) and `fmtlib/fmt` (`3be6709f`). The language table and every file's status and flags are the same as on
+main:
+
+| Language | Files | ANALYZED | PARTIAL | FAILED | hidden | empty |
+| --- | --- | --- | --- | --- | --- | --- |
+| Swift | 206 | 206 | 0 | 0 | 0 | 0 |
+| C# | 176 | 168 | 6 | 2 | 0 | 0 |
+| C | 51 | 43 | 8 | 0 | 0 | 0 |
+| C++ | 89 | 79 | 10 | 0 | 0 | 0 |
+
+No new `hidden` or `empty` flag, and no new link. 1,322 changed declarations were compared by tokens, 1,254 of them with
+changed runs. The run found one code move, reviewed by hand: in jq `12cdd950e9`, `src/linker.c`, two statements of
+`load_library` (`state_idx = lib_state->ct++;` and the `jv_mem_realloc` of `lib_state->entries`) moved unchanged to
+another place in the function, `moved code in load_library`, high, which is correct. The report now writes every code
+move with its moved text to `code-moves.md` for this review. The median file took 5 ms, the slowest 281 ms (main
+278 ms).
+
+**Limits.** `LimitsBenchmarkTest` on the six large files of the 0.5.0 run: the same statuses and declaration counts as
+main, medians at most 11% slower than main's per file and variant (largest 240 ms for `ZIO.scala`, main 239 ms; the
+slowest change was one variant of `LocalCacheTest.java`, from 87 to 96 ms, +10.3%), well inside the 20% bound.
+
+## 2026-11-28: short extraction helpers and label fixes
+
+The [roadmap's relationship recall item](ROADMAP.md#relationship-recall) works through the 12 misses of the [0.5.0 run](#2026-11-25-050-release-validation). [declarations/05](specs/declarations/05-extraction-detection.md) R18 links a helper of 5 to 9 tokens to a source when at least half of its body, in one run, is code removed from the source and the source's new version calls the helper in that place ([extraction detection §4.4a](EXTRACTION-DETECTION.md#44a-short-helpers-that-replace-their-code)). The engine is `smartdiff.declarations` **27**.
+
+`RelationshipBenchmarkTest` on `relationships-corpus-full.txt` (623 cases, corpus revision `a317b6110906`) with `no-new-wrong-pairs` against the checked-in baseline: the gate **passes**, with no wrong pair, no wrong usage and 0 forced pairs.
+
+| | Main (engine 26) | Engine 27 |
+| --- | --- | --- |
+| Precision | 1.000 | 1.000 |
+| Recall | 0.966 (345 of 357) | 0.992 (351 of 354) |
+| Held-out recall | 0.924 | 0.981 |
+| Usages | 78 matched, 0 wrong | 78 matched, 0 wrong |
+
+**Recovered.** The 6 commons-lang `CharRange` extractions (commit `e66ad3d`): `isStartMin` and `isEndMax`, 9-token bodies such as `{ return end == Character.MAX_VALUE; }`, each linked to the three methods whose comparison a call to them replaced. This case showed the gap, so R18 was designed on the held-out split. It adds no threshold: a run of 5 tokens is always more than half of a body under 10, so the existing `MIN_TILE` and `MIN_TOKENS` bound it, and `ShortExtractionTest` checks the rule on cases of its own.
+
+**Label fixes.** Three labels contradicted the specification and were corrected; the engine was right in each. A second review of these labels is asked for in the pull request ([relationship benchmark §8](RELATIONSHIP-BENCHMARK.md#8-labelling-protocol)).
+
+- cats `e74b301` `apply.scala`: `ApplyOps2` moves after `IfApplyOps` and `ApplyOps`. Only `ApplyOps2` leaves the longest common order, so only it is moved ([declarations/01](specs/declarations/01-declaration-matching.md) R11); the label also listed `IfApplyOps` and `ApplyOps` as moved.
+- cats `9bd7dce` `parallel.scala`: `ParallelApOps` already had `parReplicateA` on the old side, unchanged; `ParallelApOps1` and its copy are removed. The label read the removed copy as a move.
+
+**Still missed (3).** Each needs evidence the engine does not use, and none was changed:
+
+- Exposed `deb65b9` `H2.kt`: a condition extracted into the extension property `isH2Oracle`, with `!=` turned into `==`. Properties are not extraction targets ([extraction detection §4.1](EXTRACTION-DETECTION.md#41-candidates)).
+- moshi `5a46cd6` `JsonUtf8Reader.java`: `skipTo(String)` is renamed to `skipToEndOfBlockComment()` with a new body; only its one call site links the two.
+- okhttp `7ef4fb4` `CallTest.kt`: a new test takes the old name `httpWithExcessiveHeaders`, so the same-name rule pairs them first ([relationships/03](specs/relationships/03-relationship-matching.md) R1).
+
 ## 2026-11-26: C and C++ macro recovery
 
 [C and C++ macro recovery](specs/engines/06-c-cpp-macro-recovery.md) on the engine `smartdiff.treesitter` 3, with the
