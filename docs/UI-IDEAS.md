@@ -1,6 +1,6 @@
 # UI Ideas
 
-Status: 2026-12-03. Ideas only, to be refined later. Nothing here is specified, accepted or scheduled. Each idea that goes ahead gets a feature spec first ([SPEC-GUIDE.md](SPEC-GUIDE.md)) and, like the [interface improvements](ROADMAP.md#interface-improvements), its own setting in the "Interface" group that restores today's interface when turned off.
+Status: 2026-12-07. Ideas to be refined. Idea 1 is specified and delivered ([outline/21](specs/outline/21-review-across-files.md)); the others are on the [roadmap](ROADMAP.md#open) after the 0.6.0 work, in the ranking below, and none is specified yet. Each idea that goes ahead gets a feature spec first ([SPEC-GUIDE.md](SPEC-GUIDE.md)) and, like the [interface improvements](ROADMAP.md#interface-improvements), its own setting in the "Interface" group that restores today's interface when turned off.
 
 These ideas came from a UI discussion on 2026-12-03, after the six outline interface improvements ([outline/15](specs/outline/15-compact-outline-header.md) to [outline/20](specs/outline/20-label-legend.md)), the settings help ([settings/02](specs/settings/02-setting-help.md), [settings/03](specs/settings/03-setting-help-examples.md)), review progress in the Changes tree ([changes-tree/09](specs/changes-tree/09-review-progress.md)) and copy as Markdown ([changes-tree/10](specs/changes-tree/10-copy-summary.md)) were delivered. They do not repeat that work.
 
@@ -99,7 +99,7 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 
 ## 6. Links and previews for code moved or extracted to another file
 
-**Today:** relationships are found inside one file only. A method moved to another file shows as `removed` in the old file and `added` in the new one, with nothing linking them. The product scope leaves cross-file refactoring detection out ([specs/README.md](specs/README.md), [roadmap Later](ROADMAP.md#later)), so this idea needs the scope extended.
+**Today:** relationships are found inside one file only. A method moved to another file shows as `removed` in the old file and `added` in the new one, with nothing linking them. The product scope leaves cross-file refactoring detection out ([specs/README.md](specs/README.md), [roadmap](ROADMAP.md#code-moved-or-extracted-to-another-file)), so this idea needs the scope extended.
 
 **Idea:**
 - **Detection:** when a diff is opened for a set of changes (Local Changes, the Commit tool window, the Git log or a pull request), the removed declarations of each file are compared with the declarations added in the other files of the same set, with the matcher used inside one file.
