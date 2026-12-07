@@ -1,6 +1,6 @@
 # Moved-code markers: details
 
-Status: implemented, 2026-11-16
+Status: implemented, 2026-11-16; R14 implemented with the [relationship gutter marker](19-relationship-gutter-marker.md), 2026-12-01
 
 Feature: [Moved-code markers](13-moved-code-markers.md)
 

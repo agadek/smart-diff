@@ -8,10 +8,10 @@
         <br/><br/>
         SMART Diff adds a structural outline beside the side-by-side diff. For Java, Kotlin (including <i>.gradle.kts</i> scripts), Scala 2 and Scala 3, Groovy and Gradle scripts, Python, Rust, JavaScript and TypeScript (JSX and TSX included), Go, CSS, SCSS and Less, PHP, SQL, shell scripts, JSON and JSON5, YAML, TOML, XML and HTML, Java properties and Markdown, it lists the declarations that changed — added, removed, changed, moved, signature changed, formatting-only and rename candidates — so a reviewer sees which methods, classes, rule sets and keys a change touches before reading the lines. Swift, C#, C and C++ files get an outline from bundled Tree-sitter grammars when the IDE has no language support for them. Other languages use the IDE's structure view, and plain text or unsupported files report moved lines as <i>lines A–B → C–D</i> alongside the other changes.
         <ul>
-            <li>Select a declaration or relationship to frame every endpoint on both sides of the diff; press Enter to jump to it. Mark rows as reviewed and hide them with the reviewed filter.</li>
+            <li>Select a declaration or relationship to frame every endpoint on both sides of the diff; press Enter to jump to it. Mark rows as reviewed, step to the next unreviewed change from the keyboard, and hide reviewed rows with the reviewed filter.</li>
             <li>Statements moved within a method or between methods of a file are listed as <i>moved code lines A–B → C–D</i>, with moved-code markers in both editors and the edits inside the moved code highlighted.</li>
             <li>The refactorings view, one toolbar toggle away, lists renames with their grouped usages, moves, extractions and inlinings, with confidence, evidence and its own kind filter.</li>
-            <li>Local Changes, the Commit tool window, the Git log's commit details and GitHub and GitLab pull requests show each changed file's summary, such as <i>2 changed · 1 added</i>, and its declaration rows.</li>
+            <li>Local Changes, the Commit tool window, the Git log's commit details and GitHub and GitLab pull requests show each changed file's summary, such as <i>2 changed · 1 added</i>, its declaration rows and review progress; generated files are marked and skipped. Copy the summaries as Markdown for a pull request description.</li>
             <li>The merge window and three-sided diffs show a structural outline grouped by side, so changes on both sides stay visible.</li>
             <li>Hide chosen change types from the outline and the Changes tree with one shared filter, fade them in the SMART Diff side-by-side viewer, keep formatting-only changes apart from content changes, and switch back to the native diff with one toolbar button.</li>
             <li>Unsupported, malformed or oversized files stay in the plain native diff with the reason shown.</li>
@@ -125,6 +125,28 @@
                 description="Expand the collapsed unchanged fragments of the declaration at the caret">
             <add-to-group group-id="Diff.EditorPopupMenu" anchor="first"/>
         </action>
+        <!-- Review navigation (outline/16): in the outline's context menu and in Keymap. The shortcuts are free in the
+             platform's default, macOS, GNOME and KDE keymaps, which inherit them from $default. -->
+        <group id="SmartDiff.ReviewNavigation">
+            <action id="SmartDiff.MarkReviewedAndNext"
+                    class="io.github.agadek.smartdiff.ui.MarkReviewedAndNextAction"
+                    text="Mark Reviewed and Go to Next Unreviewed"
+                    description="Mark the selected change as reviewed and show the next one that is not">
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt shift SPACE"/>
+            </action>
+            <action id="SmartDiff.NextChange"
+                    class="io.github.agadek.smartdiff.ui.NextChangeAction"
+                    text="Next Change"
+                    description="Show the next change of the structural outline">
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt shift PERIOD"/>
+            </action>
+            <action id="SmartDiff.PreviousChange"
+                    class="io.github.agadek.smartdiff.ui.PreviousChangeAction"
+                    text="Previous Change"
+                    description="Show the previous change of the structural outline">
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt shift COMMA"/>
+            </action>
+        </group>
     </actions>
 
     <extensions defaultExtensionNs="io.github.agadek.smartdiff">

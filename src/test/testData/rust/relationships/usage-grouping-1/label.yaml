@@ -1,0 +1,22 @@
+case: usage-grouping-1
+language: Rust
+corpus: rust
+category: usage-grouping
+split: held-out
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "", kind: FUNCTION, name: "calculate_total", signature: "&[i32]" }
+      new: { path: "", kind: FUNCTION, name: "compute_sum", signature: "&[i32]" }
+      usages:
+        - old: "110..125"
+          new: "106..117"
+  changes:
+    - subject: { path: "", kind: FUNCTION, name: "compute_sum", signature: "&[i32]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "report", signature: "&[i32]" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A renamed function with one call that changed to follow the rename."

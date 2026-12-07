@@ -3,3 +3,4 @@ src/test/testData/sql/relationships/kind-change-1
 src/test/testData/sql/relationships/move-in-file-1
 src/test/testData/sql/relationships/rename-with-body-change-1
 src/test/testData/sql/relationships/table-rename-1
+src/test/testData/sql/relationships/usage-grouping-1

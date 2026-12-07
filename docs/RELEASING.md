@@ -47,15 +47,20 @@ release main moves on to the next snapshot.
 5. Publish a GitHub release with the tag `v<pluginVersion>` (for example `v0.2.0`), with the version's section of
    `CHANGELOG.md` as its notes. The workflow checks that the tag matches `pluginVersion`, runs the same build, tests and
    Plugin Verifier as CI, signs the plugin and attaches `smart-diff-<version>-signed.zip` to the release.
-6. With Marketplace publishing on, the workflow then publishes the same zip. The Marketplace reviews each update before
+6. With Marketplace publishing on, the workflow then publishes the same zip. If a step fails, "Re-run failed jobs" on
+   the release run is safe: the job signs the zip again and replaces the one an earlier attempt attached.
+   The workflow publishes it after that. The Marketplace reviews each update before
    it appears; the notes shown there come from the version's section of `CHANGELOG.md`.
 
 Plugin Verifier runs on IntelliJ IDEA Community 2025.1.3 and the latest IntelliJ IDEA release, and on the 2025.1.3 and latest releases of PyCharm, RustRover, WebStorm, GoLand, PhpStorm and DataGrip, and resolves the optional Scala, Python, Rust, JavaScript, CSS, Go, PHP and SQL dependencies for each, installing compatible plugin versions. CI runs it as a matrix over IDE families (`idea`, `pycharm`, `rustrover`, `webstorm`, `goland`, `phpstorm`, `datagrip`) with `-Psmartdiff.verifier.ides=<family>`; the release workflow runs `verifyPlugin` once per family in the same way. Each family passes only its own ignored problems to the verifier: `idea` ignores the unresolved PSI of the JavaScript, Go, CSS, PHP and SQL plugins, which IntelliJ IDEA Community does not bundle (`ignored-problems-idea.txt`); `webstorm`, `phpstorm` and `datagrip` share one file that ignores the unresolved Java plugin PSI, which WebStorm, PhpStorm and DataGrip do not bundle (`ignored-problems-webstorm.txt`); `pycharm`, `rustrover` and `goland` ignore nothing ([PLATFORM-API.md](PLATFORM-API.md#ignored-verifier-problems)). Every optional language provider's and resolver's use of its plugin's PSI (Scala, Python, Rust, JavaScript and TypeScript, CSS, Go, PHP and SQL) is in the internal- or experimental-API report, and every reported use is listed in [PLATFORM-API.md](PLATFORM-API.md). A weekly run verifies the newest IntelliJ IDEA early-access build with `-Psmartdiff.verifier.ides=eap`, which is not in the default set. See [ROADMAP.md](ROADMAP.md#scala).
 
 Before publishing, check that `CHANGELOG.md` and `ROADMAP.md` use the same release labels: work still marked as planned in the roadmap must not appear as released in the changelog, and the other way around. `./gradlew patchChangelog` moves the notes, so check the roadmap by hand.
 
-A pre-release suffix picks the Marketplace channel: `0.2.0-beta.1` is published to the `beta` channel, which users add
-as a custom plugin repository; a version without a suffix goes to the default channel.
+A pre-release suffix picks the Marketplace channel: `0.2.0-beta.1` is published to the `beta` channel and `0.6.0-rc.1`
+to the `rc` channel, which users add as a custom plugin repository; a version without a suffix goes to the default
+channel. Publish a pre-release as a GitHub pre-release, and give a release candidate its own manual check in
+`docs/releases/` (for example [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md)); the stable release follows once
+that check and the gates above pass.
 
 ## Marketplace publishing
 

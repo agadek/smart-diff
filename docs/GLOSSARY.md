@@ -217,6 +217,11 @@ _Avoid_: relocated, refactored
 A gutter icon and a scrollbar mark that the structural outline adds in each editor at a moved declaration, linking its old and new positions.
 _Avoid_: move arrow, move link
 
+### Relationship marker
+
+A gutter icon that the structural outline adds in each editor at a declaration that takes part in one or more relationships, showing how many and listing them when clicked.
+_Avoid_: relationship icon, refactoring marker
+
 ### Moved block
 
 A run of lines that the line comparison found removed in one place and added in another, with the same text apart from whitespace at the start and end of each line.
@@ -385,8 +390,13 @@ _Avoid_: refactoring filter, relationship filter
 
 ### Reviewed mark
 
-A mark the reviewer puts on a change in the structural outline to say they have read it, kept until that declaration's text changes again.
+A mark the reviewer puts on a change in the structural outline, the Changes tree or a review tree to say they have read it, kept until that declaration's text changes again.
 _Avoid_: approved, checked, done
+
+### Label legend
+
+The popup, opened from the structural outline's help button, that explains each label, confidence word and row colour.
+_Avoid_: help page, key, cheat sheet
 
 ### Outline toggle
 
@@ -397,6 +407,11 @@ _Avoid_: outline switch, show outline button
 
 The structural outline reduced to a thin strip at the right edge of a diff; it keeps its result and comes back when the strip is clicked.
 _Avoid_: collapsed outline, hidden outline
+
+### File list
+
+The files a diff window, an editor-tab diff or a review diff shows one after another, in the order its "Compare Next File" and "Compare Previous File" step through them.
+_Avoid_: chain, change list, file queue
 
 ### Engine dropdown
 
@@ -412,6 +427,11 @@ _Avoid_: filtering viewer, custom viewer
 
 The tree of changed files in the Local Changes view and the Commit tool window.
 _Avoid_: change list, commit tree
+
+### Generated file
+
+A file that a tool writes, such as a lock file, a file whose header says it is generated, a file with a name that common code generators use, or a path that `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`. The trees show `generated` for it instead of its summary.
+_Avoid_: auto-generated file, machine file, ignored file
 
 ### Review tree
 

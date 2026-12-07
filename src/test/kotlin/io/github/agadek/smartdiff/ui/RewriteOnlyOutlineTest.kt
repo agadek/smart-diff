@@ -100,6 +100,108 @@ class RewriteOnlyOutlineTest {
         )
     }
 
+    // declarations/11-javascript-python-go-equivalence-rules R3
+    @Test
+    fun `a disabled Python rule keeps a Python row changed and leaves Java, JavaScript and Go rows rewrite-only`() {
+        val mixed = result.copy(
+            fileRegion = null,
+            changes = listOf(
+                node("java", setOf(JAVA_REDUNDANT_PARENTHESES)),
+                node("javascript", setOf(EquivalenceRule.JS_TRAILING_COMMAS)),
+                node("python", setOf(EquivalenceRule.PYTHON_TRAILING_COMMAS)),
+                node("go", setOf(EquivalenceRule.GO_TRAILING_COMMAS)),
+            ),
+        )
+        val rows = render(OutlineModel.build(mixed, "", "", formattingInline = true, rewriteOnly = all - EquivalenceRule.PYTHON_TRAILING_COMMAS))
+        assertEquals(
+            """
+            method java()  rewrite-only
+            method javascript()  rewrite-only
+            method python()  changed
+            method go()  rewrite-only
+            """.trimIndent(),
+            rows,
+        )
+    }
+
+    // declarations/12-rust-equivalence-rules R2
+    @Test
+    fun `a disabled Rust rule keeps a Rust row changed and leaves Java, Python and Go rows rewrite-only`() {
+        val mixed = result.copy(
+            fileRegion = null,
+            changes = listOf(
+                node("java", setOf(JAVA_REDUNDANT_PARENTHESES)),
+                node("python", setOf(EquivalenceRule.PYTHON_TRAILING_COMMAS)),
+                node("go", setOf(EquivalenceRule.GO_TRAILING_COMMAS)),
+                node("rust", setOf(EquivalenceRule.RUST_TRAILING_COMMAS)),
+                node("rustUse", setOf(EquivalenceRule.RUST_USE_ORDER)),
+            ),
+        )
+        val rows = render(OutlineModel.build(mixed, "", "", formattingInline = true, rewriteOnly = all - EquivalenceRule.RUST_TRAILING_COMMAS))
+        assertEquals(
+            """
+            method java()  rewrite-only
+            method python()  rewrite-only
+            method go()  rewrite-only
+            method rust()  changed
+            method rustUse()  rewrite-only
+            """.trimIndent(),
+            rows,
+        )
+    }
+
+    // declarations/13-php-equivalence-rules R2
+    @Test
+    fun `a disabled PHP rule keeps a PHP row changed and leaves Java, Go and Rust rows rewrite-only`() {
+        val mixed = result.copy(
+            fileRegion = null,
+            changes = listOf(
+                node("java", setOf(JAVA_REDUNDANT_PARENTHESES)),
+                node("go", setOf(EquivalenceRule.GO_TRAILING_COMMAS)),
+                node("rust", setOf(EquivalenceRule.RUST_TRAILING_COMMAS)),
+                node("php", setOf(EquivalenceRule.PHP_TRAILING_COMMAS)),
+                node("phpArray", setOf(EquivalenceRule.PHP_ARRAY_SYNTAX)),
+            ),
+        )
+        val rows = render(OutlineModel.build(mixed, "", "", formattingInline = true, rewriteOnly = all - EquivalenceRule.PHP_TRAILING_COMMAS))
+        assertEquals(
+            """
+            method java()  rewrite-only
+            method go()  rewrite-only
+            method rust()  rewrite-only
+            method php()  changed
+            method phpArray()  rewrite-only
+            """.trimIndent(),
+            rows,
+        )
+    }
+
+    // declarations/14-css-equivalence-rules R2
+    @Test
+    fun `a disabled stylesheet rule keeps a stylesheet row changed and leaves Java, Rust and PHP rows rewrite-only`() {
+        val mixed = result.copy(
+            fileRegion = null,
+            changes = listOf(
+                node("java", setOf(JAVA_REDUNDANT_PARENTHESES)),
+                node("rust", setOf(EquivalenceRule.RUST_TRAILING_COMMAS)),
+                node("php", setOf(EquivalenceRule.PHP_TRAILING_COMMAS)),
+                node("css", setOf(EquivalenceRule.CSS_ZERO_LENGTHS)),
+                node("cssCase", setOf(EquivalenceRule.CSS_CASE)),
+            ),
+        )
+        val rows = render(OutlineModel.build(mixed, "", "", formattingInline = true, rewriteOnly = all - EquivalenceRule.CSS_ZERO_LENGTHS))
+        assertEquals(
+            """
+            method java()  rewrite-only
+            method rust()  rewrite-only
+            method php()  rewrite-only
+            method css()  changed
+            method cssCase()  rewrite-only
+            """.trimIndent(),
+            rows,
+        )
+    }
+
     // declarations/08-equivalence-rules R15
     @Test
     fun `the summary counts rewrite-only after comment-only`() {

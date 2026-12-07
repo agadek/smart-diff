@@ -32,6 +32,7 @@ import io.github.agadek.smartdiff.engine.declarations.psi.DeclarationProvider
 import io.github.agadek.smartdiff.engine.declarations.psi.cancellableReadAction
 import java.util.IdentityHashMap
 import java.util.concurrent.CancellationException
+import org.jetbrains.annotations.VisibleForTesting
 
 /**
  * Adds reference evidence to the high-confidence rename relationships of an engine result (relationships/04).
@@ -47,7 +48,7 @@ import java.util.concurrent.CancellationException
 object ReferencePass {
 
     /** Raised when a resolver or the grouping rule changes. Separate from `DeclarationEngine.VERSION` (R2). */
-    const val VERSION = "2"
+    const val VERSION = "3"
 
     /** R17: the pass adds at most this much per file, beyond the engine's own limit. */
     const val BUDGET_MILLIS = 1_000L
@@ -131,7 +132,8 @@ object ReferencePass {
     )
 
     /** Test entry point with its own resolvers and budget; production uses [run] and [runForBenchmark]. */
-    internal fun runWith(
+    @VisibleForTesting
+    fun runWith(
         project: Project,
         request: ComparisonRequest,
         result: ComparisonResult,

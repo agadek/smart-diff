@@ -1,0 +1,13 @@
+status: ANALYZED
+summary: 2 changed · tree-sitter
+container tree:
+  class OrderService
+    method process(order: Order)  changed, code moved to finish()
+    method finish()  changed
+      moved code lines 9–11 → 13–15  moved, from process(order: Order)
+refactorings:
+  moved code process → finish  high
+code moves:
+  moved code process → finish  high
+    - "for item in order.items {\n            logger.info("processed item \\(item.id) for \\(order.customer)")\n        }"
+    + "for item in order.items {\n            logger.info("processed item \\(item.id) for \\(order.customer)")\n        }"

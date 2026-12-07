@@ -1,5 +1,7 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.ui.SimpleColoredComponent
+import com.intellij.ui.SimpleTextAttributes
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.Candidate
 import io.github.agadek.smartdiff.engine.api.ChangeNode
@@ -35,6 +37,71 @@ class OutlineModelTest {
         assertEquals("key", OutlineModel.kindName(DeclarationKind.KEY))
         assertEquals("tag", OutlineModel.kindName(DeclarationKind.TAG))
         assertEquals("section", OutlineModel.kindName(DeclarationKind.SECTION))
+    }
+
+    // outline/15-compact-outline-header R4, R5
+    @Test
+    fun `test outline 15 R4 R5 summary parts keep the text and carry their colours`() {
+        val changed = node("changed", content = Content.CHANGED)
+        val moved = node("moved", moved = true)
+        val formatting = node("formatting", content = Content.FORMATTING_ONLY)
+        val added = node("added", presence = Presence.ADDED)
+        val removed = node("removed", presence = Presence.REMOVED)
+        val result = result(changed, moved, formatting, added, removed).copy(analysisNote = AnalysisNote.STRUCTURE_VIEW)
+        val hidden = setOf(ChangeType.MOVED)
+        val reviewed = setOf(changed)
+
+        val parts = OutlineModel.summaryParts(result, hidden, reviewed = reviewed)
+
+        val text = "1 changed · 1 added · 1 removed · 1 moved · 1 formatting-only · 1 hidden · 1 of 5 reviewed · structure view"
+        assertEquals(text, OutlineModel.summary(result, hidden, reviewed = reviewed))
+        assertEquals(text, parts.joinToString(" · ") { it.text })
+        assertEquals(
+            mapOf("1 changed" to Tag.CHANGED, "1 added" to Tag.ADDED, "1 removed" to Tag.REMOVED),
+            parts.filter { it.tag != null }.associate { it.text to it.tag },
+        )
+        assertEquals(listOf(SummaryPart("No structural changes")), OutlineModel.summaryParts(result()))
+        assertEquals("No structural changes", OutlineModel.summary(result()))
+    }
+
+    private fun fragments(item: OutlineItem, quiet: Boolean): List<Pair<String, SimpleTextAttributes>> {
+        val component = SimpleColoredComponent()
+        appendItem(component, item, quiet)
+        val iterator = component.iterator()
+        return buildList {
+            while (iterator.hasNext()) {
+                iterator.next()
+                add(iterator.fragment to iterator.textAttributes)
+            }
+        }
+    }
+
+    // outline/17-quieter-outline-rows R6
+    @Test
+    fun `test outline 17 R6 high is left out and medium and low stay`() {
+        fun texts(confidence: Confidence, quiet: Boolean) =
+            fragments(OutlineItem(ItemKind.RELATIONSHIP, "rename a → b", confidence = confidence), quiet).map { it.first }
+        assertEquals(listOf("rename a → b"), texts(Confidence.HIGH, quiet = true))
+        assertEquals(listOf("rename a → b", "  ", "medium"), texts(Confidence.MEDIUM, quiet = true))
+        assertEquals(listOf("rename a → b", "  ", "low"), texts(Confidence.LOW, quiet = true))
+        assertEquals("the Changes tree's rows are unchanged", listOf("rename a → b", "  ", "high"), texts(Confidence.HIGH, quiet = false))
+        val reviewed = OutlineItem(ItemKind.RELATIONSHIP, "rename a → b", confidence = Confidence.HIGH, reviewed = true)
+        assertEquals(listOf("rename a → b", "  ", "reviewed"), fragments(reviewed, quiet = true).map { it.first })
+    }
+
+    // outline/17-quieter-outline-rows R11, R12
+    @Test
+    fun `test outline 17 R11 labels keep their text and order`() {
+        val item = OutlineItem(
+            ItemKind.CHANGE, "method a()", listOf(Tag.MOVED, Tag.CHANGED), note = "code extracted to b()",
+            confidence = Confidence.MEDIUM, reviewed = true,
+        )
+        val expected = listOf("method a()", "  ", "moved", ", ", "changed", ", code extracted to b()", ", medium", ", reviewed")
+        // The fragments of main, before this feature, in both modes.
+        for (quiet in listOf(false, true)) assertEquals(expected, fragments(item, quiet).map { it.first })
+        assertEquals("the text and its attributes are the same", fragments(item, false).toString(), fragments(item, true).toString())
+        assertEquals(item.label, fragments(item, true).joinToString("") { it.first })
+        assertEquals(SimpleTextAttributes.GRAYED_ATTRIBUTES, fragments(item, true).last().second)
     }
 
     @Test

@@ -96,6 +96,11 @@ class ArchitectureTest {
     @Test
     fun `platform 01 R7 only the Kotlin resolver may use the Kotlin Analysis API`() = checkPlatformRule("org.jetbrains.kotlin.analysis..")
 
+    // platform/01-platform-api-stability R7, outline/21
+    @Test
+    fun `platform 01 R7 only the diff window file list uses ActionUtil`() =
+        checkPlatformRule("com.intellij.openapi.actionSystem.ex.ActionUtil")
+
     // platform/01-platform-api-stability R7
     @Test
     fun `platform 01 R7 a use outside the adapter fails the rule`() {

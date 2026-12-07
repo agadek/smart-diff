@@ -40,9 +40,13 @@ import io.github.agadek.smartdiff.engine.api.compareSafely
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
+import io.github.agadek.smartdiff.generated.GeneratedFiles
 import io.github.agadek.smartdiff.ui.OutlineItem
 import io.github.agadek.smartdiff.ui.OutlineModel
 import io.github.agadek.smartdiff.ui.OutlinePath
+import io.github.agadek.smartdiff.ui.ReviewedMark
+import io.github.agadek.smartdiff.ui.ReviewedMarks
+import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.appendItem
 import org.jetbrains.annotations.TestOnly
@@ -79,6 +83,8 @@ class ChangesSummaryModifier internal constructor(
 
     private fun modify(builder: ChangesViewModelBuilder) {
         ChangesTreeActions.install()
+        ReviewedTreeMenus.install()
+        CopySummaryMenus.install()
         val settings = SmartDiffSettings.getInstance()
         val showSummary = settings.showChangesSummary
         val showDeclarations = settings.showChangesDeclarations
@@ -90,16 +96,23 @@ class ChangesSummaryModifier internal constructor(
         val nodes = changeNodes(root)
         val summaries = ChangesSummaryService.getInstance(project).summaries(nodes.map { it.userObject })
         var hasDeclarationRows = false
+        val service = ChangesSummaryService.getInstance(project)
         for ((node, summary) in nodes.zip(summaries)) {
             if (summary == null) continue
-            val filtered = ChangesTreeFilter.filter(summary.items, settings.hiddenChangeTypes)
+            // changes-tree/09 R1 to R5: the rows and text with the file's reviewed marks, read and never dropped (R14).
+            val review = service.review(summary, service.changesScope)
+            val filtered = ChangesTreeFilter.filter(review.progress.items, settings.hiddenChangeTypes, settings.hideReviewed)
             val rows = if (showDeclarations) filtered.items else emptyList()
             if (!showSummary && rows.isEmpty()) continue
             val parent = node.parent as? ChangesBrowserNode<*> ?: continue
             val index = parent.getIndex(node)
-            val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) else ""
+            val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) + review.progress.suffix else ""
             parent.remove(index)
-            parent.insert(SummaryChangeNode(project, node, text).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
+            val tooltip = summary.tooltip?.takeIf { showSummary }
+            parent.insert(
+                SummaryChangeNode(project, node, text, tooltip, review, summary).apply { rows.forEach { add(DeclarationNode(it)) } },
+                index,
+            )
             hasDeclarationRows = hasDeclarationRows || rows.isNotEmpty()
         }
         ChangesTreeSetup.schedule(project, suppressExpansion = hasDeclarationRows)
@@ -131,12 +144,22 @@ class SummaryChangeNode internal constructor(
     project: Project,
     private val original: ChangesBrowserChangeNode,
     val summary: String,
-) : ChangesBrowserChangeNode(project, original.userObject, null) {
+    /** The summary's tooltip, such as `generated: lock file` (changes-tree/08 R13). */
+    val summaryTooltip: String? = null,
+    /** The file's review progress and where its marks are kept (changes-tree/09). */
+    override val review: FileReview? = null,
+    /** The unfiltered summary used by Copy Structural Summary (changes-tree/10 R10). */
+    val fileSummary: FileSummary? = null,
+) : ChangesBrowserChangeNode(project, original.userObject, null), ReviewFileNode {
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
         if (summary.isNotEmpty()) renderer.append(FontUtil.spaceAndThinSpace() + summary, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        if (summaryTooltip != null && summary.isNotEmpty()) renderer.toolTipText = summaryTooltip
     }
+
+    /** The platform's tooltip of a change row, or the summary's when it has one (changes-tree/08 R13). */
+    override fun getTooltip(): String? = summaryTooltip?.takeIf { summary.isNotEmpty() } ?: super.getTooltip()
 
     override fun shouldExpandByDefault(): Boolean = false
 }
@@ -158,6 +181,9 @@ class DeclarationNode internal constructor(val item: OutlineItem) : ChangesBrows
 
     /** The file row this row is under, or null once it is out of the tree. */
     val fileNode: SummaryChangeNode? get() = generateSequence<TreeNode>(parent) { it.parent }.firstNotNullOfOrNull { it as? SummaryChangeNode }
+
+    /** The file row this row is under in any tree, the Changes tree or a review tree (changes-tree/09 R18). */
+    val reviewRow: ReviewFileNode? get() = generateSequence<TreeNode>(parent) { it.parent }.firstNotNullOfOrNull { it as? ReviewFileNode }
 
     /** This row's place in the outline, to find it in the outline of the file's diff. */
     val path: OutlinePath get() = OutlinePath.of(generateSequence(this) { it.parent as? DeclarationNode }.map { it.item }.toList().asReversed())
@@ -199,7 +225,34 @@ class DeclarationNodeAction @JvmOverloads constructor(
  * thread and cached by file, revisions, engine and analysis stamp. A file edited since its summary gets a new one.
  */
 @Service(Service.Level.PROJECT)
-class ChangesSummaryService(private val project: Project) {
+class ChangesSummaryService(private val project: Project) : com.intellij.openapi.Disposable {
+
+    init {
+        // changes-tree/09 R12: a mark set in an outline or a tree rebuilds every tree of the project without comparing.
+        project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { rebuildTrees() })
+    }
+
+    override fun dispose() = Unit
+
+    /** Rebuilds the Changes tree and every review tree of the project from the cached summaries. */
+    internal fun rebuildTrees() {
+        if (project.isDisposed) return
+        refreshChangesView(project)
+        serviceIfCreatedApp()?.rebuildAll(project)
+    }
+
+    /**
+     * The review progress of [summary] in [scope]'s tree: its marks from the project's store, or from the scope for a
+     * file outside the project (changes-tree/09 R13, R19). The tree only reads them (R14).
+     */
+    fun review(summary: FileSummary, scope: SummaryScope): FileReview {
+        val index = summary.review ?: return FileReview(null, scope, ReviewProgress.of(null, summary.items, emptyList()))
+        return FileReview(index, scope, ReviewProgress.of(index, summary.items, marksOf(index, scope)))
+    }
+
+    /** The stored marks of the file of [index]. */
+    internal fun marksOf(index: ReviewIndex, scope: SummaryScope): List<ReviewedMark> =
+        index.fileKey?.let { ReviewedMarks.getInstance(project).marksFor(it) } ?: scope.localMarks[index.localKey].orEmpty()
 
     internal sealed interface Entry {
         data object Pending : Entry
@@ -241,7 +294,7 @@ class ChangesSummaryService(private val project: Project) {
     private var cacheStamp: AnalysisStamp? = null
 
     /** The Local Changes and Commit tree's scope: it keeps only the files of the last tree it was asked for. */
-    private val changesScope = SummaryScope(maxExtraEntries = 0) { refreshChangesView(project) }
+    internal val changesScope = SummaryScope(maxExtraEntries = 0) { refreshChangesView(project) }
 
     /**
      * The summaries of one tree (changes-tree/07): its own cache, the files it currently shows, and the tree rebuild
@@ -256,7 +309,15 @@ class ChangesSummaryService(private val project: Project) {
         private val refresh: () -> Unit,
     ) : com.intellij.openapi.Disposable {
         internal val cache = ConcurrentHashMap<Key, Entry>()
+
+        /** Marks of files outside the project, kept only while this tree is open (changes-tree/09 R19). */
+        internal val localMarks = ConcurrentHashMap<String, List<ReviewedMark>>()
+
+        /** Rebuilds this scope's tree now, after a local mark changed. */
+        internal fun rebuild() = refresh()
         private val extra = LinkedHashMap<Key, Unit>(16, 0.75f, true)
+        /** Keys a clipboard action needs while a tree rebuild may change [current] (changes-tree/10 R14). */
+        private val pinned = ConcurrentHashMap<Key, Int>()
         private val refreshScheduled = AtomicBoolean()
 
         @Volatile
@@ -281,6 +342,7 @@ class ChangesSummaryService(private val project: Project) {
             generation++
             for (key in current) {
                 if (key in keys) continue
+                if (pinned.containsKey(key)) continue
                 if (maxExtraEntries > 0 && cache[key] is Entry.Done) extra[key] = Unit else cache.remove(key)
             }
             keys.forEach { extra.remove(it) }
@@ -291,16 +353,34 @@ class ChangesSummaryService(private val project: Project) {
                 iterator.remove()
             }
             // Entries of neither set, such as a computation that finished after its file left, are dropped.
-            cache.keys.retainAll { it in keys || it in extra }
+            cache.keys.retainAll { it in keys || it in extra || pinned.containsKey(it) }
+        }
+
+        /** Pins [keys] without narrowing [current], so copying never evicts or cancels another file's summary. */
+        internal fun pin(keys: Set<Key>): Long = synchronized(this) {
+            keys.forEach { key -> pinned[key] = (pinned[key] ?: 0) + 1; extra.remove(key) }
+            generation
+        }
+
+        /** Releases [keys] after copying, removing a pinned-only entry that no tree wants. */
+        internal fun unpin(keys: Set<Key>): Unit = synchronized(this) {
+            for (key in keys) {
+                val count = (pinned[key] ?: 1) - 1
+                if (count > 0) pinned[key] = count else {
+                    pinned.remove(key)
+                    if (key !in current && key !in extra) cache.remove(key)
+                }
+            }
         }
 
         /** Whether a queued computation of [key] that was queued at [queuedAt] must still run. */
         internal fun wants(key: Key, queuedAt: Long): Boolean =
-            !isDisposed && (queuedAt == generation || key in current)
+            !isDisposed && cache.containsKey(key) && (queuedAt == generation || key in current || pinned.containsKey(key))
 
         internal fun clear(): Unit = synchronized(this) {
             cache.clear()
             extra.clear()
+            pinned.clear()
             current = emptySet()
             generation++
         }
@@ -320,8 +400,10 @@ class ChangesSummaryService(private val project: Project) {
             synchronized(this) {
                 cache.clear()
                 extra.clear()
+                pinned.clear()
                 current = emptySet()
             }
+            localMarks.clear()
         }
 
         /** The number of summaries this scope holds, for tests. */
@@ -421,11 +503,20 @@ class ChangesSummaryService(private val project: Project) {
             settings.analysisRevision,
             EngineDefaults.getInstance().revision,
             settings.confidence.format(),
+            GeneratedFiles.getInstance(project).revision,
         )
     }
 
-    /** The values that change what a summary contains. A display toggle or filter does not move them. */
-    internal data class AnalysisStamp(val settingsRevision: Long, val engineRevision: Long, val confidence: String)
+    /**
+     * The values that change what a summary contains. A display toggle or filter does not move them. [generated] is the
+     * attribute files' revision, so an edited `.gitattributes` computes the summaries again (changes-tree/08 R18).
+     */
+    internal data class AnalysisStamp(
+        val settingsRevision: Long,
+        val engineRevision: Long,
+        val confidence: String,
+        val generated: Long = 0,
+    )
 
     /** Waits until every summary requested so far is computed. */
     @TestOnly
@@ -433,10 +524,52 @@ class ChangesSummaryService(private val project: Project) {
         executor.submit {}.get(30, TimeUnit.SECONDS)
     }
 
+    /**
+     * Computes and waits for [changes] in the Changes tree's scope, on a background thread (changes-tree/10 R14).
+     * [cancellation] is checked while the one-file-at-a-time executor works; cancellation copies nothing.
+     */
+    fun awaitSummaries(changes: List<Change>, cancellation: Cancellation): List<FileSummary?> =
+        awaitSummaries(changes, changesScope, cancellation)
+
+    /**
+     * [awaitSummaries] in one review tree's [scope]. It pins and queues only [changes], without replacing the files the
+     * tree retains, so copying cannot evict ready summaries or cancel another pending file (changes-tree/10 R14).
+     */
+    fun awaitSummaries(changes: List<Change>, scope: SummaryScope, cancellation: Cancellation): List<FileSummary?> {
+        if (scope.isDisposed) return changes.map { null }
+        val stamp = currentAnalysisStamp()
+        useStamp(stamp)
+        val requests = changes.map { request(it, stamp) }
+        val keys = requests.mapNotNullTo(LinkedHashSet()) { it?.key }
+        val generation = scope.pin(keys)
+        try {
+            for (request in requests) {
+                if (request == null) continue
+                when (val entry = scope.cache.putIfAbsent(request.key, Entry.Pending)) {
+                    null -> executor.execute { compute(request, scope, generation) }
+                    Entry.Pending -> Unit
+                    is Entry.Done -> if (!entry.retrying && !entry.retried && entry.retryAt <= System.currentTimeMillis()) {
+                        scope.cache.replace(request.key, entry, entry.copy(retrying = true))
+                        executor.execute { compute(request, scope, generation, retry = true) }
+                    }
+                }
+            }
+            while (requests.any { request -> request != null && scope.cache[request.key] == Entry.Pending }) {
+                cancellation.checkCanceled()
+                Thread.sleep(AWAIT_POLL_MILLIS)
+            }
+            cancellation.checkCanceled()
+            return requests.map { request -> (request?.let { scope.cache[it.key] } as? Entry.Done)?.summary }
+        } finally {
+            scope.unpin(keys)
+        }
+    }
+
+    /** One file to summarize; [languageId] is null for a file with no engine, which is only checked for being generated. */
     private class Request(
         val key: Key,
         val change: Change,
-        val languageId: String,
+        val languageId: String?,
         val fileName: String,
         val missingSide: MissingSide,
     )
@@ -451,19 +584,25 @@ class ChangesSummaryService(private val project: Project) {
             else -> return null
         }
         val fileName = existing.file.name
+        val fileType = FileTypeRegistry.getInstance().getFileTypeByFileName(fileName)
         // ADR 0015: a file without language support takes its Tree-sitter language from its name (engines/05 R6).
-        val languageId = EngineLanguage.of(
-            (FileTypeRegistry.getInstance().getFileTypeByFileName(fileName) as? LanguageFileType)?.language?.id,
-            fileName,
-        ) ?: return null
-        val engine = EngineRegistry.getInstance(project).select(languageId).selected ?: return null
+        val engineLanguage = EngineLanguage.of((fileType as? LanguageFileType)?.language?.id, fileName)
+        val engine = engineLanguage?.let { EngineRegistry.getInstance(project).select(it).selected }
+        // changes-tree/08 R12, R17: a file with no engine is only checked for being generated, and only while that is on.
+        // A binary or unknown file type has no header to read; its name or its attributes can still mark it.
+        if (engine == null) {
+            if (!SmartDiffSettings.getInstance().markGeneratedFiles) return null
+            if (fileType.isBinary && GeneratedFiles.getInstance(project).source(existing.file.path, fileName, null) == null) return null
+        }
+        val languageId = if (engine == null) null else engineLanguage
+        val engineId = engine?.id?.value ?: NO_ENGINE
         val key = when {
             old != null && new != null ->
-                Key(old.file.path, new.file.path, version(old), version(new), missingSide, engine.id.value, stamp.confidence, stamp)
+                Key(old.file.path, new.file.path, version(old), version(new), missingSide, engineId, stamp.confidence, stamp)
             new != null ->
-                Key(new.file.path, new.file.path, MISSING_VERSION, version(new), missingSide, engine.id.value, stamp.confidence, stamp)
+                Key(new.file.path, new.file.path, MISSING_VERSION, version(new), missingSide, engineId, stamp.confidence, stamp)
             old != null ->
-                Key(old.file.path, old.file.path, version(old), MISSING_VERSION, missingSide, engine.id.value, stamp.confidence, stamp)
+                Key(old.file.path, old.file.path, version(old), MISSING_VERSION, missingSide, engineId, stamp.confidence, stamp)
             else -> return null
         }
         return Request(key, change, languageId, fileName, missingSide)
@@ -506,26 +645,43 @@ class ChangesSummaryService(private val project: Project) {
      * compares the existing side with an empty missing side (changes-tree/06).
      */
     private fun summarize(request: Request): FileSummary? {
-        val engine = EngineRegistry.getInstance(project).findEngine(EngineId(request.key.engineId)) ?: return null
+        val settings = SmartDiffSettings.getInstance()
+        val engine = request.languageId?.let { EngineRegistry.getInstance(project).findEngine(EngineId(request.key.engineId)) }
+        // changes-tree/08 R11, R14: a generated file is decided before any comparison; its header is read only when the
+        // path and the name do not decide it.
+        // Each side is read at most once: the header check and the comparison share the text.
+        val oldContent by lazy(LazyThreadSafetyMode.NONE) { content(request.change.beforeRevision) }
+        val newContent by lazy(LazyThreadSafetyMode.NONE) { content(request.change.afterRevision) }
+        val generated = if (settings.markGeneratedFiles) {
+            val existing = request.change.afterRevision ?: request.change.beforeRevision
+            val text = { if (request.change.afterRevision != null) newContent else oldContent }
+            GeneratedFiles.getInstance(project).source(existing?.file?.path, request.fileName, text)
+        } else {
+            null
+        }
+        if (generated != null && (!settings.summarizeGeneratedFiles || engine == null)) {
+            return FileSummary(GENERATED, emptyList(), tooltip = generated.label)
+        }
+        if (engine == null) return null
+        val languageId = request.languageId ?: return null
         val (oldText, newText) = when (request.missingSide) {
             MissingSide.NONE -> {
-                val old = content(request.change.beforeRevision) ?: return null
-                val new = content(request.change.afterRevision) ?: return null
+                val old = oldContent ?: return null
+                val new = newContent ?: return null
                 old to new
             }
             MissingSide.OLD -> {
-                val new = content(request.change.afterRevision) ?: return null
+                val new = newContent ?: return null
                 "" to new
             }
             MissingSide.NEW -> {
-                val old = content(request.change.beforeRevision) ?: return null
+                val old = oldContent ?: return null
                 old to ""
             }
         }
-        val settings = SmartDiffSettings.getInstance()
         val limits = settings.limits
         val comparison = ComparisonRequest(
-            oldText, newText, request.languageId, request.fileName, limits,
+            oldText, newText, languageId, request.fileName, limits,
             confidence = settings.confidence, useStructureViewFallback = settings.useStructureViewFallback,
             // relationships/08 out of scope: the Changes tree does not list code moves.
             detectCodeMoves = false,
@@ -538,7 +694,7 @@ class ChangesSummaryService(private val project: Project) {
         } catch (e: CancellationException) {
             timedOut(engine, deadline, limits) ?: throw e
         }
-        val text = summary(result) ?: return null
+        val text = summary(result)?.let { if (generated != null) "$GENERATED · $it" else it } ?: return null
         // An added or deleted file whose analyzed result reports no changes keeps the platform row (changes-tree/06 R10).
         // Decide on the result, not the summary's wording; a failed or too-large file keeps its reason instead.
         if (request.missingSide != MissingSide.NONE &&
@@ -550,7 +706,20 @@ class ChangesSummaryService(private val project: Project) {
                 OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline)
             else -> emptyList()
         }
-        return FileSummary(text, items, retryable = result.status == Status.FAILED && isTimedOut(result))
+        // changes-tree/09 details: keep the paths and fingerprints of the markable nodes, not the texts.
+        val review = when (result.status) {
+            Status.ANALYZED, Status.PARTIAL -> {
+                val path = (request.change.afterRevision ?: request.change.beforeRevision)?.file?.path
+                path?.let { ReviewIndex.of(project, it, result, comparison, WhitespacePolicy.INSIGNIFICANT) }
+            }
+            else -> null
+        }
+        return FileSummary(
+            text, items,
+            retryable = result.status == Status.FAILED && isTimedOut(result),
+            tooltip = generated?.label,
+            review = review,
+        )
     }
 
     /** A failed result for the time limit, or null when the cancellation came from somewhere else, such as project disposal. */
@@ -586,8 +755,17 @@ class ChangesSummaryService(private val project: Project) {
         /** Summaries a review tree's scope keeps for files it no longer shows: four full trees of [ChangesSummaryModifier.MAX_FILES]. */
         const val MAX_EXTRA_ENTRIES = 2000
 
+        /** How often a clipboard action checks its cancellable pending summaries (changes-tree/10 R14). */
+        internal const val AWAIT_POLL_MILLIS = 25L
+
         /** How long a timed-out summary stays visible before its one retry is queued. */
         internal const val RETRY_DELAY_MILLIS = 1_000L
+
+        /** The trees' text for a generated file (changes-tree/08 R11). */
+        const val GENERATED = "generated"
+
+        /** The engine id of a key for a file with no engine, which is only checked for being generated (R12). */
+        private const val NO_ENGINE = ""
 
         /** Version placeholder for the side that does not exist in an added or deleted file. */
         private const val MISSING_VERSION = "missing"
@@ -635,7 +813,15 @@ class ChangesSummaryService(private val project: Project) {
  * so the tree can apply its own filter and the summary can count every change. A row that carries a reason has no
  * declaration rows. A [retryable] summary stays visible while one retry is pending.
  */
-class FileSummary(val text: String, val items: List<OutlineItem>, val retryable: Boolean = false)
+class FileSummary(
+    val text: String,
+    val items: List<OutlineItem>,
+    val retryable: Boolean = false,
+    /** The tooltip of [text], such as `generated: lock file` (changes-tree/08 R13); null for no tooltip. */
+    val tooltip: String? = null,
+    /** What the tree needs to match reviewed marks; null for a file with a reason or `generated` (changes-tree/09 R10). */
+    val review: ReviewIndex? = null,
+)
 
 /**
  * What [ChangesSummaryService.snapshot] finds for one change without computing anything: a summary for the current

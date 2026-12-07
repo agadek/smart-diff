@@ -4,48 +4,79 @@ import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.ActionToolbar
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.CommonShortcuts
 import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.ui.ComboBox
+import com.intellij.openapi.ui.MessageType
+import com.intellij.openapi.ui.popup.Balloon
+import com.intellij.openapi.ui.popup.IconButton
+import com.intellij.openapi.ui.popup.JBPopup
+import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.util.IconLoader
+import com.intellij.openapi.wm.IdeFocusManager
+import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.PopupHandler
+import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.DoubleClickListener
+import com.intellij.ui.HyperlinkLabel
+import com.intellij.ui.InplaceButton
 import com.intellij.ui.ScrollPaneFactory
+import com.intellij.ui.SearchTextField
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
+import com.intellij.ui.awt.RelativePoint
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
+import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import java.awt.BorderLayout
 import java.awt.CardLayout
+import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
+import javax.accessibility.AccessibleContext
+import javax.swing.JComponent
 import javax.swing.JList
 import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.JTree
 import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
+import javax.swing.Timer
+import javax.swing.ToolTipManager
+import javax.swing.plaf.basic.BasicTreeUI
+import javax.swing.event.DocumentEvent
+import javax.swing.plaf.basic.BasicHTML
+import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
 import javax.swing.tree.TreeSelectionModel
+import kotlin.math.ceil
 
 /**
  * The structural outline beside the diff editors (technical specification §10): a file summary, the engine dropdown
@@ -53,11 +84,18 @@ import javax.swing.tree.TreeSelectionModel
  */
 class OutlinePanel internal constructor(private val controller: OutlineController) : JPanel(BorderLayout()) {
 
+    /** The classic header's summary line. */
     internal val summary = JBLabel()
+
+    /** The compact header's summary line: the same text, wrapped and colored (outline/15 R3 to R5). */
+    internal val compactSummary = SummaryLabel()
     internal val usageNote = JBLabel()
     internal val banner = JBLabel("Some source was not analyzed; see the Unanalyzed group.", AllIcons.General.Warning, SwingConstants.LEADING)
     internal val engines = ComboBox<ComparisonEngine>()
-    internal val tree = Tree(DefaultTreeModel(DefaultMutableTreeNode()))
+    internal val tree: Tree = object : Tree(DefaultTreeModel(DefaultMutableTreeNode())) {
+        // outline/17 R10: quiet rows fit the viewport, so it never scrolls sideways.
+        override fun getScrollableTracksViewportWidth(): Boolean = quietRows || super.getScrollableTracksViewportWidth()
+    }
     internal val message = JBLabel("", SwingConstants.CENTER)
 
     /** Says which side the selected item is absent from (§10). */
@@ -134,11 +172,130 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** The tree's context menu: Expand Declaration first, then a separator and the reviewed-mark actions (outline/14 R1). */
+    /** Copies this file's unfiltered summary from the kept result (changes-tree/10 R3, R10). */
+    internal val copySummaryAction = CopyOutlineSummaryAction(controller)
+
+    /**
+     * The tree's context menu: Expand Declaration first, then Copy Structural Summary, then the reviewed-mark actions
+     * and review navigation (outline/12 R17, outline/14 R1, changes-tree/10 R3).
+     */
     internal val reviewedActionGroup = DefaultActionGroup(
-        expandDeclarationAction, Separator.getInstance(),
-        markReviewedAction, unmarkReviewedAction, Separator.getInstance(), clearReviewedAction,
+        expandDeclarationAction, copySummaryAction, Separator.getInstance(),
+        markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
+        Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
+
+    /** The header with one row of buttons beside the summary, shown while the compact header is off (outline/15 R10). */
+    internal lateinit var classicHeader: JPanel
+        private set
+    internal lateinit var classicToolbar: ActionToolbar
+        private set
+
+    /** The header with the buttons on its first row and the summary on its second (outline/15 R2, R3). */
+    internal lateinit var compactHeader: JPanel
+        private set
+    internal lateinit var compactToolbar: ActionToolbar
+        private set
+
+    /** The compact header's "More" menu (outline/15 R6). */
+    internal lateinit var overflowAction: DefaultActionGroup
+        private set
+
+    private val classicActions = JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply { isOpaque = false }
+    private val classicText = JPanel(BorderLayout()).apply { isOpaque = false }
+    private val compactActions = JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply { isOpaque = false }
+    private val compactText = JPanel(BorderLayout()).apply { isOpaque = false }
+
+    /** The width [compactSummary] was last wrapped for. */
+    private var wrappedWidth = -1
+
+    /** Whether rows are drawn quieter, with their evidence in tooltips (outline/17 R1). */
+    internal var quietRows: Boolean = SmartDiffSettings.getInstance().quieterOutlineRows
+        set(value) {
+            if (field == value) return
+            field = value
+            updateRowTooltips()
+            measureRows()
+        }
+
+    /** The viewport's and the vertical scrollbar's width the rows were last measured for. */
+    private var measuredWidth = -1
+
+    /** The review progress and the navigation actions' shortcuts under the tree (outline/16 R12, R13). */
+    internal val statusLine = WrappedLabel().apply {
+        setComponentStyle(UIUtil.ComponentStyle.SMALL)
+        border = JBUI.Borders.empty(2, 6)
+        isVisible = false
+    }
+
+    /** While it runs, the status line says that all changes are reviewed (outline/16 R4). */
+    internal val statusMessage = Timer(STATUS_MESSAGE_MILLIS) { updateStatusLine() }.apply { isRepeats = false }
+
+    /** Shows [ALL_REVIEWED] while there is no status line to show it in; a test seam. */
+    internal var balloonShower: (String) -> Unit = ::showBalloon
+
+    /** The outline's rows, which the find field may show only some of (outline/18 R11). */
+    private var items: List<OutlineItem> = emptyList()
+
+    /** What the tree shows of [items]. */
+    private var shownRows: List<OutlineFind.Row> = emptyList()
+
+    /** The text of an outline without rows, when no find text hides them. */
+    private var emptyText = ""
+
+    /** The row last selected while the find field is open; the field may hide it for a while (outline/18 R10). */
+    private var findSelection: Pair<OutlineItem, OutlinePath>? = null
+
+    internal val findField = SearchTextField(false)
+
+    /** How many rows match, at the find field's right end (outline/18 R7). */
+    internal val findCount = JBLabel()
+
+    internal val findPanel = object : JPanel(BorderLayout()) {
+        // The field shrinks with the outline, so it never widens the panel's minimum (outline/09 R1).
+        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
+    }.apply {
+        isOpaque = false
+        isVisible = false
+        border = JBUI.Borders.empty(0, 6, 2, 6)
+    }
+
+    private val top = JPanel(BorderLayout())
+
+    /** Holds the notice about the legend under the header; like the find field, it never widens the panel's minimum. */
+    private val noticeHolder = object : JPanel(BorderLayout()) {
+        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
+    }.apply { isVisible = false }
+    private var legendShownInToolbars = SmartDiffSettings.getInstance().labelLegend
+
+    /** Opens the label legend, while its setting is on (outline/20 R2, R11). */
+    internal val legendAction = object : DumbAwareAction(LabelLegend.TITLE, null, AllIcons.Actions.Help) {
+        override fun actionPerformed(e: AnActionEvent) = showLegend(e.inputEvent?.component as? JComponent ?: this@OutlinePanel)
+        override fun update(e: AnActionEvent) {
+            // The tooltip is the text alone; a description would repeat it.
+            e.presentation.text = LEGEND_TOOLTIP
+            e.presentation.isEnabledAndVisible = SmartDiffSettings.getInstance().labelLegend
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** Shows the legend's popup under a component; a test seam. */
+    internal var legendShower: (JBPopup, JComponent) -> Unit = { popup, under -> popup.showUnderneathOf(under) }
+
+    /** The one-time notice about the legend, while it shows (outline/20 R9). */
+    internal var legendNotice: JPanel? = null
+        private set
+
+    /** Whether this outline has shown a row, from when on the notice may show. */
+    private var hasShownRows = false
+
+    /** Opens the find field; it has the Find action's shortcut in the tree only (outline/18 R2, R3). */
+    internal val findAction = findFieldAction(::openFind)
+    internal val findUpAction = findFieldAction { stepFind(-1) }
+    internal val findDownAction = findFieldAction { stepFind(1) }
+    internal val findEnterAction = findFieldAction { IdeFocusManager.getGlobalInstance().requestFocus(tree, true) }
+    internal val findCloseAction = findFieldAction { closeFind(focusTree = true) }
+    private var findEnabled = false
 
     private val body = JPanel(CardLayout())
     private var updatingEngines = false
@@ -177,12 +334,25 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             isPopup = true
         }
         val settingsAction = OpenSmartDiffSettingsAction()
-        val toolbar = ActionManager.getInstance().createActionToolbar(
+        classicToolbar = ActionManager.getInstance().createActionToolbar(
             "SmartDiffOutline",
-            DefaultActionGroup(viewAction, filter, kindsAction, refresh, settingsAction, minimiseAction, hideAction),
+            DefaultActionGroup(viewAction, filter, kindsAction, refresh, legendAction, settingsAction, minimiseAction, hideAction),
             true,
         )
-        toolbar.targetComponent = this
+        classicToolbar.targetComponent = this
+        overflowAction = DefaultActionGroup(
+            "More",
+            listOf(copySummaryAction, Separator.getInstance(), refresh, settingsAction, Separator.getInstance(), minimiseAction, hideAction),
+        ).apply {
+            templatePresentation.icon = AllIcons.Actions.More
+            isPopup = true
+        }
+        compactToolbar = ActionManager.getInstance().createActionToolbar(
+            "SmartDiffOutlineCompact",
+            DefaultActionGroup(viewAction, filter, kindsAction, legendAction, overflowAction),
+            true,
+        )
+        compactToolbar.targetComponent = this
 
         engines.renderer = object : SimpleListCellRenderer<ComparisonEngine>() {
             override fun customize(list: JList<out ComparisonEngine>, value: ComparisonEngine?, index: Int, selected: Boolean, hasFocus: Boolean) {
@@ -196,21 +366,36 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             if (!updatingEngines && engine != null) controller.chooseEngine(engine.id)
         }
 
-        val actions = JPanel(FlowLayout(FlowLayout.RIGHT, 0, 0)).apply {
-            isOpaque = false
-            add(engines)
-            add(toolbar.component)
-        }
-        val header = JPanel(BorderLayout()).apply {
+        // useCompactHeader() adds the engine dropdown, the usage note and the banner to the header that is shown.
+        classicActions.add(classicToolbar.component)
+        classicText.add(summary, BorderLayout.NORTH)
+        classicHeader = JPanel(BorderLayout()).apply {
             border = JBUI.Borders.empty(2, 6, 2, 0)
-            add(JPanel(BorderLayout()).apply {
-                isOpaque = false
-                add(summary, BorderLayout.NORTH)
-                add(usageNote, BorderLayout.SOUTH)
-            }, BorderLayout.CENTER)
-            add(actions, BorderLayout.EAST)
-            add(banner, BorderLayout.SOUTH)
+            add(classicText, BorderLayout.CENTER)
+            add(classicActions, BorderLayout.EAST)
         }
+
+        compactActions.add(compactToolbar.component)
+        compactText.add(compactSummary, BorderLayout.NORTH)
+        compactSummary.border = JBUI.Borders.emptyRight(6)
+        // The first row's minimum is its whole width, so the panel never gets too narrow for its buttons (outline/15 R8).
+        val firstRow = object : JPanel(BorderLayout()) {
+            override fun getMinimumSize(): Dimension = preferredSize
+        }.apply {
+            isOpaque = false
+            add(compactActions, BorderLayout.EAST)
+        }
+        compactHeader = JPanel(BorderLayout()).apply {
+            border = JBUI.Borders.empty(2, 6, 2, 0)
+            add(firstRow, BorderLayout.NORTH)
+            add(compactText, BorderLayout.CENTER)
+        }
+        // A border layout leaves out a hidden component, so only the header that is shown takes part in the size.
+        val headers = JPanel(BorderLayout()).apply {
+            add(classicHeader, BorderLayout.NORTH)
+            add(compactHeader, BorderLayout.CENTER)
+        }
+        useCompactHeader(SmartDiffSettings.getInstance().compactOutlineHeader)
         banner.isVisible = false
         banner.border = JBUI.Borders.emptyTop(2)
         usageNote.foreground = UIUtil.getContextHelpForeground()
@@ -224,6 +409,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
             select(selectedItem())
+            controller.rowSelected(selectedItem())
         }
         tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
@@ -244,6 +430,14 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             }
         }.installOn(tree)
         tree.addMouseWheelListener(::onTreeWheel)
+        val resized = object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) = rowWidthChanged()
+            override fun componentShown(e: ComponentEvent) = rowWidthChanged()
+            override fun componentHidden(e: ComponentEvent) = rowWidthChanged()
+        }
+        scrollPane.viewport.addComponentListener(resized)
+        scrollPane.verticalScrollBar.addComponentListener(resized)
+        updateRowTooltips()
 
         message.foreground = UIUtil.getContextHelpForeground()
         message.border = JBUI.Borders.empty(8)
@@ -252,9 +446,28 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         body.add(scrollPane, TREE)
         body.add(message, MESSAGE)
-        add(header, BorderLayout.NORTH)
+        findCount.foreground = UIUtil.getContextHelpForeground()
+        findCount.border = JBUI.Borders.emptyLeft(6)
+        findField.textEditor.accessibleContext.accessibleName = "Find in the outline"
+        findField.addDocumentListener(object : DocumentAdapter() {
+            override fun textChanged(e: DocumentEvent) = findTextChanged()
+        })
+        findUpAction.registerCustomShortcutSet(CommonShortcuts.getMoveUp(), findField.textEditor)
+        findDownAction.registerCustomShortcutSet(CommonShortcuts.getMoveDown(), findField.textEditor)
+        findEnterAction.registerCustomShortcutSet(CommonShortcuts.ENTER, findField.textEditor)
+        findCloseAction.registerCustomShortcutSet(CommonShortcuts.ESCAPE, findField.textEditor)
+        findPanel.add(findField, BorderLayout.CENTER)
+        findPanel.add(findCount, BorderLayout.EAST)
+        setFindEnabled(SmartDiffSettings.getInstance().findInOutline)
+
+        top.add(headers, BorderLayout.NORTH)
+        top.add(noticeHolder, BorderLayout.CENTER)
+        add(top, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
-        add(absence, BorderLayout.SOUTH)
+        add(JPanel(BorderLayout()).apply {
+            add(statusLine, BorderLayout.NORTH)
+            add(absence, BorderLayout.SOUTH)
+        }, BorderLayout.SOUTH)
     }
 
     /**
@@ -264,6 +477,182 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     override fun getMinimumSize(): Dimension {
         val computed = super.getMinimumSize()
         return Dimension(maxOf(computed.width, outlineMinimumWidth()), computed.height)
+    }
+
+    /** Swaps the header without touching the rows; does nothing when it is already shown (outline/15 R10, R11). */
+    internal fun useCompactHeader(compact: Boolean) {
+        val header = if (compact) compactHeader else classicHeader
+        if (banner.parent === header) return
+        (if (compact) compactActions else classicActions).add(engines, 0)
+        (if (compact) compactText else classicText).add(usageNote, BorderLayout.SOUTH)
+        header.add(banner, BorderLayout.SOUTH)
+        classicHeader.isVisible = !compact
+        compactHeader.isVisible = compact
+        revalidate()
+        repaint()
+    }
+
+    /** Colors the compact summary again after the editor color scheme changed (outline/15 R5). */
+    internal fun updateSummaryColors() = compactSummary.render()
+
+    /** Wraps the compact summary for a new width before the header's height is asked for (outline/15 R3). */
+    override fun doLayout() {
+        if (width != wrappedWidth) {
+            wrappedWidth = width
+            compactSummary.invalidate()
+            statusLine.invalidate()
+        }
+        super.doLayout()
+    }
+
+    /** Whether the outline shows a row the review navigation stops at (outline/16 R12, R14). */
+    internal fun hasChangeRows(): Boolean = changeRows().any { it.isChange }
+
+    /** The tree's rows in their visible order, whatever the tree shows at the moment (outline/16 R10, R16). */
+    internal fun changeRows(): List<ReviewNavigation.Row> = rowNodes().map { ReviewNavigation.row(it.userObject as OutlineItem) }
+
+    /** The tree's nodes that hold a row, depth first. */
+    private fun rowNodes(): List<DefaultMutableTreeNode> = (tree.model.root as DefaultMutableTreeNode).preorderEnumeration().toList()
+        .map { it as DefaultMutableTreeNode }.filter { it.userObject is OutlineItem }
+
+    /** Selects the row that shows [item] as a click does, when the tree shows it (outline/16 R6). */
+    internal fun selectRow(item: OutlineItem) {
+        val nodes = rowNodes()
+        val index = ReviewNavigation.find(changeRows(), item) ?: return
+        val path = TreePath(nodes[index].path)
+        tree.selectionPath = path
+        tree.scrollPathToVisible(path)
+    }
+
+    /**
+     * Shows a review navigation message, such as that no unreviewed change is left: in the status line for a while, or
+     * in a balloon without one (outline/16 R4, R20, outline/21 R2, R6).
+     */
+    internal fun showStatusMessage(text: String) {
+        updateStatusLine()
+        if (!statusLine.isVisible || controller.isMinimised) {
+            balloonShower(text)
+            return
+        }
+        statusLine.text = text
+        statusLine.accessibleContext.accessibleName = text
+        statusMessage.restart()
+    }
+
+    internal fun stopStatusMessage() = statusMessage.stop()
+
+    private fun showBalloon(text: String) {
+        val target = if (isShowing) this else controller.viewer.component
+        if (!target.isShowing) return
+        JBPopupFactory.getInstance().createHtmlTextBalloonBuilder(text, MessageType.INFO, null)
+            .setFadeoutTime(STATUS_MESSAGE_MILLIS.toLong())
+            .createBalloon()
+            .show(RelativePoint.getCenterOf(target), Balloon.Position.above)
+    }
+
+    /** Shows the review progress and each action's current shortcut, while the outline shows a change (outline/16 R12 to R14). */
+    internal fun updateStatusLine() {
+        val shown = SmartDiffSettings.getInstance().reviewNavigation && hasChangeRows()
+        statusLine.isVisible = shown
+        if (!shown) {
+            statusMessage.stop()
+            statusLine.text = ""
+            return
+        }
+        if (statusMessage.isRunning) return
+        val reviewed = controller.reviewed
+        val count = reviewed.markable.count { it in reviewed.reviewed }
+        val progress = if (count > 0) "$count of ${reviewed.markable.size} reviewed" else null
+        val shortcuts = REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
+            val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id).ifEmpty { return@mapNotNull null }
+            val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: return@mapNotNull null
+            "$name $shortcut"
+        }
+        val text = (listOfNotNull(progress) + shortcuts).joinToString(" · ")
+        statusLine.foreground = UIUtil.getContextHelpForeground()
+        statusLine.text = if (text.isEmpty()) "" else "<html>${escape(text)}</html>"
+        statusLine.accessibleContext.accessibleName = text
+    }
+
+    /** A label whose height follows the panel's width, so a long line wraps (outline/15 R3, outline/16 R13). */
+    internal open inner class WrappedLabel : JBLabel() {
+
+        init {
+            setAllowAutoWrapping(true)
+        }
+
+        /** The width this label has in the panel, or 0 before the panel is laid out. */
+        protected open fun outerWidth(): Int = panelWidth()
+
+        protected fun panelWidth(): Int = this@OutlinePanel.let { (it.width - it.insets.left - it.insets.right).coerceAtLeast(0) }
+
+        override fun getPreferredSize(): Dimension {
+            val view = getClientProperty(BasicHTML.propertyKey) as? View
+            val available = outerWidth() - insets.left - insets.right
+            if (view == null || available <= 0) return super.getPreferredSize()
+            // Height 0 lets the view choose its own; the spans are then those of the wrapped lines.
+            view.setSize(available.toFloat(), 0f)
+            return Dimension(available + insets.left + insets.right, ceil(view.getPreferredSpan(View.Y_AXIS)).toInt() + insets.top + insets.bottom)
+        }
+
+        /** The text wraps, so it never widens the panel's minimum (outline/09 R1, outline/15 R8). */
+        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
+    }
+
+    /** The compact header's summary line. Its height follows the panel's width, so a long line wraps (outline/15 R3). */
+    internal inner class SummaryLabel : WrappedLabel() {
+        // Nullable: the superclass constructor calls updateUI() before this class's fields are set.
+        private var parts: List<SummaryPart>? = null
+
+        override fun outerWidth(): Int = (panelWidth() - compactHeader.insets.left - compactHeader.insets.right).coerceAtLeast(0)
+
+        fun show(parts: List<SummaryPart>) {
+            this.parts = parts
+            render()
+        }
+
+        fun render() {
+            val parts = parts.orEmpty()
+            foreground = UIUtil.getContextHelpForeground()
+            text = if (parts.isEmpty()) "" else summaryHtml(parts)
+            getAccessibleContext().accessibleName = OutlineModel.summaryText(parts)
+        }
+
+        override fun updateUI() {
+            super.updateUI()
+            if (parts != null) render()
+        }
+    }
+
+    /**
+     * Registers the tree for tooltips while rows have them; setting the tree's own tooltip, the fallback beside the rows,
+     * registers it only when there is one (outline/17 R3, R8).
+     */
+    private fun updateRowTooltips() {
+        val manager = ToolTipManager.sharedInstance()
+        if (quietRows || tree.toolTipText != null) manager.registerComponent(tree) else manager.unregisterComponent(tree)
+    }
+
+    /** Measures the rows again for the outline's new width, once per width (outline/17 R9). */
+    private fun rowWidthChanged() {
+        val width = rowAreaWidth()
+        if (!quietRows || width == measuredWidth) return
+        measuredWidth = width
+        measureRows()
+    }
+
+    /** Drops the tree's cached row sizes: setting the indent is Swing's way to do so, also with an unchanged value. */
+    private fun measureRows() {
+        (tree.ui as? BasicTreeUI)?.let { it.setLeftChildIndent(it.leftChildIndent) }
+        tree.revalidate()
+        tree.repaint()
+    }
+
+    /** The width rows are visible in: the viewport without a scrollbar drawn over it. */
+    private fun rowAreaWidth(): Int {
+        val bar = scrollPane.verticalScrollBar
+        val overlay = if (bar.isVisible && !bar.isOpaque) (scrollPane.viewport.x + scrollPane.viewport.width - bar.x).coerceIn(0, bar.width) else 0
+        return scrollPane.viewport.width - overlay
     }
 
     /** Lists the candidate engines in the dropdown, which is shown only when there is a choice (§4). */
@@ -286,39 +675,49 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         usageNote.isVisible = false
         when (state) {
             OutlineState.Hidden -> {
-                summary.text = ""
+                showSummary(emptyList())
                 setTree(emptyList())
             }
-            OutlineState.Loading -> showMessage("", "Comparing…")
-            is OutlineState.NoEngine -> showMessage("", "No comparison engine supports ${state.languageName} files. The native diff shows every change.")
-            OutlineState.NoMovedLines -> showMessage("", "No moved lines found. The native diff shows every change.")
+            OutlineState.Loading -> showMessage("Comparing…")
+            is OutlineState.NoEngine -> showMessage("No comparison engine supports ${state.languageName} files. The native diff shows every change.")
+            OutlineState.NoMovedLines -> showMessage("No moved lines found. The native diff shows every change.")
             is OutlineState.Shown -> when (state.result.status) {
                 Status.UNSUPPORTED -> showFallback("Not supported", state)
                 Status.TOO_LARGE -> showFallback("Too large to analyze", state)
                 Status.FAILED -> showFallback("Analysis failed", state)
                 Status.ANALYZED, Status.PARTIAL -> {
-                    summary.text = state.summary
+                    showSummary(state.summaryParts)
                     banner.isVisible = state.result.status == Status.PARTIAL
                     usageNote.text = state.usageNote.orEmpty()
                     usageNote.isVisible = state.usageNote != null
                     setTree(state.items)
-                    tree.emptyText.text = structureViewEmptyText(state.result, state.hiddenCount)
+                    if (state.items.isNotEmpty()) hasShownRows = true
+                    updateLegend()
+                    emptyText = structureViewEmptyText(state.result, state.hiddenCount)
+                    tree.emptyText.text = if (findQuery() == null) emptyText else NO_MATCHING_ROWS
                     tree.toolTipText = structureViewTooltip(state.result)
+                    updateRowTooltips()
                     (body.layout as CardLayout).show(body, TREE)
                 }
             }
         }
+        updateStatusLine()
         revalidate()
         repaint()
     }
 
     private fun showFallback(title: String, state: OutlineState.Shown) {
         val reason = state.result.fallbackReason?.let { ": $it" } ?: ""
-        showMessage("", "$title$reason. The native diff shows every change.")
+        showMessage("$title$reason. The native diff shows every change.")
     }
 
-    private fun showMessage(summaryText: String, text: String) {
-        summary.text = summaryText
+    private fun showSummary(parts: List<SummaryPart>) {
+        summary.text = OutlineModel.summaryText(parts)
+        compactSummary.show(parts)
+    }
+
+    private fun showMessage(text: String) {
+        showSummary(emptyList())
         setTree(emptyList())
         message.text = "<html><div style='text-align:center'>${escape(text)}</div></html>"
         message.accessibleContext.accessibleName = text
@@ -326,38 +725,204 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }
 
     private fun setTree(items: List<OutlineItem>) {
-        val root = DefaultMutableTreeNode()
-        fun add(parent: DefaultMutableTreeNode, item: OutlineItem) {
-            val node = DefaultMutableTreeNode(item)
-            parent.add(node)
-            item.children.forEach { add(node, it) }
-        }
-        items.forEach { add(root, it) }
-        tree.model = DefaultTreeModel(root)
-        expand(root)
+        this.items = items
+        showRows()
     }
 
+    /** Shows [items], or those of them the find text leaves (outline/18 R4, R12). */
+    private fun showRows() {
+        val query = findQuery()
+        shownRows = OutlineFind.filter(items, query, quietRows)
+        val root = DefaultMutableTreeNode()
+        fun add(parent: DefaultMutableTreeNode, row: OutlineFind.Row) {
+            val node = DefaultMutableTreeNode(row.item)
+            parent.add(node)
+            row.children.forEach { add(node, it) }
+        }
+        shownRows.forEach { add(root, it) }
+        tree.model = DefaultTreeModel(root)
+        expand(root, all = query != null)
+        val count = if (query == null) null else OutlineFind.count(shownRows)
+        findCount.text = when (count) {
+            null -> ""
+            1 -> "1 match"
+            else -> "$count matches"
+        }
+    }
+
+    /** What the open find field looks for; null when it is closed or blank. */
+    private fun findQuery(): OutlineFind.Query? = if (findPanel.isVisible) OutlineFind.Query.of(findField.text) else null
+
+    private fun findFieldAction(action: () -> Unit) = object : DumbAwareAction() {
+        override fun actionPerformed(e: AnActionEvent) = action()
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** Opens the label legend under [component], after which the notice never shows again (outline/20 R3, R10). */
+    private fun showLegend(component: JComponent) {
+        if (!SmartDiffSettings.getInstance().labelLegend) return
+        legendShower(LabelLegend.popup(SmartDiffSettings.getInstance()), component)
+        dismissLegendNotice()
+    }
+
+    /** Takes the notice away from every open outline, for good (outline/20 R10). */
+    private fun dismissLegendNotice() {
+        val settings = SmartDiffSettings.getInstance()
+        if (settings.labelLegendHintShown) return
+        settings.labelLegendHintShown = true
+        updateLegend()
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+    }
+
+    /** Shows or hides the help button and the notice as the settings say (outline/20 R9 to R12). */
+    internal fun updateLegend() {
+        val settings = SmartDiffSettings.getInstance()
+        val wanted = settings.labelLegend && !settings.labelLegendHintShown && hasShownRows
+        if (wanted != (legendNotice != null)) {
+            legendNotice?.let(noticeHolder::remove)
+            legendNotice = if (wanted) createLegendNotice().also { noticeHolder.add(it, BorderLayout.CENTER) } else null
+            noticeHolder.isVisible = wanted
+            revalidate()
+            repaint()
+        }
+        if (legendShownInToolbars != settings.labelLegend) {
+            legendShownInToolbars = settings.labelLegend
+            classicToolbar.updateActionsAsync()
+            compactToolbar.updateActionsAsync()
+        }
+    }
+
+    /**
+     * The notice in the look of an editor notification. That panel has one line, which a narrow outline would cut off, so
+     * the link is on a line of its own here.
+     */
+    private fun createLegendNotice() = JPanel(BorderLayout()).apply {
+        background = JBUI.CurrentTheme.Banner.INFO_BACKGROUND
+        border = JBUI.Borders.empty(4, 6)
+        val text = JPanel(BorderLayout()).apply {
+            isOpaque = false
+            add(JBLabel(LEGEND_NOTICE), BorderLayout.NORTH)
+            add(HyperlinkLabel(LEGEND_NOTICE_LINK).apply { addHyperlinkListener { showLegend(this) } }, BorderLayout.SOUTH)
+        }
+        val close = InplaceButton(IconButton("Close", AllIcons.Actions.Close, AllIcons.Actions.CloseHovered)) { dismissLegendNotice() }
+        close.accessibleContext.accessibleName = "Close"
+        add(text, BorderLayout.CENTER)
+        add(JPanel(BorderLayout()).apply { isOpaque = false; add(close, BorderLayout.NORTH) }, BorderLayout.EAST)
+    }
+
+    /** Adds or removes the find field and its shortcut (outline/18 R14, R15). */
+    internal fun setFindEnabled(enabled: Boolean) {
+        if (enabled == findEnabled) return
+        findEnabled = enabled
+        if (enabled) {
+            ActionManager.getInstance().getAction(IdeActions.ACTION_FIND)?.let { findAction.registerCustomShortcutSet(it.shortcutSet, tree) }
+            top.add(findPanel, BorderLayout.SOUTH)
+        } else {
+            closeFind(focusTree = false)
+            findAction.unregisterCustomShortcutSet(tree)
+            top.remove(findPanel)
+        }
+    }
+
+    private fun openFind() {
+        if (!findEnabled) return
+        if (!findPanel.isVisible) {
+            findSelection = null
+            findPanel.isVisible = true
+            revalidate()
+            repaint()
+        }
+        IdeFocusManager.getGlobalInstance().requestFocus(findField.textEditor, true)
+        findField.selectText()
+    }
+
+    /** Clears and closes the find field and shows every row again, with the selection kept (outline/18 R10). */
+    internal fun closeFind(focusTree: Boolean) {
+        if (!findPanel.isVisible) return
+        val filtered = findQuery() != null
+        rememberFindSelection()
+        findPanel.isVisible = false
+        findField.text = ""
+        if (filtered) {
+            showRows()
+            restoreFindSelection()
+            tree.emptyText.text = emptyText
+            updateStatusLine()
+        }
+        findSelection = null
+        if (focusTree) IdeFocusManager.getGlobalInstance().requestFocus(tree, true)
+        revalidate()
+        repaint()
+    }
+
+    /** Shows the rows the new find text leaves; a row it hides is selected again once it is back. */
+    private fun findTextChanged() {
+        if (!findPanel.isVisible) return
+        rememberFindSelection()
+        showRows()
+        restoreFindSelection()
+        tree.emptyText.text = if (findQuery() == null) emptyText else NO_MATCHING_ROWS
+        updateStatusLine()
+    }
+
+    private fun rememberFindSelection() {
+        val item = selectedItem() ?: return
+        findSelection = item to (selectedPath() ?: return)
+    }
+
+    private fun restoreFindSelection() {
+        val (item, path) = findSelection ?: return
+        val node = rowNodes().firstOrNull { it.userObject === item }
+        if (node != null) selectPath(TreePath(node.path), scrollEditors = false) else reveal(path, scrollEditors = false, exact = true)
+    }
+
+    /** Selects the next ([step] 1) or previous (-1) matching row and shows it as a click does (outline/18 R8). */
+    private fun stepFind(step: Int) {
+        val query = findQuery()
+        val nodes = rowNodes()
+        val selected = tree.selectionPath?.lastPathComponent
+        var i = nodes.indexOfFirst { it === selected }
+        if (i < 0) i = if (step > 0) -1 else nodes.size
+        i += step
+        while (i in nodes.indices) {
+            val item = nodes[i].userObject as OutlineItem
+            if (query == null || query.matches(item, quietRows)) return selectPath(TreePath(nodes[i].path), scrollEditors = true)
+            i += step
+        }
+    }
+
+    /** Whether the tree shows [item]; the find field may hide it. */
+    internal fun isShown(item: OutlineItem): Boolean = rowNodes().any { it.userObject === item }
+
     /** Expands everything except the formatting-only groups and the relationship rows, which start collapsed (§10, R9). */
-    private fun expand(node: DefaultMutableTreeNode) {
+    private fun expand(node: DefaultMutableTreeNode, all: Boolean = false) {
         for (child in node.children()) {
             child as DefaultMutableTreeNode
             val item = child.userObject as OutlineItem
-            if (item.kind == ItemKind.FORMATTING_GROUP || item.kind == ItemKind.RELATIONSHIP || child.isLeaf) continue
+            if (child.isLeaf) continue
+            if (!all && (item.kind == ItemKind.FORMATTING_GROUP || item.kind == ItemKind.RELATIONSHIP)) continue
             tree.expandPath(TreePath(child.path))
-            expand(child)
+            expand(child, all)
         }
     }
 
-    /** Selects the row of [path], or the nearest row above it that is shown, and scrolls it into view. */
-    internal fun reveal(path: OutlinePath, scrollEditors: Boolean = true) {
+    /**
+     * Selects the row of [path], or the nearest row above it that is shown, and scrolls it into view. With [exact] it
+     * selects only the row itself. Returns whether it selected a row.
+     */
+    internal fun reveal(path: OutlinePath, scrollEditors: Boolean = true, exact: Boolean = false): Boolean {
         val root = tree.model.root as DefaultMutableTreeNode
         val items = root.children().toList().map { (it as DefaultMutableTreeNode).userObject as OutlineItem }
         var node = root
         for (item in path.find(items)) {
             node = node.children().toList().map { it as DefaultMutableTreeNode }.firstOrNull { it.userObject === item } ?: break
         }
-        if (node === root) return
-        val treePath = TreePath(node.path)
+        if (node === root || (exact && node.level != path.steps.size)) return false
+        selectPath(TreePath(node.path), scrollEditors)
+        return true
+    }
+
+    private fun selectPath(treePath: TreePath, scrollEditors: Boolean) {
         val previous = this.scrollEditorsOnSelection
         this.scrollEditorsOnSelection = scrollEditors
         try {
@@ -480,18 +1045,82 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** Draws an item as [appendItem] does. */
-    private class Renderer : ColoredTreeCellRenderer() {
+    /** Draws an item as [appendItem] does; while rows are quiet, shortened to the outline's width (outline/17 R7 to R9). */
+    private inner class Renderer : ColoredTreeCellRenderer() {
+
+        /** The full text of a shortened or a relationship row; null when the drawn text is the accessible name. */
+        private var fullText: String? = null
+
+        /** Whether the row's indent is being looked up, which may draw the same row to measure it. */
+        private var lookingUpIndent = false
+
         override fun customizeCellRenderer(tree: JTree, value: Any?, selected: Boolean, expanded: Boolean, leaf: Boolean, row: Int, hasFocus: Boolean) {
-            val item = (value as? DefaultMutableTreeNode)?.userObject as? OutlineItem ?: return
-            appendItem(this, item)
+            val node = value as? DefaultMutableTreeNode
+            val item = node?.userObject as? OutlineItem
+            if (item == null || !quietRows) {
+                fullText = null
+                toolTipText = null
+                if (item != null) appendItem(this, item, query = findQuery())
+                return
+            }
+            val available = if (lookingUpIndent) 0 else rowAreaWidth() - indent(node)
+            // Looking up the indent may have drawn the row into this component.
+            clear()
+            val labels = rowLabels(item, quiet = true)
+            val query = findQuery()
+            var drawn = RowShortener.Row(item.title, labels.map { it.text })
+            appendRow(this, item, drawn, labels, query)
+            val full = drawn
+            if (available > 0 && preferredSize.width > available) {
+                drawn = RowShortener.shorten(full.title, full.labels) { shorter ->
+                    clear()
+                    appendRow(this, item, shorter, labels, query)
+                    preferredSize.width <= available
+                }
+                clear()
+                appendRow(this, item, drawn, labels, query)
+            }
+            val hasText = drawn != full || item.kind == ItemKind.RELATIONSHIP
+            fullText = if (hasText) rowDescription(item) else null
+            toolTipText = if (hasText) rowTooltip(item) else null
+        }
+
+        /** Where the row starts, in the tree. Only a row whose size is not cached is drawn again for it. */
+        private fun indent(node: DefaultMutableTreeNode): Int {
+            lookingUpIndent = true
+            return try {
+                tree.getPathBounds(TreePath(node.path))?.x ?: 0
+            } finally {
+                lookingUpIndent = false
+            }
+        }
+
+        override fun getAccessibleContext(): AccessibleContext {
+            val context = accessibleContext ?: object : AccessibleColoredTreeCellRenderer() {
+                override fun getAccessibleName(): String = fullText ?: super.getAccessibleName()
+            }
+            accessibleContext = context
+            return context
         }
     }
 
     internal companion object {
         const val TREE = "tree"
+        const val LEGEND_TOOLTIP = "What the labels mean"
+        const val LEGEND_NOTICE = "New to SMART Diff?"
+        const val LEGEND_NOTICE_LINK = "See what the labels mean"
+        const val NO_MATCHING_ROWS = "No matching rows"
         const val MESSAGE = "message"
         const val RELATIONSHIP_KIND_FILTER_ICON_PATH = "/icons/relationshipKindFilter.svg"
+
+        /** The review navigation actions, their group in the context menu, and how long the last message stays (outline/16). */
+        const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"
+        val REVIEW_NAVIGATION_ACTIONS = listOf("SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange")
+        const val ALL_REVIEWED = "All changes reviewed"
+
+        /** What the outline says when no shown change is left unreviewed and [hidden] are hidden (outline/16 R4, R20). */
+        fun allReviewedText(hidden: Int): String = if (hidden > 0) "All shown changes reviewed ($hidden hidden)" else ALL_REVIEWED
+        const val STATUS_MESSAGE_MILLIS = 3000
 
         /** The filter menu checkbox and settings page label for outline/11 R2. */
         const val MARK_COMMENT_ONLY = "Mark Comment-Only Changes"
@@ -501,6 +1130,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         /** The filter menu checkbox for outline/12 R12. */
         const val HIDE_REVIEWED = "Hide Reviewed"
+
+        /**
+         * [parts] as HTML, each in the color of its label's rows; the separators and the rest stay grey. A line breaks
+         * only at a separator, never inside a part (outline/15 R12).
+         */
+        fun summaryHtml(parts: List<SummaryPart>): String = parts.joinToString(" · ", "<html>", "</html>") { part ->
+            val color = if (part.tag == null) UIUtil.getContextHelpForeground() else tagColor(part.tag) ?: UIUtil.getLabelForeground()
+            "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>${escape(part.text)}</span>"
+        }
 
         fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     }
@@ -523,38 +1161,102 @@ internal fun structureViewTooltip(result: ComparisonResult): String? =
  * Draws an outline item's title, then its change labels in the IDE's diff colors and its note in grey; the text alone
  * carries the meaning (§10). The outline and the Changes tree (§9.4) draw their rows with it.
  */
-internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem) {
+internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem, quiet: Boolean = false, query: OutlineFind.Query? = null) {
+    val labels = rowLabels(item, quiet)
+    appendRow(component, item, RowShortener.Row(item.title, labels.map { it.text }), labels, query)
+}
+
+/** The label of a reviewed row. */
+internal const val REVIEWED_LABEL = "reviewed"
+
+/** One label after a row's title. */
+internal class RowLabel(val text: String, val attributes: SimpleTextAttributes)
+
+/** The labels of [item] in order; a [quiet] row leaves out high confidence (outline/17 R6, R11). */
+internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> =
+    item.tags.map { RowLabel(it.text, tagAttributes(it)) } + greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) }
+
+/** The texts of [rowLabels]. */
+internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> = item.tags.map { it.text } + greyLabels(item, quiet)
+
+private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
+    val confidence = item.confidence?.takeUnless { quiet && it == Confidence.HIGH }
+    return listOfNotNull(item.note, confidence?.name?.lowercase(), if (item.reviewed) REVIEWED_LABEL else null)
+}
+
+/** The text of a quiet [item] in full (outline/17 R8). */
+private fun quietText(item: OutlineItem): String {
+    val labels = rowLabels(item, quiet = true)
+    return if (labels.isEmpty()) item.title else item.title + "  " + labels.joinToString(", ") { it.text }
+}
+
+/** The accessible name of a shortened or a relationship row: its full text, its evidence and its confidence (outline/17 R3, R8). */
+internal fun rowDescription(item: OutlineItem): String = (listOf(quietText(item)) + evidenceLines(item)).joinToString("\n")
+
+/** [rowDescription] as a tooltip. */
+internal fun rowTooltip(item: OutlineItem): String =
+    (listOf(quietText(item)) + evidenceLines(item)).joinToString("<br>", "<html>", "</html>") { OutlinePanel.escape(it) }
+
+private fun evidenceLines(item: OutlineItem): List<String> {
+    if (item.kind != ItemKind.RELATIONSHIP) return emptyList()
+    return (if (item.evidence.isEmpty()) emptyList() else listOf("Evidence") + item.evidence) +
+        listOfNotNull(item.confidence?.let { "confidence ${it.name.lowercase()}" })
+}
+
+/**
+ * Draws [item] with [row]'s text, the whole text or a shortened one; [labels] are the whole labels with their attributes.
+ * The parts that match [query] are highlighted as the platform's speed search does (outline/18 R6).
+ */
+private fun appendRow(
+    component: SimpleColoredComponent,
+    item: OutlineItem,
+    row: RowShortener.Row,
+    labels: List<RowLabel>,
+    query: OutlineFind.Query?,
+) {
+    fun append(full: String, drawn: String, attributes: SimpleTextAttributes, prefix: String = "") {
+        val ranges = query?.let { OutlineFind.drawnRanges(it, full, drawn) }.orEmpty()
+        if (ranges.isEmpty()) return component.append(prefix + drawn, attributes)
+        if (prefix.isNotEmpty()) component.append(prefix, attributes)
+        val match = SimpleTextAttributes(attributes.bgColor, attributes.fgColor, attributes.waveColor, attributes.style or SimpleTextAttributes.STYLE_SEARCH_MATCH)
+        var end = 0
+        for (range in ranges) {
+            if (range.first > end) component.append(drawn.substring(end, range.first), attributes)
+            component.append(drawn.substring(range), match)
+            end = range.last + 1
+        }
+        if (end < drawn.length) component.append(drawn.substring(end), attributes)
+    }
     val titleAttributes = when {
         item.reviewed -> SimpleTextAttributes.GRAYED_ATTRIBUTES
         item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
         else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
     }
-    component.append(item.title, titleAttributes)
-    val hasLabels = item.tags.isNotEmpty() || item.note != null || item.confidence != null || item.reviewed
-    if (!hasLabels) return
+    append(item.title, row.title, titleAttributes)
+    if (row.labels.isEmpty()) return
     component.append("  ")
-    item.tags.forEachIndexed { i, tag ->
-        if (i > 0) component.append(", ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
-        component.append(tag.text, attributes(tag))
+    row.labels.forEachIndexed { i, text ->
+        val attributes = labels[i].attributes
+        when {
+            i == 0 -> append(labels[i].text, text, attributes)
+            // A grey label after the tags is one fragment with its separator.
+            i >= item.tags.size -> append(labels[i].text, text, attributes, prefix = ", ")
+            else -> {
+                component.append(", ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                append(labels[i].text, text, attributes)
+            }
+        }
     }
-    var hasMore = item.tags.isNotEmpty()
-    item.note?.let {
-        component.append((if (hasMore) ", " else "") + it, SimpleTextAttributes.GRAYED_ATTRIBUTES)
-        hasMore = true
-    }
-    item.confidence?.let {
-        component.append((if (hasMore) ", " else "") + it.name.lowercase(), SimpleTextAttributes.GRAYED_ATTRIBUTES)
-        hasMore = true
-    }
-    if (item.reviewed) component.append((if (hasMore) ", " else "") + "reviewed", SimpleTextAttributes.GRAYED_ATTRIBUTES)
 }
 
-private fun attributes(tag: Tag): SimpleTextAttributes {
-    val type = when (tag) {
-        Tag.ADDED -> TextDiffType.INSERTED
-        Tag.REMOVED -> TextDiffType.DELETED
-        Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED
-        else -> return SimpleTextAttributes.GRAYED_ATTRIBUTES
-    }
-    return SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, type.getMarkerColor(null))
-}
+/** How a row draws a change label; the label legend draws it the same way (outline/20 R4). */
+internal fun tagAttributes(tag: Tag): SimpleTextAttributes =
+    if (tag in OutlineModel.COLORED_TAGS) SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, tagColor(tag)) else SimpleTextAttributes.GRAYED_ATTRIBUTES
+
+/** The IDE's diff color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one (outline/15 R5). */
+internal fun tagColor(tag: Tag): Color? = when (tag) {
+    Tag.ADDED -> TextDiffType.INSERTED
+    Tag.REMOVED -> TextDiffType.DELETED
+    Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED
+    else -> null
+}?.getMarkerColor(null)

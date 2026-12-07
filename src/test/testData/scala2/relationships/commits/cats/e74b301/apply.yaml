@@ -21,12 +21,6 @@ expected:
     - kinds: [MOVE]
       old: { path: "", kind: CLASS, name: "ApplyOps2", signature: null }
       new: { path: "", kind: CLASS, name: "ApplyOps2", signature: null }
-    - kinds: [MOVE]
-      old: { path: "", kind: CLASS, name: "IfApplyOps", signature: null }
-      new: { path: "", kind: CLASS, name: "IfApplyOps", signature: null }
-    - kinds: [MOVE]
-      old: { path: "", kind: CLASS, name: "ApplyOps", signature: null }
-      new: { path: "", kind: CLASS, name: "ApplyOps", signature: null }
   changes:
     - subject: { path: "trait ApplySyntax", kind: FUNCTION, name: "catsSyntaxApply2Ops", signature: "F[(A,B) => C]" }
       presence: MATCHED
@@ -44,10 +38,8 @@ expected:
     - subject: { path: "", kind: CLASS, name: "IfApplyOps", signature: null }
       presence: MATCHED
       content: UNCHANGED
-      moved: true
     - subject: { path: "", kind: CLASS, name: "ApplyOps", signature: null }
       presence: MATCHED
       content: UNCHANGED
-      moved: true
   ambiguous: []
-notes: "Apply2Ops is renamed and three classes move; the draft missed the IfApplyOps and ApplyOps moves."
+notes: "Apply2Ops is renamed and ApplyOps2 moves after IfApplyOps and ApplyOps. Only ApplyOps2 leaves the longest common order (declarations/01 R11); an earlier label also listed IfApplyOps and ApplyOps as moved."

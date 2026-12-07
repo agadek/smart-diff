@@ -11,10 +11,14 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.colors.EditorColorsListener
+import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.event.CaretEvent
 import com.intellij.openapi.editor.event.CaretListener
 import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
+import com.intellij.openapi.keymap.Keymap
+import com.intellij.openapi.keymap.KeymapManagerListener
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
@@ -37,6 +41,8 @@ import io.github.agadek.smartdiff.engine.api.compareSafely
 import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
+import io.github.agadek.smartdiff.generated.GeneratedFiles
+import io.github.agadek.smartdiff.ui.changes.SummaryMarkdown
 import io.github.agadek.smartdiff.references.ReferencePass
 import org.jetbrains.annotations.TestOnly
 import java.awt.BorderLayout
@@ -62,14 +68,17 @@ sealed interface OutlineState {
     /** [hiddenCount] changes of the result are left out of [items] by the change type filter. */
     data class Shown(
         val result: ComparisonResult,
-        val summary: String,
+        /** The summary line's parts; [summary] is their text (outline/15 R4). */
+        val summaryParts: List<SummaryPart>,
         val items: List<OutlineItem>,
         val hiddenCount: Int = 0,
         /** The grey note under the summary, such as `Resolving usages…`; null when there is none. */
         val usageNote: String? = null,
         /** The policy the compare used for `usages renamed`; Scala 2 and Scala 3 differ (R10). */
         val whitespacePolicy: WhitespacePolicy = WhitespacePolicy.INSIGNIFICANT,
-    ) : OutlineState
+    ) : OutlineState {
+        val summary: String get() = OutlineModel.summaryText(summaryParts)
+    }
 }
 
 /**
@@ -79,7 +88,7 @@ sealed interface OutlineState {
  * thread.
  */
 class OutlineController internal constructor(
-    private val project: Project,
+    internal val project: Project,
     val viewer: FrameDiffTool.DiffViewer,
     private val context: DiffContext,
     internal val splitter: OnePixelSplitter,
@@ -159,10 +168,13 @@ class OutlineController internal constructor(
         val markCommentOnly: Boolean,
         val rewriteOnly: Set<EquivalenceRule>,
         val hideReviewed: Boolean,
+        val quieterOutlineRows: Boolean,
         val markMovedCode: Boolean,
+        val groupRelationshipMarkers: Boolean,
         val highlightChangedTokens: Boolean,
         val outlineView: OutlineView,
         val hiddenRelationshipKinds: Set<RelationshipKind>,
+        val markGeneratedFiles: Boolean,
     )
 
     private data class AnalysisSnapshot(
@@ -243,6 +255,17 @@ class OutlineController internal constructor(
             analysisSnapshot = analysisSnapshot(settings)
             ApplicationManager.getApplication().messageBus.connect(this)
                 .subscribe(SmartDiffSettings.CHANGED, SmartDiffSettings.Listener { settingsChanged() })
+            ApplicationManager.getApplication().messageBus.connect(this)
+                .subscribe(EditorColorsManager.TOPIC, EditorColorsListener { panel.updateSummaryColors() })
+            ApplicationManager.getApplication().messageBus.connect(this)
+                .subscribe(
+                    KeymapManagerListener.TOPIC,
+                    object : KeymapManagerListener {
+                        override fun activeKeymapChanged(keymap: Keymap?) = panel.updateStatusLine()
+                        override fun shortcutsChanged(keymap: Keymap, actionIds: Collection<String>, fromSettings: Boolean) =
+                            panel.updateStatusLine()
+                    },
+                )
             project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { key ->
                 if (key == fileKey && !disposed) rebuild()
             })
@@ -264,10 +287,13 @@ class OutlineController internal constructor(
         settings.markCommentOnly,
         settings.rewriteOnlyRules,
         settings.hideReviewed,
+        settings.quieterOutlineRows,
         settings.markMovedCode,
+        settings.groupRelationshipMarkers,
         settings.highlightChangedTokens,
         settings.outlineView,
         settings.hiddenRelationshipKinds,
+        settings.markGeneratedFiles,
     )
 
     private fun analysisSnapshot(settings: SmartDiffSettings): AnalysisSnapshot = AnalysisSnapshot(
@@ -295,6 +321,12 @@ class OutlineController internal constructor(
     private fun settingsChanged() {
         if (disposed) return
         val settings = SmartDiffSettings.getInstance()
+        // The header is not part of the rows, so it is swapped in every state and nothing is rebuilt (outline/15 R11).
+        panel.useCompactHeader(settings.compactOutlineHeader)
+        panel.setFindEnabled(settings.findInOutline)
+        panel.updateLegend()
+        panel.updateStatusLine()
+        panel.quietRows = settings.quieterOutlineRows
         val newAnalysis = analysisSnapshot(settings)
         val newDisplay = displaySnapshot(settings)
         if (!isOutlineVisible) {
@@ -337,14 +369,19 @@ class OutlineController internal constructor(
         if (disposed || !isOutlineVisible || minimised == isMinimised) return
         isMinimised = minimised
         SmartDiffSettings.getInstance().outlineMinimised = minimised
+        if (minimised) panel.closeFind(focusTree = false)
         applyVisibility()
     }
 
     /** Selects the row of a clicked moved marker, restoring the panel first when it is minimised (outline/13 R7, R8). */
-    private fun revealFromMarker(path: OutlinePath) {
+    internal fun revealFromMarker(path: OutlinePath) {
         if (disposed || state !is OutlineState.Shown) return
         if (isMinimised) setMinimised(false)
-        panel.reveal(path)
+        // The marker's row may be one the find field hides.
+        if (!panel.reveal(path, exact = true)) {
+            panel.closeFind(focusTree = false)
+            panel.reveal(path)
+        }
     }
 
     private fun applyVisibility() {
@@ -365,6 +402,7 @@ class OutlineController internal constructor(
     }
 
     private fun hideOutline() {
+        panel.closeFind(focusTree = false)
         cancel()
         navigator.clear()
         usageHighlights.clear()
@@ -543,6 +581,106 @@ class OutlineController internal constructor(
         panel.selectedItem()?.let { setReviewed(it, mark) }
     }
 
+    /** Whether a mark can still be put on a change of [item] (outline/16 R2). */
+    internal fun isUnreviewed(item: OutlineItem): Boolean = reviewed.nodesOf(item).any { it !in reviewed.reviewed }
+
+    /**
+     * Marks the selected change row and selects the next unreviewed one after its place before marking, as a click does
+     * (outline/16 R2 to R4, R6, R17). With another row selected it marks nothing.
+     */
+    fun markAndNext() {
+        val rows = panel.changeRows()
+        val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
+        if (from != null && rows[from].isChange) setReviewed(rows[from].item, true)
+        val next = ReviewNavigation.nextUnreviewed(rows, from, ::isUnreviewed)
+        if (next == null) atEnd(ReviewStep.MARK_AND_NEXT, OutlinePanel.allReviewedText(hiddenUnreviewed())) else panel.selectRow(rows[next].item)
+    }
+
+    /** The step a first press at the end of the file armed, and the row it was pressed on (outline/21 R2, R8, R11). */
+    private var armed: Pair<ReviewStep, OutlineItem?>? = null
+
+    /**
+     * The file has nothing more in [step]'s direction: shows [message] as outline/16 does, or, with the setting on and
+     * another file in the diff window's file list, asks for a second press and goes to that file on it (outline/21 R2,
+     * R3, R8, R9, R12, R14).
+     */
+    private fun atEnd(step: ReviewStep, message: String?) {
+        val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component)?.takeIf { it.canGo(step.forward) } else null
+        val armedHere = armed?.takeIf { (armedStep, row) -> armedStep == step && sameRow(row, panel.selectedItem()) }
+        armed = null
+        when {
+            files == null -> message?.let(panel::showStatusMessage)
+            armedHere != null -> ReviewAcrossFiles.go(context, files, step, passed = 0, source = viewer)
+            else -> {
+                armed = step to panel.selectedItem()
+                panel.showStatusMessage(listOfNotNull(message, ReviewAcrossFiles.hint(step.forward)).joinToString(". "))
+            }
+        }
+    }
+
+    private fun sameRow(a: OutlineItem?, b: OutlineItem?): Boolean =
+        if (a == null || b == null) a === b else ReviewNavigation.same(a, b)
+
+    /** Another row selected between the two presses cancels the second one (outline/21 R11). */
+    internal fun rowSelected(item: OutlineItem?) {
+        val (_, row) = armed ?: return
+        if (item != null && !sameRow(row, item)) armed = null
+    }
+
+    /**
+     * Takes the step pending from the file before, once this outline shows its first result (outline/21 R3 to R7, R9):
+     * selects the row the step looks for, passes a file whose changes are all reviewed, or stops.
+     */
+    private fun arrive() {
+        val pending = ReviewAcrossFiles.take(context, viewer) ?: return
+        val rows = panel.changeRows()
+        val target = when (pending.step) {
+            ReviewStep.MARK_AND_NEXT -> ReviewNavigation.next(rows, null, ::isUnreviewed)
+            ReviewStep.NEXT -> ReviewNavigation.next(rows, null)
+            ReviewStep.PREVIOUS -> ReviewNavigation.previous(rows, null)
+        }
+        val passedText = if (pending.passed > 0) ReviewAcrossFiles.passedText(pending.passed) else null
+        if (target != null) {
+            panel.selectRow(rows[target].item)
+            passedText?.let(panel::showStatusMessage)
+            return
+        }
+        if (pending.step == ReviewStep.MARK_AND_NEXT && reviewed.markable.isNotEmpty()) {
+            val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component)?.takeIf { it.canGo(true) } else null
+            if (files != null) {
+                // Later, so this viewer is not replaced while it is still showing its result (R4).
+                val modality = ModalityState.stateForComponent(viewer.component)
+                ApplicationManager.getApplication().invokeLater({
+                    if (!disposed) ReviewAcrossFiles.go(context, files, ReviewStep.MARK_AND_NEXT, pending.passed + 1, source = viewer)
+                }, modality)
+                return
+            }
+            panel.showStatusMessage(listOfNotNull(passedText, OutlinePanel.allReviewedText(hiddenUnreviewed())).joinToString(". "))
+            return
+        }
+        passedText?.let(panel::showStatusMessage)
+    }
+
+    /** Stops a step pending from the file before at an outline that shows no result (outline/21 R5). */
+    internal fun stopPendingStep() {
+        ReviewAcrossFiles.take(context, viewer)
+    }
+
+    /** How many unreviewed changes no row the tree shows stands for; 0 while the setting is off (outline/16 R20, R21). */
+    private fun hiddenUnreviewed(): Int {
+        if (!SmartDiffSettings.getInstance().mentionHiddenUnreviewed) return 0
+        val shown = identitySetOf(panel.changeRows().filter { it.isChange }.flatMap { reviewed.nodesOf(it.item) })
+        return reviewed.markable.count { it !in reviewed.reviewed && it !in shown }
+    }
+
+    /** Selects the next or previous change row, as a click does (outline/16 R5, R6). */
+    fun goToChange(forward: Boolean) {
+        val rows = panel.changeRows()
+        val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
+        val to = if (forward) ReviewNavigation.next(rows, from) else ReviewNavigation.previous(rows, from)
+        if (to != null) panel.selectRow(rows[to].item) else atEnd(if (forward) ReviewStep.NEXT else ReviewStep.PREVIOUS, message = null)
+    }
+
     /** Space toggles a row: all its nodes reviewed unmarks them, otherwise they are marked (outline/12 R2). */
     fun toggleReviewed(item: OutlineItem) {
         val nodes = reviewed.nodesOf(item)
@@ -595,6 +733,41 @@ class OutlineController internal constructor(
         rebuild()
     }
 
+    /** Whether Copy Structural Summary can use the currently shown result (changes-tree/10 R3). */
+    internal fun canCopyStructuralSummary(): Boolean =
+        (state as? OutlineState.Shown)?.result?.status.let { it == Status.ANALYZED || it == Status.PARTIAL } && shownRequest != null
+
+    /**
+     * The current file's unfiltered summary and rows for Copy Structural Summary (changes-tree/10 R3, R10). It rebuilds
+     * from the kept result, so copying never compares the file again.
+     */
+    internal fun summaryMarkdownEntry(): SummaryMarkdown.FileEntry? {
+        val shown = state as? OutlineState.Shown ?: return null
+        if (shown.result.status != Status.ANALYZED && shown.result.status != Status.PARTIAL) return null
+        val request = shownRequest ?: return null
+        val settings = SmartDiffSettings.getInstance()
+        val policy = shown.whitespacePolicy
+        val items = if (settings.outlineView == OutlineView.REFACTORINGS) {
+            RefactoringsModel.build(
+                shown.result, request.oldText, request.newText, settings.formattingOnlyInline,
+                hidden = emptySet(), hiddenKinds = emptySet(), whitespacePolicy = policy,
+                markCommentOnly = settings.markCommentOnly, reviewed = emptySet(), hideReviewed = false,
+                rewriteOnly = settings.rewriteOnlyRules, evidenceInTooltip = settings.quieterOutlineRows,
+            )
+        } else {
+            OutlineModel.build(
+                shown.result, request.oldText, request.newText, settings.formattingOnlyInline,
+                hidden = emptySet(), whitespacePolicy = policy, markCommentOnly = settings.markCommentOnly,
+                reviewed = emptySet(), hideReviewed = false, rewriteOnly = settings.rewriteOnlyRules,
+            )
+        }
+        val summary = OutlineModel.summary(shown.result, oldText = request.oldText, newText = request.newText,
+            whitespacePolicy = policy, markCommentOnly = settings.markCommentOnly, rewriteOnly = settings.rewriteOnlyRules) +
+            generatedPart(request, settings)?.let { " · ${it.text}" }.orEmpty()
+        val path = ReviewedMarks.keyOf(file?.path, project.basePath) ?: fileName ?: file?.name ?: return null
+        return SummaryMarkdown.FileEntry(path, summary, items, quietRows = settings.quieterOutlineRows)
+    }
+
     /** Hides or shows relationships of [kind] in the refactorings view, without comparing the file again (R14). */
     fun setHiddenRelationshipKind(kind: RelationshipKind, hide: Boolean) {
         val settings = SmartDiffSettings.getInstance()
@@ -639,6 +812,8 @@ class OutlineController internal constructor(
         val whitespacePolicy = policy ?: whitespacePolicy(languageId)
         val selection = if (keepSelection) panel.selectedPath() else null
         val view = settings.outlineView
+        val quietRows = settings.quieterOutlineRows
+        panel.quietRows = quietRows
         reviewed = if (fileKey == null) {
             val applied = ReviewedMarks.applyMarks(localMarks, result, request, whitespacePolicy)
             if (dropStale && applied.stale.isNotEmpty()) localMarks.removeAll(applied.stale)
@@ -651,6 +826,7 @@ class OutlineController internal constructor(
             RefactoringsModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, hidden,
                 settings.hiddenRelationshipKinds, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly,
+                evidenceInTooltip = quietRows,
             )
         } else {
             OutlineModel.build(
@@ -663,7 +839,8 @@ class OutlineController internal constructor(
         show(
             OutlineState.Shown(
                 result,
-                OutlineModel.summary(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly),
+                OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly) +
+                    listOfNotNull(generatedPart(request, settings)),
                 items,
                 OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly),
                 note,
@@ -672,7 +849,12 @@ class OutlineController internal constructor(
         )
         if (fileKey != null && dropStale && reviewed.stale.isNotEmpty()) marks.publish(fileKey)
         if (settings.markMovedCode) {
-            movedMarkers.show(MovedCodeMarkers.targets(items))
+            val grouped = if (settings.groupRelationshipMarkers) {
+                RelationshipTargets.from(items, result, view)
+            } else {
+                emptyList()
+            }
+            movedMarkers.show(MovedCodeMarkers.targets(items), grouped)
         } else {
             movedMarkers.clear()
         }
@@ -686,6 +868,7 @@ class OutlineController internal constructor(
             !keepSelection -> reveal?.let(panel::reveal)
         }
         if (!keepSelection) reveal = null
+        if (!keepSelection) arrive()
         // declarations/10 R1, R11, R18: the changed runs, built only while the setting is on.
         val runs = if (settings.highlightChangedTokens) ChangedRuns.of(result, request.oldText, request.newText) else ChangedRuns.NONE
         (viewer as? FilteringDiffViewer)?.hide(HiddenLines.of(result, hidden, request.oldText, request.newText, markCommentOnly, rewriteOnly), runs)
@@ -718,6 +901,8 @@ class OutlineController internal constructor(
         this.state = state
         panel.show(state)
         strip.show(stripDetail(state))
+        // A file whose outline shows no result stops a step from the file before (outline/21 R5).
+        if (state !is OutlineState.Shown && state !is OutlineState.Loading) stopPendingStep()
     }
 
     private fun caretListener(side: CaretSide): CaretListener = object : CaretListener {
@@ -770,7 +955,8 @@ class OutlineController internal constructor(
             return
         }
         val selected = panel.selectedItem()
-        if (selected != null && selected === match) {
+        // A row the find field hides is not selected, and neither is one above it.
+        if ((selected != null && selected === match) || !panel.isShown(match)) {
             caretFollowPending = false
             return
         }
@@ -846,6 +1032,18 @@ class OutlineController internal constructor(
     }
 
     /**
+     * The part `generated` for a generated file while "Mark generated files" is on, else null (changes-tree/08 R16, R17).
+     * The file is compared as any other; only its summary line says so.
+     */
+    private fun generatedPart(request: ComparisonRequest, settings: SmartDiffSettings): SummaryPart? {
+        if (!settings.markGeneratedFiles) return null
+        val name = fileName ?: file?.name ?: return null
+        val text = if (request.newText.isNotEmpty()) request.newText else request.oldText
+        val source = GeneratedFiles.getInstance(project).source(file?.path, name) { text }
+        return if (source != null) SummaryPart("generated") else null
+    }
+
+    /**
      * What the strip says for [state]. A fallback keeps its reason and never uses the empty summary line, which would
      * claim there are no structural changes when the analysis did not run (outline/02 R9).
      */
@@ -867,6 +1065,7 @@ class OutlineController internal constructor(
 
     override fun dispose() {
         disposed = true
+        panel.stopStatusMessage()
         caretDebounce.stop()
         cancel()
         navigator.clear()

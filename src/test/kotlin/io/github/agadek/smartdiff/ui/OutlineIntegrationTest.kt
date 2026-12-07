@@ -19,6 +19,7 @@ import com.intellij.diff.tools.util.DiffDataKeys
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.diff.util.Side
 import com.intellij.diff.tools.util.base.HighlightPolicy
+import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.lang.Language
@@ -26,10 +27,13 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionToolbar
 import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.KeyboardShortcut
+import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ToggleAction
+import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.actionSystem.impl.ActionToolbarImpl
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.ApplicationManager
@@ -37,6 +41,7 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.keymap.KeymapManager
+import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.util.Disposer
@@ -47,8 +52,12 @@ import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.ColorUtil
+import com.intellij.ui.ColoredTreeCellRenderer
+import com.intellij.ui.SimpleColoredComponent
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
+import io.github.agadek.smartdiff.ui.changes.StructuralSummaryCopy
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.ComparisonRequest
@@ -59,6 +68,7 @@ import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.Evidence
 import io.github.agadek.smartdiff.engine.api.Limits
+import io.github.agadek.smartdiff.engine.api.Origin
 import io.github.agadek.smartdiff.engine.api.Presence
 import io.github.agadek.smartdiff.engine.api.RangePair
 import io.github.agadek.smartdiff.engine.api.Relationship
@@ -72,8 +82,10 @@ import io.github.agadek.smartdiff.engine.lines.TestLineEngineFactory
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.references.ReferencePass
+import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Container
+import java.awt.Rectangle
 import java.awt.event.ActionEvent
 import java.awt.event.FocusEvent
 import java.awt.event.KeyEvent
@@ -81,7 +93,12 @@ import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import javax.swing.JScrollPane
 import javax.swing.KeyStroke
+import javax.swing.SwingUtilities
+import javax.swing.plaf.basic.BasicHTML
+import javax.swing.text.Position
+import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.TreePath
 
@@ -100,6 +117,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         super.setUp()
         savedSettings = settings.state
         savedSettingsOpener = OpenSmartDiffSettingsAction.settingsOpener
+        // The one-time notice of outline/20 R9 is under test in its own test only.
+        settings.labelLegendHintShown = true
         ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
         // Registered after the plugin's own extension, so the outline is attached when this one runs.
         val extension = object : DiffExtension() {
@@ -867,6 +886,1210 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu`() {
+        // outline/15-compact-outline-header R2, R6, R7; outline/10-outline-settings-button R10
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        assertTrue(panel.compactHeader.isVisible)
+        assertFalse(panel.classicHeader.isVisible)
+
+        val buttons = actionsOf(panel.compactToolbar)
+        assertEquals(listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "What the Labels Mean", "More"), buttons.map { it.templatePresentation.text })
+        assertSame(panel.overflowAction, buttons.last())
+        assertTrue("the overflow opens as a menu", panel.overflowAction.isPopup)
+        assertEquals(AllIcons.Actions.More, panel.overflowAction.templatePresentation.icon)
+
+        val overflow = panel.overflowAction.childActionsOrStubs.toList()
+        // changes-tree/10 R3 adds Copy Structural Summary before the existing actions.
+        assertEquals(
+            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", null, "Minimise", "Hide"),
+            overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } },
+        )
+        assertTrue(overflow[1] is Separator)
+        assertTrue(overflow[4] is Separator)
+        assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[3] as OpenSmartDiffSettingsAction).templatePresentation.icon)
+        assertTrue(
+            "every classic action is reachable, as the same instance",
+            (buttons.dropLast(1) + overflow.filter { it !is Separator }).toSet().containsAll(actionsOf(panel.classicToolbar).toSet()),
+        )
+
+        assertTrue("the dropdown is on the first row", SwingUtilities.isDescendingFrom(panel.engines, panel.compactToolbar.component.parent))
+    }
+
+    fun `test outline 15 R2 R6 R7 the overflow menu's actions work`() {
+        // outline/15-compact-outline-header R6, R7
+        val engine = CountingEngine()
+        maskEngines(engine)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        fun perform(text: String) {
+            val action = outline.panel.overflowAction.childActionsOrStubs.first { it !is Separator && it.templatePresentation.text == text }
+            action.actionPerformed(TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project)))
+        }
+        perform("Refresh")
+        awaitCallCount(engine, 2, outline)
+        perform("Minimise")
+        assertTrue(outline.isMinimised)
+        outline.setMinimised(false)
+        perform("Hide")
+        assertFalse(outline.isOutlineVisible)
+    }
+
+    fun `test outline 15 R3 the summary wraps instead of being cut off`() {
+        // outline/15-compact-outline-header R3, R12
+        maskEngines(manyChangesEngine())
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val text = (outline.state as OutlineState.Shown).summary
+        assertEquals("1 changed · 1 added · 1 removed · 1 moved · 1 formatting-only", text)
+
+        panel.setSize(1000, 600)
+        layOut(panel)
+        val wide = panel.compactSummary.height
+        assertTrue("one line in a wide panel", wide > 0)
+
+        panel.setSize(panel.minimumSize.width, 600)
+        layOut(panel)
+        assertTrue("the summary takes more lines: $wide, ${panel.compactSummary.height}", panel.compactSummary.height >= 2 * wide - 2)
+        assertEquals(panel.compactSummary.preferredSize, panel.compactSummary.size)
+        assertTrue("the tree starts below the header", panel.compactHeader.height >= panel.compactSummary.y + panel.compactSummary.height)
+
+        // R12: at every width a part's first and last characters are on the same line.
+        val parts = (outline.state as OutlineState.Shown).summaryParts.map { it.text }
+        val lineCounts = mutableSetOf<Int>()
+        for (width in panel.minimumSize.width..700 step 5) {
+            panel.setSize(width, 600)
+            layOut(panel)
+            val label = panel.compactSummary
+            val view = label.getClientProperty(BasicHTML.propertyKey) as View
+            val shape = Rectangle(0, 0, label.width - label.insets.left - label.insets.right, label.height)
+            val shown = view.document.getText(0, view.document.length)
+            fun line(position: Int) = view.modelToView(position, shape, Position.Bias.Forward).bounds.y
+            var from = 0
+            val lines = mutableSetOf<Int>()
+            for (part in parts) {
+                val start = shown.indexOf(part, from)
+                assertTrue("'$part' with normal spaces is in '$shown'", start >= 0)
+                from = start + part.length
+                assertEquals("'$part' stays on one line at width $width", line(start), line(from - 1))
+                val end = view.modelToView(from - 1, shape, Position.Bias.Forward).bounds
+                assertTrue("'$part' is not cut off at width $width: $end in $shape", end.x + end.width <= shape.width && end.y + end.height <= shape.height)
+                lines += line(start)
+            }
+            lineCounts += lines.size
+        }
+        assertTrue("the widths cover one line and several: $lineCounts", 1 in lineCounts && lineCounts.any { it > 1 })
+        panel.setSize(panel.minimumSize.width, 600)
+        layOut(panel)
+
+        val html = panel.compactSummary.text
+        assertEquals(text, html.replace(Regex("<[^>]*>"), ""))
+        assertFalse("no ellipsis", html.contains("…") || html.contains("..."))
+        assertEquals("the accessible name is the plain text", text, panel.compactSummary.accessibleContext.accessibleName)
+
+        panel.setSize(1000, 600)
+        layOut(panel)
+        assertEquals("a wider panel needs one line again", wide, panel.compactSummary.height)
+    }
+
+    fun `test outline 15 R4 R5 the compact summary has the rows' colours`() {
+        // outline/15-compact-outline-header R4, R5
+        maskEngines(manyChangesEngine())
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        fun span(color: java.awt.Color, text: String) = "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>$text</span>"
+        val grey = UIUtil.getContextHelpForeground()
+        assertEquals(
+            listOf(
+                span(TextDiffType.MODIFIED.getMarkerColor(null)!!, "1 changed"),
+                span(TextDiffType.INSERTED.getMarkerColor(null)!!, "1 added"),
+                span(TextDiffType.DELETED.getMarkerColor(null)!!, "1 removed"),
+                span(grey, "1 moved"),
+                span(grey, "1 formatting-only"),
+            ).joinToString(" · ", "<html>", "</html>"),
+            panel.compactSummary.text,
+        )
+        assertEquals("both headers have the same text", panel.summary.text, panel.compactSummary.accessibleContext.accessibleName)
+        for (tag in OutlineModel.COLORED_TAGS) {
+            val row = SimpleColoredComponent()
+            appendItem(row, OutlineItem(ItemKind.CHANGE, "row", listOf(tag)))
+            val attributes = row.iterator().also { it.next(); it.next(); it.next() }.textAttributes
+            assertEquals("the row of $tag has the summary's color", tagColor(tag), attributes.fgColor)
+        }
+    }
+
+    fun `test outline 15 R8 row 1 fits the minimum width`() {
+        // outline/15-compact-outline-header R8
+        settings.outlineView = OutlineView.REFACTORINGS
+        val first = CountingEngine(id = EngineId("smartdiff.test.counting.a"), name = "Declarations")
+        val second = CountingEngine(id = EngineId("smartdiff.test.counting.b"), name = "Tree-sitter")
+        maskEngines(first, second)
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        assertTrue("the dropdown shows", panel.engines.isVisible)
+        val toolbar = panel.compactToolbar as ActionToolbarImpl
+        UIUtil.markAsShowing(panel, true)
+        PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
+        assertEquals("view toggle, two filters, the help button of outline/20 and the overflow", 5, toolbar.components.count { it.isVisible })
+
+        assertTrue(panel.minimumSize.width >= outlineMinimumWidth())
+        panel.setSize(panel.minimumSize.width, 600)
+        layOut(panel)
+        for (part in listOf(panel.engines) + toolbar.components) {
+            val bounds = SwingUtilities.convertRectangle(part.parent, part.bounds, panel)
+            assertTrue("$bounds is inside ${panel.size}", bounds.width > 0 && bounds.x >= 0 && bounds.x + bounds.width <= panel.width)
+        }
+    }
+
+    fun `test outline 15 R9 usage note and banner stay under the summary`() {
+        // outline/15-compact-outline-header R9
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val result = ComparisonResult(EngineId("smartdiff.test"), "1", Status.PARTIAL, changes = emptyList())
+        panel.show(OutlineState.Shown(result, listOf(SummaryPart("1 changed", Tag.CHANGED)), emptyList(), usageNote = "Resolving usages…"))
+        panel.setSize(600, 600)
+        layOut(panel)
+        fun top(component: Component) = SwingUtilities.convertPoint(component, 0, 0, panel.compactHeader).y
+        assertTrue(panel.usageNote.isVisible && panel.banner.isVisible)
+        assertTrue("the summary is under the buttons", top(panel.compactSummary) >= top(panel.compactToolbar.component) + panel.compactToolbar.component.height)
+        assertTrue("the note is under the summary", top(panel.usageNote) >= top(panel.compactSummary) + panel.compactSummary.height)
+        assertTrue("the banner is under the note", top(panel.banner) >= top(panel.usageNote) + panel.usageNote.height)
+    }
+
+    fun `test outline 15 R10 with the setting off the header is unchanged`() {
+        // outline/15-compact-outline-header R10; settings/01-settings-page R35
+        settings.compactOutlineHeader = false
+        // The help button is outline/20's, which its own setting removes.
+        settings.labelLegend = false
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        assertTrue(panel.classicHeader.isVisible)
+        assertFalse(panel.compactHeader.isVisible)
+
+        assertEquals(
+            listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "Refresh", "SMART Diff Settings", "Minimise", "Hide"),
+            actionsOf(panel.classicToolbar).filter { it !== panel.legendAction || isShown(it) }.map { it.templatePresentation.text },
+        )
+        assertEquals("1 changed · 1 added", panel.summary.text)
+
+        // The component tree of the header before this feature: summary and usage note, dropdown and toolbar, banner.
+        val layout = panel.classicHeader.layout as BorderLayout
+        val centre = layout.getLayoutComponent(BorderLayout.CENTER) as Container
+        assertSame(panel.summary, (centre.layout as BorderLayout).getLayoutComponent(BorderLayout.NORTH))
+        assertSame(panel.usageNote, (centre.layout as BorderLayout).getLayoutComponent(BorderLayout.SOUTH))
+        assertEquals(listOf(panel.engines, panel.classicToolbar.component), (layout.getLayoutComponent(BorderLayout.EAST) as Container).components.toList())
+        assertSame(panel.banner, layout.getLayoutComponent(BorderLayout.SOUTH))
+
+        panel.setSize(600, 600)
+        layOut(panel)
+        assertEquals("the hidden header takes no room", panel.classicHeader.preferredSize.height, panel.classicHeader.parent.height)
+        assertEquals(panel.classicHeader.parent.height, panel.classicHeader.height)
+        assertEquals(outlineMinimumWidth(), panel.minimumSize.width)
+    }
+
+    fun `test outline 15 R11 switching the setting swaps the header without comparing again`() {
+        // outline/15-compact-outline-header R11
+        val engine = CountingEngine()
+        maskEngines(engine)
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val panel = outline.panel
+        val calls = engine.calls
+        val state = outline.state
+        val model = panel.tree.model
+
+        for (compact in listOf(false, true, false)) {
+            settings.compactOutlineHeader = compact
+            publishSettingsChanged()
+            assertEquals(compact, panel.compactHeader.isVisible)
+            assertEquals(!compact, panel.classicHeader.isVisible)
+            val header = if (compact) panel.compactHeader else panel.classicHeader
+            for (part in listOf(panel.engines, panel.usageNote, panel.banner)) assertTrue(UIUtil.isAncestor(header, part))
+        }
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", state, outline.state)
+        assertSame("the rows are not rebuilt", model, panel.tree.model)
+        assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
+
+        // A hidden outline swaps too, and shows the chosen header when it is shown again.
+        outline.setOutlineVisible(false)
+        settings.compactOutlineHeader = true
+        publishSettingsChanged()
+        assertTrue(panel.compactHeader.isVisible)
+    }
+
+    fun `test outline 17 R3 R8 the tooltip holds the evidence, confidence and full text`() {
+        // outline/17-quieter-outline-rows R3, R4, R8
+        val outline = openLongRows()
+        val panel = outline.panel
+        fitPanel(outline, 1000)
+
+        val (row, rendered) = render(outline) { it.kind == ItemKind.RELATIONSHIP }
+        assertTrue("a row with only evidence has no expand arrow", row.children.isEmpty())
+        assertEquals("the row is drawn in full, without high", row.title, rendered.getCharSequence(false).toString())
+        assertEquals(
+            "<html>${row.title}<br>Evidence<br>content  43 of 43 tokens<br>container  Order → Service<br>confidence high</html>",
+            rendered.toolTipText,
+        )
+        assertEquals("${row.title}\nEvidence\ncontent  43 of 43 tokens\ncontainer  Order → Service\nconfidence high", rendered.accessibleContext.accessibleName)
+        // What the tree shows for the pointer, over the row and beside the rows.
+        val rowBounds = panel.tree.getPathBounds(path(outline) { it.kind == ItemKind.RELATIONSHIP })!!
+        fun tooltipAt(x: Int, y: Int) = panel.tree.getToolTipText(java.awt.event.MouseEvent(panel.tree, java.awt.event.MouseEvent.MOUSE_MOVED, 0L, 0, x, y, 0, false))
+        assertEquals(rendered.toolTipText, tooltipAt(rowBounds.x + 2, rowBounds.y + 2))
+        panel.tree.toolTipText = "fallback"
+        assertEquals("the tree's own tooltip stays the fallback", "fallback", tooltipAt(rowBounds.x + 2, 5000))
+        assertEquals(rendered.toolTipText, tooltipAt(rowBounds.x + 2, rowBounds.y + 2))
+
+        val (plain, fitting) = render(outline) { it.title.startsWith("method applyDiscount") }
+        assertEquals(plain.label, fitting.getCharSequence(false).toString())
+        assertNull("a row that fits has no tooltip", fitting.toolTipText)
+        assertEquals(plain.label, fitting.accessibleContext.accessibleName)
+
+        fitPanel(outline, 260)
+        val (long, shortened) = render(outline) { it.title.startsWith("method applyDiscount") }
+        assertTrue(shortened.getCharSequence(false).toString(), shortened.getCharSequence(false).contains("…"))
+        assertEquals("<html>${OutlinePanel.escape(long.label)}</html>", shortened.toolTipText)
+        assertEquals(long.label, shortened.accessibleContext.accessibleName)
+    }
+
+    fun `test outline 17 R9 R10 rows fit after a resize and no horizontal scrollbar shows`() {
+        // outline/17-quieter-outline-rows R9, R10
+        val outline = openLongRows()
+        val tree = outline.panel.tree
+        val scrollPane = UIUtil.getParentOfType(JScrollPane::class.java, tree)!!
+        val shownAt = LinkedHashMap<Int, String>()
+        for (width in listOf(1000, 400, 300, 240, 1000)) {
+            fitPanel(outline, width)
+            assertFalse("no horizontal scrollbar at $width", scrollPane.horizontalScrollBar.isVisible)
+            assertEquals("the tree is as wide as the viewport", scrollPane.viewport.width, tree.width)
+            for (row in 0 until tree.rowCount) {
+                val bounds = tree.getRowBounds(row)
+                assertTrue("row $row fits at $width: $bounds in ${scrollPane.viewport.width}", bounds.x + bounds.width <= scrollPane.viewport.width)
+            }
+            shownAt[width] = render(outline) { it.title.startsWith("method applyDiscount") }.second.getCharSequence(false).toString()
+        }
+        assertTrue("a narrower outline shows less: $shownAt", shownAt.getValue(240).length < shownAt.getValue(400).length)
+        assertFalse("a wide outline shows the whole row again", shownAt.getValue(1000).contains("…"))
+    }
+
+    fun `test outline 17 R12 with the setting off rows are unchanged`() {
+        // outline/17-quieter-outline-rows R12; settings/01-settings-page R35
+        settings.quieterOutlineRows = false
+        val outline = openLongRows()
+        val tree = outline.panel.tree
+        fitPanel(outline, 260)
+
+        val (row, rendered) = render(outline) { it.kind == ItemKind.RELATIONSHIP }
+        assertEquals(listOf("content  43 of 43 tokens", "container  Order → Service"), row.children.map { it.label })
+        assertEquals("${row.title}  high", rendered.getCharSequence(false).toString())
+        assertNull(rendered.toolTipText)
+        assertEquals(row.label, rendered.accessibleContext.accessibleName)
+        val (long, full) = render(outline) { it.title.startsWith("method applyDiscount") }
+        assertEquals("a long row is not shortened", long.label, full.getCharSequence(false).toString())
+        assertFalse(tree.scrollableTracksViewportWidth)
+        assertTrue("the rows scroll sideways", UIUtil.getParentOfType(JScrollPane::class.java, tree)!!.horizontalScrollBar.isVisible)
+    }
+
+    fun `test outline 15 R3 and outline 17 R9 R10 the compact header and quieter rows work together`() {
+        // outline/15-compact-outline-header R3, R8; outline/17-quieter-outline-rows R4, R9, R10; settings/01 R35
+        assertTrue("both are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows)
+        val outline = openLongRows()
+        val panel = outline.panel
+        val scrollPane = UIUtil.getParentOfType(JScrollPane::class.java, panel.tree)!!
+        fun assertTogether(compact: Boolean, quiet: Boolean) {
+            fitPanel(outline, 240)
+            assertEquals(compact, panel.compactHeader.isVisible)
+            assertEquals(!compact, panel.classicHeader.isVisible)
+            assertTrue("the rows start below the header", scrollPane.height < panel.height - panel.compactHeader.parent.height + 1)
+            assertEquals(quiet, !scrollPane.horizontalScrollBar.isVisible)
+            assertEquals(quiet, render(outline) { it.kind == ItemKind.RELATIONSHIP }.first.children.isEmpty())
+            val row = render(outline) { it.title.startsWith("method applyDiscount") }.second.getCharSequence(false).toString()
+            assertEquals(row, quiet, row.contains("…"))
+            if (compact) assertEquals("the summary is not cut off", panel.compactSummary.preferredSize.height, panel.compactSummary.height)
+        }
+        assertTogether(compact = true, quiet = true)
+        for ((compact, quiet) in listOf(false to true, false to false, true to false, true to true)) {
+            settings.compactOutlineHeader = compact
+            settings.quieterOutlineRows = quiet
+            publishSettingsChanged()
+            assertTogether(compact, quiet)
+        }
+    }
+
+    fun `test outline 17 R13 switching the setting does not compare again`() {
+        // outline/17-quieter-outline-rows R13
+        val engine = longRowsEngine()
+        maskEngines(engine)
+        settings.outlineView = OutlineView.REFACTORINGS
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val result = (outline.state as OutlineState.Shown).result
+        val calls = engine.calls
+        select(outline, "method applyDiscount(BigDecimal,Map<String,BigDecimal>,Customer)  added, extracted from calculateInvoiceTotal()")
+
+        for (quiet in listOf(false, true, false)) {
+            settings.quieterOutlineRows = quiet
+            publishSettingsChanged()
+            assertEquals(quiet, render(outline) { it.kind == ItemKind.RELATIONSHIP }.first.children.isEmpty())
+            assertEquals(quiet, outline.panel.tree.scrollableTracksViewportWidth)
+            assertTrue("the selection stays", outline.panel.selectedItem()!!.title.startsWith("method applyDiscount"))
+        }
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", result, (outline.state as OutlineState.Shown).result)
+        assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
+    }
+
+    fun `test outline 16 R2 R3 R4 mark and next steps through the unreviewed changes`() {
+        // outline/16-review-navigation R2, R3, R4, R12
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val before = (outline.state as OutlineState.Shown).result
+        panel.balloonShower = { fail("the status line shows the message") }
+        fun mark() = perform("SmartDiff.MarkReviewedAndNext", outline)
+
+        select(outline, "class Greeter")
+        mark()
+        assertEquals("a container row is not marked", "method hello()  changed", panel.selectedItem()?.label)
+        select(outline, "method bye()  added")
+        mark()
+        assertEquals("it continues from the top", "method hello()  changed", panel.selectedItem()?.label)
+        assertTrue(rows(outline).toString(), rows(outline).contains("  method bye()  added, reviewed"))
+        assertTrue(panel.statusLine.text, panel.statusLine.text.startsWith("<html>1 of 2 reviewed · "))
+        mark()
+        assertEquals("nothing left keeps the selection", "method hello()  changed, reviewed", panel.selectedItem()?.label)
+        assertEquals("All changes reviewed", panel.statusLine.text)
+        panel.stopStatusMessage()
+        panel.updateStatusLine()
+        assertTrue(panel.statusLine.text, panel.statusLine.text.startsWith("<html>2 of 2 reviewed · "))
+        assertSame("marking never compares again", before, (outline.state as OutlineState.Shown).result)
+    }
+
+    fun `test outline 16 R4 the last message shows for a while and in a balloon without a status line`() {
+        // outline/16-review-navigation R4
+        assertEquals(3000, OutlinePanel.STATUS_MESSAGE_MILLIS)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val balloons = mutableListOf<String>()
+        panel.balloonShower = { balloons += it }
+        panel.statusMessage.initialDelay = 50
+        select(outline, "method hello()  changed")
+        repeat(2) { perform("SmartDiff.MarkReviewedAndNext", outline) }
+        assertEquals("All changes reviewed", panel.statusLine.text)
+        PlatformTestUtil.waitWithEventsDispatching("the message goes away", { panel.statusLine.text.startsWith("<html>2 of 2 reviewed") }, 10)
+        assertTrue(balloons.isEmpty())
+
+        outline.clearReviewedMarks()
+        outline.setHideReviewed(true)
+        select(outline, "method hello()  changed")
+        repeat(2) { perform("SmartDiff.MarkReviewedAndNext", outline) }
+        assertFalse("no row is left for a status line", panel.statusLine.isVisible)
+        assertEquals(listOf("All changes reviewed"), balloons)
+    }
+
+    fun `test outline 16 R17 mark and next with Hide Reviewed goes on from the marked row's place`() {
+        // outline/16-review-navigation R10, R17; a file in the project, whose marks are kept
+        settings.hideReviewed = true
+        val old = "class C {\n    int a() { return 1; }\n    int b() { return 1; }\n    int c() { return 1; }\n}\n"
+        val new = old.replace("return 1", "return 2")
+        val file = projectFile("local/C.java", new)
+        val request = SimpleDiffRequest("C.java", DiffContents.vcsRevision(project, old, "/repo/C.java"), DiffContents.localFile(project, file), "HEAD", "Current")
+        val outline = open(request).awaitResult()
+        assertNotNull("the marks are kept for the file", outline.fileKey)
+        select(outline, "method b()  changed")
+        perform("SmartDiff.MarkReviewedAndNext", outline)
+        assertEquals(listOf("class C", "  method a()  changed", "  method c()  changed"), rows(outline))
+        assertEquals("the row after the marked row's place", "method c()  changed", outline.panel.selectedItem()?.label)
+        perform("SmartDiff.MarkReviewedAndNext", outline)
+        assertEquals("from the last row to the top", "method a()  changed", outline.panel.selectedItem()?.label)
+    }
+
+    fun `test outline 16 R6 the action shows the row in the editors`() {
+        // outline/16-review-navigation R5, R6
+        val filler = (1..200).joinToString("") { "    void f$it() {}\n" }
+        val old = "class C {\n    int a() { return 1; }\n$filler    int b() { return 1; }\n}\n"
+        val new = old.replace("return 1", "return 2")
+        val shown = open(history(old, new, "C.java"))
+        val outline = shown.awaitResult()
+        val viewer = shown.viewer
+        for (editor in listOf(viewer.editor1, viewer.editor2)) {
+            EditorTestUtil.setEditorVisibleSize(editor, 100, 14)
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        }
+        val focusBefore = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().focusOwner
+        select(outline, "method a()  changed")
+
+        perform("SmartDiff.NextChange", outline)
+
+        assertEquals("method b()  changed", outline.panel.selectedItem()?.label)
+        val y = viewer.editor2.logicalPositionToXY(viewer.editor2.offsetToLogicalPosition(new.indexOf("int b()"))).y
+        val area = viewer.editor2.scrollingModel.visibleArea
+        assertTrue("the row's first line at $y is in $area", y in area.y until area.y + area.height)
+        assertTrue("the row is framed", outline.navigator.shown.any { it.document === viewer.editor2.document && it.startOffset == new.indexOf("int b()") })
+        assertSame("keyboard focus stays", focusBefore, java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().focusOwner)
+        assertFalse(outline.panel.tree.isFocusOwner)
+
+        perform("SmartDiff.NextChange", outline)
+        assertEquals("nothing is below the last row", "method b()  changed", outline.panel.selectedItem()?.label)
+        perform("SmartDiff.PreviousChange", outline)
+        assertEquals("method a()  changed", outline.panel.selectedItem()?.label)
+        perform("SmartDiff.PreviousChange", outline)
+        assertEquals("only the container is above", "method a()  changed", outline.panel.selectedItem()?.label)
+
+        // A row inside a collapsed container counts, and selecting it expands its path.
+        outline.panel.tree.clearSelection()
+        outline.panel.tree.collapseRow(0)
+        perform("SmartDiff.PreviousChange", outline)
+        assertEquals("no selection starts after the last row", "method b()  changed", outline.panel.selectedItem()?.label)
+        assertTrue(outline.panel.tree.isVisible(outline.panel.tree.selectionPath))
+    }
+
+    fun `test outline 16 R7 R8 the actions are registered and their shortcuts do not clash`() {
+        // outline/16-review-navigation R7, R8; outline/12-reviewed-marks R17
+        val expected = mapOf(
+            "SmartDiff.MarkReviewedAndNext" to "SPACE",
+            "SmartDiff.NextChange" to "PERIOD",
+            "SmartDiff.PreviousChange" to "COMMA",
+        )
+        assertEquals(expected.keys.toList(), OutlinePanel.REVIEW_NAVIGATION_ACTIONS)
+        val group = ActionManager.getInstance().getAction("SmartDiff.ReviewNavigation") as DefaultActionGroup
+        assertEquals(expected.keys.toList(), group.childActionsOrStubs.map { ActionManager.getInstance().getId(it) })
+
+        val manager = KeymapManager.getInstance() as com.intellij.openapi.keymap.ex.KeymapManagerEx
+        val names = listOf("\$default", "Mac OS X", "Mac OS X 10.5+", "Default for XWin", "Default for GNOME", "Default for KDE")
+        // A bundled keymap of another operating system is not loaded here; the current one's are.
+        val keymaps = names.mapNotNull(manager::getKeymap) + manager.activeKeymap
+        assertTrue("the default keymap is checked", keymaps.any { it.name == "\$default" })
+        for (keymap in keymaps) for ((id, key) in expected) {
+            val shortcuts = keymap.getShortcuts(id).filterIsInstance<KeyboardShortcut>()
+            val strokes = listOf("control alt shift $key", "meta alt shift $key").map(KeyStroke::getKeyStroke)
+            assertTrue("$id has its shortcut in ${keymap.name}: $shortcuts", shortcuts.any { it.firstKeyStroke in strokes })
+            for (stroke in strokes) {
+                assertTrue(
+                    "$stroke is free in ${keymap.name}: ${keymap.getActionIds(stroke).toList()}",
+                    keymap.getActionIds(stroke).all { it == id },
+                )
+            }
+        }
+
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val menu = outline.panel.reviewedActionGroup.childActionsOrStubs.toList()
+        val unmark = menu.indexOfFirst { it.templatePresentation.text == "Unmark Reviewed" }
+        assertSame("the actions follow Unmark Reviewed", group, menu[unmark + 1])
+    }
+
+    fun `test outline 16 R9 the actions work from an editor`() {
+        // outline/16-review-navigation R9
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        for (editor in listOf(shown.viewer.editor2, shown.viewer.editor1)) {
+            outline.panel.tree.clearSelection()
+            val context = SimpleDataContext.builder().add(CommonDataKeys.PROJECT, project).add(CommonDataKeys.EDITOR, editor).build()
+            assertTrue(isOffered("SmartDiff.NextChange", context))
+            val action = ActionManager.getInstance().getAction("SmartDiff.NextChange")
+            action.actionPerformed(TestActionEvent.createTestEvent(action, context))
+            assertEquals("method hello()  changed", outline.panel.selectedItem()?.label)
+        }
+        assertTrue("from the outline's diff", isOffered("SmartDiff.PreviousChange", viewerContext(outline)))
+        assertFalse("not without an outline", isOffered("SmartDiff.NextChange", SimpleDataContext.getProjectContext(project)))
+        assertFalse("not in another editor", isOffered("SmartDiff.NextChange", SimpleDataContext.builder().add(CommonDataKeys.EDITOR, myFixture.run { configureByText("A.java", "class A {}"); editor }).build()))
+        outline.setOutlineVisible(false)
+        assertFalse("not while the outline is hidden", isOffered("SmartDiff.NextChange", viewerContext(outline)))
+    }
+
+    fun `test outline 16 R12 R13 the status line shows progress and shortcuts`() {
+        // outline/16-review-navigation R12, R13
+        val engine = DelayedFallbackEngine()
+        val disposable = Disposer.newDisposable(testRootDisposable)
+        ExtensionTestUtil.maskExtensions(ComparisonEngineFactory.EP_NAME, listOf(factory(engine)), disposable)
+        val loading = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).outline
+        assertEquals(OutlineState.Loading, loading.state)
+        assertFalse("not while comparing", loading.panel.statusLine.isVisible)
+        engine.finish()
+        awaitResult(loading) { it.result.status == Status.FAILED }
+        assertFalse("not for a fallback", loading.panel.statusLine.isVisible)
+        Disposer.dispose(disposable)
+        val same = open(history(JAVA_OLD, JAVA_OLD + "\n", "Greeter.java"))
+        awaitResult(same.outline) { true }
+        assertEquals("only with a change row", same.outline.panel.hasChangeRows(), same.outline.panel.statusLine.isVisible)
+
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val line = outline.panel.statusLine
+        assertTrue(line.isVisible)
+        fun text(id: String) = KeymapUtil.getFirstKeyboardShortcutText(id)
+        fun expected() = listOf(
+            "Mark Reviewed and Go to Next Unreviewed " + text("SmartDiff.MarkReviewedAndNext"),
+            "Next Change " + text("SmartDiff.NextChange"),
+            "Previous Change " + text("SmartDiff.PreviousChange"),
+        )
+        assertEquals("only the shortcuts with nothing reviewed", expected().joinToString(" · "), line.accessibleContext.accessibleName)
+        select(outline, "method hello()  changed")
+        outline.markSelected(true)
+        assertTrue(outline.panel.summary.text.endsWith("1 of 2 reviewed"))
+        assertEquals((listOf("1 of 2 reviewed") + expected()).joinToString(" · "), line.accessibleContext.accessibleName)
+
+        val keymap = KeymapManager.getInstance().activeKeymap
+        val own = KeyboardShortcut(KeyStroke.getKeyStroke("control shift F12"), null)
+        val previous = keymap.getShortcuts("SmartDiff.NextChange").toList()
+        try {
+            previous.forEach { keymap.removeShortcut("SmartDiff.NextChange", it) }
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+            outline.panel.updateStatusLine()
+            assertFalse("an action without a shortcut is left out", line.accessibleContext.accessibleName.contains("Next Change"))
+            keymap.addShortcut("SmartDiff.NextChange", own)
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+            outline.panel.updateStatusLine()
+            assertTrue(line.accessibleContext.accessibleName, line.accessibleContext.accessibleName.contains("Next Change " + KeymapUtil.getShortcutText(own)))
+        } finally {
+            keymap.removeShortcut("SmartDiff.NextChange", own)
+            previous.forEach { keymap.addShortcut("SmartDiff.NextChange", it) }
+        }
+
+        outline.panel.setSize(300, 600)
+        layOut(outline.panel)
+        assertEquals("the line wraps", line.preferredSize.height, line.height)
+        assertTrue(line.height > line.getFontMetrics(line.font).height * 3 / 2)
+        assertEquals("it does not widen the outline", outlineMinimumWidth(), outline.panel.minimumSize.width)
+    }
+
+    fun `test outline 16 R11 and outline 17 R4 review navigation steps over quiet relationship rows`() {
+        // outline/16-review-navigation R2, R5, R11; outline/17-quieter-outline-rows R2, R4; outline/15 R3
+        fun method(name: String) = Subject.Declaration(DeclarationKind.METHOD, name, "")
+        maskEngines(
+            CountingEngine(resultFactory = { _, _ ->
+                ComparisonResult(
+                    EngineId("smartdiff.test.nav"), "1", Status.ANALYZED,
+                    changes = listOf(
+                        ChangeNode(method("source"), TextRange(0, 5), TextRange(0, 5), Presence.MATCHED, content = Content.CHANGED),
+                        ChangeNode(method("other"), TextRange(6, 9), TextRange(6, 9), Presence.MATCHED, content = Content.CHANGED),
+                        ChangeNode(method("target"), null, TextRange(10, 14), Presence.ADDED),
+                    ),
+                    relationships = listOf(
+                        Relationship(
+                            setOf(RelationshipKind.EXTRACT),
+                            listOf(RelationshipEndpoint(method("source"), TextRange(0, 5))),
+                            listOf(RelationshipEndpoint(method("target"), TextRange(10, 14))),
+                            Confidence.HIGH,
+                            listOf(Evidence.Content(4, 5, TextRange(1, 4), TextRange(11, 13))),
+                        ),
+                    ),
+                )
+            }),
+        )
+        settings.outlineView = OutlineView.REFACTORINGS
+        assertTrue("all three are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows && settings.reviewNavigation)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        fun step(id: String): String? {
+            perform(id, outline)
+            return panel.selectedItem()?.title
+        }
+        for (quiet in listOf(true, false, true)) {
+            settings.quieterOutlineRows = quiet
+            publishSettingsChanged()
+            panel.tree.clearSelection()
+            assertEquals("extracted target from source", step("SmartDiff.NextChange"))
+            assertEquals("the evidence is in the tooltip", quiet, panel.selectedItem()!!.children.isEmpty())
+            assertEquals("method source()", step("SmartDiff.NextChange"))
+            assertEquals("method other()", step("SmartDiff.NextChange"))
+            assertEquals("method other()", step("SmartDiff.NextChange"))
+            assertEquals("method source()", step("SmartDiff.PreviousChange"))
+            assertEquals("extracted target from source", step("SmartDiff.PreviousChange"))
+            assertEquals("extracted target from source", step("SmartDiff.PreviousChange"))
+        }
+        assertEquals("marking the relationship marks both its declarations", "method other()", step("SmartDiff.MarkReviewedAndNext"))
+        assertEquals("<html>2 of 3 reviewed", panel.statusLine.text.substringBefore(" · "))
+        assertEquals("extracted target from source, reviewed", render(outline) { it.kind == ItemKind.RELATIONSHIP }.second.getCharSequence(false).toString().replace("  ", ", "))
+        step("SmartDiff.MarkReviewedAndNext")
+        assertEquals("All changes reviewed", panel.statusLine.text)
+    }
+
+    /** Three changed methods, an added one and a formatting-only one in a class, so a filter can hide some of them. */
+    private fun mixedOutline(): OutlineController {
+        fun method(name: String, at: Int, presence: Presence = Presence.MATCHED, content: Content = Content.CHANGED) = ChangeNode(
+            Subject.Declaration(DeclarationKind.METHOD, name, ""),
+            if (presence == Presence.ADDED) null else TextRange(at, at + 3), TextRange(at, at + 3), presence,
+            content = if (presence == Presence.ADDED) Content.UNCHANGED else content,
+        )
+        maskEngines(
+            CountingEngine(resultFactory = { _, _ ->
+                ComparisonResult(
+                    EngineId("smartdiff.test.hidden"), "1", Status.ANALYZED,
+                    changes = listOf(
+                        ChangeNode(
+                            Subject.Declaration(DeclarationKind.CLASS, "Outer", null), TextRange(0, 30), TextRange(0, 30), Presence.MATCHED,
+                            children = listOf(
+                                method("one", 1), method("two", 5), method("fresh", 9, Presence.ADDED),
+                                method("noise", 13, content = Content.FORMATTING_ONLY),
+                            ),
+                        ),
+                    ),
+                )
+            }),
+        )
+        return open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+    }
+
+    /** Marks every shown change from the first one on, and returns the message at the end. */
+    private fun markAllShown(outline: OutlineController): String {
+        val balloons = mutableListOf<String>()
+        outline.panel.balloonShower = { balloons += it }
+        outline.panel.stopStatusMessage()
+        outline.panel.tree.clearSelection()
+        repeat(10) {
+            if (outline.panel.statusMessage.isRunning || balloons.isNotEmpty()) return@repeat
+            perform("SmartDiff.MarkReviewedAndNext", outline)
+        }
+        return balloons.singleOrNull() ?: outline.panel.statusLine.text
+    }
+
+    fun `test outline 16 R20 the message counts hidden unreviewed changes`() {
+        // outline/16-review-navigation R4, R20
+        val outline = mixedOutline()
+        assertEquals("nothing is hidden", "All changes reviewed", markAllShown(outline))
+        assertTrue(outline.panel.summary.text.endsWith("4 of 4 reviewed"))
+
+        fun hide(types: Set<ChangeType>, reviewed: Boolean = false) {
+            outline.clearReviewedMarks()
+            settings.hiddenChangeTypes = types
+            settings.hideReviewed = reviewed
+            publishSettingsChanged()
+        }
+        hide(setOf(ChangeType.ADDED))
+        assertEquals("the change type filter", "All shown changes reviewed (1 hidden)", markAllShown(outline))
+        assertEquals("the accessible name says it too", "All shown changes reviewed (1 hidden)", outline.panel.statusLine.accessibleContext.accessibleName)
+        hide(setOf(ChangeType.ADDED, ChangeType.FORMATTING_ONLY))
+        assertEquals("All shown changes reviewed (2 hidden)", markAllShown(outline))
+        hide(setOf(ChangeType.CHANGED))
+        assertEquals("All shown changes reviewed (2 hidden)", markAllShown(outline))
+
+        hide(emptySet(), reviewed = true)
+        assertEquals("Hide Reviewed alone hides nothing unreviewed", "All changes reviewed", markAllShown(outline))
+        hide(setOf(ChangeType.ADDED), reviewed = true)
+        assertEquals("Hide Reviewed with the filter, in a balloon", "All shown changes reviewed (1 hidden)", markAllShown(outline))
+
+        hide(emptySet())
+        find(outline, "one")
+        assertEquals("the find field", "All shown changes reviewed (3 hidden)", markAllShown(outline))
+        find(outline, "changed")
+        outline.clearReviewedMarks()
+        assertEquals("one and two match by their label", "All shown changes reviewed (2 hidden)", markAllShown(outline))
+        perform(outline.panel.findCloseAction)
+
+        // A hidden change that has its mark is not counted.
+        hide(emptySet())
+        select(outline, "method fresh()  added")
+        outline.markSelected(true)
+        settings.hiddenChangeTypes = setOf(ChangeType.ADDED, ChangeType.FORMATTING_ONLY)
+        publishSettingsChanged()
+        assertEquals("All shown changes reviewed (1 hidden)", markAllShown(outline))
+
+        settings.outlineView = OutlineView.REFACTORINGS
+        hide(setOf(ChangeType.ADDED))
+        assertEquals("the refactorings view", "All shown changes reviewed (1 hidden)", markAllShown(outline))
+    }
+
+    fun `test outline 16 R21 with the setting off the message is always the same`() {
+        // outline/16-review-navigation R21
+        settings.mentionHiddenUnreviewed = false
+        val outline = mixedOutline()
+        settings.hiddenChangeTypes = setOf(ChangeType.ADDED)
+        publishSettingsChanged()
+        assertEquals("All changes reviewed", markAllShown(outline))
+        settings.hiddenChangeTypes = emptySet()
+        outline.clearReviewedMarks()
+        publishSettingsChanged()
+        find(outline, "one")
+        assertEquals("All changes reviewed", markAllShown(outline))
+        settings.mentionHiddenUnreviewed = true
+        outline.clearReviewedMarks()
+        assertEquals("an open outline follows the setting", "All shown changes reviewed (3 hidden)", markAllShown(outline))
+    }
+
+    fun `test outline 16 R14 R15 the setting off hides everything and switching does not compare`() {
+        // outline/16-review-navigation R14, R15; settings/01-settings-page R35
+        val engine = CountingEngine(resultFactory = { _, _ ->
+            ComparisonResult(
+                EngineId("smartdiff.test.nav"), "1", Status.ANALYZED,
+                changes = listOf(ChangeNode(Subject.Declaration(DeclarationKind.METHOD, "a", ""), TextRange(0, 5), TextRange(0, 5), Presence.MATCHED, content = Content.CHANGED)),
+            )
+        })
+        maskEngines(engine)
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val state = outline.state
+        val calls = engine.calls
+        val model = outline.panel.tree.model
+        for (on in listOf(false, true, false)) {
+            settings.reviewNavigation = on
+            publishSettingsChanged()
+            assertEquals(on, outline.panel.statusLine.isVisible)
+            for (id in OutlinePanel.REVIEW_NAVIGATION_ACTIONS) {
+                assertEquals(id, on, isOffered(id, viewerContext(outline)))
+                if (!on) perform(id, outline)
+            }
+            if (!on) {
+                assertNull("the actions do nothing", outline.panel.selectedItem())
+                assertFalse("nothing is marked", outline.hasReviewedMarks())
+            }
+        }
+        outline.panel.setSize(400, 600)
+        layOut(outline.panel)
+        assertEquals("only the absence label is below the tree", outline.panel.absence.preferredSize.height, outline.panel.absence.parent.height)
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", state, outline.state)
+        assertSame("the rows are not rebuilt", model, outline.panel.tree.model)
+        assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
+    }
+
+    fun `test outline 18 R2 R3 Find opens the field and typing does not`() {
+        // outline/18-find-in-outline R2, R3; outline/12-reviewed-marks R2
+        val shown = open(history(FIND_OLD, FIND_NEW, "Server.java"))
+        val panel = shown.awaitResult().panel
+        assertFalse("the field starts closed", panel.findPanel.isVisible)
+        select(shown.outline, "method close()  changed")
+
+        for (key in listOf('t', 'l', 's')) {
+            val code = KeyEvent.getExtendedKeyCodeForChar(key.code)
+            panel.tree.keyListeners.forEach {
+                it.keyPressed(KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, code, key))
+                it.keyTyped(KeyEvent(panel.tree, KeyEvent.KEY_TYPED, System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED, key))
+            }
+        }
+        assertFalse("typing does not open the field", panel.findPanel.isVisible)
+        assertNull("no speed search takes the keys", com.intellij.ui.speedSearch.SpeedSearchSupply.getSupply(panel.tree, true))
+
+        assertTrue("the tree has the Find shortcut", panel.findAction in ActionUtil.getActions(panel.tree))
+        assertEquals(
+            ActionManager.getInstance().getAction(IdeActions.ACTION_FIND).shortcutSet.shortcuts.toList(),
+            panel.findAction.shortcutSet.shortcuts.toList(),
+        )
+        for (other in listOf(panel, shown.viewer.component, shown.viewer.editor2.contentComponent)) {
+            assertFalse("only in the tree, not in $other", panel.findAction in ActionUtil.getActions(other as javax.swing.JComponent))
+        }
+        perform(panel.findAction)
+        assertTrue(panel.findPanel.isVisible)
+        panel.setSize(400, 600)
+        layOut(panel)
+        val top = SwingUtilities.convertPoint(panel.findPanel, 0, 0, panel).y
+        assertTrue("under the header", top >= panel.compactHeader.height)
+        assertTrue("above the rows", top + panel.findPanel.height <= SwingUtilities.convertPoint(panel.tree.parent, 0, 0, panel).y + 1)
+        assertEquals("the field does not widen the outline", outlineMinimumWidth(), panel.minimumSize.width)
+        assertEquals("an empty field hides nothing", listOf("class Server", "  method enableTLS()  changed", "  method handshake(TlsConfig)  changed", "  method close()  changed"), rows(shown.outline))
+        assertEquals("", panel.findCount.text)
+        assertEquals("the selection stays", "method close()  changed", panel.selectedItem()?.label)
+
+        val space = KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_SPACE, ' ')
+        panel.tree.keyListeners.forEach { it.keyPressed(space) }
+        assertEquals("Space still marks", "method close()  changed, reviewed", panel.selectedItem()?.label)
+    }
+
+    fun `test outline 18 R4 R6 R7 the matching rows are shown, highlighted and counted`() {
+        // outline/18-find-in-outline R4, R6, R13
+        val outline = open(history(FIND_OLD, FIND_NEW, "Server.java")).awaitResult()
+        val panel = outline.panel
+        find(outline, "tls")
+        assertEquals(listOf("class Server", "  method enableTLS()  changed", "  method handshake(TlsConfig)  changed"), rows(outline))
+        val (_, rendered) = render(outline) { it.title == "method enableTLS()" }
+        val fragments = buildList {
+            val iterator = rendered.iterator()
+            while (iterator.hasNext()) {
+                iterator.next()
+                add(iterator.fragment to iterator.textAttributes)
+            }
+        }
+        assertEquals(listOf("method enable", "TLS", "()", "  ", "changed"), fragments.map { it.first })
+        assertEquals(listOf("TLS"), fragments.filter { it.second.isSearchMatch }.map { it.first })
+        assertEquals("the match keeps its color", fragments[0].second.fgColor, fragments[1].second.fgColor)
+        assertEquals("a row above a match has none", listOf("class Server"), run {
+            val (_, container) = render(outline) { it.title == "class Server" }
+            val iterator = container.iterator()
+            buildList { while (iterator.hasNext()) { iterator.next(); add(iterator.fragment) } }
+        })
+        assertEquals("a label is highlighted too", listOf("changed"), run {
+            find(outline, "changed")
+            val (_, row) = render(outline) { it.title == "method close()" }
+            val iterator = row.iterator()
+            buildList { while (iterator.hasNext()) { iterator.next(); if (iterator.textAttributes.isSearchMatch) add(iterator.fragment) } }
+        })
+
+        settings.outlineView = OutlineView.REFACTORINGS
+        publishSettingsChanged()
+        find(outline, "tls")
+        assertEquals("both views", listOf("Other changes", "  class Server", "    method enableTLS()  changed", "    method handshake(TlsConfig)  changed"), rows(outline))
+        find(outline, "nothing like it")
+        assertEquals(emptyList<String>(), rows(outline))
+        assertEquals(OutlinePanel.NO_MATCHING_ROWS, panel.tree.emptyText.text)
+    }
+
+    fun `test outline 18 R7 the count shows the matching rows`() {
+        // outline/18-find-in-outline R7
+        val outline = open(history(FIND_OLD, FIND_NEW, "Server.java")).awaitResult()
+        val count = outline.panel.findCount
+        find(outline, "tls")
+        assertEquals("the row above them does not count", "2 matches", count.text)
+        find(outline, "enabletls")
+        assertEquals("1 match", count.text)
+        find(outline, "zzz")
+        assertEquals("0 matches", count.text)
+        find(outline, "")
+        assertEquals("", count.text)
+        outline.panel.setSize(400, 600)
+        layOut(outline.panel)
+        find(outline, "tls")
+        layOut(outline.panel)
+        assertTrue("at the field's right end", count.x >= outline.panel.findField.x + outline.panel.findField.width)
+    }
+
+    fun `test outline 18 R8 R9 R10 Up Down Enter and Esc`() {
+        // outline/18-find-in-outline R8, R9, R10
+        val shown = open(history(FIND_OLD, FIND_NEW, "Server.java"))
+        val outline = shown.awaitResult()
+        val panel = outline.panel
+        val actions = ActionUtil.getActions(panel.findField.textEditor)
+        for ((action, key) in listOf(panel.findUpAction to "UP", panel.findDownAction to "DOWN", panel.findEnterAction to "ENTER", panel.findCloseAction to "ESCAPE")) {
+            assertTrue(key, action in actions)
+            assertTrue(key, action.shortcutSet.shortcuts.any { it is KeyboardShortcut && it.firstKeyStroke == KeyStroke.getKeyStroke(key) })
+        }
+        select(outline, "method close()  changed")
+        find(outline, "tls")
+        assertNull("the selected row is hidden", panel.selectedItem())
+
+        perform(panel.findDownAction)
+        assertEquals("the row above the matches is passed", "method enableTLS()  changed", panel.selectedItem()?.label)
+        assertTrue("shown in the editors as a click does", outline.navigator.shown.any { it.document === shown.viewer.editor2.document && it.startOffset == FIND_NEW.indexOf("void enableTLS") })
+        perform(panel.findDownAction)
+        assertEquals("method handshake(TlsConfig)  changed", panel.selectedItem()?.label)
+        perform(panel.findDownAction)
+        assertEquals("the last match stays", "method handshake(TlsConfig)  changed", panel.selectedItem()?.label)
+        perform(panel.findUpAction)
+        assertEquals("method enableTLS()  changed", panel.selectedItem()?.label)
+        perform(panel.findUpAction)
+        assertEquals("the first match stays", "method enableTLS()  changed", panel.selectedItem()?.label)
+        assertTrue("stepping leaves the field open", panel.findPanel.isVisible)
+
+        perform(panel.findEnterAction)
+        assertEquals("Enter keeps the selection", "method enableTLS()  changed", panel.selectedItem()?.label)
+        assertTrue("and the field", panel.findPanel.isVisible)
+
+        perform(panel.findCloseAction)
+        assertFalse(panel.findPanel.isVisible)
+        assertEquals("", panel.findField.text)
+        assertEquals(4, rows(outline).size)
+        assertEquals("Esc keeps the selection", "method enableTLS()  changed", panel.selectedItem()?.label)
+
+        // The row selected before a find that hides it comes back.
+        select(outline, "method close()  changed")
+        find(outline, "zzz")
+        perform(panel.findCloseAction)
+        assertEquals("method close()  changed", panel.selectedItem()?.label)
+        assertEquals(0, panel.tree.emptyText.text.indexOf("No structural changes"))
+
+        find(outline, "tls")
+        outline.setMinimised(true)
+        assertFalse("minimising closes the field", panel.findPanel.isVisible)
+        outline.setMinimised(false)
+        find(outline, "tls")
+        outline.setOutlineVisible(false)
+        assertFalse("hiding closes the field", panel.findPanel.isVisible)
+    }
+
+    fun `test outline 18 R11 the summary and filters are untouched`() {
+        // outline/18-find-in-outline R11
+        val outline = open(history(FIND_OLD, FIND_NEW, "Server.java")).awaitResult()
+        val panel = outline.panel
+        val state = outline.state as OutlineState.Shown
+        val before = settings.state
+        val summary = panel.summary.text
+        val compact = panel.compactSummary.text
+        select(outline, "class Server")
+        find(outline, "tls")
+        assertEquals(summary, panel.summary.text)
+        assertEquals(compact, panel.compactSummary.text)
+        assertSame("the result and its rows stay", state, outline.state)
+        assertEquals(before.hiddenChangeTypes, settings.state.hiddenChangeTypes)
+        assertEquals(before.hideReviewed, settings.hideReviewed)
+        // A shown row keeps the rows the field hides: marking the container still marks all its changes.
+        assertEquals("class Server", panel.selectedItem()?.title)
+        outline.markSelected(true)
+        assertTrue(panel.summary.text, panel.summary.text.endsWith("3 of 3 reviewed"))
+    }
+
+    fun `test outline 18 R12 a new result is filtered again`() {
+        // outline/18-find-in-outline R12
+        val shown = open(history(FIND_OLD, FIND_NEW, "Server.java"))
+        val outline = shown.awaitResult()
+        find(outline, "tls")
+        val first = (outline.state as OutlineState.Shown).result
+        outline.refresh()
+        assertEquals("the field stays while comparing", true, outline.panel.findPanel.isVisible)
+        awaitResult(outline) { it.result !== first }
+        assertEquals(listOf("class Server", "  method enableTLS()  changed", "  method handshake(TlsConfig)  changed"), rows(outline))
+        assertEquals("2 matches", outline.panel.findCount.text)
+
+        settings.hiddenChangeTypes = setOf(ChangeType.CHANGED)
+        publishSettingsChanged()
+        assertEquals("a filter change is applied under the find text", emptyList<String>(), rows(outline))
+        settings.hiddenChangeTypes = emptySet()
+        publishSettingsChanged()
+        assertEquals(3, rows(outline).size)
+
+        select(outline, "method handshake(TlsConfig)  changed")
+        outline.markSelected(true)
+        assertEquals(listOf("class Server", "  method enableTLS()  changed", "  method handshake(TlsConfig)  changed, reviewed"), rows(outline))
+        assertEquals("method handshake(TlsConfig)  changed, reviewed", outline.panel.selectedItem()?.label)
+    }
+
+    fun `test outline 16 R16 the actions step through the find field's rows`() {
+        // outline/16-review-navigation R10, R12, R16; outline/18-find-in-outline R16
+        assertTrue("all four are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows && settings.reviewNavigation && settings.findInOutline)
+        val outline = open(history(FIND_OLD, FIND_NEW, "Server.java")).awaitResult()
+        val panel = outline.panel
+        fun step(id: String): String? {
+            perform(id, outline)
+            return panel.selectedItem()?.title
+        }
+        find(outline, "e")
+        assertEquals(4, rows(outline).size)
+        find(outline, "tls")
+        assertEquals("method enableTLS()", step("SmartDiff.NextChange"))
+        assertEquals("method handshake(TlsConfig)", step("SmartDiff.NextChange"))
+        assertEquals("the hidden row below is not a step", "method handshake(TlsConfig)", step("SmartDiff.NextChange"))
+        assertEquals("method enableTLS()", step("SmartDiff.PreviousChange"))
+        assertEquals("the container above is passed", "method enableTLS()", step("SmartDiff.PreviousChange"))
+
+        assertEquals("method handshake(TlsConfig)", step("SmartDiff.MarkReviewedAndNext"))
+        assertEquals("nothing shown is left", "method handshake(TlsConfig)", step("SmartDiff.MarkReviewedAndNext"))
+        assertEquals("All shown changes reviewed (1 hidden)", panel.statusLine.text)
+        panel.stopStatusMessage()
+        assertEquals("the hidden row is not marked", listOf("class Server", "  method enableTLS()  changed, reviewed", "  method handshake(TlsConfig)  changed, reviewed"), rows(outline))
+
+        find(outline, "nothing like it")
+        assertFalse("no change row is shown", panel.statusLine.isVisible)
+        perform(panel.findCloseAction)
+        assertTrue(panel.statusLine.isVisible)
+        assertEquals("<html>2 of 3 reviewed", panel.statusLine.text.substringBefore(" · "))
+        assertEquals("every row counts again", "method close()", step("SmartDiff.MarkReviewedAndNext"))
+
+        settings.hideReviewed = true
+        outline.clearReviewedMarks()
+        publishSettingsChanged()
+        find(outline, "tls")
+        panel.tree.clearSelection()
+        step("SmartDiff.NextChange")
+        assertEquals("with Hide Reviewed too", "method handshake(TlsConfig)", step("SmartDiff.MarkReviewedAndNext"))
+        assertEquals(listOf("class Server", "  method handshake(TlsConfig)  changed"), rows(outline))
+    }
+
+    fun `test outline 18 R18 the caret and markers do not select hidden rows`() {
+        // outline/18-find-in-outline R18; outline/07-outline-caret-follow R1; outline/13-moved-code-markers R7
+        val shown = open(history(FIND_OLD, FIND_NEW, "Server.java"))
+        val outline = shown.awaitResult()
+        val panel = outline.panel
+        select(outline, "method close()  changed")
+        val path = panel.selectedPath()!!
+        val item = panel.selectedItem()!!
+        panel.tree.clearSelection()
+        find(outline, "server")
+        assertEquals("only the row above it stays", listOf("class Server"), rows(outline))
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+        shown.viewer.editor2.caretModel.moveToOffset(item.newRange!!.start + 1)
+        outline.fireCaretFollow()
+        assertNull("caret follow selects nothing", panel.selectedItem())
+        assertTrue("and leaves the field open", panel.findPanel.isVisible)
+
+        assertFalse(panel.reveal(path, exact = true))
+        outline.revealFromMarker(path)
+        assertFalse("the marker closes the field", panel.findPanel.isVisible)
+        assertEquals("method close()  changed", panel.selectedItem()?.label)
+    }
+
+    fun `test outline 18 R14 R15 the setting off removes the field and switching does not compare`() {
+        // outline/18-find-in-outline R14, R15; settings/01-settings-page R35
+        val engine = CountingEngine(resultFactory = { _, _ ->
+            ComparisonResult(
+                EngineId("smartdiff.test.find"), "1", Status.ANALYZED,
+                changes = listOf("tls", "close").mapIndexed { i, name ->
+                    ChangeNode(Subject.Declaration(DeclarationKind.METHOD, name, ""), TextRange(i * 5, i * 5 + 5), TextRange(i * 5, i * 5 + 5), Presence.MATCHED, content = Content.CHANGED)
+                },
+            )
+        })
+        maskEngines(engine)
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val panel = outline.panel
+        val state = outline.state
+        val calls = engine.calls
+        find(outline, "tls")
+        assertEquals(1, rows(outline).size)
+
+        for (on in listOf(false, true, false)) {
+            settings.findInOutline = on
+            publishSettingsChanged()
+            assertEquals("every row is back", listOf("method tls()  changed", "method close()  changed"), rows(outline))
+            assertEquals(on, panel.findAction in ActionUtil.getActions(panel.tree))
+            assertEquals(on, UIUtil.isAncestor(panel, panel.findPanel))
+            assertFalse(panel.findPanel.isVisible)
+            if (!on) {
+                perform(panel.findAction)
+                assertFalse("nothing opens it", panel.findPanel.isVisible)
+            }
+        }
+        panel.setSize(400, 600)
+        layOut(panel)
+        assertEquals("only the header is above the rows", panel.compactHeader.preferredSize.height, panel.compactHeader.parent.parent.height)
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", state, outline.state)
+        assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
+    }
+
+    fun `test outline 20 R2 R11 the help button shows only while the setting is on`() {
+        // outline/20-label-legend R2, R11; outline/10-outline-settings-button R11; outline/15-compact-outline-header R2
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val legend = panel.legendAction
+        assertEquals(AllIcons.Actions.Help, legend.templatePresentation.icon)
+        val presentation = TestActionEvent.createTestEvent(legend).also(legend::update).presentation
+        assertEquals("the tooltip", "What the labels mean", presentation.text)
+        assertNull("nothing repeats it", presentation.description)
+        for (compact in listOf(true, false)) {
+            settings.compactOutlineHeader = compact
+            for (on in listOf(true, false, true)) {
+                settings.labelLegend = on
+                publishSettingsChanged()
+                assertEquals(on, isShown(legend))
+                val buttons = actionsOf(if (compact) panel.compactToolbar else panel.classicToolbar)
+                val next = buttons[buttons.indexOf(legend) + 1]
+                if (compact) assertSame("before the overflow button", panel.overflowAction, next)
+                else assertTrue("before Settings", next is OpenSmartDiffSettingsAction)
+                val toolbar = (if (compact) panel.compactToolbar else panel.classicToolbar) as ActionToolbarImpl
+                UIUtil.markAsShowing(panel, true)
+                PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
+                val shown = UIUtil.findComponentsOfType(toolbar, com.intellij.openapi.actionSystem.impl.ActionButton::class.java).map { it.action }
+                assertEquals("the toolbar follows: $shown", on, legend in shown)
+                if (!on) {
+                    panel.legendShower = { _, _ -> fail("the action does nothing while the setting is off") }
+                    perform(legend)
+                }
+            }
+        }
+    }
+
+    fun `test outline 20 R3 the legend opens and closes`() {
+        // outline/20-label-legend R3
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val popups = mutableListOf<com.intellij.ui.popup.AbstractPopup>()
+        panel.legendShower = { popup, under ->
+            popups += popup as com.intellij.ui.popup.AbstractPopup
+            assertTrue("under the outline's own component", SwingUtilities.isDescendingFrom(under, panel))
+        }
+        perform(panel.legendAction)
+        val popup = popups.single()
+        assertTrue("Esc closes it", popup.isCancelKeyEnabled)
+        assertTrue("a click outside closes it", popup.isCancelOnClickOutside)
+        assertEquals(LabelLegend.entries(settings).size, UIUtil.findComponentsOfType(popup.content, SimpleColoredComponent::class.java).count { it.getCharSequence(false).isNotEmpty() })
+        popup.cancel()
+        assertTrue(popup.isDisposed)
+        perform(panel.legendAction)
+        assertEquals("it opens again", 2, popups.size)
+        popups.last().cancel()
+    }
+
+    fun `test outline 20 R9 R10 the notice shows once`() {
+        // outline/20-label-legend R9, R10, R11
+        settings.labelLegendHintShown = false
+        val engine = DelayedFallbackEngine()
+        val disposable = Disposer.newDisposable(testRootDisposable)
+        ExtensionTestUtil.maskExtensions(ComparisonEngineFactory.EP_NAME, listOf(factory(engine)), disposable)
+        val loading = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).outline
+        assertNull("not while comparing", loading.panel.legendNotice)
+        engine.finish()
+        awaitResult(loading) { it.result.status == Status.FAILED }
+        assertNull("not without rows", loading.panel.legendNotice)
+        Disposer.dispose(disposable)
+
+        fun opened() = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        fun links(panel: OutlinePanel) = UIUtil.findComponentsOfType(panel.legendNotice, com.intellij.ui.HyperlinkLabel::class.java).filter { it.isVisible }
+        val first = opened()
+        val second = opened()
+        for (panel in listOf(first, second)) {
+            assertTrue(UIUtil.findComponentsOfType(panel.legendNotice, javax.swing.JLabel::class.java).any { it.text == "New to SMART Diff?" })
+            assertEquals(listOf("See what the labels mean"), links(panel).map { it.text })
+            panel.setSize(panel.minimumSize.width, 600)
+            layOut(panel)
+            for (part in UIUtil.findComponentsOfType(panel.legendNotice, javax.swing.JComponent::class.java).filter { it.componentCount == 0 || it is com.intellij.ui.HyperlinkLabel }) {
+                val bounds = SwingUtilities.convertRectangle(part.parent, part.bounds, panel)
+                assertTrue("$part is not cut off in the narrowest outline", part.width >= part.preferredSize.width && bounds.x >= 0 && bounds.x + bounds.width <= panel.width)
+            }
+            panel.setSize(600, 600)
+            layOut(panel)
+            val top = SwingUtilities.convertPoint(panel.legendNotice, 0, 0, panel).y
+            assertTrue("under the header", top >= panel.compactHeader.height)
+            assertTrue("above the rows", top + panel.legendNotice!!.height <= SwingUtilities.convertPoint(panel.tree.parent, 0, 0, panel).y)
+            assertEquals("the notice does not widen the outline", outlineMinimumWidth(), panel.minimumSize.width)
+        }
+
+        var shown = 0
+        first.legendShower = { popup, _ -> shown++; popup.cancel() }
+        links(first).single().doClick()
+        assertEquals("the link opens the legend", 1, shown)
+        assertTrue(settings.labelLegendHintShown)
+        assertNull(first.legendNotice)
+        assertNull("it leaves every open outline", second.legendNotice)
+        assertNull("and never comes back", opened().legendNotice)
+
+        settings.labelLegendHintShown = false
+        val third = opened()
+        val close = UIUtil.findComponentsOfType(third.legendNotice, com.intellij.ui.InplaceButton::class.java).single { it.isVisible }
+        close.doClick()
+        assertTrue("closing it counts too", settings.labelLegendHintShown)
+        assertNull(third.legendNotice)
+
+        settings.labelLegendHintShown = false
+        val fourth = opened()
+        assertNotNull(fourth.legendNotice)
+        fourth.legendShower = { popup, _ -> popup.cancel() }
+        perform(fourth.legendAction)
+        assertNull("opening the legend with the button counts too", fourth.legendNotice)
+
+        settings.labelLegendHintShown = false
+        settings.labelLegend = false
+        assertNull("not with the setting off", opened().legendNotice)
+    }
+
+    fun `test outline 20 R12 switching does not compare again`() {
+        // outline/20-label-legend R11, R12; settings/01-settings-page R35
+        settings.labelLegendHintShown = false
+        val engine = CountingEngine(resultFactory = { _, _ ->
+            ComparisonResult(
+                EngineId("smartdiff.test.legend"), "1", Status.ANALYZED,
+                changes = listOf(ChangeNode(Subject.Declaration(DeclarationKind.METHOD, "a", ""), TextRange(0, 5), TextRange(0, 5), Presence.MATCHED, content = Content.CHANGED)),
+            )
+        })
+        maskEngines(engine)
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val state = outline.state
+        val calls = engine.calls
+        val model = outline.panel.tree.model
+        for (on in listOf(false, true, false)) {
+            settings.labelLegend = on
+            publishSettingsChanged()
+            assertEquals(on, isShown(outline.panel.legendAction))
+            assertEquals(on, outline.panel.legendNotice != null)
+        }
+        assertFalse("switching does not use up the notice", settings.labelLegendHintShown)
+        outline.panel.setSize(400, 600)
+        layOut(outline.panel)
+        assertEquals("only the header is above the rows", outline.panel.compactHeader.preferredSize.height, outline.panel.compactHeader.parent.parent.height)
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", state, outline.state)
+        assertSame("the rows are not rebuilt", model, outline.panel.tree.model)
+    }
+
     fun `test the outline starts hidden when the setting is off`() {
         settings.showOutline = false
 
@@ -1516,9 +2739,10 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 10 R1 the toolbar has the settings button after refresh`() {
-        // outline/10-outline-settings-button R1
+        // outline/10-outline-settings-button R1, R11
+        settings.labelLegend = false
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
-        val actions = toolbarActions(outline.panel).mapNotNull { ActionManager.getInstance().getId(it) ?: it.templatePresentation.text }
+        val actions = toolbarActions(outline.panel).filter { it !== outline.panel.legendAction || isShown(it) }.mapNotNull { ActionManager.getInstance().getId(it) ?: it.templatePresentation.text }
         val settings = actions.indexOfFirst { it == "SMART Diff Settings" }
         val refresh = actions.indexOfFirst { it == "Refresh" }
         assertTrue("settings action missing: $actions", settings >= 0)
@@ -2012,6 +3236,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 13 R7 clicking a marker selects the row`() {
+        // The moved-code icon itself: outline/19 replaces it while its setting is on.
+        settings.groupRelationshipMarkers = false
         // outline/13 R7
         maskEngines(MovedEngine())
         val shown = open(movedHistory())
@@ -2059,6 +3285,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 13 R8 clicking a marker while minimised shows the panel`() {
+        // The moved-code icon itself: outline/19 replaces it while its setting is on.
+        settings.groupRelationshipMarkers = false
         // outline/13 R8
         maskEngines(MovedEngine())
         val shown = open(movedHistory())
@@ -2362,6 +3590,121 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         ExtensionTestUtil.maskExtensions(ComparisonEngineFactory.EP_NAME, engines.map(::factory), testRootDisposable)
     }
 
+    /** One change of each kind the summary colors, and two it leaves grey (outline/15 R5). */
+    private fun manyChangesEngine() = ResultEngine().apply {
+        status = Status.ANALYZED
+        fun declaration(name: String, old: TextRange?, new: TextRange?, presence: Presence, content: Content = Content.UNCHANGED, moved: Boolean = false) =
+            ChangeNode(Subject.Declaration(DeclarationKind.METHOD, name, ""), old, new, presence, content = content, moved = moved)
+        val range = TextRange(0, 5)
+        changes = listOf(
+            declaration("a", range, range, Presence.MATCHED, Content.CHANGED),
+            declaration("b", null, range, Presence.ADDED),
+            declaration("c", range, null, Presence.REMOVED),
+            declaration("d", range, range, Presence.MATCHED, moved = true),
+            declaration("e", range, range, Presence.MATCHED, Content.FORMATTING_ONLY),
+        )
+    }
+
+    private fun actionsOf(toolbar: ActionToolbar): List<AnAction> = toolbar.actionGroup.let { it as DefaultActionGroup }.childActionsOrStubs.toList()
+
+    /** Lays out [component] and everything in it; a test component has no peer, so `validate` would not. */
+    private fun layOut(component: Component) {
+        if (component !is Container) return
+        component.doLayout()
+        component.components.forEach(::layOut)
+    }
+
+    /** A relationship with evidence, and a declaration whose row is longer than a narrow outline (outline/17). */
+    private fun longRowsEngine() = CountingEngine(resultFactory = { _, _ ->
+        fun method(name: String, signature: String) = Subject.Declaration(DeclarationKind.METHOD, name, signature)
+        val source = method("calculateInvoiceTotal", "")
+        val target = method("describe", "")
+        val added = method("applyDiscount", "BigDecimal,Map<String,BigDecimal>,Customer")
+        ComparisonResult(
+            EngineId("smartdiff.test.rows"), "1", Status.ANALYZED,
+            changes = listOf(
+                ChangeNode(
+                    added, null, TextRange(0, 5), Presence.ADDED,
+                    extractedFrom = listOf(Origin(source, TextRange(10, 14), TextRange(11, 13))),
+                ),
+            ),
+            relationships = listOf(
+                Relationship(
+                    setOf(RelationshipKind.EXTRACT),
+                    listOf(RelationshipEndpoint(source, TextRange(6, 9))),
+                    listOf(RelationshipEndpoint(target, TextRange(6, 9))),
+                    Confidence.HIGH,
+                    listOf(Evidence.Content(43, 43, TextRange(6, 9), TextRange(6, 9)), Evidence.Structure("Order", "Service")),
+                ),
+            ),
+        )
+    })
+
+    private fun openLongRows(): OutlineController {
+        maskEngines(longRowsEngine())
+        settings.outlineView = OutlineView.REFACTORINGS
+        return open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+    }
+
+    /** Lays the outline out at [width] and lets the resize reach the rows. */
+    private fun fitPanel(outline: OutlineController, width: Int) {
+        fun layOut(component: Component) {
+            if (component !is Container) return
+            component.doLayout()
+            component.components.forEach(::layOut)
+        }
+        outline.panel.setSize(width, 600)
+        repeat(2) {
+            layOut(outline.panel)
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        }
+    }
+
+    private fun path(outline: OutlineController, condition: (OutlineItem) -> Boolean): TreePath {
+        val root = outline.panel.tree.model.root as DefaultMutableTreeNode
+        return TreePath(root.preorderEnumeration().toList().map { it as DefaultMutableTreeNode }.first { (it.userObject as? OutlineItem)?.let(condition) == true }.path)
+    }
+
+    /** The first row for which [condition] holds, with the component that draws it. */
+    private fun render(outline: OutlineController, condition: (OutlineItem) -> Boolean): Pair<OutlineItem, ColoredTreeCellRenderer> {
+        val tree = outline.panel.tree
+        val path = path(outline, condition)
+        val node = path.lastPathComponent as DefaultMutableTreeNode
+        val component = tree.cellRenderer.getTreeCellRendererComponent(tree, node, false, false, node.isLeaf, tree.getRowForPath(path), false)
+        return (node.userObject as OutlineItem) to (component as ColoredTreeCellRenderer)
+    }
+
+    /** What the focus in the outline gives an action. */
+    private fun viewerContext(outline: OutlineController) = SimpleDataContext.builder()
+        .add(CommonDataKeys.PROJECT, project).add(DiffDataKeys.DIFF_VIEWER, outline.viewer).build()
+
+    private fun isOffered(id: String, context: com.intellij.openapi.actionSystem.DataContext): Boolean {
+        val action = ActionManager.getInstance().getAction(id)
+        val event = TestActionEvent.createTestEvent(action, context)
+        action.update(event)
+        return event.presentation.isEnabledAndVisible
+    }
+
+    private fun perform(id: String, outline: OutlineController) {
+        val action = ActionManager.getInstance().getAction(id)
+        action.actionPerformed(TestActionEvent.createTestEvent(action, viewerContext(outline)))
+    }
+
+    private fun perform(action: AnAction) = action.actionPerformed(TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project)))
+
+    /** Opens the outline's find field, when it is closed, and types [text] into it. */
+    private fun find(outline: OutlineController, text: String) {
+        if (!outline.panel.findPanel.isVisible) perform(outline.panel.findAction)
+        outline.panel.findField.text = text
+    }
+
+    /** Whether [action] shows in its toolbar. */
+    private fun isShown(action: AnAction): Boolean {
+        val event = TestActionEvent.createTestEvent(action)
+        action.update(event)
+        return event.presentation.isEnabledAndVisible
+    }
+
     private fun publishSettingsChanged() {
         ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
     }
@@ -2528,6 +3871,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         const val MOVED_METHOD = "    int moved() {\n        int value = 1;\n        return value;\n    }\n"
         const val MOVED_MARKER_NEW = "// changed\n" + MOVED_METHOD
 
+        const val FIND_OLD = "class Server {\n    void enableTLS() { int a = 1; }\n    void handshake(TlsConfig c) { int a = 1; }\n    void close() { int a = 1; }\n}\n"
+        val FIND_NEW = FIND_OLD.replace("a = 1", "a = 2")
         const val JAVA_OLD = "class Greeter {\n    String hello() { return \"hi\"; }\n}\n"
         const val JAVA_NEW = "class Greeter {\n    String hello() { return \"hello\"; }\n\n    void bye() {}\n}\n"
         const val FORMATTED_OLD = "class Counter {\n    int a() { return 1; }\n\n    int b() { return 2; }\n}\n"
@@ -2536,6 +3881,60 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         const val USAGE_NEW = "class Order {\n    int sum() { return 2; }\n    int twice() { return sum() * 2; }\n}\n"
         const val KOTLIN_OLD = "class Greeter {\n    fun hello() = \"hi\"\n}\n"
         const val KOTLIN_NEW = "class Greeter {\n    fun hello() = \"hello\"\n\n    fun bye() {}\n}\n"
+    }
+
+    fun `test changes-tree 08 R16 R17 a generated file is compared and its summary line ends with generated`() {
+        // changes-tree/08-generated-files R16, R17
+        val header = "// Code generated by protoc-gen-java. DO NOT EDIT.\n"
+        val old = header + "class Stub {\n    int a() { return 1; }\n}\n"
+        val new = header + "class Stub {\n    int a() { return 2; }\n}\n"
+        val outline = open(history(old, new, "Stub.java")).awaitResult()
+        val before = (outline.state as OutlineState.Shown).result
+        assertEquals(listOf("class Stub", "  method a()  changed"), rows(outline))
+        assertEquals("1 changed · generated", outline.panel.summary.text)
+
+        settings.markGeneratedFiles = false
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+
+        assertEquals("1 changed", outline.panel.summary.text)
+        assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
+    }
+
+    fun `test changes-tree 10 R3 outline context menu and overflow copy the unfiltered kept result`() {
+        // changes-tree/10-copy-summary R3, R10, R12, R16
+        val outline = open(history(KOTLIN_OLD, KOTLIN_NEW, "Greeter.kt")).awaitResult()
+        val before = (outline.state as OutlineState.Shown).result
+        var clipboard: String? = null
+        var status: String? = null
+        val oldClipboard = StructuralSummaryCopy.clipboardWriter
+        val oldStatus = StructuralSummaryCopy.statusWriter
+        try {
+            StructuralSummaryCopy.clipboardWriter = { clipboard = it }
+            StructuralSummaryCopy.statusWriter = { _, text -> status = text }
+            val action = outline.panel.copySummaryAction
+            val event = TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project))
+            action.update(event)
+            assertTrue("enabled on a shown result", event.presentation.isEnabledAndVisible)
+            assertTrue("in the outline context menu", outline.panel.reviewedActionGroup.getChildren(null).contains(action))
+            assertTrue("in the toolbar overflow", outline.panel.overflowAction.getChildren(null).contains(action))
+
+            action.actionPerformed(event)
+
+            assertEquals(
+                """
+                - `Greeter.kt`: 1 changed, 1 added
+                  - `class Greeter` › `function hello()`: changed
+                  - `class Greeter` › `function bye()`: added
+                """.trimIndent(),
+                clipboard,
+            )
+            assertEquals("Structural summary copied (1 file)", status)
+            assertSame("copying never compares again", before, (outline.state as OutlineState.Shown).result)
+        } finally {
+            StructuralSummaryCopy.clipboardWriter = oldClipboard
+            StructuralSummaryCopy.statusWriter = oldStatus
+        }
     }
 
     fun `test declarations 08 R2 R17 the toggle and a rule redraw without comparing and keep the selection`() {

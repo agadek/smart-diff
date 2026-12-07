@@ -5,6 +5,8 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.declarations.model.Declaration
 import io.github.agadek.smartdiff.engine.declarations.model.DeclarationTree
 import io.github.agadek.smartdiff.engine.declarations.model.FileRegion
+import io.github.agadek.smartdiff.engine.declarations.model.Statement
+import io.github.agadek.smartdiff.engine.declarations.model.Token
 
 /**
  * Turns one side's syntax tree into the declaration engine's [DeclarationTree] (engines/05-tree-sitter-details §6), the
@@ -36,14 +38,14 @@ internal object TreeSitterTreeBuilder {
                         val rest = nodes.drop(index + 1)
                         val members = find(rest, declaration.membersInType)
                         val end = maxOf(syntax.end(child), rest.maxOfOrNull { syntax.end(it) } ?: 0)
-                        add(Node(declaration, TextRange(withDocComment(child, syntax, language), end), members))
+                        add(Node(declaration, TextRange(withDocComment(child, syntax, language), end), members, child, shared = true))
                         return@buildList
                     }
                     val range = declaration.range?.let { own ->
                         if (own.start == syntax.start(child)) TextRange(withDocComment(child, syntax, language), own.end) else own
                     } ?: TextRange(withDocComment(child, syntax, language), language.declarationEnd(child, syntax))
                     val members = declaration.members?.let { find(syntax.children(it), declaration.membersInType) }.orEmpty()
-                    add(Node(declaration, range, members))
+                    add(Node(declaration, range, members, child, shared = found.size > 1))
                 }
             }
         }
@@ -55,22 +57,34 @@ internal object TreeSitterTreeBuilder {
             val excluded = node.children.map { it.extent }
             val leading = node.leading?.let { tokens.own(it, emptyList()) }.orEmpty()
             val leadingStarts = node.leading?.let { tokens.ownStarts(it, emptyList()) }.orEmpty()
+            val own = tokens.own(node.range, excluded)
+            // relationships/08 R29: a declaration written together with others shares their node and lists no statements.
+            val statements = if (node.shared) emptyList() else {
+                statements(node.syntaxNode, node.range, node.children.map { it.range }, syntax, language, cancellation)
+            }
             return Declaration(
                 kind = node.found.kind,
                 name = node.found.name,
                 signature = node.found.signature,
                 range = node.range,
                 children = node.children.map(::declaration),
-                ownTokens = leading + tokens.own(node.range, excluded),
+                ownTokens = leading + own,
                 hasParseError = node.parseError,
                 leadingWhitespace = node.leading,
                 ownTokenStarts = leadingStarts + tokens.ownStarts(node.range, excluded),
                 body = node.found.body,
+                statements = statements,
+                maskedText = maskedText(own),
             )
         }
         val whole = TextRange(0, syntax.text.length)
         val covered = topLevel.map { it.extent }
-        val fileRegion = FileRegion(gaps(whole, covered), tokens.own(whole, covered), fileRegionError)
+        val regionTokens = tokens.own(whole, covered)
+        val fileRegion = FileRegion(
+            gaps(whole, covered), regionTokens, fileRegionError,
+            tokenStarts = tokens.ownStarts(whole, covered),
+            maskedText = maskedText(regionTokens),
+        )
         return DeclarationTree(topLevel.map(::declaration), fileRegion, language.whitespacePolicy)
     }
 
@@ -108,6 +122,70 @@ internal object TreeSitterTreeBuilder {
             index--
         }
         return start
+    }
+
+    /**
+     * The words of [tokens] that macro recovery read as blank space (engines/06 R5): text between the tree's leaves,
+     * which [TreeSitterTokens] gives the type `TEXT` (declarations/10 R25).
+     */
+    private fun maskedText(tokens: List<Token>): String =
+        tokens.filter { it.type == TreeSitterTokens.TEXT }.joinToString(" ") { it.text }
+
+    /**
+     * The statements of the declaration at [root] inside [range], outside its [children]'s ranges, outermost first in
+     * source order (relationships/08 R29, details Statements): each statement-block child the language calls a statement,
+     * at any depth. Another child of a block, such as a local function or a directive, and source that macro recovery
+     * read as blank space, break the adjacency of the statements around it.
+     */
+    private fun statements(
+        root: Int,
+        range: TextRange,
+        children: List<TextRange>,
+        syntax: TreeSitterSyntax,
+        language: TreeSitterLanguage,
+        cancellation: Cancellation,
+    ): List<Statement> {
+        val statements = mutableListOf<Statement>()
+        var blocks = 0
+        var visited = 0
+        fun inChild(start: Int, end: Int) = children.any { start >= it.start && end <= it.end }
+        fun walk(node: Int, parent: Int?, inBody: Boolean) {
+            if (++visited % CHECK_EVERY == 0) cancellation.checkCanceled()
+            if (!language.isStatementBlock(node, syntax, inBody)) {
+                for (child in syntax.children(node)) {
+                    if (!inChild(syntax.start(child), syntax.end(child))) walk(child, parent, inBody)
+                }
+                return
+            }
+            val block = blocks++
+            var index = 0
+            var previousEnd = -1
+            for (child in syntax.children(node)) {
+                val start = syntax.start(child)
+                val end = syntax.end(child)
+                when {
+                    !syntax.isNamed(child) || syntax.type(child) in language.comments -> Unit
+                    inChild(start, end) -> {
+                        index++
+                        previousEnd = -1
+                    }
+                    end == start || start < range.start || end > range.end -> walk(child, parent, inBody = true)
+                    language.isStatement(child, syntax) -> {
+                        if (previousEnd >= 0 && syntax.recovery?.masksBetween(previousEnd, start) == true) index++
+                        statements += Statement(TextRange(start, end), syntax.type(child), parent, block, index++)
+                        previousEnd = end
+                        walk(child, statements.lastIndex, inBody = true)
+                    }
+                    else -> {
+                        index++
+                        previousEnd = -1
+                        walk(child, parent, inBody = true)
+                    }
+                }
+            }
+        }
+        walk(root, null, inBody = false)
+        return statements
     }
 
     /** Each declaration takes the whitespace between its previous sibling, or its container's start, and itself. */
@@ -151,7 +229,14 @@ internal object TreeSitterTreeBuilder {
         return gaps
     }
 
-    private class Node(val found: Found, val range: TextRange, val children: List<Node>) {
+    /** [syntaxNode] is the syntax node the declaration was found at; [shared] when other declarations were found there too. */
+    private class Node(
+        val found: Found,
+        val range: TextRange,
+        val children: List<Node>,
+        val syntaxNode: Int,
+        val shared: Boolean,
+    ) {
         var leading: TextRange? = null
         var parseError = false
         val extent: TextRange get() = leading?.let { TextRange(it.start, range.end) } ?: range

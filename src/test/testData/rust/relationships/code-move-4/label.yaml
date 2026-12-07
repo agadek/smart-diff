@@ -1,0 +1,13 @@
+case: code-move-4
+language: Rust
+corpus: rust
+category: code-move
+split: held-out
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "impl Orders", kind: FUNCTION, name: "process", signature: "&self, u32" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A validation block is copied to the start of process and also kept at the end; nothing moved."

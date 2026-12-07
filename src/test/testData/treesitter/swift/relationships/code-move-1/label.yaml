@@ -1,0 +1,16 @@
+case: code-move-1
+language: tree-sitter.swift
+corpus: swift
+category: code-move
+split: tuning
+expected:
+  relationships:
+    - kinds: [CODE_MOVE]
+      old: { path: "", kind: FUNCTION, name: "process", signature: "id: Int" }
+      new: { path: "", kind: FUNCTION, name: "process", signature: "id: Int" }
+  changes:
+    - subject: { path: "", kind: FUNCTION, name: "process", signature: "id: Int" }
+      presence: MATCHED
+      content: CHANGED
+  ambiguous: []
+notes: "A validation block moves from the end of process to its start."

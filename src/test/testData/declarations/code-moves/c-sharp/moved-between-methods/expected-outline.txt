@@ -1,0 +1,13 @@
+status: ANALYZED
+summary: 2 changed · tree-sitter
+container tree:
+  class OrderService
+    method Process(Order)  changed, code moved to Finish()
+    method Finish()  changed
+      moved code lines 12–15 → 17–20  moved, from Process(Order)
+refactorings:
+  moved code Process → Finish  high
+code moves:
+  moved code Process → Finish  high
+    - "foreach (var item in order.Items)\n        {\n            logger.Info("processed item " + item.Id + " for " + order.Customer);\n        }"
+    + "foreach (var item in order.Items)\n        {\n            logger.Info("processed item " + item.Id + " for " + order.Customer);\n        }"

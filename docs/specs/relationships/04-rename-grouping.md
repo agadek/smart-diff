@@ -1,6 +1,6 @@
 # Rename grouping
 
-Status: implemented, 2026-11-07
+Status: implemented, 2026-11-28
 
 **Description:** Groups a renamed declaration with the [usages](../../GLOSSARY.md#usage) in the same file that changed only to follow the rename, so the reviewer reads the rename once.
 
@@ -27,11 +27,19 @@ Status: implemented, 2026-11-07
 - **R17** The pass adds at most 1 s per file, and past that the result has no grouped usages.
 - **R18** Every rename in the 440-case benchmark corpus, including all 120 real commits and the 16 usage-grouping cases, is usage-reviewed, and the pass adds no wrongly grouped usage against the baseline.
 - **R19** The pass runs in the two-sided diff outline only; the Changes tree, the merge outline and three-sided diffs show the engine's result.
+- **R20** The pass also covers Go, Rust, PHP, SQL, and JavaScript and TypeScript, with one resolver per language.
+- **R21** In Go and Rust, a method call on a value stays an ordinary change.
+- **R22** In PHP, JavaScript and TypeScript, a member usage is grouped only on `this`, `$this` or a class name.
+- **R23** In SQL, a usage is grouped only when it is written like the declaration's name, without quotes and in the same letter case.
+- **R24** The Go, Rust, PHP and SQL relationship benchmarks each have a usage-grouping case, and the pass adds no wrongly grouped usage there.
 
 ## Out of scope
 
 - Renames of local variables and parameters.
 - Usages in other files.
+- Method calls in Go and Rust, which their plugins resolve only with the language's SDK or standard library.
+- PHP member usages on `self` or `static`, which the PHP plugin does not resolve in a file built from text.
+- Usage-grouping cases for JavaScript and TypeScript, which have no relationship benchmark yet.
 - A colour per rename in the editors, which comes with the [refactorings view](06-refactorings-view.md).
 
 ## References
