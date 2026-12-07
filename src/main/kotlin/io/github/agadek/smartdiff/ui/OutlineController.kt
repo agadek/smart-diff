@@ -1117,8 +1117,10 @@ class OutlineController internal constructor(
                     visit(item.children, index)
                     continue
                 }
-                val range = if (side == CaretSide.OLD) item.oldRange else item.newRange
-                if (range != null && contains(range, offset, side)) {
+                // The file region's changed parts are its range and its frames (outline/07 R13).
+                val ranges = listOfNotNull(if (side == CaretSide.OLD) item.oldRange else item.newRange) +
+                    if (item.kind == ItemKind.FILE_REGION) item.frames.mapNotNull { if (side == CaretSide.OLD) it.old else it.new } else emptyList()
+                ranges.firstOrNull { contains(it, offset, side) }?.let { range ->
                     matches += Match(item, range.end - range.start, item.kind != ItemKind.RELATIONSHIP, i)
                 }
                 visit(item.children, index)

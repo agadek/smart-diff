@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Selecting the "File region" row, or placing the caret on unchanged code, no longer frames the whole file and highlights every comment in it. In YAML, JSON and other files whose comments sit between top-level keys, the row frames and highlights only the comments or other text outside the keys that changed, and the caret selects it only there.
+
 ## [0.6.0-rc.2] - 2026-12-07
 
 ### Added

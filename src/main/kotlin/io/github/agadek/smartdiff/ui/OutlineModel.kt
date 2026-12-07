@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui
 
+import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import io.github.agadek.smartdiff.engine.api.Confidence
@@ -216,9 +217,36 @@ class OutlineItem(
 object OutlineModel {
 
     private const val SUMMARY_SEPARATOR = " · "
+    private const val FILE_REGION_TITLE = "File region"
 
     /** The change labels the rows draw in a diff color; every other label is grey (outline/15 R5). */
     internal val COLORED_TAGS: List<Tag> = listOf(Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.ADDED, Tag.REMOVED)
+
+    /**
+     * The "File region" row (outline/01 R15, R28). It frames only the parts of the region that changed: its first changed
+     * part on each side is the row's range and the others are its frames. A side with no changed part, such as the old
+     * side of an added comment, has no range. Changed runs, when the region has them, show the changed tokens; otherwise
+     * the changed parts are the row's details. When no part can be told apart the row keeps the region's span and parts.
+     * A line comparison's region ([lines], engines/04 R12) is kept as it is too: its parts are already the changed lines,
+     * a removed and an added line with the same text are both changes there, and its details hold within-line ranges.
+     */
+    internal fun fileRegionRow(
+        region: ChangeNode,
+        tags: List<Tag>,
+        oldText: CharSequence,
+        newText: CharSequence,
+        lines: Boolean = false,
+    ): OutlineItem {
+        val parts = (if (lines) null else FileRegionParts.changed(region, oldText, newText))
+            ?: return OutlineItem(ItemKind.FILE_REGION, FILE_REGION_TITLE, tags, region.oldRange, region.newRange, region.details, node = region)
+        val spans = parts.old.map { RangePair(it, null) } + parts.new.map { RangePair(null, it) }
+        val details = if (region.comparedByTokens && region.changedRuns.isNotEmpty()) emptyList() else spans
+        val frames = parts.old.drop(1).map { RangePair(it, null) } + parts.new.drop(1).map { RangePair(null, it) }
+        return OutlineItem(
+            ItemKind.FILE_REGION, FILE_REGION_TITLE, tags, parts.old.firstOrNull(), parts.new.firstOrNull(), details,
+            frames = frames, node = region,
+        )
+    }
 
     /**
      * The outline's top-level rows: the file region, the reported changes in the result's order, then the Uncertain and
@@ -251,10 +279,8 @@ object OutlineModel {
         )
         val rows = mutableListOf<OutlineItem>()
         result.fileRegion?.takeIf { it.isReported && !isHidden(it, hidden, markCommentOnly = markCommentOnly, hideReviewed = hideReviewed, reviewed = reviewedSet, rewriteOnly = rewriteOnly) }?.let { region ->
-            rows += OutlineItem(
-                ItemKind.FILE_REGION, "File region", tags(region, markCommentOnly = markCommentOnly, rewriteOnly = rewriteOnly), region.oldRange, region.newRange, region.details,
-                node = region,
-            ).also { it.reviewed = reviewedState.isReviewed(it) }
+            rows += fileRegionRow(region, tags(region, markCommentOnly = markCommentOnly, rewriteOnly = rewriteOnly), oldText, newText, result.analysisNote == AnalysisNote.LINES)
+                .also { it.reviewed = reviewedState.isReviewed(it) }
         }
         rows += builder.children(result.changes)
         if (uncertain.isNotEmpty()) {

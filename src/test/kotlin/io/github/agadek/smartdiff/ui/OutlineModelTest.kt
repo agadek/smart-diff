@@ -374,6 +374,124 @@ class OutlineModelTest {
         )
     }
 
+    // outline/01 R28
+    @Test
+    fun `the file region row frames only its changed parts, not the span of the whole file`() {
+        // Three comment blocks between top-level YAML keys; only the middle one changed.
+        val old = "# head\na: 1\n# middle\nb: 2\n# tail\nc: 3\n"
+        val new = "# head\na: 1\n# middle, edited\nb: 2\n# tail\nc: 3\n"
+        val result = ComparisonResult(
+            EngineId("e"), "1", Status.ANALYZED,
+            fileRegion = regionNode(old, new, listOf("# head\n", "# middle", "# tail\n"), listOf("# head\n", "# middle, edited", "# tail\n")),
+        )
+
+        val row = OutlineModel.build(result, old, new, formattingInline = false).single()
+
+        assertEquals(ItemKind.FILE_REGION, row.kind)
+        assertEquals("# middle", old.substring(row.oldRange!!.start, row.oldRange!!.end))
+        assertEquals("# middle, edited", new.substring(row.newRange!!.start, row.newRange!!.end))
+        assertTrue("one changed part needs no further frames", row.frames.isEmpty())
+        assertEquals(listOf(RangePair(row.oldRange, null), RangePair(null, row.newRange)), row.details)
+    }
+
+    // outline/01 R28
+    @Test
+    fun `the file region row frames each changed part and leaves the details to the changed runs`() {
+        val old = "# one\na: 1\n# two\nb: 2\n# three\nc: 3\n"
+        val new = "# one!\na: 1\n# two\nb: 2\n# three!\nc: 3\n# four\n"
+        val olds = listOf("# one", "# two", "# three")
+        val news = listOf("# one!", "# two", "# three!", "# four")
+        val runs = listOf(RangePair(TextRange(0, 5), TextRange(0, 6)))
+        val result = ComparisonResult(
+            EngineId("e"), "1", Status.ANALYZED,
+            fileRegion = regionNode(old, new, olds, news, runs),
+        )
+
+        val row = OutlineModel.build(result, old, new, formattingInline = false).single()
+
+        assertEquals("# one", old.substring(row.oldRange!!.start, row.oldRange!!.end))
+        assertEquals("# one!", new.substring(row.newRange!!.start, row.newRange!!.end))
+        assertEquals(
+            listOf("old # three", "new # three!", "new # four"),
+            row.frames.map { pair -> pair.old?.let { "old " + old.substring(it.start, it.end) } ?: ("new " + new.substring(pair.new!!.start, pair.new!!.end)) },
+        )
+        assertTrue("the changed runs show the changed tokens", row.details.isEmpty())
+    }
+
+    // outline/01 R28
+    @Test
+    fun `a file region whose parts cannot be told apart keeps its span`() {
+        val result = ComparisonResult(
+            EngineId("e"), "1", Status.ANALYZED,
+            fileRegion = ChangeNode(Subject.Region("file"), TextRange(0, 2), TextRange(0, 2), Presence.MATCHED, content = Content.CHANGED),
+        )
+
+        val row = OutlineModel.build(result, "ab", "cd", formattingInline = false).single()
+
+        assertEquals(TextRange(0, 2), row.oldRange)
+        assertEquals(TextRange(0, 2), row.newRange)
+    }
+
+    // outline/01 R28, engines/04 R12
+    @Test
+    fun `a line comparison's file region keeps its lines, same-text pairs and within-line ranges`() {
+        // A lone brace removed and added elsewhere, and an edited line with its within-line ranges.
+        val old = "a\n}\nb\nfoo bar\n"
+        val new = "a\nb\n}\nfoo baz\n"
+        val removedBrace = TextRange(2, 4)
+        val addedBrace = TextRange(4, 6)
+        val oldEdited = TextRange(6, 14)
+        val newEdited = TextRange(6, 14)
+        val inner = RangePair(TextRange(10, 13), TextRange(10, 13))
+        val details = listOf(
+            RangePair(removedBrace, null), RangePair(oldEdited, null),
+            RangePair(null, addedBrace), RangePair(null, newEdited),
+            inner,
+        )
+        val region = ChangeNode(
+            Subject.Region("file"), TextRange(2, 14), TextRange(4, 14), Presence.MATCHED,
+            content = Content.CHANGED, details = details,
+        )
+        val result = ComparisonResult(EngineId("lines"), "1", Status.ANALYZED, fileRegion = region, analysisNote = AnalysisNote.LINES)
+
+        val row = OutlineModel.build(result, old, new, formattingInline = false).single()
+
+        assertEquals("both braces and the edited line stay framed", TextRange(2, 14), row.oldRange)
+        assertEquals(TextRange(4, 14), row.newRange)
+        assertTrue(row.frames.isEmpty())
+        assertEquals("the within-line ranges stay in the details", details, row.details)
+    }
+
+    /** A changed file region made of the parts [olds] and [news], found in order in [old] and [new]. */
+    private fun regionNode(
+        old: String,
+        new: String,
+        olds: List<String>,
+        news: List<String>,
+        runs: List<RangePair> = emptyList(),
+    ): ChangeNode {
+        fun ranges(text: String, parts: List<String>): List<TextRange> {
+            var from = 0
+            return parts.map { part ->
+                val start = text.indexOf(part, from).also { check(it >= 0) { part } }
+                from = start + part.length
+                TextRange(start, from)
+            }
+        }
+        val oldRanges = ranges(old, olds)
+        val newRanges = ranges(new, news)
+        return ChangeNode(
+            Subject.Region("file"),
+            TextRange(oldRanges.first().start, oldRanges.last().end),
+            TextRange(newRanges.first().start, newRanges.last().end),
+            Presence.MATCHED,
+            content = Content.CHANGED,
+            details = oldRanges.map { RangePair(it, null) } + newRanges.map { RangePair(null, it) },
+            changedRuns = runs,
+            comparedByTokens = runs.isNotEmpty(),
+        )
+    }
+
     @Test
     fun `an unchanged file region is not shown`() {
         val result = ComparisonResult(

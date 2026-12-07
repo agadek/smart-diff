@@ -274,6 +274,54 @@ class OutlineCaretFollowTest : BasePlatformTestCase() {
         assertEquals("the selection stays on the method", "method total()  changed", outline.panel.selectedItem()?.label)
     }
 
+    fun `test a YAML file region is followed and framed only on its changed comment`() {
+        // outline/01 R28, outline/07 R13: the file region of a YAML file is the comments between its top-level keys,
+        // spread over the whole file. A caret on an unchanged job selected it and framed the whole file.
+        val old = """
+            # Shared docs build.
+            .build-docs:
+              image: python:3.12
+              script:
+                - mkdocs build --strict
+
+            # Build-only validation for merge requests.
+            docs-check:
+              extends: .build-docs
+              stage: check
+
+            # Checks docs/ against the pinned commits.
+            docs-verify:
+              stage: check
+              script:
+                - python3 scripts/check_docs.py
+        """.trimIndent() + "\n"
+        val new = old.replace("# Checks docs/ against the pinned commits.", "# Checks docs/ against the pinned commits and anchors.")
+        val shown = open(history(old, new, ".gitlab-ci.yml"))
+        val outline = shown.awaitResult()
+        val region = allItems((outline.state as OutlineState.Shown).items).single { it.kind == ItemKind.FILE_REGION }
+        val comment = new.indexOf("# Checks docs/")
+        assertEquals("the row's range is the changed comment", comment, region.newRange!!.start)
+        assertTrue("no other part is framed", region.frames.isEmpty())
+
+        moveCaret(outline, OutlineController.CaretSide.NEW, new.indexOf("extends: .build-docs") + 2)
+        outline.fireCaretFollow()
+        assertNull("an unchanged job selects nothing", outline.panel.selectedItem())
+        assertTrue("nothing is framed", outline.navigator.shown.isEmpty())
+
+        moveCaret(outline, OutlineController.CaretSide.NEW, new.indexOf("# Shared docs build.") + 2)
+        outline.fireCaretFollow()
+        assertNull("an unchanged comment selects nothing", outline.panel.selectedItem())
+
+        moveCaret(outline, OutlineController.CaretSide.NEW, comment + 2)
+        outline.fireCaretFollow()
+        assertEquals(ItemKind.FILE_REGION, outline.panel.selectedItem()?.kind)
+        val newDocument = twoside(outline).editor2.document
+        val framedLines = outline.navigator.shown.filter { it.document === newDocument && it.customRenderer != null }
+            .map { newDocument.getLineNumber(it.startOffset)..newDocument.getLineNumber(maxOf(it.startOffset, it.endOffset - 1)) }
+        val commentLine = newDocument.getLineNumber(comment)
+        assertEquals("only the changed comment's line is framed", listOf(commentLine..commentLine), framedLines)
+    }
+
     fun `test following frames the row without scrolling either editor or moving focus`() {
         // outline/07 R4
         val shown = open(history(SCROLL_OLD, SCROLL_NEW, "LongFile.java"))
