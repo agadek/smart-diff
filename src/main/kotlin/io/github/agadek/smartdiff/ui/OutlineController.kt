@@ -279,12 +279,7 @@ class OutlineController internal constructor(
             project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { key ->
                 if (key == fileKey && !disposed) rebuild()
             })
-            // relationships/09 R22: other files' summaries arrived, so this file's moves are matched again.
-            if (!project.isDefault) {
-                project.messageBus.connect(this).subscribe(CrossFileMoveService.TOPIC, CrossFileMoveService.Listener {
-                    ApplicationManager.getApplication().invokeLater({ crossFileSummariesArrived() }, ModalityState.any())
-                })
-            }
+
         }
         val listener = object : DocumentListener {
             override fun documentChanged(event: DocumentEvent) = documentChanged()
@@ -904,6 +899,16 @@ class OutlineController internal constructor(
     private var crossFileRequested: ComparisonResult? = null
     private var crossFileJob = 0L
 
+    /**
+     * This outline's own summary scope for the other files of its change set, disposed with it; when their summaries
+     * arrive, the moves are matched again (relationships/09 R22).
+     */
+    private val crossFileScope by lazy {
+        CrossFileMoveService.getInstance(project).createScope(this) {
+            ApplicationManager.getApplication().invokeLater({ crossFileSummariesArrived() }, ModalityState.any())
+        }
+    }
+
     /** Test seam: finds the links of [result] off the event dispatch thread; null uses the project's change sets. */
     internal var crossFileMatcher: ((ComparisonRequest, ComparisonResult) -> Map<CrossFileMoves.End, CrossFileLink>)? = null
 
@@ -950,11 +955,11 @@ class OutlineController internal constructor(
         links.mapValues { (_, link) -> link.note + "@" + link.other.range }
 
     private fun crossFileLinksOf(request: ComparisonRequest, result: ComparisonResult, formattingInline: Boolean): Map<CrossFileMoves.End, CrossFileLink> {
-        if (project.isDefault) return emptyMap()
+        if (project.isDefault || disposed) return emptyMap()
         val service = CrossFileMoveService.getInstance(project)
         val set = service.changeSetOf(change, file?.path) ?: return emptyMap()
         val items = OutlineModel.build(result, request.oldText, request.newText, formattingInline)
-        return service.linksOf(set, CrossFileMoves.candidates(items, request.oldText, request.newText))
+        return service.linksOf(set, CrossFileMoves.candidates(items, request.oldText, request.newText), crossFileScope)
     }
 
     /** Opens the other file's diff of [link] with its declaration selected (relationships/09 R14, R19). */
