@@ -1,0 +1,27 @@
+case: attrs-05e930c-converters
+language: Python
+corpus: python
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "attrs"
+  commit: 05e930c36f5e16fe579c7b49ca1667821d9ffd1e
+  path: "src/attr/converters.py"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: VARIABLE, name: "__all__", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: FUNCTION, name: "optional", signature: "converter" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "default_if_none", signature: "default, factory" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. The import and __all__ follow the rename."

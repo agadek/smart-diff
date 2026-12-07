@@ -1,0 +1,915 @@
+case: scala3-6aced0c-CaptureSet
+language: Scala
+corpus: scala3
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "scala3"
+  commit: 6aced0c62117af2925e73062c481c6cfc857d313
+  path: "compiler/src/dotty/tools/dotc/cc/CaptureSet.scala"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "CaptureSet", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "elems", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: PROPERTY, name: "myMut", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "mutability", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "mutability_=", signature: "Mutability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "associateWithStateful", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isConst", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isAlwaysEmpty", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isProvisionallySolved", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "owner", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "dropEmpties", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isNotEmpty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "maybeId", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "asConst", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "asVar", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "toConst", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isUniversal", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "containsTerminalCapability", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "containsResultCapability", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "containsGlobalOrLocalCap", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isReadOnly", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isAlwaysReadOnly", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isExclusive", signature: "Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "maybeExclusive", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "keepAlways", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "failWith", signature: "Note;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "tryInclude", signature: "Capability,CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "tryInclude", signature: "Refs,CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "mutableToReader", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "addNewElem", signature: "Capability;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "addThisElem", signature: "Capability;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "toReader", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "addIfHiddenOrFail", signature: "Capability;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "addDependent", signature: "CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "addAsDependentTo", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "accountsFor", signature: "Capability;using Context;using VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "mightAccountFor", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "mightSubcapture", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "subCaptures", signature: "CaptureSet,VarState;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "subCaptures", signature: "CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "=:=", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "adaptMutability", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "++", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "++", signature: "CaptureSet.Const;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "+", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "**", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "--", signature: "CaptureSet.Const;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "-", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "filter", signature: "Context ?=> Capability => Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "map", signature: "TypeMap;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "substParams", signature: "BindingType,List[Type];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "maybe", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "restrict", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "exclude", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "readOnly", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "transClassifiers", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isKnownDisjointFrom", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "tryClassifyAs", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "adoptClassifier", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "freeInResult", signature: "MethodicType;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "isBadRoot", signature: "Symbol | Null,Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "disallowBadRoots", signature: "Symbol;() => Context ?=> Unit;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "checkAddedElems", signature: "Capability => Context ?=> Unit;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "ensureWellformed", signature: "Capability => Context ?=> Unit;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "upperApprox", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "propagateSolved", signature: "Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "withDescription", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "description", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "optionalInfo", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "toText", signature: "Printer" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class CaptureSet", kind: FUNCTION, name: "processElems", signature: "Refs => T" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "CaptureSet", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: TYPE_ALIAS, name: "Refs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: TYPE_ALIAS, name: "Vars", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: TYPE_ALIAS, name: "Deps", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: ENUM, name: "Mutability", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / enum Mutability", kind: ENUM_CONSTANT, name: "Writer", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / enum Mutability", kind: ENUM_CONSTANT, name: "Reader", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / enum Mutability", kind: ENUM_CONSTANT, name: "Ignored", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / enum Mutability", kind: FUNCTION, name: "|", signature: "Mutability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / enum Mutability", kind: FUNCTION, name: "&", signature: "Mutability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: PROPERTY, name: "debugSets", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: PROPERTY, name: "emptyRefs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: PROPERTY, name: "empty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: PROPERTY, name: "emptyOfStateful", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "EmptyOfBoxed", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class EmptyOfBoxed", kind: FUNCTION, name: "description", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class EmptyOfBoxed", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "universal", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "shared", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: PROPERTY, name: "Pending", signature: null }
+      presence: REMOVED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "apply", signature: "Capability*;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "apply", signature: "Refs;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "Const", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "isConst", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "isAlwaysEmpty", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "isProvisionallySolved", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "addThisElem", signature: "Capability;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "toReader", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "addDependent", signature: "CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "upperApprox", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "withDescription", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "owner", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "dropEmpties", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: PROPERTY, name: "isComplete", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "associateWithStateful", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "mutability", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "description", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Const", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "EmptyWithProvenance", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class EmptyWithProvenance", kind: FUNCTION, name: "optionalInfo", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "capImpliedByCapability", signature: "Type,Symbol,Int;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "CSImpliedByCapability", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: OBJECT, name: "Fluid", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object Fluid", kind: FUNCTION, name: "isAlwaysEmpty", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object Fluid", kind: FUNCTION, name: "addThisElem", signature: "Capability;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object Fluid", kind: FUNCTION, name: "toReader", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object Fluid", kind: FUNCTION, name: "accountsFor", signature: "Capability;using Context;using VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object Fluid", kind: FUNCTION, name: "mightAccountFor", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object Fluid", kind: FUNCTION, name: "mutability_=", signature: "Mutability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object Fluid", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: PROPERTY, name: "debugVars", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: PROPERTY, name: "debugTarget", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "Var", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "owner", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "id", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "maybeId", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "solved", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "ignored", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "myElems", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "elems", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "elems_=", signature: "Refs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "deps", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "associateWithStateful", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "isConst", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "isAlwaysEmpty", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "isProvisionallySolved", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "isIgnored", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "isMaybeSet", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "emptiesDropped", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "dropEmpties", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "newElemAddedHandlers", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "rootLimit", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "isBadRoot", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "myClassifier", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "classifier", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "narrowClassifier", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "adoptClassifier", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "tryClassifyAs", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "description", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "myRepr", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "repr", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "checkSkippedMaps", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "includeElem", signature: "Capability;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "includeDep", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "addThisElem", signature: "Capability;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "toReader", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "isPartOf", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "levelOK", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "addDependent", signature: "CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "disallowBadRoots", signature: "Symbol;() => Context ?=> Unit;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "checkAddedElems", signature: "Capability => Context ?=> Unit;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "computingApprox", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "upperApprox", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "computeApprox", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "solve", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "markSolved", signature: "Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "markIgnored", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: PROPERTY, name: "skippedMaps", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "withDescription", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "withElems", signature: "Refs" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "optionalInfo", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "ids", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Var", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "VarInTypeTree", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarInTypeTree", kind: FUNCTION, name: "normalizeLocalCaps", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarInTypeTree", kind: FUNCTION, name: "disallowBadRoots", signature: "Symbol;() => Context ?=> Unit;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "DerivedVar", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class DerivedVar", kind: FUNCTION, name: "levelOK", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class DerivedVar", kind: FUNCTION, name: "source", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class DerivedVar", kind: FUNCTION, name: "associateWithStateful", signature: ";using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class DerivedVar", kind: FUNCTION, name: "mutableToReader", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class DerivedVar", kind: FUNCTION, name: "propagateSolved", signature: "Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class DerivedVar", kind: FUNCTION, name: "summarize", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class DerivedVar", kind: FUNCTION, name: "pathLength", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class DerivedVar", kind: FUNCTION, name: "path", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "BiMapped", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class BiMapped", kind: FUNCTION, name: "tryInclude", signature: "Capability,CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class BiMapped", kind: FUNCTION, name: "computeApprox", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class BiMapped", kind: FUNCTION, name: "isMaybeSet", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class BiMapped", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class BiMapped", kind: FUNCTION, name: "summarize", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class BiMapped", kind: FUNCTION, name: "repr", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "Filtered", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Filtered", kind: FUNCTION, name: "tryInclude", signature: "Capability,CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Filtered", kind: FUNCTION, name: "computeApprox", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Filtered", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "Diff", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "Union", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Union", kind: FUNCTION, name: "tryInclude", signature: "Capability,CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Union", kind: FUNCTION, name: "mutableToReader", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Union", kind: FUNCTION, name: "propagateSolved", signature: "Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "Intersection", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Intersection", kind: FUNCTION, name: "tryInclude", signature: "Capability,CaptureSet;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Intersection", kind: FUNCTION, name: "mutableToReader", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Intersection", kind: FUNCTION, name: "computeApprox", signature: "CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class Intersection", kind: FUNCTION, name: "propagateSolved", signature: "Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "elemIntersection", signature: "CaptureSet,CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "HiddenSet", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class HiddenSet", kind: PROPERTY, name: "givenOwner", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class HiddenSet", kind: FUNCTION, name: "owner", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class HiddenSet", kind: PROPERTY, name: "derivedCaps", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class HiddenSet", kind: FUNCTION, name: "add", signature: "Capability;using Context,VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class HiddenSet", kind: FUNCTION, name: "processElems", signature: "Refs => T" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "mappedSet", signature: "Capability,TypeMap,Int;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "mapRefs", signature: "Refs,Capability => CaptureSet;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "mapRefs", signature: "Refs,TypeMap,Int;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "subCapturesRange", signature: "TypeBounds,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: TRAIT, name: "IdentityCaptRefMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "IncludeFailure", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: PROPERTY, name: "myTrace", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: FUNCTION, name: "trace", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: FUNCTION, name: "addToTrace", signature: "CaptureSet" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: FUNCTION, name: "showAsPrefix", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: FUNCTION, name: "covers", signature: "Note;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: FUNCTION, name: "trailing", signature: "String;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: FUNCTION, name: "leading", signature: "String;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: FUNCTION, name: "render", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: FUNCTION, name: "mentions", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class IncludeFailure", kind: FUNCTION, name: "toText", signature: "Printer" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "MutAdaptFailure", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class MutAdaptFailure", kind: FUNCTION, name: "render", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class MutAdaptFailure", kind: FUNCTION, name: "covers", signature: "Note;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class MutAdaptFailure", kind: FUNCTION, name: "mentions", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "VarState", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarState", kind: PROPERTY, name: "eqResultMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarState", kind: FUNCTION, name: "canRecord", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarState", kind: FUNCTION, name: "isOpen", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarState", kind: FUNCTION, name: "isSeparating", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarState", kind: FUNCTION, name: "addHidden", signature: "HiddenSet,Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarState", kind: FUNCTION, name: "unify", signature: "ResultCap,ResultCap;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarState", kind: PROPERTY, name: "seen", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarState", kind: FUNCTION, name: "ifNotSeen", signature: "Capability;=> Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class VarState", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: OBJECT, name: "VarState", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState", kind: CLASS, name: "Closed", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / class Closed", kind: FUNCTION, name: "canRecord", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / class Closed", kind: FUNCTION, name: "isOpen", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / class Closed", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState", kind: CLASS, name: "Separating", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / class Separating", kind: FUNCTION, name: "addHidden", signature: "HiddenSet,Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / class Separating", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / class Separating", kind: FUNCTION, name: "isSeparating", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState", kind: FUNCTION, name: "Separate", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState", kind: FUNCTION, name: "HardSeparate", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState", kind: TRAIT, name: "Stateless", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / trait Stateless", kind: FUNCTION, name: "addHidden", signature: "HiddenSet,Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / trait Stateless", kind: FUNCTION, name: "unify", signature: "ResultCap,ResultCap;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState", kind: CLASS, name: "Unrecorded", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / class Unrecorded", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState", kind: FUNCTION, name: "Unrecorded", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState", kind: CLASS, name: "ClosedUnrecorded", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState / class ClosedUnrecorded", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / object VarState", kind: FUNCTION, name: "ClosedUnrecorded", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "varState", signature: "using VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "NarrowingCapabilityMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap", kind: FUNCTION, name: "isSameMap", signature: "BiTypeMap" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap", kind: FUNCTION, name: "fuse", signature: "BiTypeMap;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap", kind: CLASS, name: "Inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap / class Inverse", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap / class Inverse", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap / class Inverse", kind: FUNCTION, name: "inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap / class Inverse", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap / class Inverse", kind: FUNCTION, name: "fuse", signature: "BiTypeMap;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class NarrowingCapabilityMap", kind: PROPERTY, name: "inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "MaybeMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class MaybeMap", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class MaybeMap", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "ReadOnlyMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class ReadOnlyMap", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class ReadOnlyMap", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "RestrictMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class RestrictMap", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class RestrictMap", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class RestrictMap", kind: FUNCTION, name: "isSameMap", signature: "BiTypeMap" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: CLASS, name: "ExceptMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class ExceptMap", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class ExceptMap", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet / class ExceptMap", kind: FUNCTION, name: "isSameMap", signature: "BiTypeMap" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "ofInfo", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "ofType", signature: "Type,Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "ofTypeDeeply", signature: "Type,Boolean,Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "isAssumedPure", signature: "Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: TYPE_ALIAS, name: "AssumedContains", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: PROPERTY, name: "AssumedContains", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "assumedContains", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: PROPERTY, name: "ShownVars", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object CaptureSet", kind: FUNCTION, name: "withCaptureSetsExplained", signature: "Context ?=> T;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. The Pending sentinel is removed."

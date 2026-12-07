@@ -1,0 +1,172 @@
+case: commons-lang-d83eabf-DurationFormatUtilsTest
+language: JAVA
+corpus: java
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "commons-lang"
+  commit: d83eabf4ac76fd401d2bf5771e3a6b8a26358857
+  path: "src/test/java/org/apache/commons/lang3/time/DurationFormatUtilsTest.java"
+expected:
+  relationships:
+    - kinds: [MOVE]
+      old: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodWithoutMonths", signature: "" }
+      new: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodWithoutMonths", signature: "" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: FORMATTING_ONLY
+    - subject: { path: "", kind: CLASS, name: "DurationFormatUtilsTest", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: FIELD, name: "FOUR_YEARS", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLANG1827", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "assertEqualDuration", signature: "String,int[],int[],String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "assertEqualDuration", signature: "String,String,int[],int[],String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "assertFormatPeriodOneMilli", signature: "long,long" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "bruteForce", signature: "int,int,int,String,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "createTokenWithCount", signature: "CharSequence,int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testAlternatingLiteralOptionals", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testBugzilla38401", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testConstructor", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testDurationsByBruteForce", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testEdgeDurations", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testEmptyOptionals", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatDuration", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatDurationHMS", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatDurationISO", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatDurationPluralWords", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatDurationWords", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatNegativeDuration", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatNegativeDurationHMS", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatNegativeDurationISO", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatNegativeDurationWords", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriod", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodeStartGreaterEnd", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodISO", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodISOAcrossMonths", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodISOLeapYearBoundary", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodISOMethod", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodISOStartGreaterEnd", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodLargeFunnelledValue", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodLongRangeBounds", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodWithoutMonths", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+      moved: true
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFormatPeriodWithoutMonthsAfterLeapDayAnniversary", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testFourYears", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testJiraLang281", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLANG1827", signature: "String,String,long,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLANG1827UnmatchedQuote", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLANG815", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLANG981", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLANG982", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLANG984", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLexx", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLiteralPrefixOptionalToken", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testLowDurations", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testMultipleOptionalBlocks", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testOptionalLiteralSpecialCharacters", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testOptionalToken", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testRepeatedTokenSeparatedByLiteral", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class DurationFormatUtilsTest", kind: METHOD, name: "testUnmatchedOptionalTokens", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "testFormatPeriodWithoutMonths is moved unchanged next to the related leap-day test; the draft is right."

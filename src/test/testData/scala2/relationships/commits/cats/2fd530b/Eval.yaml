@@ -1,0 +1,218 @@
+case: cats-2fd530b-Eval
+language: Scala
+corpus: scala2
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "cats"
+  commit: 2fd530bee28642570f7566467d2141f78c83c820
+  path: "core/src/main/scala/cats/Eval.scala"
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "object Eval", kind: FUNCTION, name: "raise", signature: "Throwable" }
+      new: { path: "object Eval", kind: FUNCTION, name: "raiseError", signature: "Throwable" }
+      usages:
+        - old: "5256..5261"
+          new: "5261..5271"
+        - old: "12552..12557"
+          new: "12564..12574"
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Eval", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Eval", kind: FUNCTION, name: "value", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Eval", kind: FUNCTION, name: "map", signature: "A => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Eval", kind: FUNCTION, name: "flatMap", signature: "A => Eval[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Eval", kind: FUNCTION, name: "memoize", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Eval", kind: FUNCTION, name: "handleErrorWith", signature: "Throwable => Eval[A1]" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class Eval", kind: FUNCTION, name: "recoverWith", signature: "PartialFunction[Throwable,Eval[A1]]" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: CLASS, name: "Now", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Now", kind: FUNCTION, name: "memoize", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Later", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Later", kind: PROPERTY, name: "thunk", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Later", kind: PROPERTY, name: "value", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Later", kind: FUNCTION, name: "memoize", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "Later", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Later", kind: FUNCTION, name: "apply", signature: "=> A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "Always", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Always", kind: FUNCTION, name: "value", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class Always", kind: FUNCTION, name: "memoize", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "Always", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Always", kind: FUNCTION, name: "apply", signature: "=> A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "Eval", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: FUNCTION, name: "now", signature: "A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: FUNCTION, name: "later", signature: "=> A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: FUNCTION, name: "always", signature: "=> A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: FUNCTION, name: "defer", signature: "=> Eval[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: FUNCTION, name: "raiseError", signature: "Throwable" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object Eval", kind: PROPERTY, name: "Unit", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: PROPERTY, name: "True", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: PROPERTY, name: "False", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: PROPERTY, name: "Zero", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: PROPERTY, name: "One", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: CLASS, name: "Call", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval / class Call", kind: FUNCTION, name: "memoize", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval / class Call", kind: FUNCTION, name: "value", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: OBJECT, name: "Call", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval / object Call", kind: FUNCTION, name: "loop", signature: "Eval[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval / object Call", kind: FUNCTION, name: "loop1", signature: "Eval[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval", kind: CLASS, name: "Compute", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval / class Compute", kind: TYPE_ALIAS, name: "Start", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval / class Compute", kind: PROPERTY, name: "start", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval / class Compute", kind: PROPERTY, name: "run", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval / class Compute", kind: FUNCTION, name: "memoize", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Eval / class Compute", kind: FUNCTION, name: "value", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EvalInstances", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalInstances", kind: PROPERTY, name: "catsBimonadForEval", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "trait EvalInstances", kind: PROPERTY, name: "catsReducibleForEval", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalInstances", kind: FUNCTION, name: "catsOrderForEval", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalInstances", kind: FUNCTION, name: "catsGroupForEval", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EvalInstances0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalInstances0", kind: FUNCTION, name: "catsPartialOrderForEval", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalInstances0", kind: FUNCTION, name: "catsMonoidForEval", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EvalInstances1", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalInstances1", kind: FUNCTION, name: "catsEqForEval", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalInstances1", kind: FUNCTION, name: "catsSemigroupForEval", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EvalSemigroup", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalSemigroup", kind: FUNCTION, name: "algebra", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalSemigroup", kind: FUNCTION, name: "combine", signature: "Eval[A],Eval[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EvalMonoid", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalMonoid", kind: FUNCTION, name: "algebra", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalMonoid", kind: PROPERTY, name: "empty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EvalGroup", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalGroup", kind: FUNCTION, name: "algebra", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalGroup", kind: FUNCTION, name: "inverse", signature: "Eval[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EvalGroup", kind: FUNCTION, name: "remove", signature: "Eval[A],Eval[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Eval.raise is renamed to Eval.raiseError and gains a type parameter; its two callers follow. The draft reported a removal and an addition."

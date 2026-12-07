@@ -1,0 +1,288 @@
+case: cats-fe432d9-NonEmptyList
+language: Scala
+corpus: scala2
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "cats"
+  commit: fe432d9f0b6e307472f68a51daf451e72f4f1e6e
+  path: "core/src/main/scala/cats/data/NonEmptyList.scala"
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "class NonEmptyList", kind: FUNCTION, name: "prependAll", signature: "List[AA]" }
+      new: { path: "class NonEmptyList", kind: FUNCTION, name: "prependList", signature: "List[AA]" }
+      usages:
+        - old: "4417..4427"
+          new: "4422..4433"
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "NonEmptyList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "toList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "last", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "init", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "iterator", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "take", signature: "Int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "size", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "length", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "map", signature: "A => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "++", signature: "List[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "concat", signature: "List[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "concat", signature: "NonEmptyList[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "concatNel", signature: "NonEmptyList[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "flatMap", signature: "A => NonEmptyList[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "::", signature: "AA" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "prepend", signature: "AA" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "++:", signature: "List[AA]" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "prependList", signature: "List[AA]" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: ":+", signature: "AA" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "append", signature: "AA" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: ":::", signature: "NonEmptyList[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "filter", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "filterNot", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "collect", signature: "PartialFunction[A,B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "find", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "exists", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "forall", signature: "A => Boolean" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "foldLeft", signature: "B;(B,A) => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "foldRight", signature: "Eval[B];(A,Eval[B]) => Eval[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "reduceLeft", signature: "(AA,AA) => AA" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "reduce", signature: "implicit Semigroup[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "traverse", signature: "A => G[B];implicit Applicative[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "coflatMap", signature: "NonEmptyList[A] => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "===", signature: "NonEmptyList[AA];implicit Eq[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "show", signature: "implicit Show[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "distinct", signature: "implicit Order[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "reverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "zip", signature: "NonEmptyList[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "zipWith", signature: "NonEmptyList[B];(A,B) => C" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "zipWithIndex", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "sortBy", signature: "A => B;implicit Order[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "sorted", signature: "implicit Order[AA]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "groupBy", signature: "A => B;implicit Order[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "groupByNem", signature: "A => B;implicit Order[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "groupMap", signature: "A => K;A => B;implicit Order[K]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "groupMapNem", signature: "A => K;A => B;implicit Order[K]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "groupMapReduce", signature: "A => K;A => B;implicit Order[K],Semigroup[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "groupMapReduceNem", signature: "A => K;A => B;implicit Order[K],Semigroup[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "groupMapReduceWith", signature: "A => K;A => B;(B,B) => B;implicit Order[K]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "groupMapReduceWithNem", signature: "A => K;A => B;(B,B) => B;implicit Order[K]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "grouped", signature: "Int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "toNem", signature: "implicit A <:< (T,U),Order[T]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "toNes", signature: "implicit Order[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyList", kind: FUNCTION, name: "toNev", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "NonEmptyList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList", kind: FUNCTION, name: "of", signature: "A,A*" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList", kind: FUNCTION, name: "ofInitLast", signature: "List[A],A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList", kind: FUNCTION, name: "one", signature: "A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList", kind: FUNCTION, name: "fromList", signature: "List[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList", kind: FUNCTION, name: "fromListUnsafe", signature: "List[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList", kind: FUNCTION, name: "fromFoldable", signature: "F[A];implicit Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList", kind: FUNCTION, name: "fromReducible", signature: "F[A];implicit Reducible[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList", kind: CLASS, name: "ZipNonEmptyList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList", kind: OBJECT, name: "ZipNonEmptyList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList / object ZipNonEmptyList", kind: FUNCTION, name: "apply", signature: "NonEmptyList[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList / object ZipNonEmptyList", kind: PROPERTY, name: "catsDataCommutativeApplyForZipNonEmptyList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList / object ZipNonEmptyList", kind: FUNCTION, name: "zipNelEq", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object NonEmptyList / object ZipNonEmptyList", kind: FUNCTION, name: "catsDataEqForZipNonEmptyList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "NonEmptyListInstances", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListInstances", kind: PROPERTY, name: "catsDataInstancesForNonEmptyList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListInstances", kind: FUNCTION, name: "catsDataShowForNonEmptyList", signature: "implicit Show[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListInstances", kind: FUNCTION, name: "catsDataSemigroupForNonEmptyList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListInstances", kind: FUNCTION, name: "catsDataOrderForNonEmptyList", signature: "implicit Order[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListInstances", kind: FUNCTION, name: "catsDataNonEmptyParallelForNonEmptyList", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "NonEmptyListInstances0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListInstances0", kind: FUNCTION, name: "catsDataPartialOrderForNonEmptyList", signature: "implicit PartialOrder[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "NonEmptyListInstances1", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListInstances1", kind: FUNCTION, name: "catsDataEqForNonEmptyList", signature: "implicit Eq[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "NonEmptyListEq", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait NonEmptyListEq", kind: FUNCTION, name: "A0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait NonEmptyListEq", kind: FUNCTION, name: "eqv", signature: "NonEmptyList[A],NonEmptyList[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "NonEmptyListPartialOrder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait NonEmptyListPartialOrder", kind: FUNCTION, name: "A0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait NonEmptyListPartialOrder", kind: FUNCTION, name: "partialCompare", signature: "NonEmptyList[A],NonEmptyList[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "NonEmptyListOrder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListOrder", kind: FUNCTION, name: "A0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class NonEmptyListOrder", kind: FUNCTION, name: "compare", signature: "NonEmptyList[A],NonEmptyList[A]" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "prependAll is renamed to prependList, and its body is rewritten without recursion; the draft is right. The call in ++: follows the rename."

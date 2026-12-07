@@ -1,0 +1,78 @@
+case: okhttp-f131fae-EventSourceHttpTest
+language: JAVA
+corpus: java
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "okhttp"
+  commit: f131fae164a44140e0fa2823f36ce5b771c3f94a
+  path: "okhttp-sse/src/test/java/okhttp3/sse/internal/EventSourceHttpTest.java"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: CLASS, name: "EventSourceHttpTest", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: FIELD, name: "platform", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: FIELD, name: "server", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: FIELD, name: "clientTestRule", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: FIELD, name: "eventListener", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: FIELD, name: "listener", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: FIELD, name: "client", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "before", signature: "MockWebServer" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "after", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "event", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "cancelInEventShortCircuits", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "badContentType", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "badResponseCode", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "fullCallTimeoutDoesNotApplyOnceConnected", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "fullCallTimeoutAppliesToSetup", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "retainsAccept", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "setsMissingAccept", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "eventListenerEvents", signature: "" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "newEventSource", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EventSourceHttpTest", kind: METHOD, name: "newEventSource", signature: "String" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file. A test and a field are added."

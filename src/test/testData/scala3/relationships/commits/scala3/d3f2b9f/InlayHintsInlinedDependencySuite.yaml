@@ -1,0 +1,36 @@
+case: scala3-d3f2b9f-InlayHintsInlinedDependencySuite
+language: Scala
+corpus: scala3
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "scala3"
+  commit: d3f2b9f069bb091627509461d2020842e622c0b4
+  path: "presentation-compiler/test/dotty/tools/pc/tests/inlayHints/InlayHintsInlinedDependencySuite.scala"
+expected:
+  relationships:
+    - kinds: [EXTRACT]
+      old: { path: "class InlayHintsInlinedDependencySuite", kind: FUNCTION, name: "`inlay-hints-over-inlined-foreign-source`", signature: null }
+      new: { path: "class InlayHintsInlinedDependencySuite", kind: FUNCTION, name: "defaultParams", signature: "CompilerRangeParams" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "InlayHintsInlinedDependencySuite", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class InlayHintsInlinedDependencySuite", kind: PROPERTY, name: "pc", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class InlayHintsInlinedDependencySuite", kind: FUNCTION, name: "defaultParams", signature: "CompilerRangeParams" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "class InlayHintsInlinedDependencySuite", kind: FUNCTION, name: "`inlay-hints-over-inlined-foreign-source`", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class InlayHintsInlinedDependencySuite", kind: FUNCTION, name: "`inferred-types-over-inlined-transparent-with-locals`", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The inlay hint parameters of the existing test are extracted into defaultParams, which the new test reuses; the draft is right."

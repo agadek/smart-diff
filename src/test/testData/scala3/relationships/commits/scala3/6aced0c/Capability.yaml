@@ -1,0 +1,618 @@
+case: scala3-6aced0c-Capability
+language: Scala
+corpus: scala3
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "scala3"
+  commit: 6aced0c62117af2925e73062c481c6cfc857d313
+  path: "compiler/src/dotty/tools/dotc/cc/Capability.scala"
+expected:
+  relationships:
+    - kinds: [MOVE]
+      old: { path: "object Capabilities / trait Capability", kind: PROPERTY, name: "myCaptureSet", signature: null }
+      new: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "myCaptureSet", signature: null }
+    - kinds: [MOVE]
+      old: { path: "object Capabilities / trait Capability", kind: PROPERTY, name: "captureSetValid", signature: null }
+      new: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "captureSetValid", signature: null }
+    - kinds: [MOVE]
+      old: { path: "object Capabilities / trait Capability", kind: PROPERTY, name: "mySingletonCaptureSet", signature: null }
+      new: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "mySingletonCaptureSet", signature: null }
+    - kinds: [MOVE]
+      old: { path: "object Capabilities / trait Capability", kind: PROPERTY, name: "myDerived", signature: null }
+      new: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "myDerived", signature: null }
+    - kinds: [MOVE]
+      old: { path: "object Capabilities / trait Capability", kind: PROPERTY, name: "myClassifiers", signature: null }
+      new: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "myClassifiers", signature: null }
+    - kinds: [MOVE]
+      old: { path: "object Capabilities / trait Capability", kind: PROPERTY, name: "classifiersValid", signature: null }
+      new: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "classifiersValid", signature: null }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "Capabilities", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: TYPE_ALIAS, name: "Validity", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "validId", signature: "RunId,Int" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "currentId", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: PROPERTY, name: "invalid", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: PROPERTY, name: "nextRootId", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "CapabilityCaches", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "myCaptureSet", signature: null }
+      presence: MATCHED
+      content: CHANGED
+      moved: true
+    - subject: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "captureSetValid", signature: null }
+      presence: MATCHED
+      content: CHANGED
+      moved: true
+    - subject: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "mySingletonCaptureSet", signature: null }
+      presence: MATCHED
+      content: CHANGED
+      moved: true
+    - subject: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "myDerived", signature: null }
+      presence: MATCHED
+      content: CHANGED
+      moved: true
+    - subject: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "myClassifiers", signature: null }
+      presence: MATCHED
+      content: CHANGED
+      moved: true
+    - subject: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "classifiersValid", signature: null }
+      presence: MATCHED
+      content: CHANGED
+      moved: true
+    - subject: { path: "object Capabilities / class CapabilityCaches", kind: PROPERTY, name: "computingInfo", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: TRAIT, name: "RootCapability", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait RootCapability", kind: PROPERTY, name: "rootId", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait RootCapability", kind: FUNCTION, name: "descr", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: TRAIT, name: "CoreCapability", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait CoreCapability", kind: FUNCTION, name: "toText", signature: "Printer" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: TRAIT, name: "ObjectCapability", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: TRAIT, name: "SetCapability", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: TRAIT, name: "DerivedCapability", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait DerivedCapability", kind: FUNCTION, name: "underlying", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait DerivedCapability", kind: FUNCTION, name: "newLikeThis", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait DerivedCapability", kind: FUNCTION, name: "derivedCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "Maybe", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Maybe", kind: FUNCTION, name: "newLikeThis", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "ReadOnly", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ReadOnly", kind: FUNCTION, name: "newLikeThis", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "Classified", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Classified", kind: FUNCTION, name: "newLikeThis", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "mkClassified", signature: "CoreCapability | RootCapability,ClassSymbol,List[ClassSymbol];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "GlobalCap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: FUNCTION, name: "descr", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: PROPERTY, name: "maybe", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: PROPERTY, name: "readOnly", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: FUNCTION, name: "restrict", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: FUNCTION, name: "exclude", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: FUNCTION, name: "singletonCaptureSet", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: FUNCTION, name: "captureSetOfInfo", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: FUNCTION, name: "transClassifiers", signature: "using Context" }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: FUNCTION, name: "cached", signature: "C" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCap", kind: FUNCTION, name: "invalidateCaches", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: OBJECT, name: "GlobalAny", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: OBJECT, name: "GlobalFresh", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "LocalCap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class LocalCap", kind: PROPERTY, name: "hiddenSet", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class LocalCap", kind: FUNCTION, name: "derivedLocalCap", signature: "Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class LocalCap", kind: PROPERTY, name: "skolems", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class LocalCap", kind: PROPERTY, name: "isClassified", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class LocalCap", kind: FUNCTION, name: "equals", signature: "Any" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class LocalCap", kind: FUNCTION, name: "acceptsLevelOf", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class LocalCap", kind: FUNCTION, name: "adoptClassifier", signature: "ClassSymbol,Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class LocalCap", kind: FUNCTION, name: "ccOwnerStr", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class LocalCap", kind: FUNCTION, name: "descr", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: OBJECT, name: "LocalCap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / object LocalCap", kind: FUNCTION, name: "apply", signature: "Symbol,Type,Origin,Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / object LocalCap", kind: FUNCTION, name: "apply", signature: "Symbol,Type,Origin;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / object LocalCap", kind: FUNCTION, name: "apply", signature: "Symbol,Origin;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / object LocalCap", kind: FUNCTION, name: "apply", signature: "Origin;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / object LocalCap", kind: FUNCTION, name: "apply", signature: "Origin,Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "ResultCap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ResultCap", kind: PROPERTY, name: "myOrigin", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ResultCap", kind: PROPERTY, name: "variants", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ResultCap", kind: FUNCTION, name: "origin", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ResultCap", kind: FUNCTION, name: "setOrigin", signature: "LocalCap | GlobalCap" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ResultCap", kind: FUNCTION, name: "primaryResultCap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ResultCap", kind: FUNCTION, name: "originalBinder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ResultCap", kind: FUNCTION, name: "derivedResult", signature: "MethodicType" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ResultCap", kind: FUNCTION, name: "descr", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: TRAIT, name: "Capability", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: PROPERTY, name: "myCaches", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "caches", signature: null }
+      presence: ADDED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "cached", signature: "C" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "maybe", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "readOnly", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "restrict", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "exclude", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isMaybe", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isReadOnly", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "classifier", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "stripMaybe", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "stripReadOnly", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "stripRestricted", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "stripRestricted", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "stripExcluded", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "stripExcluded", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isTerminalCapability", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isTracked", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isExclusive", signature: "Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "maybeExclusive", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isWellformed", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isLocalMutable", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "core", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "coreType", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "pathRoot", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "pathOwner", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "paramPathRoot", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isParamPath", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "computeOwner", signature: "Boolean;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "ccOwner", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "levelOwner", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "visibility", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "derivesFromCapTrait", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "singletonCaptureSet", signature: "using Context" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "captureSetOfInfo", signature: "using Context" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "hiddenSet", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "computeHiddenSet", signature: "Refs => Refs;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "transClassifiers", signature: "using Context" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "tryClassifyAs", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isKnownClassifiedAs", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isKnownDisjointFrom", signature: "ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "isKnownEmpty", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "invalidateCaches", signature: "" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "subsumes", signature: "Capability;using Context;using VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "maxSubsumes", signature: "Capability,Boolean;using Context;using VarState" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "covers", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "coversLocalCap", signature: "Capability;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "assumedContainsOf", signature: "TypeRef;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "toType", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "showAsCapability", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / trait Capability", kind: FUNCTION, name: "toText", signature: "Printer" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: ENUM, name: "Classifiers", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Classifiers", kind: ENUM_CONSTANT, name: "UnknownClassifier", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Classifiers", kind: ENUM_CONSTANT, name: "Unclassified", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Classifiers", kind: ENUM_CONSTANT, name: "ClassifiedAs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "leastClassifier", signature: "ClassSymbol,ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "greatestClassifier", signature: "ClassSymbol,ClassSymbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "dominators", signature: "List[ClassSymbol],List[ClassSymbol];using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "joinClassifiers", signature: "Classifiers,Classifiers;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: ENUM, name: "Origin", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "InDecl", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "TypeArg", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "UnsafeAssumePure", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "Formal", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "ResultInstance", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "UnapplyInstance", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "LocalInstance", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "NewInstance", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "LambdaExpected", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "LambdaActual", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "OverriddenType", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "DeepCS", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "Parameter", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: ENUM_CONSTANT, name: "Unknown", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: FUNCTION, name: "contributingFields", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: FUNCTION, name: "contributingStr", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / enum Origin", kind: FUNCTION, name: "explanation", signature: "using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "GlobalCapToLocal", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal", kind: FUNCTION, name: "globalizes", signature: "LocalCap" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal", kind: FUNCTION, name: "fuse", signature: "BiTypeMap;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal", kind: CLASS, name: "Inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal / class Inverse", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal / class Inverse", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal / class Inverse", kind: FUNCTION, name: "inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal / class Inverse", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class GlobalCapToLocal", kind: PROPERTY, name: "inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "globalCapToLocal", signature: "Type,Origin;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "localCapToGlobal", signature: "Symbol,Type;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "Internalize", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize", kind: PROPERTY, name: "sym", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize", kind: PROPERTY, name: "paramSyms", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize", kind: PROPERTY, name: "resultToAny", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize", kind: PROPERTY, name: "anyToResult", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize", kind: CLASS, name: "Inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize / class Inverse", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize / class Inverse", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize / class Inverse", kind: FUNCTION, name: "inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize / class Inverse", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class Internalize", kind: FUNCTION, name: "inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "resultToAny", signature: "Type,ResultCap => Origin;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "CapMap", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class CapMap", kind: FUNCTION, name: "mapOver", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "ToResult", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ToResult", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ToResult", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ToResult", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ToResult", kind: OBJECT, name: "inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ToResult / object inverse", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ToResult / object inverse", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ToResult / object inverse", kind: FUNCTION, name: "inverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class ToResult / object inverse", kind: FUNCTION, name: "toString", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: CLASS, name: "RetractResult", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class RetractResult", kind: FUNCTION, name: "apply", signature: "Type" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities / class RetractResult", kind: FUNCTION, name: "mapCapability", signature: "Capability" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object Capabilities", kind: FUNCTION, name: "toResult", signature: "Type,MethodicType,Symbol;using Context" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Six cache fields of trait Capability move into the new CapabilityCaches holder class; the draft's six moves are right, with their old container corrected from the draft's new one to trait Capability."

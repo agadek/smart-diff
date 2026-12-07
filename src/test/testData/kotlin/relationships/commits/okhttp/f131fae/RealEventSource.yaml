@@ -1,0 +1,55 @@
+case: okhttp-f131fae-RealEventSource
+language: kotlin
+corpus: kotlin
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "okhttp"
+  commit: f131fae164a44140e0fa2823f36ce5b771c3f94a
+  path: "okhttp-sse/src/main/kotlin/okhttp3/sse/internal/RealEventSource.kt"
+expected:
+  relationships: []
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: CLASS, name: "RealEventSource", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealEventSource", kind: PROPERTY, name: "call", signature: null }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class RealEventSource", kind: PROPERTY, name: "canceled", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealEventSource", kind: FUNCTION, name: "connect", signature: "Call.Factory" }
+      presence: MATCHED
+      content: CHANGED
+      signatureChanged: true
+    - subject: { path: "class RealEventSource", kind: FUNCTION, name: "onResponse", signature: "Call,Response" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealEventSource", kind: FUNCTION, name: "processResponse", signature: "Response" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "class RealEventSource", kind: FUNCTION, name: "isEventStream", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealEventSource", kind: FUNCTION, name: "onFailure", signature: "Call,IOException" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealEventSource", kind: FUNCTION, name: "request", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealEventSource", kind: FUNCTION, name: "cancel", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealEventSource", kind: FUNCTION, name: "onEvent", signature: "String?,String?,String" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class RealEventSource", kind: FUNCTION, name: "onRetryChange", signature: "Long" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "Reviewed against the commit: no rename, move, extraction or inlining in this file."

@@ -1,0 +1,472 @@
+case: cats-564e492-EitherT
+language: Scala
+corpus: scala2
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "cats"
+  commit: 564e4922e9e388a4056c39e64cf23807b12f5d6a
+  path: "core/src/main/scala/cats/data/EitherT.scala"
+expected:
+  relationships:
+    - kinds: [RENAME]
+      old: { path: "class EitherT", kind: FUNCTION, name: "biFlatMap", signature: "A => EitherT[F,AA,BB],B => EitherT[F,AA,BB];implicit FlatMap[F]" }
+      new: { path: "class EitherT", kind: FUNCTION, name: "biflatMap", signature: "A => EitherT[F,AA,BB],B => EitherT[F,AA,BB];implicit FlatMap[F]" }
+      usages: []
+  changes:
+    - subject: { path: "", kind: CLASS, name: "EitherT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "fold", signature: "A => C,B => C;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "isLeft", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "isRight", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "swap", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "getOrElse", signature: "=> BB;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "getOrElseF", signature: "=> F[BB];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "orElse", signature: "=> EitherT[F,AA,BB];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "recover", signature: "PartialFunction[A,B];implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "recoverWith", signature: "PartialFunction[A,EitherT[F,A,B]];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "valueOr", signature: "A => BB;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "valueOrF", signature: "A => F[BB];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "forall", signature: "B => Boolean;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "exists", signature: "B => Boolean;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "ensure", signature: "=> AA;B => Boolean;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "ensureOr", signature: "B => AA;B => Boolean;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "toOption", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "to", signature: "implicit Functor[F],Alternative[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "collectRight", signature: "implicit Alternative[F],Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "bimap", signature: "A => C,B => D;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "bitraverse", signature: "A => G[C],B => G[D];implicit Traverse[F],Applicative[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "biflatMap", signature: "A => EitherT[F,AA,BB],B => EitherT[F,AA,BB];implicit FlatMap[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "applyAlt", signature: "EitherT[F,A,B => D];implicit Apply[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "flatMap", signature: "B => EitherT[F,AA,D];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "flatMapF", signature: "B => F[Either[AA,D]];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "transform", signature: "Either[A,B] => Either[C,D];implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "subflatMap", signature: "B => Either[AA,D];implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "map", signature: "B => D;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "mapK", signature: "F ~> G" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "semiflatMap", signature: "B => F[D];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "leftMap", signature: "A => C;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "leftFlatMap", signature: "A => EitherT[F,D,BB];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "leftSemiflatMap", signature: "A => F[D];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "biSemiflatMap", signature: "A => F[C],B => F[D];implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "compare", signature: "EitherT[F,A,B];implicit Order[F[Either[A,B]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "partialCompare", signature: "EitherT[F,A,B];implicit PartialOrder[F[Either[A,B]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "===", signature: "EitherT[F,A,B];implicit Eq[F[Either[A,B]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "traverse", signature: "B => G[D];implicit Traverse[F],Applicative[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "foldLeft", signature: "C;(C,B) => C;implicit Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "foldRight", signature: "Eval[C];(B,Eval[C]) => Eval[C];implicit Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "merge", signature: "implicit B <:< AA,Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "combine", signature: "EitherT[F,A,B];implicit Apply[F],Semigroup[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "toValidated", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "toValidatedNel", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "toValidatedNec", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "withValidated", signature: "Validated[A,B] => Validated[AA,BB];implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "show", signature: "implicit Show[F[Either[A,B]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "toNested", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "toNestedValidated", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "toNestedValidatedNel", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherT", kind: FUNCTION, name: "toNestedValidatedNec", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: OBJECT, name: "EitherT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: CLASS, name: "LeftPartiallyApplied", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT / class LeftPartiallyApplied", kind: FUNCTION, name: "apply", signature: "F[A];implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "left", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: CLASS, name: "LeftTPartiallyApplied", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT / class LeftTPartiallyApplied", kind: FUNCTION, name: "apply", signature: "A;implicit Applicative[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "leftT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: CLASS, name: "RightPartiallyApplied", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT / class RightPartiallyApplied", kind: FUNCTION, name: "apply", signature: "F[B];implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "right", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: CLASS, name: "PurePartiallyApplied", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT / class PurePartiallyApplied", kind: FUNCTION, name: "apply", signature: "B;implicit Applicative[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "pure", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "rightT", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "liftF", signature: "F[B];implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "liftK", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "liftT", signature: "F[B];implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "fromEither", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: CLASS, name: "FromEitherPartiallyApplied", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT / class FromEitherPartiallyApplied", kind: FUNCTION, name: "apply", signature: "Either[E,A];implicit Applicative[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "fromOption", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: CLASS, name: "FromOptionPartiallyApplied", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT / class FromOptionPartiallyApplied", kind: FUNCTION, name: "apply", signature: "Option[A],=> E;implicit Applicative[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "fromOptionF", signature: "F[Option[A]],=> E;implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: FUNCTION, name: "cond", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT", kind: CLASS, name: "CondPartiallyApplied", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "object EitherT / class CondPartiallyApplied", kind: FUNCTION, name: "apply", signature: "Boolean,=> A,=> E;implicit Applicative[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "EitherTInstances", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances", kind: FUNCTION, name: "catsDataOrderForEitherT", signature: "implicit Order[F[Either[L,R]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances", kind: FUNCTION, name: "catsDataShowForEitherT", signature: "implicit Show[F[Either[L,R]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances", kind: FUNCTION, name: "catsDataBifunctorForEitherT", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances", kind: FUNCTION, name: "catsDataTraverseForEitherT", signature: "implicit Traverse[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances", kind: FUNCTION, name: "catsMonoidForEitherT", signature: "implicit Monoid[F[Either[L,A]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances", kind: FUNCTION, name: "catsDataDeferForEitherT", signature: "implicit Defer[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "EitherTInstances1", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances1", kind: FUNCTION, name: "catsSemigroupForEitherT", signature: "implicit Semigroup[F[Either[L,A]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances1", kind: FUNCTION, name: "catsDataFoldableForEitherT", signature: "implicit Foldable[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances1", kind: FUNCTION, name: "catsDataPartialOrderForEitherT", signature: "implicit PartialOrder[F[Either[L,R]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances1", kind: FUNCTION, name: "catsDataBitraverseForEitherT", signature: "implicit Traverse[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances1", kind: FUNCTION, name: "catsDataMonadErrorForEitherT", signature: "implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "EitherTInstances2", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances2", kind: FUNCTION, name: "catsDataMonadErrorFForEitherT", signature: "implicit MonadError[F,E]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances2", kind: FUNCTION, name: "catsDataSemigroupKForEitherT", signature: "implicit Monad[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances2", kind: FUNCTION, name: "catsDataEqForEitherT", signature: "implicit Eq[F[Either[L,R]]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: CLASS, name: "EitherTInstances3", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "class EitherTInstances3", kind: FUNCTION, name: "catsDataFunctorForEitherT", signature: "implicit Functor[F]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTSemigroup", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTSemigroup", kind: PROPERTY, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTSemigroup", kind: FUNCTION, name: "combine", signature: "EitherT[F,L,A],EitherT[F,L,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTMonoid", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonoid", kind: PROPERTY, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonoid", kind: FUNCTION, name: "empty", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTSemigroupK", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTSemigroupK", kind: PROPERTY, name: "F", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTSemigroupK", kind: FUNCTION, name: "combineK", signature: "EitherT[F,L,A],EitherT[F,L,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTFunctor", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTFunctor", kind: PROPERTY, name: "F", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTFunctor", kind: FUNCTION, name: "map", signature: "EitherT[F,L,A];A => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTMonad", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonad", kind: PROPERTY, name: "F", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonad", kind: FUNCTION, name: "pure", signature: "A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonad", kind: FUNCTION, name: "flatMap", signature: "EitherT[F,L,A];A => EitherT[F,L,B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonad", kind: FUNCTION, name: "tailRecM", signature: "A;A => EitherT[F,L,Either[A,B]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTMonadErrorF", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonadErrorF", kind: PROPERTY, name: "F", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonadErrorF", kind: FUNCTION, name: "handleErrorWith", signature: "EitherT[F,L,A];E => EitherT[F,L,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonadErrorF", kind: FUNCTION, name: "raiseError", signature: "E" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTMonadError", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonadError", kind: FUNCTION, name: "handleErrorWith", signature: "EitherT[F,L,A];L => EitherT[F,L,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonadError", kind: FUNCTION, name: "handleError", signature: "EitherT[F,L,A];L => A" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonadError", kind: FUNCTION, name: "raiseError", signature: "L" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonadError", kind: FUNCTION, name: "attempt", signature: "EitherT[F,L,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonadError", kind: FUNCTION, name: "recover", signature: "EitherT[F,L,A];PartialFunction[L,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTMonadError", kind: FUNCTION, name: "recoverWith", signature: "EitherT[F,L,A];PartialFunction[L,EitherT[F,L,A]]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTFoldable", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTFoldable", kind: FUNCTION, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTFoldable", kind: FUNCTION, name: "foldLeft", signature: "EitherT[F,L,A],B;(B,A) => B" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTFoldable", kind: FUNCTION, name: "foldRight", signature: "EitherT[F,L,A],Eval[B];(A,Eval[B]) => Eval[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTTraverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTTraverse", kind: FUNCTION, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTTraverse", kind: FUNCTION, name: "traverse", signature: "EitherT[F,L,A];A => G[B]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTBifoldable", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTBifoldable", kind: FUNCTION, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTBifoldable", kind: FUNCTION, name: "bifoldLeft", signature: "EitherT[F,A,B],C;(C,A) => C,(C,B) => C" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTBifoldable", kind: FUNCTION, name: "bifoldRight", signature: "EitherT[F,A,B],Eval[C];(A,Eval[C]) => Eval[C],(B,Eval[C]) => Eval[C]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTBitraverse", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTBitraverse", kind: FUNCTION, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTBitraverse", kind: FUNCTION, name: "bitraverse", signature: "EitherT[F,A,B];A => G[C],B => G[D];implicit Applicative[G]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTBifunctor", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTBifunctor", kind: FUNCTION, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTBifunctor", kind: FUNCTION, name: "bimap", signature: "EitherT[F,A,B];A => C,B => D" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTEq", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTEq", kind: FUNCTION, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTEq", kind: FUNCTION, name: "eqv", signature: "EitherT[F,L,A],EitherT[F,L,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTPartialOrder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTPartialOrder", kind: FUNCTION, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTPartialOrder", kind: FUNCTION, name: "partialCompare", signature: "EitherT[F,L,A],EitherT[F,L,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: TRAIT, name: "EitherTOrder", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTOrder", kind: FUNCTION, name: "F0", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "trait EitherTOrder", kind: FUNCTION, name: "compare", signature: "EitherT[F,L,A],EitherT[F,L,A]" }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "biFlatMap is renamed to biflatMap with the same body; the draft is right."

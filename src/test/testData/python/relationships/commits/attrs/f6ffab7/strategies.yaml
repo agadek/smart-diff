@@ -1,0 +1,70 @@
+case: attrs-f6ffab7-strategies
+language: Python
+corpus: python
+category: real-commit
+split: held-out
+reviewed: true
+source:
+  repository: "attrs"
+  commit: f6ffab7be059c251cede240e237c0adee07220b5
+  path: "tests/strategies.py"
+expected:
+  relationships:
+    - kinds: [INLINE]
+      old: { path: "", kind: FUNCTION, name: "_create_hyp_class", signature: "attrs" }
+      new: { path: "", kind: FUNCTION, name: "_create_hyp_nested_strategy", signature: "draw, simple_class_strategy" }
+  changes:
+    - subject: { path: "", kind: INITIALIZER, name: "File region", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "optional_bool", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "gen_attr_names", signature: "" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "maybe_underscore_prefix", signature: "source" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_create_hyp_class", signature: "attrs" }
+      presence: REMOVED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "_create_hyp_nested_strategy", signature: "draw, simple_class_strategy" }
+      presence: MATCHED
+      content: CHANGED
+      signatureChanged: true
+    - subject: { path: "", kind: VARIABLE, name: "bare_attrs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "int_attrs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "str_attrs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "float_attrs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "dict_attrs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "simple_attrs_without_metadata", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "simple_attrs_with_metadata", signature: "draw" }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "simple_attrs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: VARIABLE, name: "list_of_attrs", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+    - subject: { path: "", kind: FUNCTION, name: "simple_classes", signature: "draw, slots, frozen, weakref_slot, private_attrs" }
+      presence: MATCHED
+      content: CHANGED
+    - subject: { path: "", kind: VARIABLE, name: "nested_classes", signature: null }
+      presence: MATCHED
+      content: UNCHANGED
+  ambiguous: []
+notes: "The _create_hyp_class helper is inlined into the rewritten _create_hyp_nested_strategy; the draft is right."
