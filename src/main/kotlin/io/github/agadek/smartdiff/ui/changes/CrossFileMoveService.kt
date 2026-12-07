@@ -10,7 +10,7 @@ import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ContentRevision
 import com.intellij.openapi.vcs.VcsException
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.util.messages.Topic
+import com.intellij.openapi.vcs.history.VcsRevisionNumber
 import io.github.agadek.smartdiff.ui.CrossFileFile
 import io.github.agadek.smartdiff.ui.CrossFileLink
 import io.github.agadek.smartdiff.ui.CrossFileMoves
@@ -21,15 +21,18 @@ import io.github.agadek.smartdiff.ui.SmartDiffSettings
 /**
  * The change sets of a project's diffs and the cross-file moves in them (relationships/09). The trees record the
  * changes they show; a diff finds its change set among them, or else in the local change list that holds its file, and
- * reads the other files' summaries, computed in the background in a scope of its own. When summaries arrive, [TOPIC]
- * tells the open outlines to match again.
+ * reads the other files' summaries, computed in the background in a summary scope each outline owns. When summaries
+ * arrive, that scope tells its outline to match again.
  */
 @Service(Service.Level.PROJECT)
 class CrossFileMoveService(private val project: Project) : Disposable {
 
-    private val scope by lazy {
-        ChangesSummaryService.getInstance(project).createScope(this, ::summariesArrived)
-    }
+    /**
+     * A summary scope of its own for one outline, disposed with [owner], so outlines on different change sets never
+     * narrow each other's files or cancel each other's comparisons; [arrived] runs when summaries arrive.
+     */
+    fun createScope(owner: Disposable, arrived: () -> Unit): ChangesSummaryService.SummaryScope =
+        ChangesSummaryService.getInstance(project).createScope(owner, arrived, maxExtraEntries = 0, isTree = false)
 
     override fun dispose() = Unit
 
@@ -44,26 +47,27 @@ class CrossFileMoveService(private val project: Project) : Disposable {
      * (R5).
      */
     fun changeSetOf(change: Change?, filePath: String?): ChangeSet? {
-        val summaries = ChangesSummaryService.getInstance(project)
-        val sets = summaries.changeSets(scope)
-        // The tree that holds the diff's own change first; a tree that holds a file of the same path only after it.
-        val found = change?.let { own -> sets.firstNotNullOfOrNull { set -> set.indexOf(own).takeIf { it >= 0 }?.let { set to it } } }
-            ?: sets.firstNotNullOfOrNull { set -> indexOf(set, null, filePath).takeIf { it >= 0 }?.let { set to it } }
-        if (found != null) {
-            val (set, index) = found
-            return if (index < ChangesSummaryModifier.MAX_FILES) ChangeSet(set.take(ChangesSummaryModifier.MAX_FILES), index, project.basePath) else null
-        }
-        val changes = localChangeList(change, filePath) ?: return null
-        val index = indexOf(changes, change, filePath)
-        if (index < 0 || index >= ChangesSummaryModifier.MAX_FILES) return null
-        return ChangeSet(changes.take(ChangesSummaryModifier.MAX_FILES), index, project.basePath)
+        val sets = ChangesSummaryService.getInstance(project).changeSets()
+        val found = choose(
+            sets, change, filePath,
+            isLocal = { isLocal(it) },
+            localSet = { localChangeList(change, null) ?: localChangeList(null, filePath) },
+            pathIndex = { set -> indexOf(set, null, filePath) },
+        ) ?: return null
+        val (set, index) = found
+        if (index >= ChangesSummaryModifier.MAX_FILES) return null
+        return ChangeSet(set.take(ChangesSummaryModifier.MAX_FILES), index, project.basePath)
     }
+
+    /** Whether [change] is a change of the working copy: its new side is the current file, or a local change list holds it. */
+    private fun isLocal(change: Change): Boolean =
+        change.afterRevision?.revisionNumber === VcsRevisionNumber.NULL || localChangeList(change, null) != null
 
     /**
      * The links of the diff's own file, matched with [own], its declarations as the outline found them, against the
      * summaries of the other files of [set]. A file whose summary is not known yet takes no part until it arrives (R22).
      */
-    fun linksOf(set: ChangeSet, own: List<MoveCandidate>): Map<CrossFileMoves.End, CrossFileLink> {
+    fun linksOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope): Map<CrossFileMoves.End, CrossFileLink> {
         val summaries = ChangesSummaryService.getInstance(project).summaries(set.changes, scope)
         val candidates = summaries.mapIndexed { index, summary -> if (index == set.own) own else summary?.candidates }
         val pairs = CrossFileMoves.match(candidates)
@@ -101,18 +105,32 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         return null
     }
 
-    private fun summariesArrived() {
-        if (!project.isDisposed) project.messageBus.syncPublisher(TOPIC).changed()
-    }
-
-    /** Tells the open outlines that summaries of their change sets arrived. */
-    fun interface Listener {
-        fun changed()
-    }
-
     companion object {
-        @Topic.ProjectLevel
-        val TOPIC: Topic<Listener> = Topic(Listener::class.java, Topic.BroadcastDirection.NONE)
+        /**
+         * The change set among [sets] and its index of the diff's own file (R3 to R5). A set that holds [change] itself
+         * comes first. A file is matched by its path only when the diff gives no change or [isLocal] says its change is
+         * of the working copy: then a tree that holds the path, else [localSet], the local change list. A history or
+         * commit diff of a file that is also changed locally is never given the local changes (R5).
+         */
+        internal fun <T> choose(
+            sets: List<List<T>>,
+            change: T?,
+            filePath: String?,
+            isLocal: (T) -> Boolean,
+            localSet: () -> List<T>?,
+            pathIndex: (List<T>) -> Int,
+        ): kotlin.Pair<List<T>, Int>? {
+            if (change != null) {
+                sets.firstNotNullOfOrNull { set -> set.indexOf(change).takeIf { it >= 0 }?.let { set to it } }?.let { return it }
+                if (!isLocal(change)) return null
+            }
+            if (filePath != null && change == null) {
+                sets.firstNotNullOfOrNull { set -> pathIndex(set).takeIf { it >= 0 }?.let { set to it } }?.let { return it }
+            }
+            val local = localSet() ?: return null
+            val index = change?.let { local.indexOf(it) }?.takeIf { it >= 0 } ?: pathIndex(local)
+            return if (index >= 0) local to index else null
+        }
 
         fun getInstance(project: Project): CrossFileMoveService = project.service()
 

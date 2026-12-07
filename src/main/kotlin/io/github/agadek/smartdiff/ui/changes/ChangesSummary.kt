@@ -310,6 +310,8 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
      */
     inner class SummaryScope internal constructor(
         private val maxExtraEntries: Int,
+        /** Whether this scope is a tree's, whose changes are a change set (relationships/09 R3); an outline's is not. */
+        internal val isTree: Boolean = true,
         private val refresh: () -> Unit,
     ) : com.intellij.openapi.Disposable {
         internal val cache = ConcurrentHashMap<Key, Entry>()
@@ -427,7 +429,8 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         parent: com.intellij.openapi.Disposable,
         refresh: () -> Unit,
         maxExtraEntries: Int = MAX_EXTRA_ENTRIES,
-    ): SummaryScope = SummaryScope(maxExtraEntries, refresh).also { com.intellij.openapi.util.Disposer.register(parent, it) }
+        isTree: Boolean = true,
+    ): SummaryScope = SummaryScope(maxExtraEntries, isTree, refresh).also { com.intellij.openapi.util.Disposer.register(parent, it) }
 
     /**
      * The summary of each of [changes], or null where it is not known yet or there is none: a file without an engine, a
@@ -750,9 +753,9 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             if (other === scope || other.isDisposed) null else (other.cache[key] as? Entry.Done)?.takeIf { it.retried || it.retryAt == Long.MAX_VALUE }
         }
 
-    /** The change sets the trees last asked for, other than [except]'s, most recent scope last (relationships/09 R3). */
-    internal fun changeSets(except: SummaryScope?): List<List<Change>> =
-        scopes.filter { it !== except && !it.isDisposed && it.changes.isNotEmpty() }.map { it.changes }
+    /** The change sets the trees last asked for (relationships/09 R3); an outline's own scope is not a tree's. */
+    internal fun changeSets(): List<List<Change>> =
+        scopes.filter { it.isTree && !it.isDisposed && it.changes.isNotEmpty() }.map { it.changes }
 
     /** A failed result for the time limit, or null when the cancellation came from somewhere else, such as project disposal. */
     private fun timedOut(engine: ComparisonEngine, deadline: Deadline, limits: Limits): ComparisonResult? =
