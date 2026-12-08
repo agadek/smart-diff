@@ -581,6 +581,28 @@ class ChangesTreeInteractionTest : BasePlatformTestCase() {
         assertEquals("the release reaches the platform handler once", listOf(1), platformClicks)
     }
 
+    fun `test R22 a double-click left of a plain row's label still reaches the platform handler`() {
+        // changes-tree/02-changes-tree-declarations R22: only SMART rows change; a plain row stays the platform's
+        val tree = summarizedTree(modified("Cart.java"), modified("notes.txt"))
+        val plain = plainRow(tree)
+        val path = TreePath(plain.path)
+        reveal(tree, path)
+        val platformClicks = mutableListOf<Int>()
+        tree.doubleClickHandler = Processor { e -> platformClicks += e.clickCount; true }
+        ChangesTreeSetup.configure(tree, suppressExpansion = true)
+        val bounds = tree.getPathBounds(path) ?: error("row is not visible: $path")
+        check(bounds.x > 2) { "the plain row has no space left of its label" }
+
+        val point = Point(bounds.x - 2, bounds.y + bounds.height / 2)
+        val event = MouseEvent(
+            tree, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0, point.x, point.y, 2, false, MouseEvent.BUTTON1,
+        )
+
+        // The installed handler itself, so the platform listener's own hit test does not decide the result.
+        assertTrue("the double-click is handled", tree.doubleClickHandler!!.process(event))
+        assertEquals("the platform handler gets the double-click", listOf(2), platformClicks)
+    }
+
     fun `test R22 the row lookup covers the full width and only the rows`() {
         // changes-tree/02-changes-tree-declarations R22
         val tree = summarizedTree(modified("Cart.java"))

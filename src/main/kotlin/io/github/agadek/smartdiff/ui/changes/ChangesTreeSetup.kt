@@ -255,12 +255,13 @@ internal object ChangesTreeSetup {
 
         override fun process(e: MouseEvent): Boolean {
             val path = rowPathAt(tree, e.x, e.y) ?: return platform?.process(e) ?: false
+            val node = path.lastPathComponent
+            // Any other row is the platform's, wherever it is clicked (changes-tree/02 R22 changes only SMART rows).
+            if (node !is DeclarationNode && !isSummaryRow(node)) return platform?.process(e) ?: false
             if (isExpandControlClick(tree, path, e)) return false
 
-            val node = path.lastPathComponent
             if (node is DeclarationNode) return openDeclaration(tree, node)
-            if (isSummaryRow(node)) return openSummaryFromDoubleClick(tree, node as ChangesBrowserNode<*>, e, platform)
-            return platform?.process(e) ?: false
+            return openSummaryFromDoubleClick(tree, node as ChangesBrowserNode<*>, e, platform)
         }
     }
 
