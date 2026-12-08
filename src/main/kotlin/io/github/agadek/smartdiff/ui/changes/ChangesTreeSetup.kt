@@ -231,7 +231,7 @@ internal object ChangesTreeSetup {
     /**
      * The row at a point anywhere across the tree's width, as the platform's double-click listener finds it. The tree
      * draws and selects a row across its full width, but `JTree.getPathForLocation` finds it only on its label, so a
-     * double-click on the icon or right of a short declaration label would miss the row (changes-tree/02 R22).
+     * double-click right of a short declaration label would miss the row (changes-tree/02 R22).
      */
     internal fun rowPathAt(tree: ChangesTree, x: Int, y: Int): TreePath? {
         val row = tree.getClosestRowForLocation(x, y)

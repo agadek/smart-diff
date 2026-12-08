@@ -37,6 +37,74 @@ The Tree-sitter languages have their own run, with the same list format and the 
 
 Its report is written to `build/reports/smartdiff-treesitter-validation/`.
 
+## 2026-12-08: Changes tree clicks and the single-click preview (#111, #144)
+
+This run re-checked the Changes tree's open behavior on `main` at `3dea507` (the content of `d3a013b`) in running IDEs,
+then checked the fix for the one failure it found. Every click, double-click, Enter and arrow key was real OS input,
+sent through a CGEvent helper with macOS Accessibility. Screen Recording was not available, so there are no
+screenshots: the results were read from the IDE's accessibility tree (window and tab titles, the outline's selected
+row), and the selected tree row was confirmed with Cmd+C in the tree before each double-click or Enter.
+
+**Fixture.** A Git repository with a modified `Cart.java` (changed class header, changed `total()`, added
+`isEmpty()` and `iterator()`), a modified plain `notes.txt` and an intent-to-add `Added.java`, all uncommitted.
+
+### IntelliJ IDEA Community 2025.1.3, before the fix
+
+The sandbox IDE from `./gradlew runIde`, Commit tool window, default settings unless a row says otherwise.
+
+| Check | Result |
+| --- | --- |
+| R17, R18: double-click and Enter on the summarized `Cart.java` | Pass. Both open `Commit: Cart.java`, the diff with the outline shown. |
+| R17, R18: the plain `notes.txt` | Pass. Both open `Commit: notes.txt`, as for `Cart.java`. |
+| R17, R18 with *diff preview on double-click* off | Pass. Both rows open their plain source editor (`Cart.java`, `notes.txt`). |
+| R9: Enter on `method total()` | Pass. Opens `Cart.java` with `method total()  changed` selected in the outline. |
+| R14: double-click on a declaration row | **Fail.** On `method total()`, `class Cart` and `method isEmpty()`, a double-click on the label text opened the diff with the row selected, but a double-click right of the label, in the empty part of the row, opened nothing, with the preview setting on and off. `idea.log` had no warning. |
+| R20: Right and Left on `Cart.java` | Pass. Right expands it to `class Cart`, `total()`, `isEmpty()`, `iterator()`; Left collapses it. |
+| Single click with the editor-tab preview off | Pass. Three single clicks each on `Cart.java` and `notes.txt` opened no tab. |
+| R19 / #144, editor tab | Pass. With the registry key `show.diff.preview.as.editor.tab.with.single.click=true`, a single click opens `Commit: notes.txt` and `Commit: Cart.java`. |
+| R19 / #144, splitter | Pass. With the advanced setting *Use modal commit interface for Git and Mercurial* (`git.non.modal.commit`) on, Git → Local Changes shows the Preview Diff splitter, and it follows single clicks: `notes.txt` (1 difference), `Cart.java` (3 differences), `Added.java`. Unchecking *Use non-modal commit interface* alone did not produce the splitter. |
+| #144, SMART Diff off control | Pass. With `showChangesSummary` and `showChangesDeclarations` off, the editor-tab and splitter previews behave as with them on, for both rows. |
+| R16: the declaration diff cannot be opened | Pass. In a local build with the platform action's class name deliberately broken (not committed), Enter on `method total()` opened the file's diff with no outline row selected, and `idea.log` logged `Cannot call the platform's Changes diff action; opening the file's diff instead` with `ClassNotFoundException`. |
+
+**Cause of the R14 failure.** The plugin's double-click and press handlers looked the row up with
+`JTree.getPathForLocation`, which only hits a row's label, while the tree draws and selects the row across its full
+width and the platform's own double-click listener finds the row there too. A double-click right of a declaration's
+label therefore fell through to the platform's handler, which skips helper nodes, so nothing opened. A file row right
+of its label also opened nothing, through the same path. The fix looks the row up across the full width
+([changes-tree/02](specs/changes-tree/02-changes-tree-declarations.md) R22).
+
+### IntelliJ IDEA Community 2025.1.3, with the fix
+
+| Double-click on | Result |
+| --- | --- |
+| `method total()`, label | Opens `Cart.java` with `method total()  changed` selected. |
+| `method total()`, far right of the row | Opens `Cart.java` with `method total()  changed` selected (failed before the fix). |
+| `class Cart`, far right of the row | Opens `Cart.java` with `class Cart  changed` selected (failed before the fix). |
+| `Cart.java`, label and far right | Opens `Commit: Cart.java`. |
+| Inclusion checkbox and icon at the row's left edge | Nothing opens, on declaration rows, `Cart.java` and the plain `notes.txt` alike: the platform keeps that area for the inclusion toggle. |
+| `Cart.java`'s expand arrow | A single click only expands or collapses; a double-click toggles twice and opens nothing. |
+| Enter on `method total()` | Opens `Cart.java` with `total()` selected. |
+
+`./gradlew buildPlugin check` passed (1868 tests), and `verifyPlugin` passed for the idea, pycharm, rustrover,
+webstorm, goland, phpstorm and datagrip families on 251 and 263.
+
+### IntelliJ IDEA Ultimate 2026.3.1, with the fix
+
+`IU-263.8311.190`, a copy of the cached distribution with its own config, system, plugins and log folders and the
+plugin from the fixed build, Commit tool window, default settings.
+
+| Check | Result |
+| --- | --- |
+| R17, R18: double-click and Enter on `Cart.java` and `notes.txt` | Pass. All four open `Commit: <file>`, the same for both rows. |
+| R9, R14, R22: `method total()` | Pass. A double-click on the label, a double-click far right of the row and Enter each open `Cart.java` with `method total()  changed` selected. |
+| R20: Right and Left on `Cart.java` | Pass. |
+| R19 / #144, editor tab | Not applicable. 2026.3 has no single-click editor-tab preview: the registry key `show.diff.preview.as.editor.tab.with.single.click` is gone and the Commit tool window only offers *Show on Double-Click: Diff / Source*. Single clicks on `notes.txt` and `Cart.java` open nothing, the same for both rows. |
+| R19 / #144, splitter | Pass. With `git.non.modal.commit` on, the Git → Local Changes preview follows single clicks on `notes.txt`, `Cart.java` and `Added.java`. |
+
+#111 and #144 are covered: every changes-tree/02 row-opening requirement (R9, R14, R16 to R20, R22) passed by hand on
+2025.1.3, and all but R16 on 2026.3.1; the single-click preview behaves the same for summarized and plain rows in both
+of its forms, with SMART Diff on and off.
+
 ## 2026-11-30: changed runs and code moves for Tree-sitter languages and Rust
 
 [Fine-grained differencing](specs/declarations/10-fine-grained-differencing.md) R24 and R25 and [moves inside

@@ -68,7 +68,7 @@ Phase B5 of the [format coverage plan](FORMAT-COVERAGE.md#5-phases): a Ruby prov
 
 ### Changes tree opening bugs
 
-Before the other UI ideas: a double-click on a Changes tree file or declaration row opens nothing (issue #111), and the single-click preview is not verified with both preview settings (issue #144). Both sit on the review path that review across files uses.
+Before the other UI ideas: a double-click on a Changes tree file or declaration row opens nothing (issue #111), and the single-click preview is not verified with both preview settings (issue #144). Both sit on the review path that review across files uses. Checked by hand on 2025.1.3 and 2026.3.1 on 2026-12-08: a double-click right of a declaration's label opened nothing and is fixed ([changes-tree/02](specs/changes-tree/02-changes-tree-declarations.md) R22); the rest passed ([VALIDATION.md](VALIDATION.md#2026-12-08-changes-tree-clicks-and-the-single-click-preview-111-144)).
 
 ### Code moved or extracted to another file
 
