@@ -51,7 +51,7 @@ Thresholds: 0.7 is the rename pairing floor of the declaration matcher (`RENAME_
 
 ### Settings (R1, R24, R25)
 
-`SettingsState.linkCrossFileMoves = true`, "Link declarations moved to another file", the last checkbox of the "Interface" group (settings/01 R38). It is part of the outline's display snapshot: changing it rebuilds open outlines from their kept results (R25), and the trees rebuild through the settings listener. With it off no link is matched or shown, and the trees' summaries are passed on unchanged (R24). Candidates are still stored in the summaries, which changes nothing that is shown.
+`SettingsState.linkCrossFileMoves = true`, "Link code moved or extracted to another file", the last checkbox of the "Interface" group (settings/01 R38). It is part of the outline's display snapshot: changing it rebuilds open outlines from their kept results (R25), and the trees rebuild through the settings listener. With it off no link is matched or shown, and the trees' summaries are passed on unchanged (R24). Candidates are still stored in the summaries, which changes nothing that is shown.
 
 ### Failure behaviour
 

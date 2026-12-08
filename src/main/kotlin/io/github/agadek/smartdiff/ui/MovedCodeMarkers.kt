@@ -124,12 +124,13 @@ internal class RelationshipGutterIcon(
             if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(e.dataContext)
         }
 
-        /** Lists "Go to Moved Declaration" and "Compare with Original" for [link] under the clicked icon (relationships/09 R21). */
+        /** Lists the Go to action and "Compare with Original" for [link] under the clicked icon (relationships/09 R21, relationships/10 R16). */
         fun chooseCrossFileAction(link: CrossFileLink, e: AnActionEvent, goTo: (CrossFileLink) -> Unit, compare: (CrossFileLink) -> Unit) {
-            val actions = listOf(OutlinePanel.GO_TO_MOVED_DECLARATION, OutlinePanel.COMPARE_WITH_ORIGINAL)
+            val goToText = OutlinePanel.goToText(link)
+            val actions = listOf(goToText, OutlinePanel.COMPARE_WITH_ORIGINAL)
             val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(actions)
                 .setTitle(link.note)
-                .setItemChosenCallback { if (it == OutlinePanel.GO_TO_MOVED_DECLARATION) goTo(link) else compare(link) }
+                .setItemChosenCallback { if (it == goToText) goTo(link) else compare(link) }
                 .createPopup()
             val mouse = e.inputEvent as? MouseEvent
             if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(e.dataContext)

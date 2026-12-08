@@ -5,6 +5,7 @@
 ### Added
 
 - Riskiest changes first: with "List behaviour changes first", in the "Interface" group on the settings page, the outline lists the changed, added, removed and signature-changed declarations of each class before the ones that were only moved, reformatted, rewritten or had comments changed. "Next Change" and "Mark Reviewed and Go to Next Unreviewed" follow the same order, so the review starts with what may change behaviour. It is off by default, and the file order stays the default.
+- Extractions across files: a method or function added to one file of a commit, pull request or change list whose code was removed from a method in another file shows `extracted from summary in OrderService.java`, and the method it came from shows `code extracted to costFor in PriceCalculator.java`, in the outline, the Changes tree and the review trees. "Go to Original Declaration" and "Go to Extracted Declaration" open the other file's diff with the declaration selected, and "Compare with Original" shows the extracted lines beside the new method. The setting is renamed "Link code moved or extracted to another file".
 
 ### Fixed
 

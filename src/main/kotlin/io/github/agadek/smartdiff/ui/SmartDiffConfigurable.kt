@@ -221,7 +221,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                 }.enabledIf(markMovedCode.selected)
                 // settings/01 R38, relationships/09 R1.
                 row {
-                    toggle("Link declarations moved to another file")
+                    toggle("Link code moved or extracted to another file")
                         .bindSelected(settings::linkCrossFileMoves)
                         .comment("A declaration removed from one file of a commit, pull request or change list and added to another says where it went, with \"Go to Moved Declaration\" and \"Compare with Original\".")
                 }

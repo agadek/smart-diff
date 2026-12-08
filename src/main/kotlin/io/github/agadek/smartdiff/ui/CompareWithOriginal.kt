@@ -17,7 +17,8 @@ import javax.swing.JComponent
 import javax.swing.JPanel
 
 /**
- * The "Compare with Original" popup of a cross-file move (relationships/09 R15 to R18): a side-by-side diff of just the
+ * The "Compare with Original" popup of a cross-file move (relationships/09 R15 to R18) or extraction (relationships/10
+ * R13, R14): a side-by-side diff of just the
  * moved declaration, the removed code on the left and the added code on the right, each titled with its file and lines,
  * with a button that opens the same comparison in a diff window.
  */
@@ -33,8 +34,9 @@ internal object CompareWithOriginal {
     fun sides(link: CrossFileLink, ownText: CharSequence, otherText: CharSequence): Sides {
         val ownName = link.files[link.ownFile].name
         val otherName = link.files[link.otherFile].name
-        val own = CrossFileMoves.code(ownText, link.own.range) to "$ownName, ${CrossFileMoves.lines(ownText, link.own.range)}"
-        val other = CrossFileMoves.code(otherText, link.other.range) to "$otherName, ${CrossFileMoves.lines(otherText, link.other.range)}"
+        // relationships/10 R13: an extraction's source side is the extracted lines, not the whole declaration.
+        val own = CrossFileMoves.code(ownText, link.ownRange) to "$ownName, ${CrossFileMoves.lines(ownText, link.ownRange)}"
+        val other = CrossFileMoves.code(otherText, link.otherRange) to "$otherName, ${CrossFileMoves.lines(otherText, link.otherRange)}"
         val (old, new) = if (link.removed) own to other else other to own
         return Sides(old.first, old.second, new.first, new.second, if (link.removed) otherName else ownName)
     }
@@ -43,7 +45,7 @@ internal object CompareWithOriginal {
     fun title(link: CrossFileLink): String {
         val from = link.files[if (link.removed) link.ownFile else link.otherFile].name
         val to = link.files[if (link.removed) link.otherFile else link.ownFile].name
-        return "${link.own.subject.name}: $from → $to"
+        return "${link.addedName}: $from → $to"
     }
 
     private fun request(project: Project, link: CrossFileLink, sides: Sides): SimpleDiffRequest {

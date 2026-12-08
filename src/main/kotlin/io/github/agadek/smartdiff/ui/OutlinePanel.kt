@@ -145,30 +145,51 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** Opens the other file's diff of the selected row's cross-file move (relationships/09 R14, R19). */
+    /**
+     * Opens the other file's diff of the selected row's cross-file move or extraction (relationships/09 R14, R19,
+     * relationships/10 R12). Its text names the other end: the moved, the extracted or the original declaration.
+     */
     internal val goToCrossFileMoveAction = object : DumbAwareAction(
-        GO_TO_MOVED_DECLARATION, "Open the diff of the other file with the moved declaration selected", null,
+        GO_TO_MOVED_DECLARATION, "Open the diff of the other file with the other declaration selected", null,
     ) {
         override fun actionPerformed(e: AnActionEvent) {
-            selectedItem()?.crossFileMove?.let(controller::goToCrossFileMove)
+            chooseCrossFileLink(e) { controller.goToCrossFileMove(it) }
         }
         override fun update(e: AnActionEvent) {
-            e.presentation.isEnabledAndVisible = selectedItem()?.crossFileMove != null
+            val links = selectedItem()?.crossFileLinks.orEmpty()
+            e.presentation.isEnabledAndVisible = links.isNotEmpty()
+            if (links.isNotEmpty()) e.presentation.text = goToText(links)
         }
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** Shows the selected row's cross-file move side by side with its original (relationships/09 R15, R19). */
+    /** Shows the selected row's cross-file move or extraction side by side with its original (relationships/09 R15, R19, relationships/10 R13). */
     internal val compareCrossFileMoveAction = object : DumbAwareAction(
-        COMPARE_WITH_ORIGINAL, "Compare the removed declaration with the declaration added in the other file", null,
+        COMPARE_WITH_ORIGINAL, "Compare the original code with the code in the other file", null,
     ) {
         override fun actionPerformed(e: AnActionEvent) {
-            selectedItem()?.crossFileMove?.let(controller::compareCrossFileMove)
+            chooseCrossFileLink(e) { controller.compareCrossFileMove(it) }
         }
         override fun update(e: AnActionEvent) {
-            e.presentation.isEnabledAndVisible = selectedItem()?.crossFileMove != null
+            e.presentation.isEnabledAndVisible = selectedItem()?.crossFileLinks.orEmpty().isNotEmpty()
         }
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** Runs [action] on the selected row's only link, or on the one chosen from its notes (relationships/10 R15). */
+    private fun chooseCrossFileLink(e: AnActionEvent, action: (CrossFileLink) -> Unit) {
+        val links = selectedItem()?.crossFileLinks.orEmpty()
+        when {
+            links.isEmpty() -> return
+            links.size == 1 -> action(links.single())
+            else -> {
+                val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(links.map { it.note })
+                    .setItemChosenCallback { note -> links.firstOrNull { it.note == note }?.let(action) }
+                    .createPopup()
+                val mouse = e.inputEvent as? MouseEvent
+                if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(e.dataContext)
+            }
+        }
     }
 
     /** The context menu's mark actions; enabled from the selected row's markable nodes (outline/12 R2, R11, R14). */
@@ -1170,6 +1191,17 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         }
 
         const val GO_TO_MOVED_DECLARATION = "Go to Moved Declaration"
+        const val GO_TO_EXTRACTED_DECLARATION = "Go to Extracted Declaration"
+        const val GO_TO_ORIGINAL_DECLARATION = "Go to Original Declaration"
+
+        /** The Go to action's text for [links]: the one of their kind and end, or the move's when they differ (relationships/10 R12). */
+        fun goToText(links: List<CrossFileLink>): String = links.map(::goToText).distinct().singleOrNull() ?: GO_TO_MOVED_DECLARATION
+
+        fun goToText(link: CrossFileLink): String = when {
+            link.kind == CrossFileKind.MOVE -> GO_TO_MOVED_DECLARATION
+            link.removed -> GO_TO_EXTRACTED_DECLARATION
+            else -> GO_TO_ORIGINAL_DECLARATION
+        }
         const val COMPARE_WITH_ORIGINAL = "Compare with Original"
 
         fun escape(text: String) = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")

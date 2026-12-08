@@ -134,9 +134,15 @@ class OutlineItem(
     val evidence: List<String> = emptyList(),
     /** The relationship a relationship row shows (outline/19 R2). */
     val relationship: Relationship? = null,
-    /** The cross-file move a removed or added declaration's row is an end of (relationships/09 R10, R11). */
-    val crossFileMove: CrossFileLink? = null,
+    /**
+     * The cross-file moves and extractions a declaration's row is an end of (relationships/09 R10, R11,
+     * relationships/10 R8, R9), in the order their notes are shown.
+     */
+    val crossFileLinks: List<CrossFileLink> = emptyList(),
 ) {
+    /** The first of [crossFileLinks], or null. */
+    val crossFileMove: CrossFileLink? get() = crossFileLinks.firstOrNull()
+
     val isGroup: Boolean
         get() = kind == ItemKind.FORMATTING_GROUP || kind == ItemKind.UNCERTAIN_GROUP ||
             kind == ItemKind.UNANALYZED_GROUP || kind == ItemKind.SECTION
@@ -187,18 +193,18 @@ class OutlineItem(
 
     /** A copy of this row with new children, which keeps every other field. */
     internal fun withChildren(children: List<OutlineItem>): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, crossFileMove)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, crossFileLinks)
 
-    /** A copy with the note and link of a cross-file move added and new children (relationships/09 R10, R11). */
-    internal fun withCrossFileMove(link: CrossFileLink, children: List<OutlineItem>): OutlineItem =
+    /** A copy with the notes and links of cross-file moves and extractions added and new children (relationships/09 R10, R11). */
+    internal fun withCrossFileLinks(links: List<CrossFileLink>, children: List<OutlineItem>): OutlineItem =
         OutlineItem(
-            kind, title, tags, oldRange, newRange, details, children, listOfNotNull(note, link.note).joinToString(", "),
-            confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, link,
+            kind, title, tags, oldRange, newRange, details, children, (listOfNotNull(note) + links.map { it.note }).joinToString(", "),
+            confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, links,
         )
 
     /** A copy without the move marker, for a container tree row shown under the refactorings view's Other changes. */
     internal fun withoutMoved(): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, evidence = evidence, relationship = relationship, crossFileMove = crossFileMove)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, evidence = evidence, relationship = relationship, crossFileLinks = crossFileLinks)
 
     /** A copy of this row without its own labels or details, as a container of the rows that remain. */
     internal fun asContainer(children: List<OutlineItem>): OutlineItem =

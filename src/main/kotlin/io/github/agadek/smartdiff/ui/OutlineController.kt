@@ -898,7 +898,7 @@ class OutlineController internal constructor(
     }
 
     /** The links of this file's cross-file moves, matched for [crossFileFor] (relationships/09). */
-    private var crossFileLinks: Map<CrossFileMoves.End, CrossFileLink> = emptyMap()
+    private var crossFileLinks: Map<CrossFileMoves.End, List<CrossFileLink>> = emptyMap()
     private var crossFileFor: ComparisonResult? = null
     private var crossFileRequested: ComparisonResult? = null
     private var crossFileJob = 0L
@@ -914,7 +914,7 @@ class OutlineController internal constructor(
     }
 
     /** Test seam: finds the links of [result] off the event dispatch thread; null uses the project's change sets. */
-    internal var crossFileMatcher: ((ComparisonRequest, ComparisonResult) -> Map<CrossFileMoves.End, CrossFileLink>)? = null
+    internal var crossFileMatcher: ((ComparisonRequest, ComparisonResult) -> Map<CrossFileMoves.End, List<CrossFileLink>>)? = null
 
     private fun crossFileSummariesArrived() {
         if (disposed || !SmartDiffSettings.getInstance().linkCrossFileMoves) return
@@ -932,7 +932,7 @@ class OutlineController internal constructor(
         if (result.status != Status.ANALYZED && result.status != Status.PARTIAL) return
         val job = ++crossFileJob
         val formattingInline = SmartDiffSettings.getInstance().formattingOnlyInline
-        val matcher: (ComparisonRequest, ComparisonResult) -> Map<CrossFileMoves.End, CrossFileLink> =
+        val matcher: (ComparisonRequest, ComparisonResult) -> Map<CrossFileMoves.End, List<CrossFileLink>> =
             crossFileMatcher ?: { req, res -> crossFileLinksOf(req, res, formattingInline) }
         ApplicationManager.getApplication().executeOnPooledThread {
             val links = try {
@@ -955,10 +955,10 @@ class OutlineController internal constructor(
         }
     }
 
-    private fun notes(links: Map<CrossFileMoves.End, CrossFileLink>): Map<CrossFileMoves.End, String> =
-        links.mapValues { (_, link) -> link.note + "@" + link.other.range }
+    private fun notes(links: Map<CrossFileMoves.End, List<CrossFileLink>>): Map<CrossFileMoves.End, String> =
+        links.mapValues { (_, list) -> list.joinToString("|") { link -> link.note + "@" + link.otherRange } }
 
-    private fun crossFileLinksOf(request: ComparisonRequest, result: ComparisonResult, formattingInline: Boolean): Map<CrossFileMoves.End, CrossFileLink> {
+    private fun crossFileLinksOf(request: ComparisonRequest, result: ComparisonResult, formattingInline: Boolean): Map<CrossFileMoves.End, List<CrossFileLink>> {
         if (project.isDefault || disposed) return emptyMap()
         val service = CrossFileMoveService.getInstance(project)
         val set = service.changeSetOf(change, file?.path) ?: return emptyMap()

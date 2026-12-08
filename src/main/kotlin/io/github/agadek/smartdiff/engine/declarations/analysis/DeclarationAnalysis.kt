@@ -314,7 +314,8 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
                         val source = link.old.first()
                         Origin(matchedSubjects[source.range] ?: source.subject, source.range, contentOf(link).oldRange)
                     }
-                    node(declaration, null, declaration.range, Presence.ADDED, children).copy(extractedFrom = origins)
+                    node(declaration, null, declaration.range, Presence.ADDED, children)
+                        .copy(extractedFrom = origins, body = declaration.body)
                 }
             }
             ofNew[declaration] = builder
