@@ -29,6 +29,7 @@ Status: implemented, 2026-11-06
 - **R19** The diff preview shows a file row with a summary as it does a file without a summary.
 - **R20** A file row with a summary expands and collapses through the tree's expansion control.
 - **R21** A reviewed declaration row also shows the `reviewed` label, as [changes-tree/09](09-review-progress.md) specifies; the other labels stay as R3 says.
+- **R22** A double-click anywhere on a declaration row or a file row with a summary, its icon and the empty part of the row right of its label included, opens it as a double-click on its label does; a double-click on the expansion control does not.
 
 ## References
 
