@@ -29,7 +29,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Changes tree opening bugs](#changes-tree-opening-bugs) | Issues #111 and #144 |
 | [Code moved or extracted to another file](#code-moved-or-extracted-to-another-file) | Steps 1 and 2 specified and implemented: [relationships/09](specs/relationships/09-moves-across-files.md), [relationships/10](specs/relationships/10-extractions-across-files.md); the RefactorInsight points not specified yet; [UI idea 6](UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file) |
 | [Pull request comments](#pull-request-comments) | Not specified yet; [UI idea 7](UI-IDEAS.md#7-pr-comments-in-smart-diff) |
-| [Old and new signature](#old-and-new-signature) | Not specified yet; [UI idea 2](UI-IDEAS.md#2-old-and-new-signature) |
+| [Old and new signature](#old-and-new-signature) | Specified and implemented: [outline/22](specs/outline/22-old-and-new-signature.md); [UI idea 2](UI-IDEAS.md#2-old-and-new-signature) |
 | [Riskiest changes first](#riskiest-changes-first) | Specified and implemented: [outline/23](specs/outline/23-riskiest-changes-first.md); [UI idea 3](UI-IDEAS.md#3-riskiest-changes-first) |
 | [Labels and folding in the code](#labels-and-folding-in-the-code) | Not specified yet; [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
 | [Overview by change type across files](#overview-by-change-type-across-files) | Not specified yet; [UI idea 5](UI-IDEAS.md#5-overview-by-change-type-across-files) |
@@ -90,7 +90,7 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 
 ### Old and new signature
 
-*(UI idea 2)* Show what changed in a signature, such as `applyDiscount(Order, double → BigDecimal)`, in the outline row or its tooltip, and in the Changes tree rows and the Markdown summary. Size S. Reviewers in the RAID study rarely opened signature changes, so it ranks below the cross-file work.
+*(UI idea 2)* Show what changed in a signature, such as `applyDiscount(Order, double → BigDecimal)`, in the outline row or its tooltip, and in the Changes tree rows and the Markdown summary. Size S. Reviewers in the RAID study rarely opened signature changes, so it ranks below the cross-file work. Specified and implemented as [outline/22](specs/outline/22-old-and-new-signature.md), 2026-12-08: the row shows the parameters with `old → new`, `−old` and `+new`, in the outline, the trees, find and copied summaries, behind "Show old and new signature" in the "Interface" group; return types stay out, as signatures leave them out.
 
 ### Riskiest changes first
 

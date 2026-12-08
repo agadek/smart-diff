@@ -43,7 +43,7 @@ object SummaryMarkdown {
             lines += "- ${code(file.path)}: ${plain(file.summary.replace(" · ", ", "))}"
             fun visit(items: List<OutlineItem>, titles: List<String>, emittedDepth: Int) {
                 for (item in items) {
-                    val nextTitles = titles + item.title
+                    val nextTitles = titles + io.github.agadek.smartdiff.ui.SignatureTitles.shown(item)
                     // Container-only rows repeat a path without adding a change. Omit them; their changed children stay
                     // at this level and carry the full title path (R7, R8 and the spec's exact example).
                     val emit = emits(item)

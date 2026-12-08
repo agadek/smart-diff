@@ -90,6 +90,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Link declarations moved to another file of the change set (relationships/09 R1, settings/01 R38). */
         var linkCrossFileMoves: Boolean = true
 
+        /** Show what changed in a changed signature, such as `applyDiscount(Order, double → BigDecimal)` (outline/22 R1, settings/01 R39). */
+        var showOldSignature: Boolean = true
+
         /** Highlight the changed runs inside changed lines in the SMART Diff viewer (declarations/10 R1). */
         var highlightChangedTokens: Boolean = true
 
@@ -292,6 +295,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.linkCrossFileMoves
         set(value) = update { linkCrossFileMoves = value }
 
+    /** Whether a changed signature's row shows the old parameters too (outline/22 R1). Display-only: no new comparison (R9). */
+    var showOldSignature: Boolean
+        get() = current.showOldSignature
+        set(value) = update { showOldSignature = value }
+
     /**
      * Whether the SMART Diff viewer highlights changed runs in place of the native word highlights (declarations/10 R1).
      * Display-only: applying it rebuilds open outlines from the kept result without comparing again (R18).
@@ -428,6 +436,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.markMovedCode = old.markMovedCode
             it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.linkCrossFileMoves = old.linkCrossFileMoves
+            it.showOldSignature = old.showOldSignature
             it.highlightChangedTokens = old.highlightChangedTokens
             it.mergeGroupedBySide = old.mergeGroupedBySide
             it.mergeHideBothSides = old.mergeHideBothSides
@@ -466,7 +475,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         listOf(
             showChangesSummary, showChangesDeclarations, hiddenChangeTypes,
             formattingOnlyInline, maxChars, maxDeclarations, timeoutMillis, useStructureViewFallback, treeSitterLanguages,
-            markGeneratedFiles, summarizeGeneratedFiles, hideReviewed, linkCrossFileMoves,
+            markGeneratedFiles, summarizeGeneratedFiles, hideReviewed, linkCrossFileMoves, showOldSignature,
         )
 
     /** Told after the settings page is applied, so views that show results outside a diff can update. */

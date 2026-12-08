@@ -380,7 +380,11 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
                 kindChangedFrom = link?.takeIf { RelationshipKind.KIND_CHANGE in it.kinds }
                     ?.old?.first()?.subject?.let { (it as? Subject.Declaration)?.kind },
                 content = content(match),
-            ).let { if (it.content == Content.CHANGED && commentOnly(match)) it.copy(commentOnly = true) else it }
+            ).let { node ->
+                // outline/22 R2: the old signature, for the outline to show what changed.
+                val old = (declarationSubject(match.old) as? Subject.Declaration)?.signature
+                if (node.signatureChanged && old != (node.subject as? Subject.Declaration)?.signature) node.copy(oldSignature = old) else node
+            }.let { if (it.content == Content.CHANGED && commentOnly(match)) it.copy(commentOnly = true) else it }
                 .let { if (it.content == Content.CHANGED) it.copy(rewriteRules = rewriteRules(match)) else it }
                 .let { node -> changedRuns(match, node.content)?.let { node.copy(changedRuns = it, comparedByTokens = true) } ?: node }
             // The extracted code is highlighted on the old side, apart from the lines that really changed.
