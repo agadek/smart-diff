@@ -218,7 +218,7 @@ internal object ChangesTreeSetup {
             if (tree.getClientProperty(EXPANSION_SUPPRESSED) != true) return
             if (!SwingUtilities.isLeftMouseButton(e) || e.clickCount < 2) return
 
-            val path = tree.getPathForLocation(e.x, e.y) ?: return
+            val path = rowPathAt(tree, e.x, e.y) ?: return
             val node = path.lastPathComponent
             if (!isSummaryRow(node) && node !is DeclarationNode) return
             if (isExpandControlClick(tree, path, e)) return
@@ -226,6 +226,19 @@ internal object ChangesTreeSetup {
             tree.selectionPath = path
             e.consume()
         }
+    }
+
+    /**
+     * The row at a point anywhere across the tree's width, as the platform's double-click listener finds it. The tree
+     * draws and selects a row across its full width, but `JTree.getPathForLocation` finds it only on its label, so a
+     * double-click right of a short declaration label would miss the row (changes-tree/02 R22).
+     */
+    internal fun rowPathAt(tree: ChangesTree, x: Int, y: Int): TreePath? {
+        val row = tree.getClosestRowForLocation(x, y)
+        if (row < 0) return null
+        val bounds = tree.getRowBounds(row) ?: return null
+        if (y < bounds.y || y >= bounds.y + bounds.height) return null
+        return tree.getPathForRow(row)
     }
 
     /** A public hit test for the tree's expand control, left of the row bounds in a left-to-right tree. */
@@ -241,13 +254,14 @@ internal object ChangesTreeSetup {
     ) : Processor<MouseEvent> {
 
         override fun process(e: MouseEvent): Boolean {
-            val path = tree.getPathForLocation(e.x, e.y) ?: return platform?.process(e) ?: false
+            val path = rowPathAt(tree, e.x, e.y) ?: return platform?.process(e) ?: false
+            val node = path.lastPathComponent
+            // Any other row is the platform's, wherever it is clicked (changes-tree/02 R22 changes only SMART rows).
+            if (node !is DeclarationNode && !isSummaryRow(node)) return platform?.process(e) ?: false
             if (isExpandControlClick(tree, path, e)) return false
 
-            val node = path.lastPathComponent
             if (node is DeclarationNode) return openDeclaration(tree, node)
-            if (isSummaryRow(node)) return openSummaryFromDoubleClick(tree, node as ChangesBrowserNode<*>, e, platform)
-            return platform?.process(e) ?: false
+            return openSummaryFromDoubleClick(tree, node as ChangesBrowserNode<*>, e, platform)
         }
     }
 

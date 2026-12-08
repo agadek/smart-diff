@@ -539,6 +539,81 @@ class ChangesTreeInteractionTest : BasePlatformTestCase() {
         assertFalse("double-click on the row does not expand it", tree.isExpanded(path))
     }
 
+    fun `test R22 a double-click right of a declaration's label opens its diff`() {
+        // changes-tree/02-changes-tree-declarations R14, R22
+        val tree = summarizedTree(modified("Cart.java"))
+        val declaration = declarationRows(tree).first { it.childCount > 0 }
+        val path = TreePath((declaration as DefaultMutableTreeNode).path)
+        reveal(tree, path)
+        tree.doubleClickHandler = Processor { error("the platform handler must not handle a helper row") }
+        tree.collapsePath(path)
+        ChangesTreeSetup.configure(tree, suppressExpansion = true)
+        val point = tree.rightOfLabel(path)
+        assertNull("the point is outside the label", tree.getPathForLocation(point.x, point.y))
+
+        val shown = recordDiffs()
+        try {
+            tree.doubleClickAt(path, point)
+        } finally {
+            Disposer.dispose(shown)
+        }
+        assertTrue("a double-click right of the label opens the declaration's diff", shown.chains.isNotEmpty())
+        assertFalse("the double-click does not expand the row", tree.isExpanded(path))
+    }
+
+    fun `test R22 a double-click right of a summarized file row's label is not an expansion`() {
+        // changes-tree/02-changes-tree-declarations R17, R22
+        val tree = summarizedTree(modified("Cart.java"))
+        val summary = summaryRow(tree)
+        val path = TreePath(summary.path)
+        reveal(tree, path)
+        tree.collapsePath(path)
+        val platformClicks = mutableListOf<Int>()
+        tree.doubleClickHandler = Processor { e -> platformClicks += e.clickCount; true }
+        ChangesTreeSetup.configure(tree, suppressExpansion = true)
+
+        val point = tree.rightOfLabel(path)
+        tree.click(point, clickCount = 1)
+        val secondPress = tree.click(point, clickCount = 2)
+
+        assertTrue("the second press is consumed", secondPress.isConsumed)
+        assertFalse("the row does not expand", tree.isExpanded(path))
+        assertEquals("the release reaches the platform handler once", listOf(1), platformClicks)
+    }
+
+    fun `test R22 a double-click left of a plain row's label still reaches the platform handler`() {
+        // changes-tree/02-changes-tree-declarations R22: only SMART rows change; a plain row stays the platform's
+        val tree = summarizedTree(modified("Cart.java"), modified("notes.txt"))
+        val plain = plainRow(tree)
+        val path = TreePath(plain.path)
+        reveal(tree, path)
+        val platformClicks = mutableListOf<Int>()
+        tree.doubleClickHandler = Processor { e -> platformClicks += e.clickCount; true }
+        ChangesTreeSetup.configure(tree, suppressExpansion = true)
+        val bounds = tree.getPathBounds(path) ?: error("row is not visible: $path")
+        check(bounds.x > 2) { "the plain row has no space left of its label" }
+
+        val point = Point(bounds.x - 2, bounds.y + bounds.height / 2)
+        val event = MouseEvent(
+            tree, MouseEvent.MOUSE_CLICKED, System.currentTimeMillis(), 0, point.x, point.y, 2, false, MouseEvent.BUTTON1,
+        )
+
+        // The installed handler itself, so the platform listener's own hit test does not decide the result.
+        assertTrue("the double-click is handled", tree.doubleClickHandler!!.process(event))
+        assertEquals("the platform handler gets the double-click", listOf(2), platformClicks)
+    }
+
+    fun `test R22 the row lookup covers the full width and only the rows`() {
+        // changes-tree/02-changes-tree-declarations R22
+        val tree = summarizedTree(modified("Cart.java"))
+        val path = TreePath(summaryRow(tree).path)
+        reveal(tree, path)
+        val point = tree.rightOfLabel(path)
+        assertEquals(path, ChangesTreeSetup.rowPathAt(tree, point.x, point.y))
+        val last = tree.getRowBounds(tree.rowCount - 1)
+        assertNull("below the last row there is no row", ChangesTreeSetup.rowPathAt(tree, 10, last.y + last.height + 5))
+    }
+
     private enum class TestContext { LOCAL, COMMIT }
 
     private enum class Input { DOUBLE_CLICK, ENTER }
@@ -781,6 +856,13 @@ class ChangesTreeInteractionTest : BasePlatformTestCase() {
         }
 
         fun centerOf(path: TreePath): Point = point(path)
+
+        /** A point on the row of [path], in the empty part of the row right of its label. */
+        fun rightOfLabel(path: TreePath): Point {
+            val bounds = getPathBounds(path) ?: error("row is not visible: $path")
+            check(bounds.x + bounds.width + 20 < width) { "the row's label fills the tree" }
+            return Point(width - 10, bounds.y + bounds.height / 2)
+        }
 
         fun pressKey(keyCode: Int) {
             processKeyEvent(KeyEvent(this, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, keyCode, KeyEvent.CHAR_UNDEFINED))
