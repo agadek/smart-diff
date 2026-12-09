@@ -8,7 +8,7 @@ Status: implemented, 2026-12-04
 
 ## Requirements
 
-- **R1** "Link declarations moved to another file" on the settings page is on by default.
+- **R1** "Link code moved or extracted to another file" on the settings page is on by default.
 - **R2** While it is on, a diff of a file in a change set compares the removed declarations of every analyzed file of the change set with the added declarations of every other analyzed file of it, not only with the files open in the diff window.
 - **R3** The change set of a diff opened from the [Changes tree](../../GLOSSARY.md#changes-tree) or a [review tree](../../GLOSSARY.md#review-tree) is every file that tree shows, at most 500 files.
 - **R4** The change set of a diff of a local change opened elsewhere is the files of the local change list that holds it, at most 500 files.
@@ -36,7 +36,7 @@ Status: implemented, 2026-12-04
 
 ## Out of scope
 
-- Code extracted into another file, which is step 2 of the [UI idea](../../UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file).
+- Code extracted into another file, which is [relationships/10](10-extractions-across-files.md).
 - A declaration renamed or changed in kind while it moved to another file.
 - The merge window and three-sided diffs.
 - Cross-file cases in the [relationship benchmark](01-relationship-benchmark.md).

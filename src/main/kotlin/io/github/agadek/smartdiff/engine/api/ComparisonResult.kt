@@ -177,6 +177,12 @@ data class ChangeNode(
      * (relationships/08 R13). A move inside this declaration is not listed.
      */
     val codeMovedTo: List<Subject> = emptyList(),
+    /**
+     * Only for [Presence.ADDED] methods and functions: the new-side range of the body, inside the braces of a block body
+     * or the whole expression of an expression body, so code extracted from another file is compared without the
+     * declaration's header (relationships/10 R3); null when the engine does not know it.
+     */
+    val body: TextRange? = null,
 ) {
     /** Whether this node is a change by itself, not only because of its children. */
     val isChangedItself: Boolean

@@ -113,9 +113,9 @@ object SettingHelp {
             on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",
             off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",
         ),
-        "Link declarations moved to another file" to ToggleHelp(
-            on = "A declaration removed from one file of the change set and added to another shows `moved to OrderRepository.java` and `moved from OrderService.java`, with \"Go to Moved Declaration\" and \"Compare with Original\" in its context menu and gutter marker.",
-            off = "Such a declaration shows only as removed in one file and added in the other, as before this feature.",
+        "Link code moved or extracted to another file" to ToggleHelp(
+            on = "A declaration removed from one file of the change set and added to another shows `moved to OrderRepository.java` and `moved from OrderService.java`, with \"Go to Moved Declaration\" and \"Compare with Original\" in its context menu and gutter marker. A method extracted into another file shows `extracted from summary in OrderService.java`, and the method it came from `code extracted to costFor in PriceCalculator.java`.",
+            off = "Such declarations show only as removed, added or changed in each file, as before this feature.",
         ),
     )
 

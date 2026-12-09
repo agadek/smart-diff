@@ -217,6 +217,11 @@ _Avoid_: relocated, refactored
 A declaration removed from one file of a change set and added, with the same kind, name and signature and mostly the same code, to another file of it. Both stay removed and added, with a note naming the other file ([relationships/09](specs/relationships/09-moves-across-files.md)).
 _Avoid_: moved file, file move, cross-file relationship
 
+### Cross-file extraction
+
+An added method or function in one file of a change set whose body is mostly code removed from a changed declaration in another file of it. The new declaration stays added and the changed one changed, each with a note naming the other ([relationships/10](specs/relationships/10-extractions-across-files.md)).
+_Avoid_: extract and move, moved extraction
+
 ### Change set
 
 The files a diff belongs to: every file of the Changes tree or review tree it was opened from, or of the local change list that holds its file.

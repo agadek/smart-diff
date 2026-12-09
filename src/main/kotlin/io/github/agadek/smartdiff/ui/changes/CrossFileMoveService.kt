@@ -67,11 +67,13 @@ class CrossFileMoveService(private val project: Project) : Disposable {
      * The links of the diff's own file, matched with [own], its declarations as the outline found them, against the
      * summaries of the other files of [set]. A file whose summary is not known yet takes no part until it arrives (R22).
      */
-    fun linksOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope): Map<CrossFileMoves.End, CrossFileLink> {
+    fun linksOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope): Map<CrossFileMoves.End, List<CrossFileLink>> {
         val summaries = ChangesSummaryService.getInstance(project).summaries(set.changes, scope)
         val candidates = summaries.mapIndexed { index, summary -> if (index == set.own) own else summary?.candidates }
         val pairs = CrossFileMoves.match(candidates)
-        return CrossFileMoves.linksOf(set.own, set.files, candidates, pairs)
+        // relationships/10 R2: extractions are found in the same change set as moves.
+        val extractions = CrossFileMoves.matchExtractions(candidates, pairs, cancellation = { com.intellij.openapi.progress.ProgressManager.checkCanceled() })
+        return CrossFileMoves.linksOf(set.own, set.files, candidates, pairs, extractions)
     }
 
     /**
@@ -144,7 +146,7 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         fun annotate(project: Project, changes: List<Change>, summaries: List<FileSummary?>): List<FileSummary?> {
             if (!enabled() || summaries.count { it != null && it.candidates.isNotEmpty() } < 2) return summaries
             val files = files(changes, project.basePath)
-            val links = CrossFileMoves.links(files, summaries.map { it?.candidates })
+            val links = CrossFileMoves.links(files, summaries.map { it?.candidates }) { com.intellij.openapi.progress.ProgressManager.checkCanceled() }
             return summaries.mapIndexed { index, summary ->
                 if (summary == null || links[index].isEmpty()) summary else summary.withItems(CrossFileMoves.annotate(summary.items, links[index]))
             }
