@@ -183,8 +183,11 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             links.isEmpty() -> return
             links.size == 1 -> action(links.single())
             else -> {
-                val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(links.map { it.note })
-                    .setItemChosenCallback { note -> links.firstOrNull { it.note == note }?.let(action) }
+                // relationships/10 R15: chosen by position, as two links can share a note, such as overloads.
+                val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(links.indices.toList())
+                    .setRenderer(SimpleListCellRenderer.create("") { links[it].note })
+                    .setTitle(CHOOSE_CROSS_FILE_LINK)
+                    .setItemChosenCallback { index -> action(links[index]) }
                     .createPopup()
                 val mouse = e.inputEvent as? MouseEvent
                 if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(e.dataContext)
@@ -1192,6 +1195,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         const val GO_TO_MOVED_DECLARATION = "Go to Moved Declaration"
         const val GO_TO_EXTRACTED_DECLARATION = "Go to Extracted Declaration"
+        const val CHOOSE_CROSS_FILE_LINK = "Choose the Code in Another File"
         const val GO_TO_ORIGINAL_DECLARATION = "Go to Original Declaration"
 
         /** The Go to action's text for [links]: the one of their kind and end, or the move's when they differ (relationships/10 R12). */

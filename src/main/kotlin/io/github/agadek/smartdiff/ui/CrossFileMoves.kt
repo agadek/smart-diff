@@ -175,10 +175,27 @@ object CrossFileMoves {
         val tokens = ordered(oldText, range)
         val removed = BooleanArray(tokens.keys.size) { i -> runs.any { tokens.starts[i] >= it.start && tokens.ends[i] <= it.end } }
         if (removed.none { it }) return null
+        keepOnlyLongRuns(removed)
         return MoveCandidate(
             true, subject, range, path, IntArray(0), parent,
             changed = true, sequence = tokens.keys, starts = tokens.starts, ends = tokens.ends, removedTokens = removed,
         )
+    }
+
+    /**
+     * As extraction detection counts a source's removed code (EXTRACTION-DETECTION.md §4.3, declarations/05 R17): a run
+     * of kept tokens shorter than [CrossFileTiling.MIN_TILE] counts as removed too, since the call that replaced the
+     * extracted code often repeats a few of its tokens (relationships/10 R5).
+     */
+    internal fun keepOnlyLongRuns(removed: BooleanArray) {
+        var i = 0
+        while (i < removed.size) {
+            if (removed[i]) { i++; continue }
+            var j = i
+            while (j < removed.size && !removed[j]) j++
+            if (j - i < CrossFileTiling.MIN_TILE) for (k in i until j) removed[k] = true
+            i = j
+        }
     }
 
     /** The token hashes of [text], sorted. */
@@ -358,9 +375,13 @@ object CrossFileMoves {
     }
 
     /** The links of every file of the set, matched once. */
-    fun links(files: List<CrossFileFile>, candidates: List<List<MoveCandidate>?>): List<Map<End, List<CrossFileLink>>> {
+    fun links(
+        files: List<CrossFileFile>,
+        candidates: List<List<MoveCandidate>?>,
+        cancellation: Cancellation = Cancellation.NONE,
+    ): List<Map<End, List<CrossFileLink>>> {
         val pairs = match(candidates)
-        val extractions = matchExtractions(candidates, pairs)
+        val extractions = matchExtractions(candidates, pairs, cancellation)
         return files.indices.map { linksOf(it, files, candidates, pairs, extractions) }
     }
 

@@ -146,7 +146,7 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         fun annotate(project: Project, changes: List<Change>, summaries: List<FileSummary?>): List<FileSummary?> {
             if (!enabled() || summaries.count { it != null && it.candidates.isNotEmpty() } < 2) return summaries
             val files = files(changes, project.basePath)
-            val links = CrossFileMoves.links(files, summaries.map { it?.candidates })
+            val links = CrossFileMoves.links(files, summaries.map { it?.candidates }) { com.intellij.openapi.progress.ProgressManager.checkCanceled() }
             return summaries.mapIndexed { index, summary ->
                 if (summary == null || links[index].isEmpty()) summary else summary.withItems(CrossFileMoves.annotate(summary.items, links[index]))
             }

@@ -237,4 +237,14 @@ class CrossFileExtractionsTest {
         val candidates = listOf(candidates(service()), candidates(added(costForSubject to costFor)))
         assertTrue(CrossFileMoves.matchExtractions(candidates, maxWork = 10).isEmpty())
     }
+
+    @Test
+    fun `test relationships 10 R5 kept runs shorter than a tile count as removed`() {
+        // A call repeating two tokens of the extracted code splits the changed run; those tokens count as removed.
+        val removed = booleanArrayOf(false, false, false, false, false, false, true, true, false, false, true, true, false)
+        CrossFileMoves.keepOnlyLongRuns(removed)
+        assertTrue("the header run of 6 stays kept", (0..5).none { removed[it] })
+        assertTrue("a run of 2 between changed runs counts as removed", removed[8] && removed[9])
+        assertTrue("the closing run of 1 counts as removed", removed[12])
+    }
 }

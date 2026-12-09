@@ -223,7 +223,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                 row {
                     toggle("Link code moved or extracted to another file")
                         .bindSelected(settings::linkCrossFileMoves)
-                        .comment("A declaration removed from one file of a commit, pull request or change list and added to another says where it went, with \"Go to Moved Declaration\" and \"Compare with Original\".")
+                        .comment("A declaration moved to another file of a commit, pull request or change list, or a method extracted into one, says where its code went or came from, with \"Go to\" and \"Compare with Original\" actions.")
                 }
             }
             group("Default Comparison Engine") {
