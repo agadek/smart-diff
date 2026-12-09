@@ -270,6 +270,25 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.linkCrossFileMoves)
     }
 
+    // outline/23-riskiest-changes-first R1, R12; settings/01-settings-page R40
+    fun `test outline 23 R1 behaviour changes first is off by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertFalse(settings.riskiestChangesFirst)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.riskiestChangesFirst = true
+
+        assertTrue(settings.state.riskiestChangesFirst)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertTrue("changing another setting keeps it", settings.riskiestChangesFirst)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { riskiestChangesFirst = true })
+        assertTrue("a stored true value is read back", settings.riskiestChangesFirst)
+    }
+
     // outline/20-label-legend R1, R10, R12; settings/01-settings-page R34
     fun `test outline 20 R1 the legend is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

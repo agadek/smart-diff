@@ -217,6 +217,28 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 23 R1 the behaviour changes first checkbox is in the Interface group, off and stored`() {
+        // outline/23-riskiest-changes-first R1; settings/01-settings-page R40
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "List behaviour changes first")
+            assertFalse("the checkbox starts off", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals("after the legend", boxes.indexOf("Show label legend and first-run hint") + 1, boxes.indexOf("List behaviour changes first"))
+            assertTrue("before the relationship markers", boxes.indexOf("List behaviour changes first") < boxes.indexOf("Group relationship markers in the editor gutter"))
+
+            box.isSelected = true
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertTrue("applying stores the setting", settings.riskiestChangesFirst)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 20 R1 the legend checkbox is in the Interface group and is stored`() {
         // outline/20-label-legend R1, R10; settings/01-settings-page R34
         val configurable = SmartDiffConfigurable()

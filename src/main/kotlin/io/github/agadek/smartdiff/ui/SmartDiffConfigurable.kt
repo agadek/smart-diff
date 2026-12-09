@@ -207,6 +207,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::labelLegend)
                         .comment("A help button in the outline explains each label, and a notice points to it once.")
                 }
+                // settings/01 R40, outline/23 R1.
+                row {
+                    toggle("List behaviour changes first")
+                        .bindSelected(settings::riskiestChangesFirst)
+                        .comment("Inside each class or other container, the outline lists behaviour changes (changed, signature changed, added, removed, rename candidate) before moved, formatting-only, rewrite-only and comment-only ones.")
+                }
                 row {
                     // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.
                     toggle("Group relationship markers in the editor gutter")

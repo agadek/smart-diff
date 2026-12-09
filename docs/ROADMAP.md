@@ -1,6 +1,6 @@
 # SMART Diff Roadmap
 
-Status: 2026-12-07. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
+Status: 2026-12-09. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
 
 The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). 0.6.0-rc.2, a release candidate with the work marked "next release" below and the [interface improvements](#interface-improvements), is pending the [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md) and [0.6.0-rc.2](releases/0.6.0-rc.2-manual-check.md) manual checks.
 
@@ -30,7 +30,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Code moved or extracted to another file](#code-moved-or-extracted-to-another-file) | Step 1 specified and implemented: [relationships/09](specs/relationships/09-moves-across-files.md); step 2 not specified yet; [UI idea 6](UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file) |
 | [Pull request comments](#pull-request-comments) | Not specified yet; [UI idea 7](UI-IDEAS.md#7-pr-comments-in-smart-diff) |
 | [Old and new signature](#old-and-new-signature) | Not specified yet; [UI idea 2](UI-IDEAS.md#2-old-and-new-signature) |
-| [Riskiest changes first](#riskiest-changes-first) | Not specified yet; [UI idea 3](UI-IDEAS.md#3-riskiest-changes-first) |
+| [Riskiest changes first](#riskiest-changes-first) | Specified and implemented: [outline/23](specs/outline/23-riskiest-changes-first.md); [UI idea 3](UI-IDEAS.md#3-riskiest-changes-first) |
 | [Labels and folding in the code](#labels-and-folding-in-the-code) | Not specified yet; [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
 | [Overview by change type across files](#overview-by-change-type-across-files) | Not specified yet; [UI idea 5](UI-IDEAS.md#5-overview-by-change-type-across-files) |
 | [Later](#later) | Not specified yet |
@@ -94,7 +94,7 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 
 ### Riskiest changes first
 
-*(UI idea 3)* An optional order that lists behaviour changes (changed, signature, added, removed) before moved, formatting-only, rewrite-only and comment-only ones. Size S–M. Whether it earns a control next to the change type filter waits for the [usability study](#usability-validation).
+*(UI idea 3)* An optional order that lists behaviour changes (changed, signature, added, removed) before moved, formatting-only, rewrite-only and comment-only ones. Size S–M. Whether it earns a control next to the change type filter waits for the [usability study](#usability-validation). Specified and implemented as [outline/23](specs/outline/23-riskiest-changes-first.md), 2026-12-09: inside each container, rows with a behaviour change come before moved, formatting-only, rewrite-only and comment-only ones, in the container tree and under the refactorings view's Other changes, and review navigation follows the order. It is behind "List behaviour changes first" in the "Interface" group, off by default; the toolbar control still waits for the study.
 
 ### Labels and folding in the code
 

@@ -91,6 +91,7 @@ internal object SettingExamples {
         "Quieter outline rows",
         "Review navigation in the outline",
         "Mention hidden unreviewed changes when all shown ones are reviewed",
+        "List behaviour changes first",
         "Group relationship markers in the editor gutter",
     )
 
@@ -167,6 +168,10 @@ internal object SettingExamples {
         "Mention hidden unreviewed changes when all shown ones are reviewed" -> example(
             tree(reviewedRow(), status(OutlinePanel.allReviewedText(2))),
             tree(reviewedRow(), status(OutlinePanel.allReviewedText(0))),
+        )
+        "List behaviour changes first" -> example(
+            tree(row("total()", Tag.CHANGED), row("cancel()", Tag.MOVED), row("place(Order)", Tag.FORMATTING_ONLY)),
+            tree(row("cancel()", Tag.MOVED), row("place(Order)", Tag.FORMATTING_ONLY), row("total()", Tag.CHANGED)),
         )
         else -> null
     }

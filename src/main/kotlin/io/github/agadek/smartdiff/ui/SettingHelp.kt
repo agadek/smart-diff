@@ -105,6 +105,10 @@ object SettingHelp {
             on = "A help button in the outline explains each label, and a notice points to it once, the first time an outline shows rows.",
             off = "The outline has no legend button and shows no notice.",
         ),
+        "List behaviour changes first" to ToggleHelp(
+            on = "Inside each class or other container, the outline lists the rows labelled changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed first, then the moved, formatting-only, rewrite-only and comment-only ones. Review navigation follows the same order.",
+            off = "The outline lists rows in file order, as before this feature.",
+        ),
         "Group relationship markers in the editor gutter" to ToggleHelp(
             on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",
             off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",
