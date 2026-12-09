@@ -17,7 +17,14 @@ group = "io.github.agadek.smartdiff"
 version = providers.gradleProperty("pluginVersion").get()
 
 repositories {
-    mavenCentral()
+    mavenCentral {
+        // IntelliJ Platform IDEs (the build target and every Plugin Verifier IDE) and Marketplace plugins come only from
+        // the JetBrains repositories below. Asked of Maven Central first, they cost a request each, and a rate-limited
+        // answer (HTTP 429) there fails the build instead of falling through to the next repository.
+        content {
+            excludeGroupByRegex(providers.gradleProperty("intellijPlatformGroups").get())
+        }
+    }
     intellijPlatform {
         defaultRepositories()
     }
@@ -65,6 +72,9 @@ dependencies {
         testBundledPlugin("com.intellij.properties")
         testFramework(TestFrameworkType.Platform)
         testFramework(TestFrameworkType.Plugin.Java)
+        // A fixed Plugin Verifier version: left to "latest", every verifier job asks Maven Central for the version list,
+        // and a rate-limited answer (HTTP 429) fails the job before verification starts.
+        pluginVerifier(providers.gradleProperty("pluginVerifierVersion"))
     }
 
     testFixturesImplementation("junit:junit:4.13.2")

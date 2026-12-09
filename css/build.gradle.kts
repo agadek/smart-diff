@@ -6,7 +6,12 @@ plugins {
 }
 
 repositories {
-    mavenCentral()
+    mavenCentral {
+        // IntelliJ Platform IDEs and Marketplace plugins come only from the JetBrains repositories (see the root build).
+        content {
+            excludeGroupByRegex(providers.gradleProperty("intellijPlatformGroups").get())
+        }
+    }
     intellijPlatform {
         defaultRepositories()
     }
