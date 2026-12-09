@@ -211,7 +211,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                 row {
                     toggle("List behaviour changes first")
                         .bindSelected(settings::riskiestChangesFirst)
-                        .comment("Inside each class, the outline lists changed, added, removed and signature-changed declarations before moved, formatting-only, rewrite-only and comment-only ones.")
+                        .comment("Inside each class or other container, the outline lists behaviour changes (changed, signature changed, added, removed, rename candidate) before moved, formatting-only, rewrite-only and comment-only ones.")
                 }
                 row {
                     // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.

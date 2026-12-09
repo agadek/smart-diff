@@ -12,7 +12,7 @@ Status: implemented, 2026-12-09
 - **R2** While it is on, the [container tree](../../GLOSSARY.md#container-tree) lists, among the declaration and file region rows of each container, the rows with a behaviour change before the other rows.
 - **R3** A row has a behaviour change when it has one of the labels `changed`, `signature changed`, `added`, `removed`, `rename candidate`, `uncertain` or `unanalyzed`.
 - **R4** A row also has a behaviour change when one of the declaration or file region rows under it has one, such as a moved class with a changed method.
-- **R5** Rows of the same kind keep their file order.
+- **R5** Among the rows with a behaviour change, and among the other rows, file order is kept.
 - **R6** The order applies inside each container and never moves a row out of its container.
 - **R7** The "Formatting-only", "Uncertain" and "Unanalyzed" groups and the moved code rows keep their places after the declaration rows.
 - **R8** In the [refactorings view](../../GLOSSARY.md#refactorings-view), the rows under "Other changes" follow the same order, and the relationship rows keep their order.

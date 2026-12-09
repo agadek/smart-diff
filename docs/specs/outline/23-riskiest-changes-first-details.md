@@ -34,7 +34,7 @@ Review navigation reads the rows the panel shows through `ReviewNavigation.rows`
 
 ## Tests
 
-- `RiskOrderTest`: a quieter row after a changed one, a container ranked by its children, stable order among equal ranks, groups and code moves staying last, the refactorings view's sections and relationship rows (R2 to R8).
-- `RiskOrderOutlineTest`: an open outline with the setting on lists a changed method before moved and formatting-only ones, "Next Change" follows the shown order, and turning the setting off restores file order without comparing again and keeps the selection (R2, R9, R11, R12).
+- `RiskOrderTest`: a quieter row after a changed one, a container ranked by its children, stable order among equal ranks, groups and code moves staying last, the refactorings view's sections and relationship rows, the reviewed flag kept on a reordered container, and rows already in order returned as they are (R2 to R8, R10, R11).
+- `OutlineIntegrationTest`, "test outline 23 R2 R9 R11 R12 …": an open outline with the setting on lists a changed method before moved and formatting-only ones, "Next Change" follows the shown order, and turning the setting off restores file order without comparing again and keeps the selection (R2, R9, R11, R12).
 - `SmartDiffConfigurableTest`: the checkbox is in the "Interface" group, off by default, and is stored (R1).
 - `SmartDiffSettingsTest`: the setting is copied when the settings change.
