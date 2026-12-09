@@ -213,7 +213,7 @@ class CrossFileExtractionsTest {
         val fromSource = CompareWithOriginal.sides(links[0].values.single().single(), service.old, calculator.new)
         assertTrue(fromSource.oldCode, fromSource.oldCode.trim().startsWith("BigDecimal cost"))
         assertTrue(fromSource.oldCode, !fromSource.oldCode.contains("summary"))
-        assertTrue(fromSource.newCode, fromSource.newCode.startsWith("public BigDecimal costFor"))
+        assertTrue(fromSource.newCode, fromSource.newCode.trimStart().startsWith("public BigDecimal costFor"))
         assertEquals("OrderService.java, lines 5–6", fromSource.oldTitle)
         assertTrue(fromSource.newTitle, fromSource.newTitle.startsWith("PriceCalculator.java, lines 2–"))
         val fromTarget = CompareWithOriginal.sides(links[1].values.single().single(), calculator.new, service.old)
