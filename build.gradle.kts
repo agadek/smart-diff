@@ -17,7 +17,14 @@ group = "io.github.agadek.smartdiff"
 version = providers.gradleProperty("pluginVersion").get()
 
 repositories {
-    mavenCentral()
+    mavenCentral {
+        // IntelliJ Platform IDEs (the build target and every Plugin Verifier IDE) and Marketplace plugins come only from
+        // the JetBrains repositories below. Asked of Maven Central first, they cost a request each, and a rate-limited
+        // answer (HTTP 429) there fails the build instead of falling through to the next repository.
+        content {
+            excludeGroupByRegex(providers.gradleProperty("intellijPlatformGroups").get())
+        }
+    }
     intellijPlatform {
         defaultRepositories()
     }
