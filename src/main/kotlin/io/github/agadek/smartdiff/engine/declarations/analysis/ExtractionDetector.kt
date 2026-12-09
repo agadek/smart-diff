@@ -385,40 +385,6 @@ object ExtractionDetector {
         )
     }
 
-    /**
-     * What tiling an extraction target's body with a source's old tokens found (relationships/10 R5): the share of the
-     * body covered, the share of the tiled source tokens that were removed, and the source tokens from [first] up to
-     * [last], exclusive, that the tiles span.
-     */
-    internal class Tiling(val covered: Double, val removed: Double, val first: Int, val last: Int)
-
-    /**
-     * §4.4 over plain token keys, for an extraction across files (relationships/10 R5): tiles [target], a body's tokens,
-     * with [source], another declaration's old tokens, of which [removed] were deleted. Null when the tiles do not pass
-     * the same thresholds as an extraction inside one file.
-     */
-    internal fun tileAcross(
-        target: IntArray,
-        source: IntArray,
-        removed: BooleanArray,
-        budget: Budget,
-        thresholds: Thresholds = Thresholds(),
-    ): Tiling? {
-        if (target.size < MIN_TOKENS) return null
-        val tiles = tile(target, source, budget)
-        val tiled = tiles.sumOf { it.length }
-        if (tiled == 0 || tiled < thresholds.minShare * target.size) return null
-        val removedCount = tiles.sumOf { tile -> (tile.source until tile.source + tile.length).count { removed[it] } }
-        if (removedCount < thresholds.minRemoved * tiled) return null
-        val first = tiles.minOf { it.source }
-        val last = tiles.maxOf { it.source + it.length }
-        if (last - first > 2 * tiled) return null
-        return Tiling(tiled.toDouble() / target.size, removedCount.toDouble() / tiled, first, last)
-    }
-
-    /** Thrown by [Budget] when a pass would go over its work limit. */
-    internal fun isOverBudget(e: Throwable): Boolean = e is OverBudget
-
     private class Tile(val target: Int, val source: Int, val length: Int)
 
     /** Tiles taken first: longer, then earlier in the target, then earlier in the source. */

@@ -6,7 +6,6 @@ import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.Presence
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
-import io.github.agadek.smartdiff.engine.declarations.analysis.ExtractionDetector
 
 /**
  * A removed or added declaration of one file that may be part of a cross-file move (relationships/09), or a changed one
@@ -246,8 +245,8 @@ object CrossFileMoves {
     /** A cross-file extraction: the source's file and index, the target's, and the old-side range of the extracted code. */
     data class Extraction(val sourceFile: Int, val sourceIndex: Int, val targetFile: Int, val targetIndex: Int, val origin: TextRange)
 
-    /** The work one change set's extraction matching may do, as [ExtractionDetector.MAX_WORK] for one file. */
-    const val MAX_EXTRACTION_WORK = ExtractionDetector.MAX_WORK
+    /** The work one change set's extraction matching may do. */
+    const val MAX_EXTRACTION_WORK = CrossFileTiling.MAX_WORK
 
     /**
      * The cross-file extractions among the candidates of each file of a change set (relationships/10 R3 to R7), given
@@ -285,22 +284,22 @@ object CrossFileMoves {
             }
         }
         if (sources.isEmpty()) return emptyList()
-        val budget = ExtractionDetector.Budget(maxWork, cancellation)
+        val budget = CrossFileTiling.Budget(maxWork) { cancellation.checkCanceled() }
         val found = mutableListOf<Extraction>()
         try {
             files.forEachIndexed { file, list ->
                 list.orEmpty().forEachIndexed { index, target ->
                     val body = target.sequence
-                    if (target.removed || body == null || body.size < ExtractionDetector.MIN_TOKENS) return@forEachIndexed
+                    if (target.removed || body == null || body.size < CrossFileTiling.MIN_TOKENS) return@forEachIndexed
                     if (target.extractedInFile || inMove(file, index)) return@forEachIndexed
-                    var best: kotlin.Pair<Source, ExtractionDetector.Tiling>? = null
+                    var best: kotlin.Pair<Source, CrossFileTiling.Tiling>? = null
                     var tie = false
                     for (source in sources) {
                         if (source.file == file) continue
                         // Cheap check first: enough of the body's tokens must be among the source's removed ones.
                         budget.spend(body.size.toLong())
-                        if (body.count { it in source.removedKeys } < ExtractionDetector.MIN_SHARE * body.size) continue
-                        val tiling = ExtractionDetector.tileAcross(body, source.candidate.sequence!!, source.candidate.removedTokens!!, budget) ?: continue
+                        if (body.count { it in source.removedKeys } < CrossFileTiling.MIN_SHARE * body.size) continue
+                        val tiling = CrossFileTiling.tile(body, source.candidate.sequence!!, source.candidate.removedTokens!!, budget) ?: continue
                         val current = best?.second?.covered
                         when {
                             current == null || tiling.covered > current -> { best = source to tiling; tie = false }
@@ -314,9 +313,8 @@ object CrossFileMoves {
                     found += Extraction(source.file, source.index, file, index, origin)
                 }
             }
-        } catch (e: RuntimeException) {
-            if (ExtractionDetector.isOverBudget(e)) return emptyList()
-            throw e
+        } catch (e: CrossFileTiling.OverBudget) {
+            return emptyList()
         }
         return found
     }

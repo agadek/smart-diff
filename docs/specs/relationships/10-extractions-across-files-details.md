@@ -21,12 +21,12 @@ Tokens are those of relationships/09: identifiers and numbers as one token, ever
 
 `CrossFileMoves.matchExtractions(files, pairs)` runs after `match`:
 
-1. Targets with fewer than `ExtractionDetector.MIN_TOKENS` = 10 body tokens are left out (R3). So are targets marked `extractedInFile`, ends of a cross-file move and declarations inside one (R7).
-2. For each target, every source in another file is checked: first a cheap count of the body tokens that are among the source's removed tokens, which must reach `MIN_SHARE` of the body, then `ExtractionDetector.tileAcross`, the greedy string tiling of extraction detection over the plain token keys, with its thresholds: `MIN_TILE` = 5, `MIN_SHARE` = 0.65 of the body tiled, `MIN_REMOVED` = 0.75 of the tiled source tokens removed, and a span of at most twice the tiled tokens (R5, [EXTRACTION-DETECTION.md](../../EXTRACTION-DETECTION.md) §4.4).
+1. Targets with fewer than `CrossFileTiling.MIN_TOKENS` = 10 body tokens are left out (R3). So are targets marked `extractedInFile`, ends of a cross-file move and declarations inside one (R7).
+2. For each target, every source in another file is checked: first a cheap count of the body tokens that are among the source's removed tokens, which must reach `MIN_SHARE` of the body, then `CrossFileTiling.tile`, greedy string tiling over the token hashes with the thresholds of extraction detection, kept in the UI package because the UI may not use a concrete engine: `MIN_TILE` = 5, `MIN_SHARE` = 0.65 of the body tiled, `MIN_REMOVED` = 0.75 of the tiled source tokens removed, and a span of at most twice the tiled tokens (R5, [EXTRACTION-DETECTION.md](../../EXTRACTION-DETECTION.md) §4.4).
 3. The source with the largest covered share wins; an equal share from a second source leaves the target unlinked (R6).
 4. The extracted code's old-side range runs from the first to the last tiled source token.
 
-The work of one change set is counted by `ExtractionDetector.Budget` with the extraction pass's limit, `MAX_WORK`; over it, no extraction is linked in that change set. A source can have several targets.
+The work of one change set is counted by `CrossFileTiling.Budget` with the extraction pass's limit, 20,000,000 token comparisons; over it, no extraction is linked in that change set. A source can have several targets.
 
 ### Notes, links and actions (R8 to R16)
 
