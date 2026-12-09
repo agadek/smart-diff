@@ -91,11 +91,6 @@ data class ChangeNode(
     val moved: Boolean = false,
     /** Only for [Presence.MATCHED]. */
     val signatureChanged: Boolean = false,
-    /**
-     * Only for [Presence.MATCHED] with [signatureChanged]: the old side's signature as the subject shows it, so the
-     * outline can show what changed (outline/22 R2); null when it is the same or not known.
-     */
-    val oldSignature: String? = null,
     val content: Content = Content.UNCHANGED,
     /** Only for [Presence.UNCERTAIN]: the subjects on the other side it may correspond to. */
     val candidates: List<Candidate> = emptyList(),
@@ -188,6 +183,11 @@ data class ChangeNode(
      * declaration's header (relationships/10 R3); null when the engine does not know it.
      */
     val body: TextRange? = null,
+    /**
+     * Only for [Presence.MATCHED] with [signatureChanged]: the old side's signature as the subject shows it, so the
+     * outline can show what changed (outline/22 R2); null when it is the same or not known.
+     */
+    val oldSignature: String? = null,
 ) {
     /** Whether this node is a change by itself, not only because of its children. */
     val isChangedItself: Boolean
