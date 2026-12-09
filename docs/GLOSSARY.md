@@ -383,6 +383,11 @@ _Avoid_: stats, totals
 A word after a declaration's name that says how it changed, such as `added`, `moved` or `rename candidate`.
 _Avoid_: tag, badge, status
 
+### Behaviour change
+
+A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, formatting-only, comment-only and rewrite-only changes are not.
+_Avoid_: risky change, real change
+
 ### Change type
 
 A label the user can hide with the change type filter: changed, added, removed, moved or formatting-only, and in the structural outline also comment-only when that option is on.

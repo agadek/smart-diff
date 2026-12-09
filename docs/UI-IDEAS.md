@@ -65,6 +65,8 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 
 **Size:** S–M.
 
+**Specified:** [outline/23 Riskiest changes first](specs/outline/23-riskiest-changes-first.md), 2026-12-09: the order applies inside each container, so the tree is kept, and it is a setting off by default, without a control next to the change type filter until the usability study.
+
 **Open questions:**
 - Whether the order applies inside each container or flattens the tree.
 - How it fits with the [change type filter](specs/outline/03-change-type-filter.md), which can already hide the quieter labels, and whether the usability study shows that a second control is worth it.

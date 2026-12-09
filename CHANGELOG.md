@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Riskiest changes first: with "List behaviour changes first", in the "Interface" group on the settings page, the outline lists the changed, added, removed and signature-changed declarations of each class before the ones that were only moved, reformatted, rewritten or had comments changed. "Next Change" and "Mark Reviewed and Go to Next Unreviewed" follow the same order, so the review starts with what may change behaviour. It is off by default, and the file order stays the default.
+
 ### Fixed
 
 - Selecting the "File region" row, or placing the caret on unchanged code, no longer frames the whole file and highlights every comment in it. In YAML, JSON and other files whose comments sit between top-level keys, the row frames and highlights only the comments or other text outside the keys that changed, and the caret selects it only there.

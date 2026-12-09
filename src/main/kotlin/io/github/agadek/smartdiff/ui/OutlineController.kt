@@ -185,6 +185,7 @@ class OutlineController internal constructor(
         val hiddenRelationshipKinds: Set<RelationshipKind>,
         val markGeneratedFiles: Boolean,
         val linkCrossFileMoves: Boolean,
+        val riskiestChangesFirst: Boolean,
     )
 
     private data class AnalysisSnapshot(
@@ -306,6 +307,7 @@ class OutlineController internal constructor(
         settings.hiddenRelationshipKinds,
         settings.markGeneratedFiles,
         settings.linkCrossFileMoves,
+        settings.riskiestChangesFirst,
     )
 
     private fun analysisSnapshot(settings: SmartDiffSettings): AnalysisSnapshot = AnalysisSnapshot(
@@ -848,7 +850,9 @@ class OutlineController internal constructor(
         }
         // relationships/09 R10, R11, R24: the notes of this file's cross-file moves, once they are matched for this result.
         val crossFile = if (settings.linkCrossFileMoves && crossFileFor === result) crossFileLinks else emptyMap()
-        val items = CrossFileMoves.annotate(rows, crossFile)
+        val annotated = CrossFileMoves.annotate(rows, crossFile)
+        // outline/23 R2, R8, R11: behaviour changes first inside each container, only while the setting is on.
+        val items = if (settings.riskiestChangesFirst) RiskOrder.sort(annotated) else annotated
         val revealApplied = !keepSelection && reveal != null
         shownRequest = request
         show(

@@ -121,6 +121,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [19 Relationship gutter marker](outline/19-relationship-gutter-marker.md) | implemented, 2026-12-01 |
 | [20 Label legend](outline/20-label-legend.md) | implemented, 2026-12-01 |
 | [21 Review across files](outline/21-review-across-files.md) | implemented, 2026-12-03 |
+| [23 Riskiest changes first](outline/23-riskiest-changes-first.md) | implemented, 2026-12-09 |
 
 ## Changes tree
 

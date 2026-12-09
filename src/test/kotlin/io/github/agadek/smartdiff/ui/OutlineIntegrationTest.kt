@@ -1237,6 +1237,53 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
     }
 
+    fun `test outline 23 R2 R9 R11 R12 behaviour changes first, navigation and switching without comparing again`() {
+        // outline/23-riskiest-changes-first R2, R9, R11, R12
+        val engine = CountingEngine(resultFactory = { _, _ ->
+            fun method(name: String, old: TextRange?, new: TextRange?, presence: Presence, content: Content = Content.UNCHANGED, moved: Boolean = false) =
+                ChangeNode(Subject.Declaration(DeclarationKind.METHOD, name, ""), old, new, presence, content = content, moved = moved)
+            ComparisonResult(
+                EngineId("smartdiff.test.risk"), "1", Status.ANALYZED,
+                changes = listOf(
+                    method("shifted", TextRange(0, 5), TextRange(10, 15), Presence.MATCHED, moved = true),
+                    method("tidied", TextRange(6, 9), TextRange(6, 9), Presence.MATCHED, Content.FORMATTING_ONLY),
+                    method("total", TextRange(20, 25), TextRange(20, 25), Presence.MATCHED, Content.CHANGED),
+                    method("cancel", null, TextRange(30, 35), Presence.ADDED),
+                ),
+            )
+        })
+        maskEngines(engine)
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        val result = (outline.state as OutlineState.Shown).result
+        val calls = engine.calls
+        val fileOrder = listOf("method shifted()  moved", "method total()  changed", "method cancel()  added", "Formatting-only (1)", "  method tidied()  formatting-only")
+        assertEquals("off by default: file order", fileOrder, rows(outline))
+        select(outline, "method shifted()  moved")
+
+        settings.riskiestChangesFirst = true
+        publishSettingsChanged()
+        assertEquals(
+            listOf("method total()  changed", "method cancel()  added", "method shifted()  moved", "Formatting-only (1)", "  method tidied()  formatting-only"),
+            rows(outline),
+        )
+        assertEquals("the selection stays", "method shifted()  moved", outline.panel.selectedItem()?.label)
+        perform("SmartDiff.NextChange", outline)
+        assertEquals("navigation follows the shown order", "method tidied()  formatting-only", outline.panel.selectedItem()?.label)
+        select(outline, "method total()  changed")
+        perform("SmartDiff.NextChange", outline)
+        assertEquals("method cancel()  added", outline.panel.selectedItem()?.label)
+
+        settings.riskiestChangesFirst = false
+        publishSettingsChanged()
+        assertEquals("off again: file order", fileOrder, rows(outline))
+        assertEquals("the selection stays", "method cancel()  added", outline.panel.selectedItem()?.label)
+        Thread.sleep(200)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no comparison starts", calls, engine.calls)
+        assertSame("the result stays", result, (outline.state as OutlineState.Shown).result)
+    }
+
     fun `test outline 16 R2 R3 R4 mark and next steps through the unreviewed changes`() {
         // outline/16-review-navigation R2, R3, R4, R12
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
