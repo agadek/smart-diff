@@ -65,6 +65,9 @@ dependencies {
         testBundledPlugin("com.intellij.properties")
         testFramework(TestFrameworkType.Platform)
         testFramework(TestFrameworkType.Plugin.Java)
+        // A fixed Plugin Verifier version: left to "latest", every verifier job asks Maven Central for the version list,
+        // and a rate-limited answer (HTTP 429) fails the job before verification starts.
+        pluginVerifier(providers.gradleProperty("pluginVerifierVersion"))
     }
 
     testFixturesImplementation("junit:junit:4.13.2")
