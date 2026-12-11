@@ -190,8 +190,11 @@ object ContentClassifier {
             val old = pieces(run.old, oldOwn)
             val new = pieces(run.new, newOwn)
             (0 until maxOf(old.size, new.size)).map { RangePair(old.getOrNull(it), new.getOrNull(it)) }
-        }.sortedWith(compareBy<RangePair>({ it.old == null }, { it.old?.start ?: it.new!!.start }))
+        }.sortedWith(RUN_ORDER)
     }
+
+    /** Runs in old-side order, then new-side order for runs without an old side. */
+    private val RUN_ORDER = compareBy<RangePair>({ it.old == null }, { it.old?.start ?: it.new!!.start })
 
     /** Joins the unmatched stretches between [matches] into runs, across matched whitespace only (R6). */
     private fun runs(a: List<Pair<Token, TextRange>>, b: List<Pair<Token, TextRange>>, matches: List<IntArray>): List<RangePair> {
@@ -232,7 +235,7 @@ object ContentClassifier {
             previousNew = nextNew
         }
         close()
-        return runs.sortedWith(compareBy<RangePair>({ it.old == null }, { it.old?.start ?: it.new!!.start }))
+        return runs.sortedWith(RUN_ORDER)
     }
 
     /**
@@ -258,8 +261,6 @@ object ContentClassifier {
         var runEnd = -1
         val depth = BracketDepth()
         var previous: String? = null
-        fun endsWithLineBreak(token: Token): Boolean =
-            token.text.lastOrNull() == '\n' || token.text.lastOrNull() == '\r'
         fun endRun(next: String?) {
             if (run.isEmpty()) return
             val text = run.toString()
@@ -299,6 +300,9 @@ object ContentClassifier {
         endRun(null)
         return normalized
     }
+
+    private fun endsWithLineBreak(token: Token): Boolean =
+        token.text.lastOrNull() == '\n' || token.text.lastOrNull() == '\r'
 
     /** [normalized] as compared under [policy], keeping each token's range: Scala 3 strips the common shift (R8). */
     private fun comparableWithOffsets(
@@ -377,8 +381,6 @@ object ContentClassifier {
         val run = StringBuilder() // the text of the current whitespace run
         val depth = BracketDepth()
         var previous: String? = null
-        fun endsWithLineBreak(token: Token): Boolean =
-            token.text.lastOrNull() == '\n' || token.text.lastOrNull() == '\r'
         fun endRun(next: String?) {
             if (run.isEmpty()) return
             val text = run.toString()

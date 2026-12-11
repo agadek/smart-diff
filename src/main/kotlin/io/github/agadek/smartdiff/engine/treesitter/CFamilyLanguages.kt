@@ -200,10 +200,13 @@ internal abstract class CFamilyLanguage(override val id: String, override val gr
     }
 
     /** The name a declarator declares: `p` in `*p`, `a` in `a[3] = {}`, `f` in `(*f)(int)`. */
-    private fun declaratorName(declarator: Int, syntax: TreeSitterSyntax): String = with(syntax) {
+    private fun declaratorName(declarator: Int, syntax: TreeSitterSyntax): String = nameText(nameNode(declarator, syntax), syntax)
+
+    /** The innermost declarator under [declarator] down to its name, or the last one found when there is no name. */
+    private fun nameNode(declarator: Int, syntax: TreeSitterSyntax): Int {
         var at = declarator
-        while (type(at) !in NAMES) at = inner(at, syntax) ?: break
-        nameText(at, syntax)
+        while (syntax.type(at) !in NAMES) at = inner(at, syntax) ?: break
+        return at
     }
 
     private fun nameText(node: Int, syntax: TreeSitterSyntax): String =
@@ -234,11 +237,7 @@ internal abstract class CFamilyLanguage(override val id: String, override val gr
             when {
                 type(parameter) in PARAMETERS -> {
                     val excluded = buildSet {
-                        field(parameter, "declarator")?.let { declarator ->
-                            var at = declarator
-                            while (type(at) !in NAMES) at = inner(at, syntax) ?: break
-                            if (type(at) in NAMES) add(at)
-                        }
+                        field(parameter, "declarator")?.let { nameNode(it, syntax) }?.takeIf { type(it) in NAMES }?.let(::add)
                         field(parameter, "default_value")?.let(::add)
                         children(parameter).filter { !isNamed(it) && type(it) == "=" }.forEach(::add)
                     }

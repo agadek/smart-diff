@@ -81,8 +81,8 @@ data class JoinedResult(
 object MergeJoin {
 
     fun join(left: ComparisonResult, right: ComparisonResult, leftText: CharSequence, rightText: CharSequence): JoinedResult {
-        val sides = listOf(SideIndex(MergeSide.LEFT, left, leftText), SideIndex(MergeSide.RIGHT, right, rightText))
-        val (leftIndex, rightIndex) = sides
+        val leftIndex = SideIndex(MergeSide.LEFT, left, leftText)
+        val rightIndex = SideIndex(MergeSide.RIGHT, right, rightText)
         if (leftIndex.analyzed && rightIndex.analyzed && !sameBase(leftIndex, rightIndex)) {
             return JoinedResult(left, right, baseMismatch = true)
         }
@@ -217,9 +217,7 @@ object MergeJoin {
         private fun buildSideOnly() {
             val leftKeys = keys(left)
             val rightKeys = keys(right)
-            val leftUnique = leftKeys.values.groupingBy { it }.eachCount().filterValues { it == 1 }.keys
-            val rightUnique = rightKeys.values.groupingBy { it }.eachCount().filterValues { it == 1 }.keys
-            val paired = leftUnique intersect rightUnique
+            val paired = uniqueKeys(leftKeys) intersect uniqueKeys(rightKeys)
             val pairedRows = HashMap<AddedKey, Row>()
 
             for (index in listOf(left, right)) {
@@ -261,6 +259,10 @@ object MergeJoin {
             }
             return keys
         }
+
+        /** The keys that occur exactly once among a side's added nodes. */
+        private fun uniqueKeys(keys: Map<SideNode, AddedKey>): Set<AddedKey> =
+            keys.values.groupingBy { it }.eachCount().filterValues { it == 1 }.keys
 
         /** The finished row, or null when neither it nor any row under it is a change. */
         private fun freeze(row: Row): MergeNode? {

@@ -69,11 +69,7 @@ internal object CodeMoveDetector {
         val statement: Statement,
         val texts: List<String>,
     ) {
-        val bag: Map<String, Int> by lazy {
-            val bag = HashMap<String, Int>()
-            for (i in 1 until texts.size) bag.merge(texts[i - 1] + PAIR_SEPARATOR + texts[i], 1, Int::plus)
-            bag
-        }
+        val bag: Map<String, Int> by lazy { pairBag(texts) }
     }
 
     private class Paired(val old: Side, val new: Side, val score: Double)
@@ -235,6 +231,13 @@ internal object CodeMoveDetector {
         return dice(old.bag, new.bag)
     }
 
+    /** The bag of adjacent pairs of [texts]. */
+    private fun pairBag(texts: List<String>): Map<String, Int> {
+        val bag = HashMap<String, Int>()
+        for (i in 1 until texts.size) bag.merge(texts[i - 1] + PAIR_SEPARATOR + texts[i], 1, Int::plus)
+        return bag
+    }
+
     private fun dice(a: Map<String, Int>, b: Map<String, Int>): Double {
         val total = a.values.sum() + b.values.sum()
         if (total == 0) return 0.0
@@ -295,13 +298,8 @@ internal object CodeMoveDetector {
                 newOwn = listOf(newRange),
             )
         }.getOrElse { if (it is java.util.concurrent.CancellationException) throw it else null }.orEmpty()
-        val oldBag = HashMap<String, Int>()
-        val newBag = HashMap<String, Int>()
-        fun bag(tokens: List<String>, into: HashMap<String, Int>) {
-            for (i in 1 until tokens.size) into.merge(tokens[i - 1] + PAIR_SEPARATOR + tokens[i], 1, Int::plus)
-        }
-        bag(run.flatMap { it.old.texts }, oldBag)
-        bag(run.flatMap { it.new.texts }, newBag)
+        val oldBag = pairBag(run.flatMap { it.old.texts })
+        val newBag = pairBag(run.flatMap { it.new.texts })
         val total = maxOf(oldBag.values.sum(), newBag.values.sum())
         val relationship = Relationship(
             kinds = EnumSet.of(RelationshipKind.CODE_MOVE),

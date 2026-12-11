@@ -110,7 +110,7 @@ abstract class SameFileReferenceResolver(
     }
 
     override fun context(file: PsiFile, usage: TextRange): TextRange? {
-        var element: PsiElement? = file.findElementAt(usage.start.coerceIn(0, maxOf(0, file.textLength - 1)))
+        var element: PsiElement? = ReferenceResolution.leafAt(file, usage.start)
         while (element != null && element !is PsiFile) {
             val range = element.textRange
             if (range != null && range.startOffset <= usage.start && range.endOffset >= usage.end && isContext(element)) {

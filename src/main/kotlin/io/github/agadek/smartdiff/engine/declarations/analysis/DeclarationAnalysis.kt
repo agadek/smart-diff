@@ -105,11 +105,12 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
         rules: List<EquivalenceRuleImpl>,
         cancellation: Cancellation,
     ): ChangeNode? {
+        val parseError = old.fileRegion.hasParseError || new.fileRegion.hasParseError
         val content = ContentClassifier.classify(
             old.fileRegion.tokens,
             new.fileRegion.tokens,
             new.whitespacePolicy,
-            parseError = old.fileRegion.hasParseError || new.fileRegion.hasParseError,
+            parseError = parseError,
         )
         val separatorOnly = content == Content.UNCHANGED
         val separators = old.fileRegion.tokens.any { it.kind == TokenKind.SEPARATOR } ||
@@ -124,7 +125,7 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
             old.fileRegion.tokens, old.fileRegion.tokenStarts,
             new.fileRegion.tokens, new.fileRegion.tokenStarts,
             new.whitespacePolicy,
-            parseError = old.fileRegion.hasParseError || new.fileRegion.hasParseError,
+            parseError = parseError,
             cancellation,
             oldOwn = old.fileRegion.ranges,
             newOwn = new.fileRegion.ranges,
@@ -141,14 +142,14 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
                 old.fileRegion.tokens,
                 new.fileRegion.tokens,
                 new.whitespacePolicy,
-                parseError = old.fileRegion.hasParseError || new.fileRegion.hasParseError,
+                parseError = parseError,
             ),
             // declarations/08 R9: the file region is rewrite-only under the same rule.
             rewriteRules = if (content == Content.CHANGED) ContentClassifier.rewriteRules(
                 old.fileRegion.tokens,
                 new.fileRegion.tokens,
                 new.whitespacePolicy,
-                parseError = old.fileRegion.hasParseError || new.fileRegion.hasParseError,
+                parseError = parseError,
                 rules = rules,
             ) else emptySet(),
             changedRuns = runs.orEmpty(),
@@ -499,20 +500,7 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
             if (policy == WhitespacePolicy.SIGNIFICANT) return false
             val oldLeading = leadingTokens(match.old)
             val newLeading = leadingTokens(match.new)
-            // Like formatting-only, Scala 3 keeps indentation significant but allows a whole declaration to shift
-            // by one amount (declarations/07 R8). Kotlin and Scala 2 never compare indentation here.
-            val sameIndentation = runCatching {
-                when (policy) {
-                    WhitespacePolicy.SCALA3_INDENTATION -> {
-                        val oldShift = ContentClassifier.indentationShift(ContentClassifier.normalize(oldTokens, policy))
-                        val newShift = ContentClassifier.indentationShift(ContentClassifier.normalize(newTokens, policy))
-                        indentation(oldLeading).removePrefix(oldShift ?: "") == indentation(newLeading).removePrefix(newShift ?: "")
-                    }
-                    else -> policy != WhitespacePolicy.INDENTATION_SIGNIFICANT ||
-                        indentation(oldLeading) == indentation(newLeading)
-                }
-            }.getOrDefault(false)
-            return sameIndentation && ContentClassifier.isCommentOnly(
+            return sameLeadingIndentation(oldTokens, newTokens, oldLeading, newLeading, policy) && ContentClassifier.isCommentOnly(
                 oldTokens.drop(oldLeading.size), newTokens.drop(newLeading.size), policy, parseError, changedSignature,
             )
         }
@@ -532,22 +520,34 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
             if (whole.isNotEmpty() || policy == WhitespacePolicy.SIGNIFICANT) return whole
             val oldLeading = leadingTokens(match.old)
             val newLeading = leadingTokens(match.new)
-            val sameIndentation = runCatching {
-                when (policy) {
-                    WhitespacePolicy.SCALA3_INDENTATION -> {
-                        val oldShift = ContentClassifier.indentationShift(ContentClassifier.normalize(oldTokens, policy))
-                        val newShift = ContentClassifier.indentationShift(ContentClassifier.normalize(newTokens, policy))
-                        indentation(oldLeading).removePrefix(oldShift ?: "") == indentation(newLeading).removePrefix(newShift ?: "")
-                    }
-                    else -> policy != WhitespacePolicy.INDENTATION_SIGNIFICANT ||
-                        indentation(oldLeading) == indentation(newLeading)
-                }
-            }.getOrDefault(false)
-            if (!sameIndentation) return emptySet()
+            if (!sameLeadingIndentation(oldTokens, newTokens, oldLeading, newLeading, policy)) return emptySet()
             return ContentClassifier.rewriteRules(
                 oldTokens.drop(oldLeading.size), newTokens.drop(newLeading.size), policy, parseError, changedSignature, equivalenceRules,
             )
         }
+
+        /**
+         * Whether the indentation before the first token agrees, as comment-only and rewrite-only compare it. Like
+         * formatting-only, Scala 3 keeps indentation significant but allows a whole declaration to shift by one amount
+         * (declarations/07 R8). Kotlin and Scala 2 never compare indentation here.
+         */
+        private fun sameLeadingIndentation(
+            oldTokens: List<Token>,
+            newTokens: List<Token>,
+            oldLeading: List<Token>,
+            newLeading: List<Token>,
+            policy: WhitespacePolicy,
+        ): Boolean = runCatching {
+            when (policy) {
+                WhitespacePolicy.SCALA3_INDENTATION -> {
+                    val oldShift = ContentClassifier.indentationShift(ContentClassifier.normalize(oldTokens, policy))
+                    val newShift = ContentClassifier.indentationShift(ContentClassifier.normalize(newTokens, policy))
+                    indentation(oldLeading).removePrefix(oldShift ?: "") == indentation(newLeading).removePrefix(newShift ?: "")
+                }
+                else -> policy != WhitespacePolicy.INDENTATION_SIGNIFICANT ||
+                    indentation(oldLeading) == indentation(newLeading)
+            }
+        }.getOrDefault(false)
 
         /**
          * The changed runs of a changed or formatting-only match (declarations/10 R2, R3), compared from the first token

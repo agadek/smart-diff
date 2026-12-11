@@ -196,11 +196,5 @@ internal object SwiftLanguage : TreeSitterLanguage {
     }
 
     /** The inside of a function body's braces. */
-    private fun TreeSitterSyntax.body(node: Int): TextRange? {
-        val body = field(node, "body") ?: return null
-        val parts = children(body)
-        val open = parts.firstOrNull()?.takeIf { text(it) == "{" }
-        val close = parts.lastOrNull()?.takeIf { text(it) == "}" }
-        return if (open != null && close != null && open != close) TextRange(end(open), start(close)) else TextRange(start(body), end(body))
-    }
+    private fun TreeSitterSyntax.body(node: Int): TextRange? = field(node, "body")?.let { TreeSitterTables.braced(this, it) }
 }

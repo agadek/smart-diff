@@ -35,18 +35,8 @@ class PythonReferenceResolver : ReferenceResolver {
 
     override fun target(file: PsiFile, range: TextRange, subject: Subject.Declaration): PsiElement? {
         return when (subject.kind) {
-            DeclarationKind.CLASS -> {
-                PsiTreeUtil.collectElements(file) { it is PyClass }.mapNotNull { it as PyClass }.firstOrNull { cls ->
-                    val nameId = (cls as? PsiNameIdentifierOwner)?.nameIdentifier?.textRange
-                    nameId != null && nameId.startOffset >= range.start && nameId.endOffset <= range.end
-                }
-            }
-            DeclarationKind.FUNCTION -> {
-                PsiTreeUtil.collectElements(file) { it is PyFunction }.mapNotNull { it as PyFunction }.firstOrNull { fn ->
-                    val nameId = (fn as? PsiNameIdentifierOwner)?.nameIdentifier?.textRange
-                    nameId != null && nameId.startOffset >= range.start && nameId.endOffset <= range.end
-                }
-            }
+            DeclarationKind.CLASS -> namedIn<PyClass>(file, range)
+            DeclarationKind.FUNCTION -> namedIn<PyFunction>(file, range)
             DeclarationKind.VARIABLE -> {
                 PsiTreeUtil.collectElements(file) { it is PyTargetExpression }.mapNotNull { it as PyTargetExpression }.firstOrNull { target ->
                     val nameId = (target as? PsiNameIdentifierOwner)?.nameIdentifier?.textRange ?: target.textRange
@@ -57,6 +47,13 @@ class PythonReferenceResolver : ReferenceResolver {
             else -> null
         }
     }
+
+    /** The first [T] in [file] whose name identifier lies inside [range]. */
+    private inline fun <reified T : PsiElement> namedIn(file: PsiFile, range: TextRange): T? =
+        PsiTreeUtil.collectElements(file) { it is T }.map { it as T }.firstOrNull { declaration ->
+            val nameId = (declaration as? PsiNameIdentifierOwner)?.nameIdentifier?.textRange
+            nameId != null && nameId.startOffset >= range.start && nameId.endOffset <= range.end
+        }
 
     override fun usages(file: PsiFile, target: PsiElement, cancellation: Cancellation): List<TextRange> =
         index(file, setOf(target), cancellation)[target].orEmpty()
@@ -76,13 +73,10 @@ class PythonReferenceResolver : ReferenceResolver {
         for (element in refs) {
             cancellation.checkCanceled()
             val refExpr = element as PyReferenceExpression
-            val qualifier = refExpr.qualifier
             val range = refExpr.nameElement?.textRange ?: continue
             val resolved = refExpr.reference?.let { ReferenceResolution.resolve(it, file, cancellation, LOG) } ?: continue
-            if (qualifier != null) {
-                // details section 8: only allow self.method() to methods of the enclosing class
-                if (!isSelfMethodCallToClassMethod(refExpr, resolved)) continue
-            }
+            // details section 8: only allow self.method() to methods of the enclosing class
+            if (refExpr.qualifier != null && !isSelfMethodCallToClassMethod(refExpr, resolved)) continue
             for (target in targets) {
                 if (sameDeclaration(resolved, target)) {
                     found.getOrPut(target, ::linkedSetOf) += TextRange(range.startOffset, range.endOffset)
@@ -103,14 +97,11 @@ class PythonReferenceResolver : ReferenceResolver {
         return PsiTreeUtil.getParentOfType(resolved, PyClass::class.java) == cls
     }
 
-    private fun sameDeclaration(resolved: PsiElement, target: PsiElement): Boolean {
-        if (resolved === target) return true
-        if (resolved.javaClass == target.javaClass && resolved.textRange == target.textRange) return true
-        return false
-    }
+    private fun sameDeclaration(resolved: PsiElement, target: PsiElement): Boolean =
+        resolved === target || (resolved.javaClass == target.javaClass && resolved.textRange == target.textRange)
 
     override fun context(file: PsiFile, usage: TextRange): TextRange? {
-        val element = file.findElementAt(usage.start.coerceIn(0, maxOf(0, file.textLength - 1))) ?: return null
+        val element = ReferenceResolution.leafAt(file, usage.start) ?: return null
         var current: PsiElement? = element
         while (current != null && current !is PyFile) {
             val text = current.textRange

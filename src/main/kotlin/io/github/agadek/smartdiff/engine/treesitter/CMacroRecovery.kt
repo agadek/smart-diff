@@ -270,6 +270,10 @@ internal object CMacroRecovery {
             if (to > from) masks += MacroMask(TextRange(from, to), kind, prefix)
         }
 
+        private fun maskToken(at: Int, kind: MacroPattern, prefix: Boolean = kind.prefix) {
+            mask(tokens[at].start, tokens[at].end, kind, prefix)
+        }
+
         /** The index after the `)` that closes the `(` at [at], or null when a `;`, a brace or a directive comes first. */
         private fun close(at: Int): Int? {
             var depth = 0
@@ -401,8 +405,8 @@ internal object CMacroRecovery {
                     "else", "elif", "elifdef", "elifndef" -> if (depth == 1) return
                 }
             }
-            mask(tokens[0].start, tokens[0].end, MacroPattern.INCLUDE_GUARD)
-            mask(tokens[n - 1].start, tokens[n - 1].end, MacroPattern.INCLUDE_GUARD)
+            maskToken(0, MacroPattern.INCLUDE_GUARD)
+            maskToken(n - 1, MacroPattern.INCLUDE_GUARD)
         }
 
         /** R8: `#ifdef __cplusplus` around only `extern "C" {` or only `}`. */
@@ -433,7 +437,7 @@ internal object CMacroRecovery {
         private fun bodyConditionals(conditionals: List<Conditional>) {
             for (conditional in conditionals) {
                 if (context[conditional.open] != Context.CODE || context[conditional.close] != Context.CODE) continue
-                mask(tokens[conditional.open].start, tokens[conditional.open].end, MacroPattern.BODY_CONDITIONAL)
+                maskToken(conditional.open, MacroPattern.BODY_CONDITIONAL)
                 val from = conditional.branches.firstOrNull() ?: conditional.close
                 mask(tokens[from].start, tokens[conditional.close].end, MacroPattern.BODY_CONDITIONAL)
             }
@@ -455,8 +459,8 @@ internal object CMacroRecovery {
                     }
                 }
                 if (k != conditional.close) continue
-                mask(tokens[conditional.open].start, tokens[conditional.open].end, MacroPattern.SPECIFIER_CONDITIONAL)
-                mask(tokens[conditional.close].start, tokens[conditional.close].end, MacroPattern.SPECIFIER_CONDITIONAL, prefix = false)
+                maskToken(conditional.open, MacroPattern.SPECIFIER_CONDITIONAL)
+                maskToken(conditional.close, MacroPattern.SPECIFIER_CONDITIONAL, prefix = false)
             }
         }
 

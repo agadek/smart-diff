@@ -80,8 +80,11 @@ object ReferencePass {
      */
     fun canRun(project: Project?, file: VirtualFile?, result: ComparisonResult): Boolean {
         if (project == null || file == null) return false
-        return result.status == ResultStatus.ANALYZED || result.status == ResultStatus.PARTIAL
+        return isAnalyzed(result)
     }
+
+    private fun isAnalyzed(result: ComparisonResult): Boolean =
+        result.status == ResultStatus.ANALYZED || result.status == ResultStatus.PARTIAL
 
     /**
      * Test seam: the project file index check [run] performs on the pooled thread. Null uses the project file index;
@@ -106,13 +109,11 @@ object ReferencePass {
         result: ComparisonResult,
         cancellation: Cancellation,
     ): Outcome {
-        if (!canRun(project, file, result)) return Outcome(result, Status.NOT_GROUPED)
-        val openProject = project ?: return Outcome(result, Status.NOT_GROUPED)
-        val diffFile = file ?: return Outcome(result, Status.NOT_GROUPED)
+        if (project == null || file == null || !canRun(project, file, result)) return Outcome(result, Status.NOT_GROUPED)
         // The file index is read here, on the pooled thread: its first read can be slow and is forbidden on the EDT.
-        if (DumbService.isDumb(openProject)) return Outcome(result, Status.NOT_GROUPED, dumb = true)
-        if (!isInContent(openProject, diffFile)) return Outcome(result, Status.NOT_GROUPED)
-        return runWith(openProject, request, result, cancellation, ReferenceResolvers.all, BUDGET_MILLIS)
+        if (DumbService.isDumb(project)) return Outcome(result, Status.NOT_GROUPED, dumb = true)
+        if (!isInContent(project, file)) return Outcome(result, Status.NOT_GROUPED)
+        return runWith(project, request, result, cancellation, ReferenceResolvers.all, BUDGET_MILLIS)
     }
 
     /** The benchmark entry point: the same resolvers and light copies, with no project file (R3). */
@@ -141,7 +142,7 @@ object ReferencePass {
         resolvers: List<ReferenceResolver>,
         budgetMillis: Long,
     ): Outcome {
-        if (result.status != ResultStatus.ANALYZED && result.status != ResultStatus.PARTIAL) return Outcome(result, Status.NOT_GROUPED)
+        if (!isAnalyzed(result)) return Outcome(result, Status.NOT_GROUPED)
         val resolver = resolvers.firstOrNull { it.supports(request.languageId) } ?: return Outcome(result, Status.NOT_GROUPED)
         val provider = DeclarationProvider.EP_NAME.extensionList.firstOrNull { it.supports(request.languageId) }
             ?: return Outcome(result, Status.NOT_GROUPED)
@@ -184,27 +185,18 @@ object ReferencePass {
         cancellation: Cancellation,
     ): Grouped {
         // A file with no high-confidence rename has nothing to group; do not parse or resolve it at all (R17).
-        if (result.relationships.none {
-                RelationshipKind.RENAME in it.kinds && it.confidence == Confidence.HIGH &&
-                    it.old.size == 1 && it.new.size == 1
-            }
-        ) {
-            return Grouped(result, WhitespacePolicy.INSIGNIFICANT)
-        }
+        if (result.relationships.none(::isGroupable)) return Grouped(result, WhitespacePolicy.INSIGNIFICANT)
         val dialect = provider.dialect(project, listOf(request.oldText, request.newText) + request.relatedTexts, request.fileName)
         val oldFile = provider.parse(project, request.oldText, request.fileName, dialect)
         val newFile = provider.parse(project, request.newText, request.fileName, dialect)
-        val oldPolicy = resolver.whitespacePolicy(oldFile)
-        val newPolicy = resolver.whitespacePolicy(newFile)
         // Both texts are parsed in one dialect, so their policies agree; the new side is the one the outline shows.
-        val policy = if (oldPolicy == newPolicy) oldPolicy else newPolicy
+        val policy = resolver.whitespacePolicy(newFile)
         val nodes = matchedNodes(result)
         val candidates = mutableListOf<Candidate>()
 
         for (relationship in result.relationships) {
             cancellation.checkCanceled()
-            if (RelationshipKind.RENAME !in relationship.kinds || relationship.confidence != Confidence.HIGH) continue
-            if (relationship.old.size != 1 || relationship.new.size != 1) continue
+            if (!isGroupable(relationship)) continue
             val oldEndpoint = relationship.old.single()
             val newEndpoint = relationship.new.single()
             val oldSubject = oldEndpoint.subject as? Subject.Declaration ?: continue
@@ -247,6 +239,11 @@ object ReferencePass {
             policy,
         )
     }
+
+    /** A high-confidence rename of one declaration to one declaration, the only relationship the pass groups. */
+    private fun isGroupable(relationship: Relationship): Boolean =
+        RelationshipKind.RENAME in relationship.kinds && relationship.confidence == Confidence.HIGH &&
+            relationship.old.size == 1 && relationship.new.size == 1
 
     /**
      * Pairs old and new usages inside the same matched declaration by ordinal, then keeps a pair only when the smallest
@@ -293,10 +290,9 @@ object ReferencePass {
 
     /** A parse-error or unanalyzed endpoint is never resolved, so it adds no reference evidence (R12). */
     private fun unanalysedEndpoint(nodes: List<ChangeNode>, range: TextRange, oldSide: Boolean): Boolean =
-        nodes.any { node ->
-            val nodeRange = if (oldSide) node.oldRange else node.newRange
-            nodeRange == range && node.content == Content.UNANALYZED
-        }
+        nodes.any { node -> node.rangeOn(oldSide) == range && node.content == Content.UNANALYZED }
+
+    private fun ChangeNode.rangeOn(oldSide: Boolean): TextRange? = if (oldSide) oldRange else newRange
 
     private fun groupByNode(
         usages: List<TextRange>,
@@ -307,13 +303,10 @@ object ReferencePass {
         for (usage in usages) {
             val node = nodes
                 .filter { node ->
-                    val range = if (oldSide) node.oldRange else node.newRange
+                    val range = node.rangeOn(oldSide)
                     range != null && usage.start >= range.start && usage.end <= range.end
                 }
-                .minByOrNull { node ->
-                    val range = if (oldSide) node.oldRange!! else node.newRange!!
-                    range.length
-                } ?: continue
+                .minByOrNull { node -> node.rangeOn(oldSide)!!.length } ?: continue
             // Find the innermost containing node first, then skip it when it is unanalyzed: an analyzed class must not
             // collect a usage that lies inside an unanalyzed method.
             if (node.content == Content.UNANALYZED) continue

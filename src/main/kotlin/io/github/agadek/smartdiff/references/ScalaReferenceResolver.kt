@@ -37,9 +37,7 @@ class ScalaReferenceResolver : ReferenceResolver {
     override fun supports(languageId: String): Boolean = languageId == SCALA
 
     override fun target(file: PsiFile, range: TextRange, subject: Subject.Declaration): PsiElement? {
-        val candidates = PsiTreeUtil.collectElements(file) { element ->
-            element.textRange?.let { it.startOffset == range.start && it.endOffset == range.end } == true
-        }
+        val candidates = ReferenceResolution.elementsAt(file, range)
         return if (subject.kind == DeclarationKind.CONSTRUCTOR) {
             candidates.firstOrNull { it is ScFunction && it.isConstructor }
         } else {
@@ -95,7 +93,7 @@ class ScalaReferenceResolver : ReferenceResolver {
     }
 
     override fun context(file: PsiFile, usage: TextRange): TextRange? {
-        var element = file.findElementAt(usage.start.coerceIn(0, maxOf(0, file.textLength - 1))) ?: return null
+        var element = ReferenceResolution.leafAt(file, usage.start) ?: return null
         var expression: ScExpression? = null
         var type: ScTypeElement? = null
         var declaration: ScDeclaration? = null
@@ -116,10 +114,8 @@ class ScalaReferenceResolver : ReferenceResolver {
     override fun whitespacePolicy(file: PsiFile): WhitespacePolicy =
         if (file.language == Scala3Language.INSTANCE) WhitespacePolicy.SCALA3_INDENTATION else WhitespacePolicy.SCALA2_LINE_BREAKS
 
-    private fun nameMatches(element: PsiNamedElement, subject: Subject.Declaration): Boolean {
-        if (subject.name.isEmpty()) return true
-        return element.name == subject.name
-    }
+    private fun nameMatches(element: PsiNamedElement, subject: Subject.Declaration): Boolean =
+        subject.name.isEmpty() || element.name == subject.name
 
     private companion object {
         const val SCALA = "Scala"

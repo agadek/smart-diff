@@ -72,8 +72,7 @@ class LineEngine : ComparisonEngine, LineEngineProvider {
             val details = (0 until block.length).mapNotNull { k ->
                 val old = oldLines[block.oldStart + k]
                 val new = newLines[block.newStart + k]
-                if (old.text == new.text) null
-                else RangePair(TextRange(old.start, old.end), TextRange(new.start, new.end))
+                if (old.text == new.text) null else RangePair(old.range, new.range)
             }
             ChangeNode(
                 subject = Subject.Region("lines ${block.oldStart + 1}–${block.oldStart + block.length} → ${block.newStart + 1}–${block.newStart + block.length}"),
@@ -86,12 +85,12 @@ class LineEngine : ComparisonEngine, LineEngineProvider {
             )
         }
 
-        val movedOld = blocks.flatMapTo(HashSet()) { (it.oldStart until it.oldStart + it.length).toSet() }
-        val movedNew = blocks.flatMapTo(HashSet()) { (it.newStart until it.newStart + it.length).toSet() }
+        val movedOld = blocks.flatMapTo(HashSet()) { it.oldStart until it.oldStart + it.length }
+        val movedNew = blocks.flatMapTo(HashSet()) { it.newStart until it.newStart + it.length }
         val oldRest = removed.indices.filter { removed[it] && it !in movedOld }
         val newRest = added.indices.filter { added[it] && it !in movedNew }
-        val regionDetails = oldRest.map { RangePair(TextRange(oldLines[it].start, oldLines[it].end), null) } +
-            newRest.map { RangePair(null, TextRange(newLines[it].start, newLines[it].end)) } +
+        val regionDetails = oldRest.map { RangePair(oldLines[it].range, null) } +
+            newRest.map { RangePair(null, newLines[it].range) } +
             fragments.flatMap { innerRanges(it, oldLines.size, newLines.size) }
         val fileRegion = if (oldRest.isEmpty() && newRest.isEmpty()) null else ChangeNode(
             subject = Subject.Region(FILE_REGION),
@@ -109,7 +108,9 @@ class LineEngine : ComparisonEngine, LineEngineProvider {
     }
 
     /** A line's text includes its terminator; its key is that text without leading or trailing whitespace (R6). */
-    private class Line(val text: String, val key: String, val start: Int, val end: Int)
+    private class Line(val text: String, val key: String, val start: Int, val end: Int) {
+        val range: TextRange get() = TextRange(start, end)
+    }
 
     private fun lines(text: CharSequence): List<Line> {
         val result = mutableListOf<Line>()
@@ -178,13 +179,7 @@ class LineEngine : ComparisonEngine, LineEngineProvider {
     private fun occursOnce(keys: List<String>, start: Int, length: Int): Boolean {
         var found = 0
         for (begin in 0..keys.size - length) {
-            var same = true
-            for (k in 0 until length) {
-                if (keys[begin + k] != keys[start + k]) {
-                    same = false
-                    break
-                }
-            }
+            val same = (0 until length).all { k -> keys[begin + k] == keys[start + k] }
             if (same && ++found > 1) return false
         }
         return found == 1
@@ -248,7 +243,7 @@ class LineEngine : ComparisonEngine, LineEngineProvider {
 
     /** Fine-grained ranges the platform's line diff reports inside a fragment, added to the file region's details. */
     private fun innerRanges(fragment: LineFragment, oldSize: Int, newSize: Int): List<RangePair> =
-        (fragment.innerFragments ?: emptyList()).mapNotNull { inner: DiffFragment ->
+        fragment.innerFragments.orEmpty().mapNotNull { inner: DiffFragment ->
             val old = range(inner.startOffset1, inner.endOffset1, oldSize)
             val new = range(inner.startOffset2, inner.endOffset2, newSize)
             if (old == null && new == null) null else RangePair(old, new)

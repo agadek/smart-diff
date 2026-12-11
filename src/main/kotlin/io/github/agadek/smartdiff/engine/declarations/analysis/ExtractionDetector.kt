@@ -259,20 +259,16 @@ object ExtractionDetector {
     }
 
     /** §4.6: whether the source's removed tokens have enough of the target's adjacent token pairs to be worth tiling. */
-    private fun overlaps(target: Target, source: Source): Boolean {
-        val wanted = target.pairs
-        val total = wanted.values.sum()
-        if (total == 0) return false
-        val shared = wanted.entries.sumOf { (pair, count) -> minOf(count, source.removedPairs[pair] ?: 0) }
-        return shared >= MIN_PAIRS * total
-    }
+    private fun overlaps(target: Target, source: Source): Boolean = sharesPairs(target.pairs, source.removedPairs)
 
     /** The reverse pre-check: whether the target's added tokens have enough of the removed body's adjacent pairs. */
-    private fun overlaps(source: Removed, target: Changed): Boolean {
-        val wanted = source.pairs
+    private fun overlaps(source: Removed, target: Changed): Boolean = sharesPairs(source.pairs, target.addedPairs)
+
+    /** Whether [available] holds at least [MIN_PAIRS] of the adjacent token pairs in [wanted]. */
+    private fun sharesPairs(wanted: Map<Long, Int>, available: Map<Long, Int>): Boolean {
         val total = wanted.values.sum()
         if (total == 0) return false
-        val shared = wanted.entries.sumOf { (pair, count) -> minOf(count, target.addedPairs[pair] ?: 0) }
+        val shared = wanted.entries.sumOf { (pair, count) -> minOf(count, available[pair] ?: 0) }
         return shared >= MIN_PAIRS * total
     }
 

@@ -6,7 +6,9 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFile
 import com.intellij.psi.PsiReference
+import com.intellij.psi.util.PsiTreeUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
+import io.github.agadek.smartdiff.engine.api.TextRange
 
 /**
  * One reference resolve for the language resolvers (relationships/04 R5, R6, R16). A resolve that fails, or that leaves
@@ -32,4 +34,12 @@ internal object ReferenceResolution {
             null
         }
     }
+
+    /** The elements of [file] whose range is exactly [range], in tree order: the candidates for an endpoint's target. */
+    fun elementsAt(file: PsiFile, range: TextRange): Array<PsiElement> = PsiTreeUtil.collectElements(file) { element ->
+        element.textRange?.let { it.startOffset == range.start && it.endOffset == range.end } == true
+    }
+
+    /** The leaf at [offset], kept inside [file], where the walk to a usage's context starts. */
+    fun leafAt(file: PsiFile, offset: Int): PsiElement? = file.findElementAt(offset.coerceIn(0, maxOf(0, file.textLength - 1)))
 }

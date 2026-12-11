@@ -221,16 +221,19 @@ class YamlDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.SIGNIFIC
         return text
     }
 
+    /** The text of [key]'s value in [mapping] when that value is a scalar. */
+    private fun scalarValue(mapping: YAMLMapping, key: String): String? =
+        (mapping.getKeyValueByKey(key)?.value as? YAMLScalar)?.let(::scalarText)
+
     private fun documentName(document: YAMLDocument): String {
         val root = document.topLevelValue as? YAMLMapping
         if (root != null) {
-            val kind = root.getKeyValueByKey("kind")?.value?.let { it as? YAMLScalar }?.let(::scalarText)
-            val metadataName = (root.getKeyValueByKey("metadata")?.value as? YAMLMapping)
-                ?.getKeyValueByKey("name")?.value?.let { it as? YAMLScalar }?.let(::scalarText)
+            val kind = scalarValue(root, "kind")
+            val metadataName = (root.getKeyValueByKey("metadata")?.value as? YAMLMapping)?.let { scalarValue(it, "name") }
             if (!kind.isNullOrEmpty() && !metadataName.isNullOrEmpty()) return "$kind/$metadataName"
-            val name = root.getKeyValueByKey("name")?.value?.let { it as? YAMLScalar }?.let(::scalarText)
+            val name = scalarValue(root, "name")
             if (!name.isNullOrEmpty()) return name
-            val id = root.getKeyValueByKey("id")?.value?.let { it as? YAMLScalar }?.let(::scalarText)
+            val id = scalarValue(root, "id")
             if (!id.isNullOrEmpty()) return id
         }
         val index = (document.parent as? YAMLFile)?.documents?.indexOf(document)?.takeIf { it >= 0 } ?: 0
