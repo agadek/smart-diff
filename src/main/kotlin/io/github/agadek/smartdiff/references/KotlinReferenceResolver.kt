@@ -40,9 +40,7 @@ class KotlinReferenceResolver : ReferenceResolver {
     override fun supports(languageId: String): Boolean = languageId == KotlinLanguage.INSTANCE.id
 
     override fun target(file: PsiFile, range: TextRange, subject: Subject.Declaration): PsiElement? {
-        val candidates = PsiTreeUtil.collectElements(file) { element ->
-            element.textRange?.let { it.startOffset == range.start && it.endOffset == range.end } == true
-        }
+        val candidates = ReferenceResolution.elementsAt(file, range)
         return if (subject.kind == DeclarationKind.CONSTRUCTOR) {
             candidates.firstOrNull { it is KtConstructor<*> }
         } else {
@@ -92,7 +90,7 @@ class KotlinReferenceResolver : ReferenceResolver {
     }
 
     override fun context(file: PsiFile, usage: TextRange): TextRange? {
-        var element = file.findElementAt(usage.start.coerceIn(0, maxOf(0, file.textLength - 1))) ?: return null
+        var element = ReferenceResolution.leafAt(file, usage.start) ?: return null
         var chain: PsiElement? = null
         var smallest: PsiElement? = null
         var type: PsiElement? = null
@@ -117,10 +115,8 @@ class KotlinReferenceResolver : ReferenceResolver {
 
     override fun whitespacePolicy(file: PsiFile): WhitespacePolicy = WhitespacePolicy.KOTLIN_LINE_BREAKS
 
-    private fun nameMatches(element: PsiNamedElement, subject: Subject.Declaration): Boolean {
-        if (subject.name.isEmpty()) return true
-        return element.name == subject.name
-    }
+    private fun nameMatches(element: PsiNamedElement, subject: Subject.Declaration): Boolean =
+        subject.name.isEmpty() || element.name == subject.name
 
     /** A constructor call also names its class; a class name also names the class's constructors. */
     private fun targetsOf(resolved: PsiElement): List<PsiElement> = when (resolved) {

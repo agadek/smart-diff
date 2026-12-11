@@ -32,9 +32,7 @@ class JavaReferenceResolver : ReferenceResolver {
     override fun supports(languageId: String): Boolean = languageId == JavaLanguage.INSTANCE.id
 
     override fun target(file: PsiFile, range: TextRange, subject: Subject.Declaration): PsiElement? {
-        val candidates = PsiTreeUtil.collectElements(file) { element ->
-            element.textRange?.let { it.startOffset == range.start && it.endOffset == range.end } == true
-        }
+        val candidates = ReferenceResolution.elementsAt(file, range)
         return candidates.firstOrNull { element -> element is PsiNamedElement && nameMatches(element, subject) }
             ?: candidates.firstOrNull { it is PsiMethod || it is PsiClass }
     }
@@ -70,7 +68,7 @@ class JavaReferenceResolver : ReferenceResolver {
     }
 
     override fun context(file: PsiFile, usage: TextRange): TextRange? {
-        var element = file.findElementAt(usage.start.coerceIn(0, maxOf(0, file.textLength - 1))) ?: return null
+        var element = ReferenceResolution.leafAt(file, usage.start) ?: return null
         var statement: PsiElement? = null
         var member: PsiElement? = null
         while (element !is PsiFile) {

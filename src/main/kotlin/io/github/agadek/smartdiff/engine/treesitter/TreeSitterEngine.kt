@@ -35,7 +35,7 @@ class TreeSitterEngine internal constructor(
         helpers.disabled == null && enabled() && languages.any { it.id == languageId }
 
     override fun compare(request: ComparisonRequest, cancellation: Cancellation): ComparisonResult {
-        val language = languages.firstOrNull { it.id == request.languageId }
+        val language = languageOf(request.languageId)
             ?: return ComparisonResult.unsupported(this, "no Tree-sitter grammar for language ${request.languageId}")
         return try {
             val (oldTree, newTree) = trees(language, request, cancellation)
@@ -58,9 +58,11 @@ class TreeSitterEngine internal constructor(
      * benchmark reads the old tree to name a relationship's old endpoint (R30); it throws what [compare] catches.
      */
     internal fun trees(request: ComparisonRequest, cancellation: Cancellation): Pair<DeclarationTree, DeclarationTree>? {
-        val language = languages.firstOrNull { it.id == request.languageId } ?: return null
+        val language = languageOf(request.languageId) ?: return null
         return trees(language, request, cancellation)
     }
+
+    private fun languageOf(languageId: String): TreeSitterLanguage? = languages.firstOrNull { it.id == languageId }
 
     private fun trees(
         language: TreeSitterLanguage,
