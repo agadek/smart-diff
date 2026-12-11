@@ -154,8 +154,11 @@ internal object ReviewedTreeMenus {
         if (application.isDispatchThread) installNow() else application.invokeLater { installNow() }
     }
 
-    internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) {
-        val group = actionManager.getAction(GROUP_ID) as? DefaultActionGroup ?: return
+    internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) = addToMenus(actionManager, GROUP_ID)
+
+    /** Adds the group [groupId] to each of [MENU_IDS] that exists and does not hold it yet. */
+    internal fun addToMenus(actionManager: ActionManager, groupId: String) {
+        val group = actionManager.getAction(groupId) as? DefaultActionGroup ?: return
         for (id in MENU_IDS) {
             val menu = actionManager.getAction(id) as? DefaultActionGroup ?: continue
             try {

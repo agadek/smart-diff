@@ -148,7 +148,7 @@ class ReviewTreeSummaries internal constructor(
         try {
             val changed = applyTo(model.root as? ChangesBrowserNode<*> ?: return)
             if (changed) model.nodeStructureChanged(model.root as ChangesBrowserNode<*>)
-            ChangesTreeSetup.configure(tree, tree.root.depthFirstEnumeration().asSequence().any { it is DeclarationNode })
+            ChangesTreeSetup.configure(tree, ChangesTreeSetup.hasDeclarationRows(tree))
         } catch (e: Exception) {
             // A platform change the adapter does not expect leaves the tree as the platform draws it.
             if (failed.compareAndSet(false, true)) thisLogger().warn("Cannot add summaries to the ${adapter.name} tree", e)
@@ -176,16 +176,14 @@ class ReviewTreeSummaries internal constructor(
             if (summary == null) continue
             val (node, change) = pair
             // changes-tree/09 R18: the same marks, rows and text as the Changes tree.
-            val review = service.review(summary, scope)
-            val filtered = ChangesTreeFilter.filter(review.progress.items, settings.hiddenChangeTypes, settings.hideReviewed)
-            val rows = if (showDeclarations) filtered.items else emptyList()
-            if (!showSummary && rows.isEmpty()) continue
+            val row = summarizedRow(service, summary, scope, settings, showSummary, showDeclarations) ?: continue
             val parent = node.parent as? ChangesBrowserNode<*> ?: continue
             val index = parent.getIndex(node)
-            val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) + review.progress.suffix else ""
             parent.remove(index)
-            val tooltip = summary.tooltip?.takeIf { showSummary }
-            parent.insert(ReviewSummaryNode(node, change, text, tooltip, review, summary).apply { rows.forEach { add(DeclarationNode(it)) } }, index)
+            parent.insert(
+                ReviewSummaryNode(node, change, row.text, row.tooltip, row.review, summary).apply { row.rows.forEach { add(DeclarationNode(it)) } },
+                index,
+            )
             changed = true
         }
         return changed

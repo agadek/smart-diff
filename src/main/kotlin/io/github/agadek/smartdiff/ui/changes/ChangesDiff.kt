@@ -60,7 +60,7 @@ internal object ChangesDiff {
         contextClassName: String,
         classLoaders: List<ClassLoader> = classLoaders(),
     ): Boolean {
-        if (changes.isEmpty() || index !in changes.indices) return false
+        if (index !in changes.indices) return false
         val change = changes[index]
         if (showWithContext(project, changes, index, key, value, actionClassName, contextClassName, classLoaders)) {
             return true

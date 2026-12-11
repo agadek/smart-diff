@@ -298,7 +298,7 @@ internal object ChangesTreeSetup {
     }
 
     /** Whether [tree] has declaration rows, so its summary file rows are non-leaf and need the setup. */
-    private fun hasDeclarationRows(tree: ChangesTree): Boolean =
+    fun hasDeclarationRows(tree: ChangesTree): Boolean =
         tree.root.depthFirstEnumeration().asSequence().any { it is DeclarationNode }
 
     /** Every Changes tree under [component], so a content with more than one is not left half configured. */

@@ -4,7 +4,6 @@ import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
-import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.PlatformDataKeys
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
@@ -190,15 +189,6 @@ internal object CopySummaryMenus {
         if (application.isDispatchThread) installNow() else application.invokeLater { installNow() }
     }
 
-    internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) {
-        val group = actionManager.getAction(GROUP_ID) as? DefaultActionGroup ?: return
-        for (id in ReviewedTreeMenus.MENU_IDS) {
-            val menu = actionManager.getAction(id) as? DefaultActionGroup ?: continue
-            try {
-                if (!menu.containsAction(group)) menu.add(group)
-            } catch (e: Exception) {
-                continue
-            }
-        }
-    }
+    internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) =
+        ReviewedTreeMenus.addToMenus(actionManager, GROUP_ID)
 }

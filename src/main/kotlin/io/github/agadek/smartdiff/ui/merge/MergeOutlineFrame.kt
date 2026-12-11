@@ -17,6 +17,13 @@ import java.awt.RenderingHints
 internal object MergeOutlineFrame : CustomHighlighterRenderer {
     val COLOR: Color = JBColor(Color(0xE0, 0x7B, 0x00), Color(0xF2, 0xA0, 0x3D))
 
+    /** Draws [highlighter] as this frame, with a full-width error stripe mark in the frame's color. */
+    fun install(highlighter: RangeHighlighter) {
+        highlighter.customRenderer = this
+        highlighter.setErrorStripeMarkColor(COLOR)
+        highlighter.isThinErrorStripeMark = false
+    }
+
     override fun paint(editor: Editor, highlighter: RangeHighlighter, g: Graphics) {
         if (!highlighter.isValid) return
         val document = editor.document

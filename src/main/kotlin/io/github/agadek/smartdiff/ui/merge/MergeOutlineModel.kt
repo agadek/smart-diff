@@ -3,6 +3,7 @@ package io.github.agadek.smartdiff.ui.merge
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.merge.JoinedResult
 import io.github.agadek.smartdiff.merge.MergeGroup
@@ -206,7 +207,7 @@ object MergeOutlineModel {
             if (!hidden && mergedWithoutConflict(node, conflictRanges)) add("merged without conflict")
         }
         return MergeOutlineItem(
-            kind = if (node.subject is io.github.agadek.smartdiff.engine.api.Subject.Region) {
+            kind = if (node.subject is Subject.Region) {
                 MergeOutlineItem.Kind.FILE_REGION
             } else {
                 MergeOutlineItem.Kind.CHANGE
@@ -248,10 +249,11 @@ object MergeOutlineModel {
         return conflictRanges.none { it.intersects(range) }
     }
 
-    private fun TextRange.intersects(other: TextRange): Boolean =
-        if (start == end) start >= other.start && start <= other.end
-        else if (other.start == other.end) other.start >= start && other.start <= end
-        else start < other.end && end > other.start
+    private fun TextRange.intersects(other: TextRange): Boolean = when {
+        start == end -> start >= other.start && start <= other.end
+        other.start == other.end -> other.start >= start && other.start <= end
+        else -> start < other.end && end > other.start
+    }
 
     /** A side's labels; a rename candidate shows its new name after the label, as the merge plan's example does. */
     private fun sideLabel(
