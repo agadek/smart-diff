@@ -485,8 +485,9 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             }
             Entry.Pending -> null
             is Entry.Done -> {
-                if (!entry.retrying && !entry.retried && entry.retryAt <= System.currentTimeMillis()) {
-                    scope.cache.replace(request.key, entry, entry.copy(retrying = true))
+                val due = !entry.retrying && !entry.retried && entry.retryAt <= System.currentTimeMillis()
+                // Only the caller that claims the retry queues it, so two threads that see the same entry retry once.
+                if (due && scope.cache.replace(request.key, entry, entry.copy(retrying = true))) {
                     executor.execute { compute(request, scope, generation, retry = true) }
                 }
                 entry
