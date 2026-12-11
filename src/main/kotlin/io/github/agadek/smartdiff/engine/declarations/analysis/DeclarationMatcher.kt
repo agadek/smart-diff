@@ -200,9 +200,14 @@ object DeclarationMatcher {
         // M4b: in each pair of matched containers and at the top level, a removed and an added declaration with the same
         // name and kinds of one family, when they are the only such pair. Containers come before their children, so a
         // member that changed kind inside a container that changed kind is paired too.
-        val kindContainers = ArrayDeque<Pair<Declaration?, Declaration?>>()
-        kindContainers += null to null
-        for (o in old.all) pairs[o]?.first?.let { n -> if (o.children.isNotEmpty() && n.children.isNotEmpty()) kindContainers += o to n }
+        // The top level, then each matched pair of containers that both have children, in old-side source order.
+        fun matchedContainers(): ArrayDeque<Pair<Declaration?, Declaration?>> {
+            val containers = ArrayDeque<Pair<Declaration?, Declaration?>>()
+            containers += null to null
+            for (o in old.all) pairs[o]?.first?.let { n -> if (o.children.isNotEmpty() && n.children.isNotEmpty()) containers += o to n }
+            return containers
+        }
+        val kindContainers = matchedContainers()
         while (kindContainers.isNotEmpty()) {
             val (oldContainer, newContainer) = kindContainers.removeFirst()
             cancellation.checkCanceled()
@@ -249,9 +254,7 @@ object DeclarationMatcher {
         }
         val renameScores = IdentityHashMap<Declaration, Double>()
         val lowTies = mutableListOf<LowTie>()
-        val containers = ArrayDeque<Pair<Declaration?, Declaration?>>()
-        containers += null to null
-        for (o in old.all) pairs[o]?.first?.let { n -> if (o.children.isNotEmpty() && n.children.isNotEmpty()) containers += o to n }
+        val containers = matchedContainers()
         while (containers.isNotEmpty()) {
             val (oldContainer, newContainer) = containers.removeFirst()
             val removed = (oldContainer?.children ?: old.topLevel).filter { it !in pairs && it !in uncertainOld }

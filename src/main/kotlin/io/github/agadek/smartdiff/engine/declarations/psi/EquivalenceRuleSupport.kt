@@ -119,11 +119,9 @@ class ParenthesesScan(
         }
     }
 
-    private fun meaningful(token: Token) = !layout(token)
-
     /** The innermost removable pair, as the indices of its `(` and `)`, or null when none is. */
     private fun removable(tokens: List<Token>): Pair<Int, Int>? {
-        val indices = tokens.indices.filter { meaningful(tokens[it]) }
+        val indices = meaningfulIndices(tokens, layout)
         val stack = ArrayDeque<Int>() // positions in [indices] of open brackets of any kind
         for ((position, index) in indices.withIndex()) {
             val type = tokens[index].type
