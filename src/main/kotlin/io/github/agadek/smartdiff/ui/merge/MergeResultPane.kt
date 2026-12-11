@@ -100,8 +100,7 @@ internal class MergeResultPane(
             return
         }
         if (mappingReady) {
-            markers.values.forEach { it.dispose() }
-            markers.clear()
+            disposeMarkers()
             mappingReady = false
             clearHighlighters()
         }
@@ -141,10 +140,9 @@ internal class MergeResultPane(
     private fun mapNow() {
         debounce.stop()
         if (!prepared || mappingReady) return
-        val mapping = MergeResultMapping.create(baseDocument, resultDocument)
-        mapping?.let { map ->
+        MergeResultMapping.create(baseDocument, resultDocument)?.let { mapping ->
             preparedRanges.forEach { range ->
-                map.map(range)?.let { mapped ->
+                mapping.map(range)?.let { mapped ->
                     markers[range] = resultDocument.createRangeMarker(mapped.start, mapped.end)
                 }
             }
@@ -160,8 +158,7 @@ internal class MergeResultPane(
      */
     private fun resetMapping() {
         debounce.stop()
-        markers.values.forEach { it.dispose() }
-        markers.clear()
+        disposeMarkers()
         mappingReady = false
         render(scroll = false)
         onSelectionChanged?.invoke()
@@ -237,9 +234,7 @@ internal class MergeResultPane(
         editor.markupModel
             .addRangeHighlighter(null, start, end, HighlighterLayer.SELECTION - 1, HighlighterTargetArea.LINES_IN_RANGE)
             .also {
-                it.customRenderer = MergeOutlineFrame
-                it.setErrorStripeMarkColor(MergeOutlineFrame.COLOR)
-                it.isThinErrorStripeMark = false
+                MergeOutlineFrame.install(it)
                 into += it
             }
     }
@@ -252,6 +247,11 @@ internal class MergeResultPane(
 
     private fun editor(document: Document): Editor? =
         EditorFactory.getInstance().getEditors(document, project).firstOrNull()
+
+    private fun disposeMarkers() {
+        markers.values.forEach { it.dispose() }
+        markers.clear()
+    }
 
     private fun clearHighlighters() {
         highlighters.forEach { it.dispose() }
@@ -270,8 +270,7 @@ internal class MergeResultPane(
         Disposer.dispose(listenerParent)
         clearHighlighters()
         clearSideHighlighters()
-        markers.values.forEach { it.dispose() }
-        markers.clear()
+        disposeMarkers()
         preparedRanges = emptyList()
         prepared = false
         selected = null
@@ -307,8 +306,11 @@ internal class MergeResultMapping private constructor(
         return TextRange(mappedStart, mappedEnd.coerceAtLeast(mappedStart))
     }
 
-    private fun TextRange.coerceInDocuments(): TextRange =
-        TextRange(start.coerceIn(0, resultDocument.textLength), end.coerceIn(start.coerceIn(0, resultDocument.textLength), resultDocument.textLength))
+    private fun TextRange.coerceInDocuments(): TextRange {
+        val length = resultDocument.textLength
+        val coercedStart = start.coerceIn(0, length)
+        return TextRange(coercedStart, end.coerceIn(coercedStart, length))
+    }
 
     private fun touchesChangedLine(start: Int, end: Int): Boolean {
         val firstLine = baseDocument.getLineNumber(start)

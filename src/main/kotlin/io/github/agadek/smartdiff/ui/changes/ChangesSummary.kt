@@ -97,27 +97,21 @@ class ChangesSummaryModifier internal constructor(
         val root = (builder as? TreeModelBuilder)?.myRoot ?: return
         val nodes = changeNodes(root)
         val changes = nodes.map { it.userObject }
-        // relationships/09 R13: the rows of declarations moved to another file of the tree carry their notes.
-        val summaries = CrossFileMoveService.annotate(project, changes, ChangesSummaryService.getInstance(project).summaries(changes))
-        var hasDeclarationRows = false
         val service = ChangesSummaryService.getInstance(project)
+        // relationships/09 R13: the rows of declarations moved to another file of the tree carry their notes.
+        val summaries = CrossFileMoveService.annotate(project, changes, service.summaries(changes))
+        var hasDeclarationRows = false
         for ((node, summary) in nodes.zip(summaries)) {
             if (summary == null) continue
-            // changes-tree/09 R1 to R5: the rows and text with the file's reviewed marks, read and never dropped (R14).
-            val review = service.review(summary, service.changesScope)
-            val filtered = ChangesTreeFilter.filter(review.progress.items, settings.hiddenChangeTypes, settings.hideReviewed)
-            val rows = if (showDeclarations) filtered.items else emptyList()
-            if (!showSummary && rows.isEmpty()) continue
+            val row = summarizedRow(service, summary, service.changesScope, settings, showSummary, showDeclarations) ?: continue
             val parent = node.parent as? ChangesBrowserNode<*> ?: continue
             val index = parent.getIndex(node)
-            val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) + review.progress.suffix else ""
             parent.remove(index)
-            val tooltip = summary.tooltip?.takeIf { showSummary }
             parent.insert(
-                SummaryChangeNode(project, node, text, tooltip, review, summary).apply { rows.forEach { add(DeclarationNode(it)) } },
+                SummaryChangeNode(project, node, row.text, row.tooltip, row.review, summary).apply { row.rows.forEach { add(DeclarationNode(it)) } },
                 index,
             )
-            hasDeclarationRows = hasDeclarationRows || rows.isNotEmpty()
+            hasDeclarationRows = hasDeclarationRows || row.rows.isNotEmpty()
         }
         ChangesTreeSetup.schedule(project, suppressExpansion = hasDeclarationRows)
     }
@@ -137,6 +131,30 @@ class ChangesSummaryModifier internal constructor(
         /** Files summarized in one tree; the rest of a larger change list shows the platform's rows only. */
         const val MAX_FILES = 500
     }
+}
+
+/** What a summarized file row shows: its text and tooltip, its review progress and its declaration rows. */
+internal class SummarizedRow(val text: String, val tooltip: String?, val review: FileReview, val rows: List<OutlineItem>)
+
+/**
+ * The row of a file with [summary] in [scope]'s tree, or null when the platform's row stays because the summary is off
+ * and no declaration row is left. changes-tree/09 R1 to R5: the rows and text with the file's reviewed marks, read and
+ * never dropped (R14); a review tree shows the same marks, rows and text as the Changes tree (R18).
+ */
+internal fun summarizedRow(
+    service: ChangesSummaryService,
+    summary: FileSummary,
+    scope: ChangesSummaryService.SummaryScope,
+    settings: SmartDiffSettings,
+    showSummary: Boolean,
+    showDeclarations: Boolean,
+): SummarizedRow? {
+    val review = service.review(summary, scope)
+    val filtered = ChangesTreeFilter.filter(review.progress.items, settings.hiddenChangeTypes, settings.hideReviewed)
+    val rows = if (showDeclarations) filtered.items else emptyList()
+    if (!showSummary && rows.isEmpty()) return null
+    val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) + review.progress.suffix else ""
+    return SummarizedRow(text, summary.tooltip?.takeIf { showSummary }, review, rows)
 }
 
 /**
@@ -183,11 +201,13 @@ class DeclarationNode internal constructor(val item: OutlineItem) : ChangesBrows
         item.children.forEach { add(DeclarationNode(it)) }
     }
 
+    private val treeAncestors: Sequence<TreeNode> get() = generateSequence<TreeNode>(parent) { it.parent }
+
     /** The file row this row is under, or null once it is out of the tree. */
-    val fileNode: SummaryChangeNode? get() = generateSequence<TreeNode>(parent) { it.parent }.firstNotNullOfOrNull { it as? SummaryChangeNode }
+    val fileNode: SummaryChangeNode? get() = treeAncestors.firstNotNullOfOrNull { it as? SummaryChangeNode }
 
     /** The file row this row is under in any tree, the Changes tree or a review tree (changes-tree/09 R18). */
-    val reviewRow: ReviewFileNode? get() = generateSequence<TreeNode>(parent) { it.parent }.firstNotNullOfOrNull { it as? ReviewFileNode }
+    val reviewRow: ReviewFileNode? get() = treeAncestors.firstNotNullOfOrNull { it as? ReviewFileNode }
 
     /** This row's place in the outline, to find it in the outline of the file's diff. */
     val path: OutlinePath get() = OutlinePath.of(generateSequence(this) { it.parent as? DeclarationNode }.map { it.item }.toList().asReversed())
@@ -450,22 +470,26 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         scope.changes = changes
         scope.retain(requests.mapNotNullTo(LinkedHashSet()) { it?.key })
         val generation = scope.generation
-        val cache = scope.cache
-        return requests.map { request ->
-            if (request == null) return@map null
-            when (val entry = cache.putIfAbsent(request.key, Entry.Pending)) {
-                null -> {
-                    executor.execute { compute(request, scope, generation) }
-                    null
+        return requests.map { request -> request?.let { enqueue(it, scope, generation) }?.summary }
+    }
+
+    /**
+     * Queues [request] in [scope] unless it is computed or pending, and queues the one retry of a timed-out summary that
+     * is due. Returns the computed entry, or null while it is pending.
+     */
+    private fun enqueue(request: Request, scope: SummaryScope, generation: Long): Entry.Done? {
+        return when (val entry = scope.cache.putIfAbsent(request.key, Entry.Pending)) {
+            null -> {
+                executor.execute { compute(request, scope, generation) }
+                null
+            }
+            Entry.Pending -> null
+            is Entry.Done -> {
+                if (!entry.retrying && !entry.retried && entry.retryAt <= System.currentTimeMillis()) {
+                    scope.cache.replace(request.key, entry, entry.copy(retrying = true))
+                    executor.execute { compute(request, scope, generation, retry = true) }
                 }
-                Entry.Pending -> null
-                is Entry.Done -> {
-                    if (!entry.retrying && !entry.retried && entry.retryAt <= System.currentTimeMillis()) {
-                        cache.replace(request.key, entry, entry.copy(retrying = true))
-                        executor.execute { compute(request, scope, generation, retry = true) }
-                    }
-                    entry.summary
-                }
+                entry
             }
         }
     }
@@ -556,15 +580,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         val generation = scope.pin(keys)
         try {
             for (request in requests) {
-                if (request == null) continue
-                when (val entry = scope.cache.putIfAbsent(request.key, Entry.Pending)) {
-                    null -> executor.execute { compute(request, scope, generation) }
-                    Entry.Pending -> Unit
-                    is Entry.Done -> if (!entry.retrying && !entry.retried && entry.retryAt <= System.currentTimeMillis()) {
-                        scope.cache.replace(request.key, entry, entry.copy(retrying = true))
-                        executor.execute { compute(request, scope, generation, retry = true) }
-                    }
-                }
+                if (request != null) enqueue(request, scope, generation)
             }
             while (requests.any { request -> request != null && scope.cache[request.key] == Entry.Pending }) {
                 cancellation.checkCanceled()
@@ -608,15 +624,16 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         }
         val languageId = if (engine == null) null else engineLanguage
         val engineId = engine?.id?.value ?: NO_ENGINE
-        val key = when {
-            old != null && new != null ->
-                Key(old.file.path, new.file.path, version(old), version(new), missingSide, engineId, stamp.confidence, stamp)
-            new != null ->
-                Key(new.file.path, new.file.path, MISSING_VERSION, version(new), missingSide, engineId, stamp.confidence, stamp)
-            old != null ->
-                Key(old.file.path, old.file.path, version(old), MISSING_VERSION, missingSide, engineId, stamp.confidence, stamp)
-            else -> return null
-        }
+        val key = Key(
+            (old ?: existing).file.path,
+            (new ?: existing).file.path,
+            old?.let { version(it) } ?: MISSING_VERSION,
+            new?.let { version(it) } ?: MISSING_VERSION,
+            missingSide,
+            engineId,
+            stamp.confidence,
+            stamp,
+        )
         return Request(key, change, languageId, fileName, missingSide)
     }
 
@@ -716,28 +733,22 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         val text = summary(result)?.let { if (generated != null) "$GENERATED · $it" else it } ?: return null
         // An added or deleted file whose analyzed result reports no changes keeps the platform row (changes-tree/06 R10).
         // Decide on the result, not the summary's wording; a failed or too-large file keeps its reason instead.
-        if (request.missingSide != MissingSide.NONE &&
-            (result.status == Status.ANALYZED || result.status == Status.PARTIAL) &&
-            !OutlineModel.hasChanges(result)
-        ) return null
-        val items = when (result.status) {
-            Status.ANALYZED, Status.PARTIAL ->
-                OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline)
-            else -> emptyList()
+        val analyzed = result.status == Status.ANALYZED || result.status == Status.PARTIAL
+        if (request.missingSide != MissingSide.NONE && analyzed && !OutlineModel.hasChanges(result)) return null
+        val items = if (analyzed) {
+            OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline)
+        } else {
+            emptyList()
         }
         // changes-tree/09 details: keep the paths and fingerprints of the markable nodes, not the texts.
-        val review = when (result.status) {
-            Status.ANALYZED, Status.PARTIAL -> {
-                val path = (request.change.afterRevision ?: request.change.beforeRevision)?.file?.path
-                path?.let { ReviewIndex.of(project, it, result, comparison, WhitespacePolicy.INSIGNIFICANT) }
-            }
-            else -> null
+        val review = if (analyzed) {
+            val path = (request.change.afterRevision ?: request.change.beforeRevision)?.file?.path
+            path?.let { ReviewIndex.of(project, it, result, comparison, WhitespacePolicy.INSIGNIFICANT) }
+        } else {
+            null
         }
         // relationships/09 R2: the removed and added declarations another file's moves are matched against.
-        val candidates = when (result.status) {
-            Status.ANALYZED, Status.PARTIAL -> CrossFileMoves.candidates(items, oldText, newText)
-            else -> emptyList()
-        }
+        val candidates = if (analyzed) CrossFileMoves.candidates(items, oldText, newText) else emptyList()
         return FileSummary(
             text, items,
             retryable = result.status == Status.FAILED && isTimedOut(result),

@@ -158,9 +158,9 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
                 summary.text = ""
                 setTree(emptyList())
             }
-            MergeOutlineState.Loading -> showMessage("", "Comparing…")
-            is MergeOutlineState.NoEngine -> showMessage("", "No comparison engine supports ${state.languageName} files. The native diff shows every change.")
-            is MergeOutlineState.Failed -> showMessage("", "${state.reason}. The native diff shows every change.")
+            MergeOutlineState.Loading -> showMessage("Comparing…")
+            is MergeOutlineState.NoEngine -> showMessage("No comparison engine supports ${state.languageName} files. The native diff shows every change.")
+            is MergeOutlineState.Failed -> showMessage("${state.reason}. The native diff shows every change.")
             is MergeOutlineState.Shown -> {
                 summary.text = state.summary
                 banner.text = state.banner.orEmpty()
@@ -175,8 +175,8 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         repaint()
     }
 
-    private fun showMessage(summaryText: String, text: String) {
-        summary.text = summaryText
+    private fun showMessage(text: String) {
+        summary.text = ""
         setTree(emptyList())
         message.text = "<html><div style='text-align:center'>${escape(text)}</div></html>"
         message.accessibleContext.accessibleName = text
@@ -296,8 +296,8 @@ private fun appendSide(component: SimpleColoredComponent, label: MergeSideLabel)
 }
 
 private fun attributes(tags: List<Tag>): SimpleTextAttributes = when {
-    tags.any { it == Tag.ADDED } -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.INSERTED.getMarkerColor(null))
-    tags.any { it == Tag.REMOVED } -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.DELETED.getMarkerColor(null))
+    Tag.ADDED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.INSERTED.getMarkerColor(null))
+    Tag.REMOVED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.DELETED.getMarkerColor(null))
     tags.any { it == Tag.CHANGED || it == Tag.SIGNATURE_CHANGED } ->
         SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.MODIFIED.getMarkerColor(null))
     else -> SimpleTextAttributes.GRAYED_ATTRIBUTES

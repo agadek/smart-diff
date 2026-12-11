@@ -1,7 +1,6 @@
 package io.github.agadek.smartdiff.ui
 
-import com.intellij.diff.tools.util.side.OnesideTextDiffViewer
-import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
+import com.intellij.diff.tools.util.SyncScrollSupport
 import com.intellij.diff.util.DiffUtil
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.LogicalPosition
@@ -34,7 +33,7 @@ internal class OutlineNavigator(
     private val controller: OutlineController,
     private val oldEditor: Editor?,
     private val newEditor: Editor?,
-    private val scrollSupport: () -> com.intellij.diff.tools.util.SyncScrollSupport.Support?,
+    private val scrollSupport: () -> SyncScrollSupport.Support?,
     private val syncScrollEnabled: () -> Boolean,
 ) {
 
@@ -126,7 +125,7 @@ internal class OutlineNavigator(
                 DiffUtil.scrollEditor(editor, editor.document.getLineNumber(clamp(editor, range.start)), false)
             }
         }
-        details.forEach { highlight(editor, it, DETAIL, HighlighterTargetArea.EXACT_RANGE) }
+        details.forEach { add(editor, it, DETAIL, HighlighterTargetArea.EXACT_RANGE) }
     }
 
     private fun frame(editor: Editor, range: TextRange) {
@@ -135,10 +134,6 @@ internal class OutlineNavigator(
         highlighter.setErrorStripeMarkColor(FRAME_COLOR)
         highlighter.isThinErrorStripeMark = false
         frames += highlighter
-    }
-
-    private fun highlight(editor: Editor, range: TextRange, key: TextAttributesKey, area: HighlighterTargetArea) {
-        add(editor, range, key, area)
     }
 
     private fun add(editor: Editor, range: TextRange, key: TextAttributesKey?, area: HighlighterTargetArea): RangeHighlighter {

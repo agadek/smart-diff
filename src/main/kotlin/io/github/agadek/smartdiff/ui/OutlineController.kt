@@ -2,7 +2,6 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.diff.DiffContext
 import com.intellij.diff.FrameDiffTool
-import com.intellij.diff.tools.util.side.OnesideTextDiffViewer
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.diff.util.DiffUtil
 import com.intellij.lang.Language
@@ -54,6 +53,7 @@ import java.util.concurrent.CancellationException
 import javax.swing.JPanel
 import javax.swing.SwingUtilities
 import javax.swing.Timer
+import kotlin.reflect.KMutableProperty0
 
 /** What the outline of one diff shows. */
 sealed interface OutlineState {
@@ -264,11 +264,12 @@ class OutlineController internal constructor(
             val settings = SmartDiffSettings.getInstance()
             displaySnapshot = displaySnapshot(settings)
             analysisSnapshot = analysisSnapshot(settings)
-            ApplicationManager.getApplication().messageBus.connect(this)
+            val appBus = ApplicationManager.getApplication().messageBus
+            appBus.connect(this)
                 .subscribe(SmartDiffSettings.CHANGED, SmartDiffSettings.Listener { settingsChanged() })
-            ApplicationManager.getApplication().messageBus.connect(this)
+            appBus.connect(this)
                 .subscribe(EditorColorsManager.TOPIC, EditorColorsListener { panel.updateSummaryColors() })
-            ApplicationManager.getApplication().messageBus.connect(this)
+            appBus.connect(this)
                 .subscribe(
                     KeymapManagerListener.TOPIC,
                     object : KeymapManagerListener {
@@ -348,21 +349,15 @@ class OutlineController internal constructor(
             displaySnapshot = newDisplay
             return
         }
-        val analysisChanged = newAnalysis != analysisSnapshot
-        val displayChanged = newDisplay != displaySnapshot
-        if (analysisChanged) {
+        if (newAnalysis != analysisSnapshot) {
             analysisSnapshot = newAnalysis
             displaySnapshot = newDisplay
             refresh()
             return
         }
-        if (displayChanged && state is OutlineState.Shown) {
+        if (newDisplay != displaySnapshot) {
             displaySnapshot = newDisplay
-            rebuild()
-            return
-        }
-        if (displayChanged) {
-            displaySnapshot = newDisplay
+            if (state is OutlineState.Shown) rebuild()
         }
     }
 
@@ -448,8 +443,7 @@ class OutlineController internal constructor(
         val registry = EngineRegistry.getInstance(project)
         if (registry.select(languageId).selected?.id == engineId) return
         registry.choose(languageId, engineId)
-        val settings = SmartDiffSettings.getInstance()
-        analysisSnapshot = analysisSnapshot(settings)
+        analysisSnapshot = analysisSnapshot(SmartDiffSettings.getInstance())
         refresh()
     }
 
@@ -505,10 +499,8 @@ class OutlineController internal constructor(
     /** Renders [result] unless it is stale: a document or the selected engine changed since the request (§9.2 step 3). */
     private fun finish(job: Job, request: ComparisonRequest, result: ComparisonResult) {
         if (disposed || job !== running || job.canceled) return
-        if (oldDocument.modificationStamp != job.oldStamp || newDocument.modificationStamp != job.newStamp) {
-            // A document listener has already scheduled the next comparison.
-            return
-        }
+        // A document listener has already scheduled the next comparison.
+        if (documentsChanged(job)) return
         if (engineFor(selection())?.id != job.engine.id) return refresh()
         // The engine result is on screen before the pass starts, so a resolve never delays it (R2). Only the cheap
         // checks run here, on the EDT; the pass reads the project file index on its pooled thread (R3).
@@ -520,6 +512,9 @@ class OutlineController internal constructor(
             running = null
         }
     }
+
+    private fun documentsChanged(job: Job): Boolean =
+        oldDocument.modificationStamp != job.oldStamp || newDocument.modificationStamp != job.newStamp
 
     /** Runs the reference pass on the pooled thread and replaces the engine result when it returns (R1, R2, R16, R17). */
     private fun startPass(job: Job, request: ComparisonRequest, result: ComparisonResult) {
@@ -543,7 +538,7 @@ class OutlineController internal constructor(
 
     private fun finishPass(job: Job, request: ComparisonRequest, outcome: ReferencePass.Outcome) {
         if (disposed || job !== running || job.canceled) return
-        if (oldDocument.modificationStamp != job.oldStamp || newDocument.modificationStamp != job.newStamp) return
+        if (documentsChanged(job)) return
         if (engineFor(selection())?.id != job.engine.id) return refresh()
         running = null
         val note = if (outcome.notGrouped) USAGES_NOT_GROUPED else null
@@ -564,28 +559,13 @@ class OutlineController internal constructor(
     }
 
     /** Turns comment-only labels on or off in every outline, and rebuilds this one's rows without comparing again (outline/11 R2, R12). */
-    fun setMarkCommentOnly(mark: Boolean) {
-        val settings = SmartDiffSettings.getInstance()
-        if (settings.markCommentOnly == mark) return
-        settings.markCommentOnly = mark
-        rebuild()
-    }
+    fun setMarkCommentOnly(mark: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::markCommentOnly, mark)
 
     /** Turns rewrite-only labels on or off in every outline, and rebuilds this one's rows without comparing again (declarations/08 R2, R17). */
-    fun setMarkRewriteOnly(mark: Boolean) {
-        val settings = SmartDiffSettings.getInstance()
-        if (settings.markRewriteOnly == mark) return
-        settings.markRewriteOnly = mark
-        rebuild()
-    }
+    fun setMarkRewriteOnly(mark: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::markRewriteOnly, mark)
 
     /** Hides or shows reviewed changes in every outline, without comparing again (outline/12 R12). */
-    fun setHideReviewed(hide: Boolean) {
-        val settings = SmartDiffSettings.getInstance()
-        if (settings.hideReviewed == hide) return
-        settings.hideReviewed = hide
-        rebuild()
-    }
+    fun setHideReviewed(hide: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::hideReviewed, hide)
 
     /** Whether this file has any mark, for the Clear Reviewed Marks action (outline/12 R11). */
     fun hasReviewedMarks(): Boolean = fileKey?.let(marks::hasMarks) ?: localMarks.isNotEmpty()
@@ -619,7 +599,7 @@ class OutlineController internal constructor(
      * R3, R8, R9, R12, R14).
      */
     private fun atEnd(step: ReviewStep, message: String?) {
-        val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component)?.takeIf { it.canGo(step.forward) } else null
+        val files = filesToGo(step.forward)
         val armedHere = armed?.takeIf { (armedStep, row) -> armedStep == step && sameRow(row, panel.selectedItem()) }
         armed = null
         when {
@@ -631,6 +611,10 @@ class OutlineController internal constructor(
             }
         }
     }
+
+    /** The diff window's file list while the setting is on and it has a file in that direction (outline/21 R12). */
+    private fun filesToGo(forward: Boolean): DiffWindowFiles.Steps? =
+        if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component)?.takeIf { it.canGo(forward) } else null
 
     private fun sameRow(a: OutlineItem?, b: OutlineItem?): Boolean =
         if (a == null || b == null) a === b else ReviewNavigation.same(a, b)
@@ -660,7 +644,7 @@ class OutlineController internal constructor(
             return
         }
         if (pending.step == ReviewStep.MARK_AND_NEXT && reviewed.markable.isNotEmpty()) {
-            val files = if (ReviewAcrossFiles.enabled()) DiffWindowFiles.of(viewer.component)?.takeIf { it.canGo(true) } else null
+            val files = filesToGo(forward = true)
             if (files != null) {
                 // Later, so this viewer is not replaced while it is still showing its result (R4).
                 val modality = ModalityState.stateForComponent(viewer.component)
@@ -740,10 +724,12 @@ class OutlineController internal constructor(
     }
 
     /** Switches this outline and every later one to [view], without comparing the file again (relationships/06 R1, R2). */
-    fun setOutlineView(view: OutlineView) {
-        val settings = SmartDiffSettings.getInstance()
-        if (settings.outlineView == view) return
-        settings.outlineView = view
+    fun setOutlineView(view: OutlineView) = setAndRebuild(SmartDiffSettings.getInstance()::outlineView, view)
+
+    /** Stores [value] in [setting] and rebuilds the rows without comparing again; nothing happens when it is unchanged. */
+    private fun <T> setAndRebuild(setting: KMutableProperty0<T>, value: T) {
+        if (setting.get() == value) return
+        setting.set(value)
         rebuild()
     }
 
@@ -883,12 +869,13 @@ class OutlineController internal constructor(
         } else {
             usageHighlights.clear()
         }
-        when {
-            keepSelection && selection != null -> panel.reveal(selection, scrollEditors = false)
-            !keepSelection -> reveal?.let(panel::reveal)
+        if (keepSelection) {
+            if (selection != null) panel.reveal(selection, scrollEditors = false)
+        } else {
+            reveal?.let(panel::reveal)
+            reveal = null
+            arrive()
         }
-        if (!keepSelection) reveal = null
-        if (!keepSelection) arrive()
         // declarations/10 R1, R11, R18: the changed runs, built only while the setting is on.
         val runs = if (settings.highlightChangedTokens) ChangedRuns.of(result, request.oldText, request.newText) else ChangedRuns.NONE
         (viewer as? FilteringDiffViewer)?.hide(HiddenLines.of(result, hidden, request.oldText, request.newText, markCommentOnly, rewriteOnly), runs)
@@ -1072,17 +1059,10 @@ class OutlineController internal constructor(
         val offset = lastCaretOffset
         val shown = state as? OutlineState.Shown ?: return
         val match = matchingItem(shown.items, side, offset, skipContainers = true)
-        if (match == null) {
-            caretFollowPending = false
-            return
-        }
-        val selected = panel.selectedItem()
         // A row the find field hides is not selected, and neither is one above it.
-        if ((selected != null && selected === match) || !panel.isShown(match)) {
-            caretFollowPending = false
-            return
+        if (match != null && match !== panel.selectedItem() && panel.isShown(match)) {
+            panel.reveal(OutlinePath.of(pathTo(shown.items, match)), scrollEditors = false)
         }
-        panel.reveal(OutlinePath.of(pathTo(shown.items, match)), scrollEditors = false)
         caretFollowPending = false
     }
 
@@ -1144,7 +1124,7 @@ class OutlineController internal constructor(
     private data class Match(val item: OutlineItem, val length: Int, val prefer: Boolean, val order: Int)
 
     /** Whether [range] contains [offset] (outline/07 details: `start <= offset < end`, or `offset == end` at document end). */
-    private fun contains(range: io.github.agadek.smartdiff.engine.api.TextRange, offset: Int, side: CaretSide): Boolean {
+    private fun contains(range: TextRange, offset: Int, side: CaretSide): Boolean {
         if (offset < range.start || offset > range.end) return false
         if (offset < range.end) return true
         // offset == range.end: only the last character of the document.

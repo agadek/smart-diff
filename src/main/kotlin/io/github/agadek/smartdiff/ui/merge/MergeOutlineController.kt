@@ -161,26 +161,15 @@ class MergeOutlineController private constructor(
         val settings = SmartDiffSettings.getInstance()
         val newAnalysis = analysisSnapshot(settings)
         val newDisplay = displaySnapshot(settings)
-        if (!isOutlineVisible) {
-            analysisSnapshot = newAnalysis
-            displaySnapshot = newDisplay
-            return
-        }
         val analysisChanged = newAnalysis != analysisSnapshot
         val displayChanged = newDisplay != displaySnapshot
+        analysisSnapshot = newAnalysis
+        displaySnapshot = newDisplay
+        if (!isOutlineVisible) return
         if (analysisChanged) {
-            analysisSnapshot = newAnalysis
-            displaySnapshot = newDisplay
             refresh()
-            return
-        }
-        if (displayChanged && state is MergeOutlineState.Shown) {
-            displaySnapshot = newDisplay
+        } else if (displayChanged && state is MergeOutlineState.Shown) {
             rebuild()
-            return
-        }
-        if (displayChanged) {
-            displaySnapshot = newDisplay
         }
     }
 
@@ -210,8 +199,7 @@ class MergeOutlineController private constructor(
         val registry = EngineRegistry.getInstance(project)
         if (registry.select(languageId).selected?.id == engineId) return
         registry.choose(languageId, engineId)
-        val settings = SmartDiffSettings.getInstance()
-        analysisSnapshot = analysisSnapshot(settings)
+        analysisSnapshot = analysisSnapshot(SmartDiffSettings.getInstance())
         refresh()
     }
 
@@ -295,7 +283,7 @@ class MergeOutlineController private constructor(
     }
 
     /** Hides or shows changes of [type] from now on in every outline and the Changes tree, rebuilding this outline without comparing again. */
-    fun setHidden(type: io.github.agadek.smartdiff.ui.ChangeType, hide: Boolean) {
+    fun setHidden(type: ChangeType, hide: Boolean) {
         val settings = SmartDiffSettings.getInstance()
         settings.hiddenChangeTypes = if (hide) settings.hiddenChangeTypes + type else settings.hiddenChangeTypes - type
         rebuild()

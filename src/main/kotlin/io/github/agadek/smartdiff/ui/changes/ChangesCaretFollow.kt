@@ -285,21 +285,16 @@ class ChangesTreeCaretFollower internal constructor(
     private fun runPending() {
         timer?.stop()
         val follow = pending ?: return
-        if (!started || project.isDisposed || !SmartDiffSettings.getInstance().followChangesTreeCaret) {
-            pending = null
-            return
-        }
-        if (follow.epoch != selectionEpoch.get() || follow.editor.isDisposed) {
+        if (!started || project.isDisposed || !SmartDiffSettings.getInstance().followChangesTreeCaret ||
+            follow.epoch != selectionEpoch.get() || follow.editor.isDisposed
+        ) {
             pending = null
             return
         }
         val tree = try {
             syncTree()
         } catch (e: Exception) {
-            if (!failureLogged) {
-                failureLogged = true
-                logFailure(e)
-            }
+            logFailureOnce(e)
             pending = null
             return
         }
@@ -325,12 +320,15 @@ class ChangesTreeCaretFollower internal constructor(
         try {
             follow(follow, tree)
         } catch (e: Exception) {
-            if (!failureLogged) {
-                failureLogged = true
-                logFailure(e)
-            }
+            logFailureOnce(e)
             pending = null
         }
+    }
+
+    private fun logFailureOnce(error: Exception) {
+        if (failureLogged) return
+        failureLogged = true
+        logFailure(error)
     }
 
     private fun follow(pendingFollow: PendingFollow, tree: ChangesListView) {
@@ -366,7 +364,7 @@ class ChangesTreeCaretFollower internal constructor(
                 }
             }
             Target.Stale -> pending = pendingFollow.copy(missingRowTried = false, waitingForSummary = true)
-            Target.None -> if (pendingFollow.waitingForSummary) pending = pendingFollow else pending = null
+            Target.None -> pending = if (pendingFollow.waitingForSummary) pendingFollow else null
         }
     }
 
@@ -389,14 +387,11 @@ class ChangesTreeCaretFollower internal constructor(
                 if (!settings.showChangesSummary && !settings.showChangesDeclarations) {
                     return Target.FileRow(fileRow, retry = false)
                 }
-                if (summary.items.isEmpty()) {
-                    return Target.FileRow(summaryRow ?: fileRow, retry = false)
-                }
-                if (!settings.showChangesDeclarations) {
+                if (summary.items.isEmpty() || !settings.showChangesDeclarations) {
                     return Target.FileRow(summaryRow ?: fileRow, retry = false)
                 }
                 if (summaryRow == null) {
-                    return Target.FileRow(fileRow, retry = settings.showChangesSummary || settings.showChangesDeclarations)
+                    return Target.FileRow(fileRow, retry = true)
                 }
                 val path = innermost(summary.items, side, offset, editor.document)
                     ?: return Target.FileRow(summaryRow, retry = false)
