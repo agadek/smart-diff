@@ -35,7 +35,7 @@ internal object RelationshipTargets {
         val rows = LinkedHashMap<Any, MutableList<RelationshipRow>>()
         val byKey = HashMap<Any, Declaration>()
         fun add(declaration: Declaration, relationship: Relationship, path: OutlinePath) {
-            val key = declaration.node?.let(::NodeKey) ?: (declaration.oldRange to declaration.newRange)
+            val key = keyOf(declaration)
             byKey.putIfAbsent(key, declaration)
             rows.getOrPut(key, ::mutableListOf) += RelationshipRow(RefactoringsModel.rowTitle(relationship), path, relationship.kinds)
         }
@@ -72,6 +72,10 @@ internal object RelationshipTargets {
         }
     }
 
+    /** The node of [declaration] by identity, or its ranges when no node is at them. */
+    private fun keyOf(declaration: Declaration): Any =
+        declaration.node?.let(::NodeKey) ?: (declaration.oldRange to declaration.newRange)
+
     /** Compares nodes by identity, as two declarations can be equal. */
     private class NodeKey(private val node: ChangeNode) {
         override fun equals(other: Any?): Boolean = other is NodeKey && node === other.node
@@ -95,7 +99,7 @@ internal object RelationshipTargets {
         fun of(relationship: Relationship): List<Declaration> {
             val found = relationship.old.map { byOld[it.range].declaration() ?: Declaration(null, it.range, null) } +
                 relationship.new.map { byNew[it.range].declaration() ?: Declaration(null, null, it.range) }
-            return found.distinctBy { it.node?.let(::NodeKey) ?: (it.oldRange to it.newRange) }
+            return found.distinctBy(::keyOf)
         }
 
         private fun ChangeNode?.declaration(): Declaration? = this?.let { Declaration(it, it.oldRange, it.newRange) }

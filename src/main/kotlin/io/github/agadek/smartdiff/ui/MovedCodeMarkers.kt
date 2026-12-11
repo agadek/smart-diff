@@ -11,6 +11,7 @@ import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.editor.markup.HighlighterTargetArea
 import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.project.DumbAwareAction
+import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.ui.JBColor
 import com.intellij.ui.LayeredIcon
@@ -120,8 +121,7 @@ internal class RelationshipGutterIcon(
                 })
                 .setItemChosenCallback { chosen(it) }
                 .createPopup()
-            val mouse = e.inputEvent as? MouseEvent
-            if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(e.dataContext)
+            showUnderClick(popup, e)
         }
 
         /** Lists the Go to action and "Compare with Original" for [link] under the clicked icon (relationships/09 R21, relationships/10 R16). */
@@ -132,6 +132,10 @@ internal class RelationshipGutterIcon(
                 .setTitle(link.note)
                 .setItemChosenCallback { if (it == goToText) goTo(link) else compare(link) }
                 .createPopup()
+            showUnderClick(popup, e)
+        }
+
+        private fun showUnderClick(popup: JBPopup, e: AnActionEvent) {
             val mouse = e.inputEvent as? MouseEvent
             if (mouse != null) popup.show(RelativePoint(mouse)) else popup.showInBestPositionFor(e.dataContext)
         }
@@ -229,17 +233,22 @@ internal class MovedCodeMarkers(
     /** The relationship markers in place, for tests. */
     internal val shownRelationships: List<RangeHighlighter> get() = relationships.toList()
 
-    private fun addRelationships(editor: Editor, range: TextRange, target: RelationshipTarget, newSide: Boolean) {
+    /** A highlighter without text attributes over the lines of [range], or null when the range is empty in [editor]. */
+    private fun addHighlighter(editor: Editor, range: TextRange): RangeHighlighter? {
         val start = range.start.coerceIn(0, editor.document.textLength)
         val end = range.end.coerceIn(start, editor.document.textLength)
-        if (start == end) return
-        val highlighter = editor.markupModel.addRangeHighlighter(
+        if (start == end) return null
+        return editor.markupModel.addRangeHighlighter(
             start,
             end,
             HighlighterLayer.ADDITIONAL_SYNTAX,
             null,
             HighlighterTargetArea.LINES_IN_RANGE,
         )
+    }
+
+    private fun addRelationships(editor: Editor, range: TextRange, target: RelationshipTarget, newSide: Boolean) {
+        val highlighter = addHighlighter(editor, range) ?: return
         highlighter.gutterIconRenderer = RelationshipGutterIcon(
             target, newSide, onClick, { rows, e, chosen -> chooser(rows, e, chosen) }, { link, e -> crossFile(link, e) },
         )
@@ -255,18 +264,9 @@ internal class MovedCodeMarkers(
         otherEditor: Editor,
         icon: Boolean,
     ) {
-        val start = range.start.coerceIn(0, editor.document.textLength)
-        val end = range.end.coerceIn(start, editor.document.textLength)
-        if (start == end) return
+        val highlighter = addHighlighter(editor, range) ?: return
         val otherLine = otherEditor.document.getLineNumber(otherRange.start.coerceIn(0, otherEditor.document.textLength)) + 1
         val tooltip = if (newSide) "${target.title}: Moved from line $otherLine" else "${target.title}: Moved to line $otherLine"
-        val highlighter = editor.markupModel.addRangeHighlighter(
-            start,
-            end,
-            HighlighterLayer.ADDITIONAL_SYNTAX,
-            null,
-            HighlighterTargetArea.LINES_IN_RANGE,
-        )
         if (icon) highlighter.gutterIconRenderer = MovedCodeGutterIcon(target, newSide, tooltip, onClick)
         highlighter.setErrorStripeMarkColor(MOVED_MARK)
         highlighter.isThinErrorStripeMark = true

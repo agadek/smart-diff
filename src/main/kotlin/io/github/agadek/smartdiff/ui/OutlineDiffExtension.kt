@@ -62,19 +62,14 @@ class OutlineDiffExtension : DiffExtension() {
         val project = context.project ?: ProjectManager.getInstance().defaultProject
         // Plain text gets no panel unless an engine supports it or the line comparison is on, so a mixed change list
         // does not add the message to every text file (engines/04 R1, R3).
-        if ((languageId == PlainTextLanguage.INSTANCE.id || EngineLanguage.isTreeSitter(languageId)) &&
-            EngineRegistry.getInstance(project).select(languageId).selected == null &&
-            !SmartDiffSettings.getInstance().compareLinesWithoutEngine
-        ) return
+        if (isTextWithoutEngine(project, languageId) && !SmartDiffSettings.getInstance().compareLinesWithoutEngine) return
 
         val splitter = insertOutlineSplitter(viewer.component, "smartdiff.outline.proportion") ?: return
 
         val fileName = (new.highlightFile ?: old.highlightFile)?.name ?: request.fileName()
         // The new side's file, or the old side's when the new side has none; the reference pass needs it for R3.
         val file = new.highlightFile ?: old.highlightFile
-        // Taken off the request, so showing it again later does not select the row again.
-        val reveal = request.getUserData(OutlinePath.KEY)?.also { request.putUserData(OutlinePath.KEY, null) }
-            ?: pendingReveal(project, file, fileName)
+        val reveal = takeReveal(request, project, file, fileName)
         val controller = OutlineController(
             project, viewer, context, splitter, languageId, fileName, file,
             old.document, new.document, viewer.editor1, viewer.editor2, reveal,
@@ -90,16 +85,13 @@ class OutlineDiffExtension : DiffExtension() {
         val shown = viewer.side.select(contentRequest.contents) as? DocumentContent ?: return
         val languageId = shown.languageId(request) ?: return
         val project = context.project ?: ProjectManager.getInstance().defaultProject
-        if ((languageId == PlainTextLanguage.INSTANCE.id || EngineLanguage.isTreeSitter(languageId)) &&
-            EngineRegistry.getInstance(project).select(languageId).selected == null
-        ) return
+        if (isTextWithoutEngine(project, languageId)) return
 
         val splitter = insertOutlineSplitter(viewer.component, "smartdiff.outline.proportion") ?: return
 
         val fileName = shown.highlightFile?.name
         val file = shown.highlightFile
-        val reveal = request.getUserData(OutlinePath.KEY)?.also { request.putUserData(OutlinePath.KEY, null) }
-            ?: pendingReveal(project, file, fileName)
+        val reveal = takeReveal(request, project, file, fileName)
         val empty = EditorFactory.getInstance().createDocument("")
         val oldDocument = if (viewer.side == Side.LEFT) shown.document else empty
         val newDocument = if (viewer.side == Side.RIGHT) shown.document else empty
@@ -141,6 +133,19 @@ class OutlineDiffExtension : DiffExtension() {
         controller.start()
     }
 }
+
+/** Plain text, or a language only Tree-sitter knows, when no engine is selected for it. */
+private fun isTextWithoutEngine(project: Project, languageId: String): Boolean =
+    (languageId == PlainTextLanguage.INSTANCE.id || EngineLanguage.isTreeSitter(languageId)) &&
+        EngineRegistry.getInstance(project).select(languageId).selected == null
+
+/**
+ * The row the outline of [request] selects first: the one the request carries, taken off it so showing it again later
+ * does not select the row again, or else the one a review tree left for the file.
+ */
+private fun takeReveal(request: DiffRequest, project: Project, file: VirtualFile?, fileName: String?): OutlinePath? =
+    request.getUserData(OutlinePath.KEY)?.also { request.putUserData(OutlinePath.KEY, null) }
+        ?: pendingReveal(project, file, fileName)
 
 /** The change a request built from a change shows, for its change set (relationships/09 R3, R4); null for any other. */
 private fun DiffRequest.change(): Change? = CrossFileMoveService.changeKey()?.let(::getUserData)

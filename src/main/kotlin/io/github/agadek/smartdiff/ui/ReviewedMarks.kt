@@ -128,10 +128,7 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
     ): Reviewed {
         val marks = marksFor(fileKey)
         val reviewed = applyMarks(marks, result, request, whitespacePolicy)
-        if (dropStale && reviewed.stale.isNotEmpty()) {
-            val keys = reviewed.stale.mapTo(HashSet()) { it.path to it.fingerprint }
-            replace(current.marks.filterNot { mark -> mark.fileKey == fileKey && mark.path to mark.fingerprint in keys })
-        }
+        if (dropStale && reviewed.stale.isNotEmpty()) removeExact(fileKey, reviewed.stale)
         return reviewed
     }
 
@@ -160,9 +157,14 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
     /** Removes the exact marks [marks], used when a shown node's text no longer matches (outline/12 R8). */
     fun removeMarks(fileKey: String, marks: Collection<ReviewedMark>) {
         if (marks.isEmpty()) return
-        val keys = marks.map { it.path to it.fingerprint }.toSet()
-        replace(current.marks.filterNot { mark -> mark.fileKey == fileKey && mark.path to mark.fingerprint in keys })
+        removeExact(fileKey, marks)
         publish(fileKey)
+    }
+
+    /** Drops the stored marks of one file with the path and fingerprint of one of [marks], without telling anyone. */
+    private fun removeExact(fileKey: String, marks: Collection<ReviewedMark>) {
+        val keys = marks.mapTo(HashSet()) { it.path to it.fingerprint }
+        replace(current.marks.filterNot { mark -> mark.fileKey == fileKey && mark.path to mark.fingerprint in keys })
     }
 
     /** Removes every mark of one file (outline/12 R11). */

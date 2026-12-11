@@ -310,8 +310,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
     /** The change types hidden from every outline; a stored name that is no longer a type is ignored. */
     var hiddenChangeTypes: Set<ChangeType>
-        get() = current.hiddenChangeTypes.split(',').mapNotNullTo(LinkedHashSet()) { name -> ChangeType.entries.firstOrNull { it.name == name.trim() } }
-        set(value) = update { hiddenChangeTypes = ChangeType.entries.filter { it in value }.joinToString(",") { it.name } }
+        get() = parseNames<ChangeType>(current.hiddenChangeTypes)
+        set(value) = update { hiddenChangeTypes = joinNames(value) }
 
     /** The outline's view, the container tree or the refactorings view (relationships/06 R1, R2). */
     var outlineView: OutlineView
@@ -320,10 +320,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
     /** The relationship kinds hidden from the refactorings view; a stored name that is no longer a kind is ignored. */
     var hiddenRelationshipKinds: Set<RelationshipKind>
-        get() = current.hiddenRelationshipKinds.split(',').mapNotNullTo(LinkedHashSet()) { name ->
-            RelationshipKind.entries.firstOrNull { it.name == name.trim() }
-        }
-        set(value) = update { hiddenRelationshipKinds = RelationshipKind.entries.filter { it in value }.joinToString(",") { it.name } }
+        get() = parseNames<RelationshipKind>(current.hiddenRelationshipKinds)
+        set(value) = update { hiddenRelationshipKinds = joinNames(value) }
 
     /** Analyze languages without a dedicated provider through the IDE's structure view (languages/06 R10). */
     var useStructureViewFallback: Boolean
@@ -401,6 +399,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         state.hiddenChangesTreeChangeTypes = ""
         return state
     }
+
+    /** The entries of [E] named in [stored], comma-separated, in stored order; an unknown name is ignored. */
+    private inline fun <reified E : Enum<E>> parseNames(stored: String): Set<E> =
+        stored.split(',').mapNotNullTo(LinkedHashSet()) { name -> enumValues<E>().firstOrNull { it.name == name.trim() } }
+
+    /** The names of [values], comma-separated, in declaration order. */
+    private inline fun <reified E : Enum<E>> joinNames(values: Set<E>): String =
+        enumValues<E>().filter { it in values }.joinToString(",") { it.name }
 
     /** Replaces the state rather than changing it, so a reader on another thread sees either the old or the new values. */
     private fun update(change: SettingsState.() -> Unit) {

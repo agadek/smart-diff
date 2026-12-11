@@ -560,14 +560,15 @@ object OutlineModel {
         /** The name and signature of [subject], after its container's name when that is not [other]'s container. */
         private fun label(subject: Subject, container: ChangeNode?, other: ChangeNode?, qualify: Boolean): String {
             val declaration = subject as? Subject.Declaration ?: return title(subject)
-            val own = if (declaration.name.isEmpty()) title(declaration) else name(declaration) + (declaration.signature?.let { "($it)" } ?: "")
+            val own = shortLabel(declaration)
             val outer = (container?.subject as? Subject.Declaration)?.takeIf { qualify && container !== other }
             return outer?.let { "${it.name}.$own" } ?: own
         }
-
-        private fun names(names: List<String>): String =
-            names.take(MAX_NAMES).joinToString(", ") + if (names.size > MAX_NAMES) ", +${names.size - MAX_NAMES} more" else ""
     }
+
+    /** The first [MAX_NAMES] of [names], then how many more there are. */
+    private fun names(names: List<String>): String =
+        names.take(MAX_NAMES).joinToString(", ") + if (names.size > MAX_NAMES) ", +${names.size - MAX_NAMES} more" else ""
 
     /** The extraction note for [node] in [result], or null when it has no extraction link. */
     fun note(result: ComparisonResult, node: ChangeNode): String? = Links(result).note(node)
@@ -652,8 +653,7 @@ object OutlineModel {
 
         fun hasUsages(node: ChangeNode): Boolean = byNode.containsKey(node)
 
-        fun nodesWithUsages(): Set<ChangeNode> =
-            java.util.Collections.newSetFromMap(IdentityHashMap<ChangeNode, Boolean>()).apply { addAll(byNode.keys) }
+        fun nodesWithUsages(): Set<ChangeNode> = identitySetOf(byNode.keys)
 
         /** The rename relationship whose new endpoint is [node], if any. */
         fun renameOf(node: ChangeNode): Relationship? = byRelationship.keys.firstOrNull { relationship ->
@@ -736,9 +736,12 @@ object OutlineModel {
                 node.inlinedFrom.map { RangePair(null, it.newRange) } +
                 grouped.map { RangePair(it.oldRange, it.newRange) } +
                 usages.renameReferences(node).map { RangePair(it.oldRange, it.newRange) }
-            val usageNote = usages.renameOf(node)?.let { relationship ->
-                val count = usages.renameReferences(node).size
-                if (count == 0) null else if (count == 1) "1 usage" else "$count usages"
+            val usageNote = usages.renameOf(node)?.let {
+                when (val count = usages.renameReferences(node).size) {
+                    0 -> null
+                    1 -> "1 usage"
+                    else -> "$count usages"
+                }
             }
             val tags = tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly)
             return marked(
@@ -782,11 +785,7 @@ object OutlineModel {
 
         /** The note of a declaration whose code moved to other declarations (relationships/08 R13). */
         private fun codeMovedToNote(node: ChangeNode): String? =
-            node.codeMovedTo.takeIf { it.isNotEmpty() }?.let { targets ->
-                "code moved to " + targets.map(::shortLabel).let { names ->
-                    names.take(MAX_NAMES).joinToString(", ") + if (names.size > MAX_NAMES) ", +${names.size - MAX_NAMES} more" else ""
-                }
-            }
+            node.codeMovedTo.takeIf { it.isNotEmpty() }?.let { targets -> "code moved to " + names(targets.map(::shortLabel)) }
 
         private fun uncertainItem(node: ChangeNode): OutlineItem {
             val candidates = node.candidates.map { candidate ->
@@ -815,17 +814,8 @@ object OutlineModel {
      * counted from 1, or `line 40` for a move of one line.
      */
     internal fun codeMoveTitle(oldRange: TextRange, newRange: TextRange, oldText: CharSequence, newText: CharSequence): String {
-        fun span(range: TextRange, text: CharSequence): Pair<Int, Int> {
-            fun line(offset: Int): Int {
-                var line = 1
-                for (i in 0 until minOf(offset, text.length)) if (text[i] == '\n') line++
-                return line
-            }
-            val first = line(range.start)
-            return first to if (range.length == 0) first else line(range.end - 1)
-        }
-        val (oldFirst, oldLast) = span(oldRange, oldText)
-        val (newFirst, newLast) = span(newRange, newText)
+        val (oldFirst, oldLast) = lineSpan(oldRange, oldText)
+        val (newFirst, newLast) = lineSpan(newRange, newText)
         fun lines(first: Int, last: Int) = if (first == last) "$first" else "$first–$last"
         val word = if (oldFirst == oldLast && newFirst == newLast) "line" else "lines"
         return "moved code $word ${lines(oldFirst, oldLast)} → ${lines(newFirst, newLast)}"
@@ -839,14 +829,19 @@ object OutlineModel {
 
     /** 1-based lines of [range]: `line 3` or `lines 3-5`. */
     internal fun lines(range: TextRange, text: CharSequence): String {
+        val (first, last) = lineSpan(range, text)
+        return if (first == last) "line $first" else "lines $first-$last"
+    }
+
+    /** The 1-based first and last lines of [range] in [text]; an empty range has its start's line as both. */
+    private fun lineSpan(range: TextRange, text: CharSequence): Pair<Int, Int> {
         fun line(offset: Int): Int {
             var line = 1
             for (i in 0 until minOf(offset, text.length)) if (text[i] == '\n') line++
             return line
         }
         val first = line(range.start)
-        val last = if (range.length == 0) first else line(range.end - 1)
-        return if (first == last) "line $first" else "lines $first-$last"
+        return first to if (range.length == 0) first else line(range.end - 1)
     }
 }
 

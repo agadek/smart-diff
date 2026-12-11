@@ -26,7 +26,7 @@ internal object RiskOrder {
         if (item.children.isEmpty()) return item
         val children = sort(item.children)
         if (children === item.children) return item
-        return item.withChildren(children).also { it.reviewed = item.reviewed }
+        return item.withChildren(children)
     }
 
     /** 0 for a declaration or file region row with a behaviour change, 1 for the other such rows, 2 for any other row. */

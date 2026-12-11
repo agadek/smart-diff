@@ -199,8 +199,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal val markReviewedAction = object : DumbAwareAction("Mark as Reviewed", "Mark the selected change as reviewed", null) {
         override fun actionPerformed(e: AnActionEvent) = controller.markSelected(true)
         override fun update(e: AnActionEvent) {
-            val nodes = selectedItem()?.let(controller.reviewed::nodesOf).orEmpty()
-            e.presentation.isEnabledAndVisible = nodes.any { it !in controller.reviewed.reviewed }
+            e.presentation.isEnabledAndVisible = selectedNodes().any { it !in controller.reviewed.reviewed }
         }
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
@@ -208,11 +207,13 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal val unmarkReviewedAction = object : DumbAwareAction("Unmark Reviewed", "Remove the selected change's reviewed mark", null) {
         override fun actionPerformed(e: AnActionEvent) = controller.markSelected(false)
         override fun update(e: AnActionEvent) {
-            val nodes = selectedItem()?.let(controller.reviewed::nodesOf).orEmpty()
-            e.presentation.isEnabledAndVisible = nodes.any { it in controller.reviewed.reviewed }
+            e.presentation.isEnabledAndVisible = selectedNodes().any { it in controller.reviewed.reviewed }
         }
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
+
+    /** The nodes a mark of the selected row is put on; empty without a selection. */
+    private fun selectedNodes() = selectedItem()?.let(controller.reviewed::nodesOf).orEmpty()
 
     internal val clearReviewedAction = object : DumbAwareAction("Clear Reviewed Marks", "Remove every reviewed mark of this file", null) {
         override fun actionPerformed(e: AnActionEvent) = controller.clearReviewedMarks()
@@ -747,10 +748,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                     if (state.items.isNotEmpty()) hasShownRows = true
                     updateLegend()
                     emptyText = structureViewEmptyText(state.result, state.hiddenCount)
-                    tree.emptyText.text = if (findQuery() == null) emptyText else NO_MATCHING_ROWS
+                    updateEmptyText()
                     tree.toolTipText = structureViewTooltip(state.result)
                     updateRowTooltips()
-                    (body.layout as CardLayout).show(body, TREE)
+                    showCard(TREE)
                 }
             }
         }
@@ -774,8 +775,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         setTree(emptyList())
         message.text = "<html><div style='text-align:center'>${escape(text)}</div></html>"
         message.accessibleContext.accessibleName = text
-        (body.layout as CardLayout).show(body, MESSAGE)
+        showCard(MESSAGE)
     }
+
+    private fun showCard(name: String) = (body.layout as CardLayout).show(body, name)
 
     private fun setTree(items: List<OutlineItem>) {
         this.items = items
@@ -914,8 +917,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         rememberFindSelection()
         showRows()
         restoreFindSelection()
-        tree.emptyText.text = if (findQuery() == null) emptyText else NO_MATCHING_ROWS
+        updateEmptyText()
         updateStatusLine()
+    }
+
+    private fun updateEmptyText() {
+        tree.emptyText.text = if (findQuery() == null) emptyText else NO_MATCHING_ROWS
     }
 
     private fun rememberFindSelection() {
@@ -999,8 +1006,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     private fun select(item: OutlineItem?) {
         controller.navigator.select(item, scrollEditorsOnSelection)
         absence.text = when {
-            item == null || item.isGroup -> ""
-            item.oldRange == null && item.newRange == null -> ""
+            item == null || item.isGroup || (item.oldRange == null && item.newRange == null) -> ""
             item.oldRange == null -> "Not present on the old side"
             item.newRange == null -> "Not present on the new side"
             else -> ""
@@ -1259,11 +1265,13 @@ private fun quietText(item: OutlineItem): String {
 }
 
 /** The accessible name of a shortened or a relationship row: its full text, its evidence and its confidence (outline/17 R3, R8). */
-internal fun rowDescription(item: OutlineItem): String = (listOf(quietText(item)) + evidenceLines(item)).joinToString("\n")
+internal fun rowDescription(item: OutlineItem): String = descriptionLines(item).joinToString("\n")
 
 /** [rowDescription] as a tooltip. */
 internal fun rowTooltip(item: OutlineItem): String =
-    (listOf(quietText(item)) + evidenceLines(item)).joinToString("<br>", "<html>", "</html>") { OutlinePanel.escape(it) }
+    descriptionLines(item).joinToString("<br>", "<html>", "</html>") { OutlinePanel.escape(it) }
+
+private fun descriptionLines(item: OutlineItem): List<String> = listOf(quietText(item)) + evidenceLines(item)
 
 private fun evidenceLines(item: OutlineItem): List<String> {
     if (item.kind != ItemKind.RELATIONSHIP) return emptyList()

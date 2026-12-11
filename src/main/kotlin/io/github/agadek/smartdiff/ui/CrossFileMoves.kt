@@ -1,9 +1,11 @@
 package io.github.agadek.smartdiff.ui
 
 import io.github.agadek.smartdiff.engine.api.Cancellation
+import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.Content
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 
@@ -166,7 +168,7 @@ object CrossFileMoves {
      * A changed declaration as an extraction source (relationships/10 R4): its old tokens in order, and which of them
      * its changed runs removed; null when it is of another kind or was not compared by tokens.
      */
-    private fun source(node: io.github.agadek.smartdiff.engine.api.ChangeNode, subject: Subject.Declaration, oldText: CharSequence, path: OutlinePath, parent: Int): MoveCandidate? {
+    private fun source(node: ChangeNode, subject: Subject.Declaration, oldText: CharSequence, path: OutlinePath, parent: Int): MoveCandidate? {
         if (subject.kind !in SOURCE_KINDS || node.content != Content.CHANGED) return null
         val range = node.oldRange ?: return null
         if (range.end > oldText.length || range.start !in 0..range.end) return null
@@ -345,29 +347,32 @@ object CrossFileMoves {
         extractions: List<Extraction> = emptyList(),
     ): Map<End, List<CrossFileLink>> {
         val links = LinkedHashMap<End, MutableList<CrossFileLink>>()
+        fun add(link: CrossFileLink) {
+            links.getOrPut(End(link.removed, link.own.range), ::mutableListOf) += link
+        }
         for (pair in pairs) {
             val old = candidates[pair.removedFile]!![pair.removedIndex]
             val new = candidates[pair.addedFile]!![pair.addedIndex]
-            if (pair.removedFile == file) {
-                links.getOrPut(End(true, old.range), ::mutableListOf) += CrossFileLink(true, old, file, new, pair.addedFile, files, nameOf(pair.addedFile, files))
-            }
-            if (pair.addedFile == file) {
-                links.getOrPut(End(false, new.range), ::mutableListOf) += CrossFileLink(false, new, file, old, pair.removedFile, files, nameOf(pair.removedFile, files))
-            }
+            if (pair.removedFile == file) add(CrossFileLink(true, old, file, new, pair.addedFile, files, nameOf(pair.addedFile, files)))
+            if (pair.addedFile == file) add(CrossFileLink(false, new, file, old, pair.removedFile, files, nameOf(pair.removedFile, files)))
         }
         for (extraction in extractions) {
             val source = candidates[extraction.sourceFile]!![extraction.sourceIndex]
             val target = candidates[extraction.targetFile]!![extraction.targetIndex]
             if (extraction.sourceFile == file) {
-                links.getOrPut(End(true, source.range), ::mutableListOf) += CrossFileLink(
-                    true, source, file, target, extraction.targetFile, files, nameOf(extraction.targetFile, files),
-                    CrossFileKind.EXTRACT, extraction.origin,
+                add(
+                    CrossFileLink(
+                        true, source, file, target, extraction.targetFile, files, nameOf(extraction.targetFile, files),
+                        CrossFileKind.EXTRACT, extraction.origin,
+                    ),
                 )
             }
             if (extraction.targetFile == file) {
-                links.getOrPut(End(false, target.range), ::mutableListOf) += CrossFileLink(
-                    false, target, file, source, extraction.sourceFile, files, nameOf(extraction.sourceFile, files),
-                    CrossFileKind.EXTRACT, extraction.origin,
+                add(
+                    CrossFileLink(
+                        false, target, file, source, extraction.sourceFile, files, nameOf(extraction.sourceFile, files),
+                        CrossFileKind.EXTRACT, extraction.origin,
+                    ),
                 )
             }
         }
@@ -436,8 +441,7 @@ object CrossFileMoves {
                 if (links.isNotEmpty()) {
                     val first = links.first()
                     val rows = links.map { link ->
-                        val kind = if (link.kind == CrossFileKind.EXTRACT) io.github.agadek.smartdiff.engine.api.RelationshipKind.EXTRACT
-                        else io.github.agadek.smartdiff.engine.api.RelationshipKind.MOVE
+                        val kind = if (link.kind == CrossFileKind.EXTRACT) RelationshipKind.EXTRACT else RelationshipKind.MOVE
                         RelationshipRow(link.note, OutlinePath.of(path), setOf(kind), link)
                     }
                     extra += if (first.removed) RelationshipTarget(first.own.range, null, rows) else RelationshipTarget(null, first.own.range, rows)
