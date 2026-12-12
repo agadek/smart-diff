@@ -186,6 +186,7 @@ class OutlineController internal constructor(
         val markGeneratedFiles: Boolean,
         val linkCrossFileMoves: Boolean,
         val riskiestChangesFirst: Boolean,
+        val showOldSignature: Boolean,
     )
 
     private data class AnalysisSnapshot(
@@ -309,6 +310,7 @@ class OutlineController internal constructor(
         settings.markGeneratedFiles,
         settings.linkCrossFileMoves,
         settings.riskiestChangesFirst,
+        settings.showOldSignature,
     )
 
     private fun analysisSnapshot(settings: SmartDiffSettings): AnalysisSnapshot = AnalysisSnapshot(

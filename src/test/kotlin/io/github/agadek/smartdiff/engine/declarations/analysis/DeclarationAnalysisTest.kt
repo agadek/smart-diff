@@ -83,6 +83,19 @@ class DeclarationAnalysisTest {
         assertTrue(foo.signatureChanged)
         assertEquals(Content.CHANGED, foo.content)
         assertEquals("long", (foo.subject as Subject.Declaration).signature)
+        // outline/22 R2: the old signature is kept for the outline.
+        assertEquals("int", foo.oldSignature)
+    }
+
+    @Test
+    fun `test outline 22 R2 a declaration with the same signature has no old signature`() {
+        val old = tree { cls("A") { method("foo", "int", body = "{ x(); }") } }
+        val new = tree { cls("A") { method("foo", "int", body = "{ y(); }") } }
+
+        val foo = compare(old, new).changes.single().children.single()
+
+        assertFalse(foo.signatureChanged)
+        assertNull(foo.oldSignature)
     }
 
     @Test

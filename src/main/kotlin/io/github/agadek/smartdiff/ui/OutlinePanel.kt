@@ -1127,7 +1127,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             clear()
             val labels = rowLabels(item, quiet = true)
             val query = findQuery()
-            var drawn = RowShortener.Row(item.title, labels.map { it.text })
+            var drawn = RowShortener.Row(SignatureTitles.shown(item), labels.map { it.text })
             appendRow(this, item, drawn, labels, query)
             val full = drawn
             if (available > 0 && preferredSize.width > available) {
@@ -1237,7 +1237,7 @@ internal fun structureViewTooltip(result: ComparisonResult): String? =
  */
 internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem, quiet: Boolean = false, query: OutlineFind.Query? = null) {
     val labels = rowLabels(item, quiet)
-    appendRow(component, item, RowShortener.Row(item.title, labels.map { it.text }), labels, query)
+    appendRow(component, item, RowShortener.Row(SignatureTitles.shown(item), labels.map { it.text }), labels, query)
 }
 
 /** The label of a reviewed row. */
@@ -1261,7 +1261,8 @@ private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
 /** The text of a quiet [item] in full (outline/17 R8). */
 private fun quietText(item: OutlineItem): String {
     val labels = rowLabels(item, quiet = true)
-    return if (labels.isEmpty()) item.title else item.title + "  " + labels.joinToString(", ") { it.text }
+    val title = SignatureTitles.shown(item)
+    return if (labels.isEmpty()) title else title + "  " + labels.joinToString(", ") { it.text }
 }
 
 /** The accessible name of a shortened or a relationship row: its full text, its evidence and its confidence (outline/17 R3, R8). */
@@ -1308,7 +1309,7 @@ private fun appendRow(
         item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
         else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
     }
-    append(item.title, row.title, titleAttributes)
+    append(SignatureTitles.shown(item), row.title, titleAttributes)
     if (row.labels.isEmpty()) return
     component.append("  ")
     row.labels.forEachIndexed { i, text ->

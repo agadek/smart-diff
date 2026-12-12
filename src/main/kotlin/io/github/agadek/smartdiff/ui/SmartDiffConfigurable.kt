@@ -225,6 +225,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::linkCrossFileMoves)
                         .comment("A declaration moved to another file of a commit, pull request or change list, or a method extracted into one, says where its code went or came from, with \"Go to\" and \"Compare with Original\" actions.")
                 }
+                // settings/01 R39, outline/22 R1.
+                row {
+                    toggle("Show old and new signature")
+                        .bindSelected(settings::showOldSignature)
+                        .comment("A changed signature shows what changed, such as applyDiscount(Order, double → BigDecimal), in the outline, the Changes tree and copied summaries.")
+                }
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
