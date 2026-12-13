@@ -51,6 +51,8 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 
 **Size:** S.
 
+**Specified:** [outline/22 Old and new signature](specs/outline/22-old-and-new-signature.md), 2026-12-08: changed parameters as `old → new`, removed ones as `−old` and added ones as `+new`, in the row text, which quieter rows shorten with the full text in the tooltip.
+
 **Open questions:**
 - How to show added, removed and reordered parameters and changed return types compactly.
 - Whether long signatures fall back to the tooltip only.

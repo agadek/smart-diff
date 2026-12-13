@@ -289,6 +289,22 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue("a stored true value is read back", settings.riskiestChangesFirst)
     }
 
+    // outline/22-old-and-new-signature R1, R8, R9; settings/01-settings-page R39
+    fun `test outline 22 R1 old and new signature is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.showOldSignature)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.showOldSignature = false
+
+        assertFalse(settings.state.showOldSignature)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertTrue("it redraws the trees", settings.treeRevision > tree)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { showOldSignature = false })
+        assertFalse("a stored false value is read back", settings.showOldSignature)
+    }
+
     // outline/20-label-legend R1, R10, R12; settings/01-settings-page R34
     fun `test outline 20 R1 the legend is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

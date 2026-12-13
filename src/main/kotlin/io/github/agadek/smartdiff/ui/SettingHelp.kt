@@ -117,6 +117,10 @@ object SettingHelp {
             on = "A declaration removed from one file of the change set and added to another shows `moved to OrderRepository.java` and `moved from OrderService.java`, with \"Go to Moved Declaration\" and \"Compare with Original\" in its context menu and gutter marker. A method extracted into another file shows `extracted from summary in OrderService.java`, and the method it came from `code extracted to costFor in PriceCalculator.java`.",
             off = "Such declarations show only as removed, added or changed in each file, as before this feature.",
         ),
+        "Show old and new signature" to ToggleHelp(
+            on = "A declaration whose signature changed shows the old and the new parameters in its row, such as `applyDiscount(Order, double → BigDecimal)`, in the outline, the Changes tree, the review trees and copied summaries.",
+            off = "Such a declaration shows only its new signature, as before this feature.",
+        ),
     )
 
     /** settings/02 R6: one checkbox per change type under "Hide from the outline and the Changes tree". */

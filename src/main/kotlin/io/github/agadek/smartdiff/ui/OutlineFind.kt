@@ -18,7 +18,7 @@ internal object OutlineFind {
 
         /** Whether the title or one of the labels [item] is drawn with matches (R4). */
         fun matches(item: OutlineItem, quiet: Boolean): Boolean =
-            matches(item.title) || rowLabelTexts(item, quiet).any(::matches)
+            matches(SignatureTitles.shown(item)) || rowLabelTexts(item, quiet).any(::matches)
 
         companion object {
             /** The query of the field's [text], or null when it is blank and every row stays. */
