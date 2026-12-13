@@ -1,6 +1,6 @@
 # SMART Diff Roadmap
 
-Status: 2026-12-09. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
+Status: 2026-12-13. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
 
 The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). 0.6.0-rc.2, a release candidate with the work marked "next release" below and the [interface improvements](#interface-improvements), is pending the [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md) and [0.6.0-rc.2](releases/0.6.0-rc.2-manual-check.md) manual checks.
 
@@ -31,7 +31,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Pull request comments](#pull-request-comments) | Not specified yet; [UI idea 7](UI-IDEAS.md#7-pr-comments-in-smart-diff) |
 | [Old and new signature](#old-and-new-signature) | Specified and implemented: [outline/22](specs/outline/22-old-and-new-signature.md); [UI idea 2](UI-IDEAS.md#2-old-and-new-signature) |
 | [Riskiest changes first](#riskiest-changes-first) | Specified and implemented: [outline/23](specs/outline/23-riskiest-changes-first.md); [UI idea 3](UI-IDEAS.md#3-riskiest-changes-first) |
-| [Labels and folding in the code](#labels-and-folding-in-the-code) | Not specified yet; [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
+| [Labels and folding in the code](#labels-and-folding-in-the-code) | Labels specified and implemented: [outline/24](specs/outline/24-labels-in-the-code.md); folding not specified yet; [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
 | [Overview by change type across files](#overview-by-change-type-across-files) | Not specified yet; [UI idea 5](UI-IDEAS.md#5-overview-by-change-type-across-files) |
 | [Later](#later) | Not specified yet |
 
@@ -98,7 +98,7 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 
 ### Labels and folding in the code
 
-*(UI idea 4)* An inlay next to each changed declaration's header in the diff editors, such as `formatting-only`, `moved from Foo` or `extracted to describeItems`; and, from the RefactorInsight comparison, a setting that folds moved, renamed and formatting-only declarations in both panes, switched per diff, so the change type filter reaches the code. Size M. How the inlay relates to the gutter marker ([outline/19](specs/outline/19-relationship-gutter-marker.md)) is open.
+*(UI idea 4)* An inlay next to each changed declaration's header in the diff editors, such as `formatting-only`, `moved from Foo` or `extracted to describeItems`; and, from the RefactorInsight comparison, a setting that folds moved, renamed and formatting-only declarations in both panes, switched per diff, so the change type filter reaches the code. Size M. The labels are specified and implemented as [outline/24](specs/outline/24-labels-in-the-code.md), 2026-12-13: the quieter labels and the note of each declaration row, without `changed`, `signature changed`, `added` and `removed`, which the diff colours show, at the end of the declaration's header line in both editors, behind "Show change labels in the code" in the "Interface" group, next to the gutter marker of [outline/19](specs/outline/19-relationship-gutter-marker.md), which stays as it is. The folding is the next step.
 
 ### Overview by change type across files
 

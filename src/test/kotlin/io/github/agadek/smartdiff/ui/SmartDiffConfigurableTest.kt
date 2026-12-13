@@ -239,6 +239,31 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 24 R1 the checkbox is in the Interface group`() {
+        // outline/24-labels-in-the-code R1; settings/01-settings-page R41
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Show change labels in the code")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(
+                "after the behaviour changes first checkbox",
+                boxes.indexOf("List behaviour changes first") + 1,
+                boxes.indexOf("Show change labels in the code"),
+            )
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.labelsInCode)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 20 R1 the legend checkbox is in the Interface group and is stored`() {
         // outline/20-label-legend R1, R10; settings/01-settings-page R34
         val configurable = SmartDiffConfigurable()

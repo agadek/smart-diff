@@ -109,6 +109,10 @@ object SettingHelp {
             on = "Inside each class or other container, the outline lists the rows labelled changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed first, then the moved, formatting-only, rewrite-only and comment-only ones. Review navigation follows the same order.",
             off = "The outline lists rows in file order, as before this feature.",
         ),
+        "Show change labels in the code" to ToggleHelp(
+            on = "A declaration whose outline row says moved, formatting-only, comment-only, rewrite-only, rename candidate or where its code went shows those words in grey at the end of its header line in each editor of the diff. Changed, added and removed declarations get no label, since the diff colours show them.",
+            off = "The editors show only the diff's own colours and markers, as before this feature.",
+        ),
         "Group relationship markers in the editor gutter" to ToggleHelp(
             on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",
             off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",

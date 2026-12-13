@@ -123,6 +123,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [21 Review across files](outline/21-review-across-files.md) | implemented, 2026-12-03 |
 | [22 Old and new signature](outline/22-old-and-new-signature.md) | implemented, 2026-12-08 |
 | [23 Riskiest changes first](outline/23-riskiest-changes-first.md) | implemented, 2026-12-09 |
+| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13 |
 
 ## Changes tree
 

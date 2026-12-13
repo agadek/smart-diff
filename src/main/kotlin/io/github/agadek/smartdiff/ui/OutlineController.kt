@@ -128,6 +128,8 @@ class OutlineController internal constructor(
         }
     }
 
+    internal val codeLabels = CodeLabels(viewer)
+
     var state: OutlineState = OutlineState.Hidden
         private set
 
@@ -187,6 +189,7 @@ class OutlineController internal constructor(
         val linkCrossFileMoves: Boolean,
         val riskiestChangesFirst: Boolean,
         val showOldSignature: Boolean,
+        val labelsInCode: Boolean,
     )
 
     private data class AnalysisSnapshot(
@@ -311,6 +314,7 @@ class OutlineController internal constructor(
         settings.linkCrossFileMoves,
         settings.riskiestChangesFirst,
         settings.showOldSignature,
+        settings.labelsInCode,
     )
 
     private fun analysisSnapshot(settings: SmartDiffSettings): AnalysisSnapshot = AnalysisSnapshot(
@@ -418,6 +422,7 @@ class OutlineController internal constructor(
         navigator.clear()
         usageHighlights.clear()
         movedMarkers.clear()
+        codeLabels.clear()
         (viewer as? FilteringDiffViewer)?.hide(HiddenLines.NONE)
         removeStrip()
         splitter.secondComponent = null
@@ -866,6 +871,24 @@ class OutlineController internal constructor(
         } else {
             movedMarkers.clear()
         }
+        // outline/24 R2, R10, R13: the container tree's labels in both views, only while the setting is on.
+        if (settings.labelsInCode) {
+            val tree = if (view == OutlineView.REFACTORINGS) {
+                CrossFileMoves.annotate(
+                    OutlineModel.build(
+                        result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
+                        markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly,
+                    ),
+                    crossFile,
+                )
+            } else {
+                // The rows before the riskiest-first order, so both views agree on which label a line keeps (R6, R10).
+                annotated
+            }
+            codeLabels.show(CodeLabels.targets(tree))
+        } else {
+            codeLabels.clear()
+        }
         if (view == OutlineView.REFACTORINGS) {
             usageHighlights.show(result, settings.hiddenRelationshipKinds)
         } else {
@@ -993,6 +1016,7 @@ class OutlineController internal constructor(
         navigator.releaseScrollSync()
         usageHighlights.clear()
         movedMarkers.clear()
+        codeLabels.clear()
         (viewer as? FilteringDiffViewer)?.forgetHidden()
         debounce.restart()
     }
@@ -1008,6 +1032,7 @@ class OutlineController internal constructor(
             shownRequest = null
             usageHighlights.clear()
             movedMarkers.clear()
+            codeLabels.clear()
         }
         this.state = state
         panel.show(state)
@@ -1177,6 +1202,7 @@ class OutlineController internal constructor(
         navigator.clear()
         usageHighlights.clear()
         movedMarkers.clear()
+        codeLabels.clear()
         removeStrip()
         state = OutlineState.Hidden
         panel.show(OutlineState.Hidden)

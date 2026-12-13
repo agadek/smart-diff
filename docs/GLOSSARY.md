@@ -388,6 +388,11 @@ _Avoid_: stats, totals
 A word after a declaration's name that says how it changed, such as `added`, `moved` or `rename candidate`.
 _Avoid_: tag, badge, status
 
+### Code label
+
+Grey text at the end of a declaration's header line in a diff editor that repeats its quieter labels and note from the outline, such as `moved` or `formatting-only`.
+_Avoid_: inlay, code annotation, editor badge
+
 ### Behaviour change
 
 A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, formatting-only, comment-only and rewrite-only changes are not.
