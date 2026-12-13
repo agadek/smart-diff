@@ -393,6 +393,11 @@ _Avoid_: tag, badge, status
 Grey text at the end of a declaration's header line in a diff editor that repeats its quieter labels and note from the outline, such as `moved` or `formatting-only`.
 _Avoid_: inlay, code annotation, editor badge
 
+### Foldable declaration
+
+A declaration whose outline row has only the labels moved, formatting-only, comment-only, rewrite-only or rename candidate, with no declaration under it with another label. "Fold Quiet Declarations in Code" folds it below its header line in the diff editors.
+_Avoid_: quiet code, hidden declaration, collapsed change
+
 ### Behaviour change
 
 A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, formatting-only, comment-only and rewrite-only changes are not.

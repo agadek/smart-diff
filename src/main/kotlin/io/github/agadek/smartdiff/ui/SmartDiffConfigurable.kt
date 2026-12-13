@@ -219,6 +219,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::labelsInCode)
                         .comment("A declaration that was moved, reformatted, renamed or extracted shows the outline's label, such as moved or formatting-only, at the end of its header line in the diff.")
                 }
+                // settings/01 R42, outline/25 R1.
+                row {
+                    toggle("Fold quiet declarations in the code")
+                        .bindSelected(settings::foldQuietDeclarations)
+                        .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's filter menu switches it per window.")
+                }
                 row {
                     // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.
                     toggle("Group relationship markers in the editor gutter")

@@ -289,6 +289,25 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.labelsInCode)
     }
 
+    // outline/25-fold-quiet-declarations R1, R4; settings/01-settings-page R42
+    fun `test outline 25 R1 folding quiet declarations is off by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertFalse(settings.foldQuietDeclarations)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.foldQuietDeclarations = true
+
+        assertTrue(settings.state.foldQuietDeclarations)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertTrue("changing another setting keeps it", settings.foldQuietDeclarations)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { foldQuietDeclarations = true })
+        assertTrue("a stored true value is read back", settings.foldQuietDeclarations)
+    }
+
     // outline/23-riskiest-changes-first R1, R12; settings/01-settings-page R40
     fun `test outline 23 R1 behaviour changes first is off by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

@@ -130,6 +130,23 @@ class OutlineController internal constructor(
 
     internal val codeLabels = CodeLabels(viewer)
 
+    /** The folds of the foldable declarations while "Fold Quiet Declarations in Code" is on (outline/25). */
+    internal val quietFolds = QuietFolds(viewer)
+
+    /**
+     * Whether this diff window folds its quiet declarations: the window's last choice, or the setting while the menu
+     * entry was not switched in this window (outline/25 R3, R4).
+     */
+    val isFoldingQuietDeclarations: Boolean
+        get() = context.getUserData(QuietFoldsChoice.FOLD) ?: SmartDiffSettings.getInstance().foldQuietDeclarations
+
+    /** Switches folding for this diff window only, for this file and the next ones, without comparing again (R3). */
+    fun setFoldQuietDeclarations(fold: Boolean) {
+        if (disposed) return
+        context.putUserData(QuietFoldsChoice.FOLD, fold)
+        rebuild()
+    }
+
     var state: OutlineState = OutlineState.Hidden
         private set
 
@@ -190,6 +207,7 @@ class OutlineController internal constructor(
         val riskiestChangesFirst: Boolean,
         val showOldSignature: Boolean,
         val labelsInCode: Boolean,
+        val foldQuietDeclarations: Boolean,
     )
 
     private data class AnalysisSnapshot(
@@ -315,6 +333,7 @@ class OutlineController internal constructor(
         settings.riskiestChangesFirst,
         settings.showOldSignature,
         settings.labelsInCode,
+        settings.foldQuietDeclarations,
     )
 
     private fun analysisSnapshot(settings: SmartDiffSettings): AnalysisSnapshot = AnalysisSnapshot(
@@ -423,6 +442,7 @@ class OutlineController internal constructor(
         usageHighlights.clear()
         movedMarkers.clear()
         codeLabels.clear()
+        quietFolds.clear()
         (viewer as? FilteringDiffViewer)?.hide(HiddenLines.NONE)
         removeStrip()
         splitter.secondComponent = null
@@ -889,6 +909,16 @@ class OutlineController internal constructor(
         } else {
             codeLabels.clear()
         }
+        // outline/25 R5 to R7: the foldable declarations of the container tree without the filter, in both views.
+        if (isFoldingQuietDeclarations) {
+            val tree = OutlineModel.build(
+                result, request.oldText, request.newText, settings.formattingOnlyInline, emptySet(), whitespacePolicy,
+                markCommentOnly, reviewedNodes, false, rewriteOnly,
+            )
+            quietFolds.show(QuietFolds.targets(tree))
+        } else {
+            quietFolds.clear()
+        }
         if (view == OutlineView.REFACTORINGS) {
             usageHighlights.show(result, settings.hiddenRelationshipKinds)
         } else {
@@ -1033,6 +1063,8 @@ class OutlineController internal constructor(
             usageHighlights.clear()
             movedMarkers.clear()
             codeLabels.clear()
+            // outline/25 R14: the folds stay while a new comparison runs, and its result updates them.
+            if (state !is OutlineState.Loading) quietFolds.clear()
         }
         this.state = state
         panel.show(state)
@@ -1203,6 +1235,7 @@ class OutlineController internal constructor(
         usageHighlights.clear()
         movedMarkers.clear()
         codeLabels.clear()
+        quietFolds.clear()
         removeStrip()
         state = OutlineState.Hidden
         panel.show(OutlineState.Hidden)

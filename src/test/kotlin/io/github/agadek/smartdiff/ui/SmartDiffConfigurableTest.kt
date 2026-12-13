@@ -239,6 +239,31 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 25 R1 the checkbox is in the Interface group`() {
+        // outline/25-fold-quiet-declarations R1; settings/01-settings-page R42
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Fold quiet declarations in the code")
+            assertFalse("the checkbox starts off", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(
+                "after the code labels checkbox",
+                boxes.indexOf("Show change labels in the code") + 1,
+                boxes.indexOf("Fold quiet declarations in the code"),
+            )
+
+            box.isSelected = true
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertTrue("applying stores the setting", settings.foldQuietDeclarations)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 24 R1 the checkbox is in the Interface group`() {
         // outline/24-labels-in-the-code R1; settings/01-settings-page R41
         val configurable = SmartDiffConfigurable()
