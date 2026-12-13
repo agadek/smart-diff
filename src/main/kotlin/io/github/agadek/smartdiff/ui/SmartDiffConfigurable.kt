@@ -217,7 +217,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                 row {
                     toggle("Show change labels in the code")
                         .bindSelected(settings::labelsInCode)
-                        .comment("A declaration that was moved, reformatted, renamed or extracted shows the outline's label, such as moved or formatting-only, at the end of its first line in the diff.")
+                        .comment("A declaration that was moved, reformatted, renamed or extracted shows the outline's label, such as moved or formatting-only, at the end of its header line in the diff.")
                 }
                 row {
                     // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.

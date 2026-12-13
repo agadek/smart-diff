@@ -1,5 +1,9 @@
 package io.github.agadek.smartdiff.ui
 
+import io.github.agadek.smartdiff.engine.api.ChangeNode
+import io.github.agadek.smartdiff.engine.api.DeclarationKind
+import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,7 +52,7 @@ class CodeLabelsTest {
         // outline/24-labels-in-the-code R2
         val child = row("inner()", Tag.REWRITE_ONLY, old = TextRange(20, 25), new = TextRange(30, 35))
         val targets = CodeLabels.targets(listOf(row("Outer", children = listOf(child))))
-        assertEquals(listOf(CodeLabelTarget(20, 30, "rewrite-only")), targets)
+        assertEquals(listOf(CodeLabelTarget(TextRange(20, 25), TextRange(30, 35), "rewrite-only")), targets)
     }
 
     @Test
@@ -58,20 +62,76 @@ class CodeLabelsTest {
         val region = OutlineItem(ItemKind.FILE_REGION, "File region", listOf(Tag.FORMATTING_ONLY), TextRange(0, 3), TextRange(0, 3))
         assertEquals(
             "the group's declaration row only, not the group or the file region",
-            listOf(CodeLabelTarget(0, 10, "formatting-only")),
+            listOf(CodeLabelTarget(TextRange(0, 5), TextRange(10, 15), "formatting-only")),
             CodeLabels.targets(listOf(group, region)),
         )
     }
 
     @Test
-    fun `test outline 24 R5 R6 targets keep each side's start in tree order`() {
+    fun `test outline 24 R5 R6 targets keep each side's range in tree order`() {
         // outline/24-labels-in-the-code R5, R6
         val removed = row("gone()", Tag.REMOVED, Tag.MOVED, new = null, old = TextRange(40, 45))
         val moved = row("moved()", Tag.MOVED, old = TextRange(50, 55), new = TextRange(5, 9))
         assertEquals(
-            listOf(CodeLabelTarget(40, null, "moved"), CodeLabelTarget(50, 5, "moved")),
+            listOf(CodeLabelTarget(TextRange(40, 45), null, "moved"), CodeLabelTarget(TextRange(50, 55), TextRange(5, 9), "moved")),
             CodeLabels.targets(listOf(removed, moved)),
         )
+    }
+
+    @Test
+    fun `test outline 24 R5 targets carry the old and the new name`() {
+        // outline/24-labels-in-the-code R5
+        val node = ChangeNode(
+            Subject.Declaration(DeclarationKind.METHOD, "total", ""), TextRange(0, 5), TextRange(10, 15), Presence.MATCHED,
+            renamedFrom = Subject.Declaration(DeclarationKind.METHOD, "sum", ""),
+        )
+        val item = OutlineItem(ItemKind.CHANGE, "total", listOf(Tag.RENAME_CANDIDATE), node.oldRange, node.newRange, node = node)
+        assertEquals(
+            listOf(CodeLabelTarget(TextRange(0, 5), TextRange(10, 15), "rename candidate", "sum", "total")),
+            CodeLabels.targets(listOf(item)),
+        )
+    }
+
+    private fun header(text: String, name: String?): String {
+        val offset = CodeLabels.headerOffset(text, TextRange(0, text.length), name)
+        return text.substring(offset).substringBefore('\n')
+    }
+
+    @Test
+    fun `test outline 24 R5 the header line skips doc comments, annotations and comments`() {
+        // outline/24-labels-in-the-code R5
+        assertEquals(
+            "Javadoc and annotations",
+            "placeOrder(Order order) {",
+            header("/** Calls placeOrder on the queue. */\n    @Override\n    @Deprecated(since = \"2\")\n    void placeOrder(Order order) {\n    }", "placeOrder"),
+        )
+        assertEquals(
+            "a block doc comment over several lines",
+            "total(): Int =",
+            header("/**\n     * The total, as total() returns it.\n     */\n    fun total(): Int =\n        1", "total"),
+        )
+        assertEquals(
+            "line comments and a Python decorator",
+            "run(self):",
+            header("# run is the entry point\n    @staticmethod\n    def run(self):\n        pass", "run"),
+        )
+        assertEquals(
+            "a Rust attribute",
+            "parse() {}",
+            header("// parse the input\n#[inline]\nfn parse() {}", "parse"),
+        )
+        assertEquals("an annotation on the header's line", "lists() {}", header("@Test fun lists() {}", "lists"))
+        assertEquals("a whole word only", "x() {}", header("void xy() {}\nvoid x() {}", "x"))
+    }
+
+    @Test
+    fun `test outline 24 R5 the range's start without a name or when it is not found`() {
+        // outline/24-labels-in-the-code R5
+        val text = "/** Doc. */\nvoid run() {}"
+        assertEquals(0, CodeLabels.headerOffset(text, TextRange(0, text.length), null))
+        assertEquals(0, CodeLabels.headerOffset(text, TextRange(0, text.length), "missing"))
+        assertEquals("the first occurrence inside the range", 7, CodeLabels.headerOffset("run();\nrun x", TextRange(7, 12), "run"))
+        assertEquals("none inside the range", 2, CodeLabels.headerOffset("run();\nrun x", TextRange(2, 6), "run"))
     }
 
     @Test

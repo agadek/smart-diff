@@ -9,13 +9,24 @@ import com.intellij.openapi.editor.Inlay
 import com.intellij.openapi.editor.colors.EditorColors
 import com.intellij.openapi.editor.colors.EditorFontType
 import com.intellij.openapi.editor.markup.TextAttributes
+import io.github.agadek.smartdiff.engine.api.Subject
+import io.github.agadek.smartdiff.engine.api.TextRange
 import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.Rectangle
 import java.awt.RenderingHints
 
-/** One code label: the starts of a declaration's range on each side, null where it has none, and its text (outline/24 R5). */
-data class CodeLabelTarget(val oldStart: Int?, val newStart: Int?, val text: String)
+/**
+ * One code label: a declaration's range on each side, null where it has none, its text, and its name on each side, so
+ * the label goes on the line with the name rather than on a doc comment or annotation above it (outline/24 R5).
+ */
+data class CodeLabelTarget(
+    val oldRange: TextRange?,
+    val newRange: TextRange?,
+    val text: String,
+    val oldName: String? = null,
+    val newName: String? = null,
+)
 
 /** Draws a code label after a line's text in the editor's grey inlay colour (outline/24 R8, R9). */
 internal class CodeLabelRenderer(val text: String) : EditorCustomElementRenderer {
@@ -60,8 +71,8 @@ internal class CodeLabels(private val viewer: FrameDiffTool.DiffViewer) {
     fun show(targets: List<CodeLabelTarget>) {
         clear()
         val two = viewer as? TwosideTextDiffViewer ?: return
-        add(two.editor1, targets.mapNotNull { target -> target.oldStart?.let { it to target.text } })
-        add(two.editor2, targets.mapNotNull { target -> target.newStart?.let { it to target.text } })
+        add(two.editor1, targets.mapNotNull { target -> target.oldRange?.let { Triple(it, target.oldName, target.text) } })
+        add(two.editor2, targets.mapNotNull { target -> target.newRange?.let { Triple(it, target.newName, target.text) } })
     }
 
     fun clear() {
@@ -72,11 +83,11 @@ internal class CodeLabels(private val viewer: FrameDiffTool.DiffViewer) {
     /** The labels in place, for tests. */
     internal val shown: List<Inlay<*>> get() = inlays.filter { it.isValid }
 
-    private fun add(editor: Editor, labels: List<Pair<Int, String>>) {
+    private fun add(editor: Editor, labels: List<Triple<TextRange, String?, String>>) {
         val document = editor.document
         val lines = HashSet<Int>()
-        for ((start, text) in labels) {
-            val line = document.getLineNumber(start.coerceIn(0, document.textLength))
+        for ((range, name, text) in labels) {
+            val line = document.getLineNumber(headerOffset(document.immutableCharSequence, range, name).coerceIn(0, document.textLength))
             if (!lines.add(line)) continue
             editor.inlayModel.addAfterLineEndElement(document.getLineEndOffset(line), true, CodeLabelRenderer(text))?.let(inlays::add)
         }
@@ -97,7 +108,10 @@ internal class CodeLabels(private val viewer: FrameDiffTool.DiffViewer) {
                     if (item.kind == ItemKind.CHANGE) {
                         val text = text(item)
                         if (text.isNotEmpty() && (item.oldRange != null || item.newRange != null)) {
-                            targets += CodeLabelTarget(item.oldRange?.start, item.newRange?.start, text)
+                            val node = item.node
+                            val newName = (node?.subject as? Subject.Declaration)?.name
+                            val oldName = (node?.renamedFrom as? Subject.Declaration)?.name ?: newName
+                            targets += CodeLabelTarget(item.oldRange, item.newRange, text, oldName, newName)
                         }
                     }
                     visit(item.children)
@@ -106,6 +120,63 @@ internal class CodeLabels(private val viewer: FrameDiffTool.DiffViewer) {
             visit(items)
             return targets
         }
+
+        /**
+         * Where the declaration's header is in [range] of [text]: the first whole-word occurrence of [name] outside
+         * comments, or else the range's start (R5). A comment is a `//` or `/* */` comment, or a line that starts with
+         * `#` or `--`, so a doc comment or a Python or SQL comment that names the declaration is skipped, and an
+         * annotation or attribute line without the name is passed over.
+         */
+        fun headerOffset(text: CharSequence, range: TextRange, name: String?): Int {
+            val start = range.start.coerceIn(0, text.length)
+            val end = range.end.coerceIn(start, text.length)
+            if (name.isNullOrBlank()) return start
+            var i = start
+            var inBlock = false
+            var lineStart = true
+            while (i < end) {
+                val c = text[i]
+                if (inBlock) {
+                    if (c == '*' && i + 1 < end && text[i + 1] == '/') {
+                        inBlock = false
+                        i += 2
+                    } else {
+                        if (c == '\n') lineStart = true
+                        i++
+                    }
+                    continue
+                }
+                if (c == '\n') {
+                    lineStart = true
+                    i++
+                    continue
+                }
+                if (lineStart && (c == ' ' || c == '\t')) {
+                    i++
+                    continue
+                }
+                val lineComment = lineStart && (c == '#' || (c == '-' && i + 1 < end && text[i + 1] == '-'))
+                lineStart = false
+                if (lineComment || (c == '/' && i + 1 < end && text[i + 1] == '/')) {
+                    while (i < end && text[i] != '\n') i++
+                    continue
+                }
+                if (c == '/' && i + 1 < end && text[i + 1] == '*') {
+                    inBlock = true
+                    i += 2
+                    continue
+                }
+                if (i + name.length <= end && text.startsWith(name, i) &&
+                    (i == 0 || !isWordChar(text[i - 1])) && (i + name.length == text.length || !isWordChar(text[i + name.length]))
+                ) {
+                    return i
+                }
+                i++
+            }
+            return start
+        }
+
+        private fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_' || c == '$'
 
         /** The row's labels other than those the diff colours show, then its note, cut to [MAX_LENGTH] (R3, R4, R7). */
         fun text(item: OutlineItem): String {

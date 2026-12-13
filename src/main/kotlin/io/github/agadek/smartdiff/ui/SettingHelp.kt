@@ -110,7 +110,7 @@ object SettingHelp {
             off = "The outline lists rows in file order, as before this feature.",
         ),
         "Show change labels in the code" to ToggleHelp(
-            on = "A declaration whose outline row says moved, formatting-only, comment-only, rewrite-only, rename candidate or where its code went shows those words in grey at the end of its first line in each editor of the diff. Changed, added and removed declarations get no label, since the diff colours show them.",
+            on = "A declaration whose outline row says moved, formatting-only, comment-only, rewrite-only, rename candidate or where its code went shows those words in grey at the end of its header line in each editor of the diff. Changed, added and removed declarations get no label, since the diff colours show them.",
             off = "The editors show only the diff's own colours and markers, as before this feature.",
         ),
         "Group relationship markers in the editor gutter" to ToggleHelp(

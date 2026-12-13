@@ -882,7 +882,8 @@ class OutlineController internal constructor(
                     crossFile,
                 )
             } else {
-                items
+                // The rows before the riskiest-first order, so both views agree on which label a line keeps (R6, R10).
+                annotated
             }
             codeLabels.show(CodeLabels.targets(tree))
         } else {

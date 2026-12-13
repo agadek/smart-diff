@@ -69,14 +69,14 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 24 R5 R6 the label ends the first line on each side`() {
-        // outline/24-labels-in-the-code R5, R6
+    fun `test outline 24 R5 R6 the label ends the header line on each side`() {
+        // outline/24-labels-in-the-code R5, R6: the line with the name, not the doc comment or the annotations above it
         val shown = open(history()).awaitResult()
         assertEquals("moved ALPHA and formatted GAMMA on each side; changed BETA has none", 4, shown.outline.codeLabels.shown.size)
         for ((editor, text) in listOf(shown.viewer.editor1 to OLD, shown.viewer.editor2 to NEW)) {
             assertEquals(
-                "each label sits at the end of its declaration's first line",
-                listOf(ALPHA to "moved", GAMMA to "formatting-only").map { (marker, label) -> lineEnd(editor, text, marker) to label }.sortedBy { it.first },
+                "each label sits at the end of its declaration's header line",
+                listOf("int alpha()" to "moved", "int gamma()" to "formatting-only").map { (header, label) -> lineEnd(editor, text, header) to label }.sortedBy { it.first },
                 labels(editor),
             )
         }
@@ -191,7 +191,7 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
         override fun compare(request: ComparisonRequest, cancellation: Cancellation): ComparisonResult {
             calls++
             fun node(marker: String, moved: Boolean = false, content: Content = Content.UNCHANGED) = ChangeNode(
-                Subject.Declaration(DeclarationKind.METHOD, marker.substringAfter("int ").substringBefore("()"), ""),
+                Subject.Declaration(DeclarationKind.METHOD, marker.substringAfterLast("int ").substringBefore("()"), ""),
                 rangeOf(request.oldText, marker), rangeOf(request.newText, marker), Presence.MATCHED,
                 moved = moved, content = content,
             )
@@ -217,9 +217,12 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
     }
 
     companion object {
-        const val ALPHA = "int alpha()"
+        /** A moved method with an annotation above its header. */
+        const val ALPHA = "@Deprecated\n    int alpha()"
         const val BETA = "int beta()"
-        const val GAMMA = "int gamma()"
+
+        /** A formatting-only method with a doc comment that names it and an annotation above its header. */
+        const val GAMMA = "/** Formats gamma for gamma(). */\n    @Override\n    int gamma()"
 
         private fun java(declarations: List<Pair<Int, String>>, lastLine: Int): String = buildString {
             append("class Fixture {\n")
