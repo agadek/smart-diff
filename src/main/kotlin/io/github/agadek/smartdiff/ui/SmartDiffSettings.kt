@@ -79,6 +79,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show the quieter labels of declarations at their first lines in the diff editors (outline/24 R1, settings/01 R41). */
         var labelsInCode: Boolean = true
 
+        /** Fold moved, reformatted and other quiet declarations in the diff editors of a new diff window (outline/25 R1, settings/01 R42). Off by default. */
+        var foldQuietDeclarations: Boolean = false
+
         /** Whether the notice about the label legend was closed or the legend opened; not on the settings page (outline/20 R10). */
         var labelLegendHintShown: Boolean = false
 
@@ -298,6 +301,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.labelsInCode
         set(value) = update { labelsInCode = value }
 
+    /** The starting value of a diff window's "Fold Quiet Declarations in Code" (outline/25 R1, R3). Display-only: no new comparison (R4). */
+    var foldQuietDeclarations: Boolean
+        get() = current.foldQuietDeclarations
+        set(value) = update { foldQuietDeclarations = value }
+
     /** Whether declarations moved to another file are linked (relationships/09 R1). Display-only: no new comparison (R25). */
     var linkCrossFileMoves: Boolean
         get() = current.linkCrossFileMoves
@@ -446,6 +454,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.labelLegend = old.labelLegend
             it.riskiestChangesFirst = old.riskiestChangesFirst
             it.labelsInCode = old.labelsInCode
+            it.foldQuietDeclarations = old.foldQuietDeclarations
             it.labelLegendHintShown = old.labelLegendHintShown
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode

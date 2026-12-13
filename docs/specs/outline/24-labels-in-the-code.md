@@ -25,7 +25,7 @@ Status: implemented, 2026-12-13
 
 ## Out of scope
 
-- Folding moved, renamed and formatting-only declarations in the editors, the second step of the roadmap item, which gets its own spec.
+- Folding moved, renamed and formatting-only declarations in the editors, the second step of the roadmap item: [fold quiet declarations](25-fold-quiet-declarations.md).
 - The unified diff viewer, the merge window and three-sided diffs.
 - Clicking a code label, and a tooltip on it.
 

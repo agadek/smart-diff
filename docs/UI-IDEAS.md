@@ -83,7 +83,7 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 
 **Size:** M.
 
-**Decided** in [outline/24](specs/outline/24-labels-in-the-code.md), 2026-12-13: the label adds to the gutter marker of outline/19 and has its own setting; only the quieter labels and the row's note earn one, since the diff colours already show `changed`, `added` and `removed`.
+**Decided** in [outline/24](specs/outline/24-labels-in-the-code.md), 2026-12-13: the label adds to the gutter marker of outline/19 and has its own setting; only the quieter labels and the row's note earn one, since the diff colours already show `changed`, `added` and `removed`. The folding of the RefactorInsight comparison is decided in [outline/25](specs/outline/25-fold-quiet-declarations.md), 2026-12-13: it is switched per diff window from the change type filter menu, with a setting for its starting value, and folds only declarations without a behaviour change other than a rename, below their header line.
 
 ## 5. Overview by change type across files
 

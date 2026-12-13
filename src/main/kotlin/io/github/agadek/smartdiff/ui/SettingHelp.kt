@@ -113,6 +113,10 @@ object SettingHelp {
             on = "A declaration whose outline row says moved, formatting-only, comment-only, rewrite-only, rename candidate or where its code went shows those words in grey at the end of its header line in each editor of the diff. Changed, added and removed declarations get no label, since the diff colours show them.",
             off = "The editors show only the diff's own colours and markers, as before this feature.",
         ),
+        "Fold quiet declarations in the code" to ToggleHelp(
+            on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors. A click on the placeholder opens it. \"Fold Quiet Declarations in Code\" in the outline's filter menu switches it for one window.",
+            off = "A new diff window folds nothing, as before this feature. The outline's filter menu can still switch folding on for one window.",
+        ),
         "Group relationship markers in the editor gutter" to ToggleHelp(
             on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",
             off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",

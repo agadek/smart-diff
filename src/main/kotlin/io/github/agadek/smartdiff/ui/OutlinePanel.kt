@@ -364,9 +364,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             override fun getActionUpdateThread() = ActionUpdateThread.BGT
         }
         // The comment-only entry shows only while comment-only changes are marked (outline/11 R8, R9); the option itself
-        // ends the menu (R2). "Hide Reviewed" comes last, after a separator (outline/12 R12).
+        // ends the menu (R2). "Hide Reviewed" comes after a separator (outline/12 R12), and the window's folding choice
+        // ends the menu after another (outline/25 R2).
         val filterActions = ChangeType.entries.map(::HideAction) + Separator.getInstance() + MarkCommentOnlyAction() + MarkRewriteOnlyAction() +
-            Separator.getInstance() + HideReviewedAction()
+            Separator.getInstance() + HideReviewedAction() + Separator.getInstance() + FoldQuietDeclarationsAction()
         val filter = DefaultActionGroup("Hide Change Types", filterActions).apply {
             templatePresentation.description = "Hide types of changes from the outline"
             templatePresentation.icon = AllIcons.General.Filter
@@ -1097,6 +1098,13 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
+    /** The filter menu's "Fold Quiet Declarations in Code" checkbox, for this diff window only (outline/25 R2, R3). */
+    private inner class FoldQuietDeclarationsAction : DumbAwareToggleAction(FOLD_QUIET_DECLARATIONS) {
+        override fun isSelected(e: AnActionEvent): Boolean = controller.isFoldingQuietDeclarations
+        override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setFoldQuietDeclarations(state)
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
     /** One entry of the relationship menu: checked while relationships of [kind] are hidden (relationships/06 R14). */
     private inner class HideKindAction(private val kind: RelationshipKind) : DumbAwareToggleAction(relationshipKindText(kind)) {
         override fun isSelected(e: AnActionEvent): Boolean = kind in SmartDiffSettings.getInstance().hiddenRelationshipKinds
@@ -1189,6 +1197,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         /** The filter menu checkbox for outline/12 R12. */
         const val HIDE_REVIEWED = "Hide Reviewed"
+        const val FOLD_QUIET_DECLARATIONS = "Fold Quiet Declarations in Code"
 
         /**
          * [parts] as HTML, each in the color of its label's rows; the separators and the rest stay grey. A line breaks
