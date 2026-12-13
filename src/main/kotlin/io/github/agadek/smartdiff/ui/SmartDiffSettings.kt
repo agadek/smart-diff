@@ -76,6 +76,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** List rows with a behaviour change first inside each container (outline/23 R1, settings/01 R40). Off by default. */
         var riskiestChangesFirst: Boolean = false
 
+        /** Show the quieter labels of declarations at their first lines in the diff editors (outline/24 R1, settings/01 R41). */
+        var labelsInCode: Boolean = true
+
         /** Whether the notice about the label legend was closed or the legend opened; not on the settings page (outline/20 R10). */
         var labelLegendHintShown: Boolean = false
 
@@ -290,6 +293,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.riskiestChangesFirst
         set(value) = update { riskiestChangesFirst = value }
 
+    /** Whether declarations show their quieter labels in the editors (outline/24 R1). Display-only: no new comparison (R14). */
+    var labelsInCode: Boolean
+        get() = current.labelsInCode
+        set(value) = update { labelsInCode = value }
+
     /** Whether declarations moved to another file are linked (relationships/09 R1). Display-only: no new comparison (R25). */
     var linkCrossFileMoves: Boolean
         get() = current.linkCrossFileMoves
@@ -437,6 +445,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.findInOutline = old.findInOutline
             it.labelLegend = old.labelLegend
             it.riskiestChangesFirst = old.riskiestChangesFirst
+            it.labelsInCode = old.labelsInCode
             it.labelLegendHintShown = old.labelLegendHintShown
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode

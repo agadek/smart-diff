@@ -213,6 +213,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::riskiestChangesFirst)
                         .comment("Inside each class or other container, the outline lists behaviour changes (changed, signature changed, added, removed, rename candidate) before moved, formatting-only, rewrite-only and comment-only ones.")
                 }
+                // settings/01 R41, outline/24 R1.
+                row {
+                    toggle("Show change labels in the code")
+                        .bindSelected(settings::labelsInCode)
+                        .comment("A declaration that was moved, reformatted, renamed or extracted shows the outline's label, such as moved or formatting-only, at the end of its first line in the diff.")
+                }
                 row {
                     // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.
                     toggle("Group relationship markers in the editor gutter")

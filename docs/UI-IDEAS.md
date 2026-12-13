@@ -83,9 +83,7 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 
 **Size:** M.
 
-**Open questions:**
-- Overlap with the gutter marker of outline/19: whether the inlay replaces it, adds to it, or is a separate setting.
-- Which labels earn an inlay, so the code does not get noisy.
+**Decided** in [outline/24](specs/outline/24-labels-in-the-code.md), 2026-12-13: the label adds to the gutter marker of outline/19 and has its own setting; only the quieter labels and the row's note earn one, since the diff colours already show `changed`, `added` and `removed`.
 
 ## 5. Overview by change type across files
 

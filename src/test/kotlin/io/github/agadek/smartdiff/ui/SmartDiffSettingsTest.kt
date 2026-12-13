@@ -270,6 +270,25 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.linkCrossFileMoves)
     }
 
+    // outline/24-labels-in-the-code R1, R14; settings/01-settings-page R41
+    fun `test outline 24 R1 labels in the code are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.labelsInCode)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.labelsInCode = false
+
+        assertFalse(settings.state.labelsInCode)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.labelsInCode)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { labelsInCode = false })
+        assertFalse("a stored false value is read back", settings.labelsInCode)
+    }
+
     // outline/23-riskiest-changes-first R1, R12; settings/01-settings-page R40
     fun `test outline 23 R1 behaviour changes first is off by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())
