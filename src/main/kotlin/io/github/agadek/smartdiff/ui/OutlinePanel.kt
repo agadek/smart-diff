@@ -499,6 +499,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.accessibleContext.accessibleName = "Structural outline"
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
+            // outline/26 R41: a row selected from an editor's review buttons leaves the editors as they are.
+            if (quietSelection) return@addTreeSelectionListener
             select(selectedItem())
             controller.rowSelected(selectedItem())
         }
@@ -668,6 +670,23 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     /** The tree's nodes that hold a row, depth first. */
     private fun rowNodes(): List<DefaultMutableTreeNode> = (tree.model.root as DefaultMutableTreeNode).preorderEnumeration().toList()
         .map { it as DefaultMutableTreeNode }.filter { it.userObject is OutlineItem }
+
+    /** Set while [selectRowQuietly] selects a row, so the selection does not move the editors. */
+    private var quietSelection = false
+
+    /** Selects the row that shows [item], when the tree shows it, without moving the editors (outline/26 R41). */
+    internal fun selectRowQuietly(item: OutlineItem) {
+        val nodes = rowNodes()
+        val index = ReviewNavigation.find(changeRows(), item) ?: return
+        val path = TreePath(nodes[index].path)
+        quietSelection = true
+        try {
+            tree.selectionPath = path
+        } finally {
+            quietSelection = false
+        }
+        tree.scrollPathToVisible(path)
+    }
 
     /** Selects the row that shows [item] as a click does, when the tree shows it (outline/16 R6). */
     internal fun selectRow(item: OutlineItem) {
