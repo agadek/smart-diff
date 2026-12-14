@@ -55,9 +55,9 @@ Status: proposed, 2026-12-14
 
 - **R37** While the setting is on, in each editor of a two-sided diff with an outline shown, the declaration under the pointer shows the buttons of R3 at the end of its header line, after its [code label](../../GLOSSARY.md#code-label) when it has one.
 - **R38** The header line is the line a code label goes on ([outline/24](24-labels-in-the-code.md) R5), whether code labels are on or off.
-- **R39** Only a declaration whose row in the [container tree](../../GLOSSARY.md#container-tree) has a change a reviewed mark can be put on gets buttons; with nested declarations, the innermost such declaration under the pointer does.
+- **R39** Only a declaration whose row in the [container tree](../../GLOSSARY.md#container-tree) has a change a reviewed mark can be put on, and is shown by the [change type filter](../../GLOSSARY.md#change-type-filter), Hide Reviewed and Show Only Review Later as code labels are ([outline/24](24-labels-in-the-code.md) R2, R10), gets buttons; with nested declarations, the innermost such declaration under the pointer does.
 - **R40** A removed declaration shows the buttons only in the old-side editor, an added one only in the new-side editor, and any other in each editor where it has a range.
-- **R41** Clicking a button selects the declaration's row in the outline and does the button's action on that row, as R6 to R10 say for the outline, and leaves the caret and the scroll position as they are.
+- **R41** Clicking a button does the button's action on the declaration's container tree row, as R7 to R10 say for the outline, and leaves the caret and the scroll position as they are; it selects that row when the outline shows it, and otherwise, as in the [refactorings view](../../GLOSSARY.md#refactorings-view) or with the [find field](18-find-in-outline.md) hiding it, leaves the outline's selection as it is.
 - **R42** The buttons show their state as R9 says, have the tooltips of R5, and cannot be selected, copied or edited; the document and the line numbers stay the same.
 - **R43** An edit in either editor hides the buttons until the next comparison shows its result.
 - **R44** With the outline hidden, with the setting off, in the unified diff viewer and in three-sided diffs, the editors show no buttons.
