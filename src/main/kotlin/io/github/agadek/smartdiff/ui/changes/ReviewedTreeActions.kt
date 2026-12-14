@@ -9,6 +9,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import io.github.agadek.smartdiff.engine.api.ChangeNode
+import io.github.agadek.smartdiff.ui.OutlinePanel
 import io.github.agadek.smartdiff.ui.ReviewedMarks
 import io.github.agadek.smartdiff.ui.identitySetOf
 import io.github.agadek.smartdiff.ui.nodesOf
@@ -154,15 +155,12 @@ internal object ReviewedTreeMenus {
         if (application.isDispatchThread) installNow() else application.invokeLater { installNow() }
     }
 
-    /** "Comment on This Change" on a declaration row of a pull or merge request tree (outline/27 R11). */
-    const val REVIEW_COMMENTS_GROUP_ID = "SmartDiff.ReviewComments"
-
     /** The pull and merge request trees' context menus. */
     val REVIEW_MENU_IDS = listOf("Github.PullRequest.Changes.Popup", "GitLab.Merge.Request.Changes.Popup")
 
     internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) {
         addToMenus(actionManager, GROUP_ID)
-        addToMenus(actionManager, REVIEW_COMMENTS_GROUP_ID, REVIEW_MENU_IDS)
+        addToMenus(actionManager, OutlinePanel.REVIEW_COMMENTS_GROUP, REVIEW_MENU_IDS)
     }
 
     /** Adds the group [groupId] to each of [menuIds] that exists and does not hold it yet. */

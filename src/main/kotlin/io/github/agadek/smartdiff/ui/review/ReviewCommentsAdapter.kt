@@ -35,9 +35,6 @@ internal object ReviewCommentsAdapter {
     /** Whether a review plugin has put its review model on [editor], which makes its diff a review diff. */
     fun isReviewEditor(editor: Editor): Boolean = guarded(false) { Models.has(editor) }
 
-    /** Whether the plugin accepts a new comment on the 0-based [line] of [editor]. */
-    fun canCommentOn(editor: Editor, line: Int): Boolean = guarded(false) { Models.canComment(editor, line..line) }
-
     /**
      * Whether the plugin accepts one new comment over all of [lines] of [editor]; only a plugin that offers comments on
      * a range of lines can, otherwise a range of more than one line is refused.

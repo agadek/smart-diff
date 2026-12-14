@@ -31,7 +31,6 @@ A review diff ([glossary](../../GLOSSARY.md#review-diff)) is a two-sided diff in
 internal object ReviewCommentsAdapter {
     fun isReviewEditor(editor: Editor): Boolean
     fun canComment(editor: Editor, lines: IntRange): Boolean      // multi-line when supported, else lines.first only
-    fun canCommentOn(editor: Editor, line: Int): Boolean
     fun requestComment(editor: Editor, lines: IntRange)
     fun commentedLines(editor: Editor): Set<Int>                 // outline/28
     fun toggleThreads(editor: Editor, line: Int)                 // outline/28
@@ -49,7 +48,7 @@ Each call runs inside `ApiGuard.run(REVIEW_COMMENTS, fallback)`; with the featur
 2. The candidates, in order: that range (R4); each line of it from the first (R5); each line of the row's range from the first (R6). The first candidate the adapter accepts wins. A multi-line candidate is tried only when it has more than one line.
 3. No candidate accepted: the action is disabled with `Not part of the pull request's changes` as its description (R7).
 
-GitHub accepts a multi-line comment only inside one diff hunk, and both plugins accept a line only inside the request's diff, which is why the fall-backs exist. The candidates are tried with `canComment`/`canCommentOn` only, which read state and change nothing, so `update` can run them on the EDT. A row whose range is over 2,000 lines tries at most its first 2,000 lines for R6, so `update` stays cheap.
+GitHub accepts a multi-line comment only inside one diff hunk, and both plugins accept a line only inside the request's diff, which is why the fall-backs exist. The candidates are tried with `canComment` only, which read state and change nothing, so `update` can run them on the EDT. A row whose range is over 2,000 lines tries at most its first 2,000 lines for R6, so `update` stays cheap.
 
 ### 4. The action (R1, R2, R8 to R10)
 
@@ -57,7 +56,7 @@ GitHub accepts a multi-line comment only inside one diff hunk, and both plugins 
 
 `actionPerformed` puts the caret on the target's first line in the target side's editor, scrolls it into view and, as the platform's own action does, calls `requestComment` from `scrollingModel.runActionOnScrollingFinished`, so the plugin's editor opens in view and takes the focus itself (R8). It works from the outline or either editor (R9).
 
-Default shortcut in `$default`: `control alt shift SEMICOLON`, checked like outline/16 R8 by a test that asks the default keymap, the bundled macOS keymaps and the GNOME and KDE keymaps for every action on the keystroke, with the GitHub and GitLab plugins loaded. If it is taken, the implementation picks another free one, changes this paragraph and says so in its PR. `control alt shift M` was taken by Extract Function to Scope, so the shortcut moved to `control alt shift SEMICOLON`.
+Default shortcut in `$default`: `control alt shift SEMICOLON` (`control alt shift M` is taken by Extract Function to Scope), checked like outline/16 R8 by a test that asks the default keymap, the bundled macOS keymaps and the GNOME and KDE keymaps for every action on the keystroke, with the GitHub and GitLab plugins loaded.
 
 ### 5. From a review tree (R11, R12)
 
@@ -79,7 +78,7 @@ The declaration rows of a pull or merge request's review tree already open the f
 | R4, R8, R9 | `CommentOnChangeActionTest` `test outline 27 R4 R8 R9 the comment editor opens on the first changed line` and `test outline 27 R9 from an editor without a selected row the caret's row is used`: the fake records `requestNewComment` after the scroll, with the caret on the line |
 | R5, R6 | `CommentOnChangeActionTest` `test outline 27 R5 R6 a later line when the first is refused` |
 | R7 | `CommentOnChangeActionTest` `test outline 27 R7 disabled with a reason when no line is accepted` |
-| R11, R12 | `CommentOnChangeActionTest` `test outline 27 R11 a row opened from a review tree is commented on once the model arrives`; the 10 s limit and the review tree's own menu are in the manual check |
+| R11, R12 | `CommentOnChangeActionTest` `test outline 27 R11 a row opened from a review tree is commented on once the model arrives` and `test outline 27 R12 nothing is requested when the model does not arrive in time` (the wait shortened through `CommentOnChangeAction.waitMillis`); the review tree's own menu is in the manual check |
 | R10 | The refactorings view selects rows of the same kinds with the same ranges, which `CommentOnChangeAction.target` reads alike; manual check |
 | R14 | `ArchitectureTest`: only `ReviewCommentsAdapter` uses `CodeReviewCommentableEditorModel`; `OptionalDescriptorTest` and `PluginLoadingTest`: the plugin loads without the GitHub and GitLab plugins |
 | R15 | Review of the change: `io.github.agadek.smartdiff.ui.review` uses no network, storage or credential API |

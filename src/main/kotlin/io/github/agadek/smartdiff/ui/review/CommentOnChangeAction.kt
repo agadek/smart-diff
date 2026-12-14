@@ -14,10 +14,10 @@ import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.ScrollType
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.util.Disposer
-import io.github.agadek.smartdiff.engine.api.TextRange
 import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
+import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.ui.ItemKind
 import io.github.agadek.smartdiff.ui.OutlineController
 import io.github.agadek.smartdiff.ui.OutlineItem
@@ -96,6 +96,10 @@ class CommentOnChangeAction : DumbAwareAction() {
 
         /** How long a diff opened from a review tree may take to become a review diff (R12). */
         internal const val WAIT_MILLIS = 10_000L
+
+        /** How long a row opened from a review tree waits for the review model (R12); tests shorten it. */
+        @Volatile
+        internal var waitMillis: Long = WAIT_MILLIS
         private const val POLL_MILLIS = 250
 
         private val LOG = logger<CommentOnChangeAction>()
@@ -140,7 +144,7 @@ class CommentOnChangeAction : DumbAwareAction() {
 
         /**
          * Called when [controller] has selected [revealed], the row a review tree asked it to show. When that row was
-         * opened by this action, waits up to [WAIT_MILLIS] for the plugin to make the diff a review diff, then comments
+         * opened by this action, waits up to [waitMillis] for the plugin to make the diff a review diff, then comments
          * on the selected row once (R11, R12).
          */
         internal fun revealed(controller: OutlineController, revealed: OutlinePath) {
@@ -155,7 +159,7 @@ class CommentOnChangeAction : DumbAwareAction() {
                         Disposer.dispose(stop)
                         comment(target)
                     }
-                    System.currentTimeMillis() - armedAt > WAIT_MILLIS -> Disposer.dispose(stop)
+                    System.currentTimeMillis() - armedAt > waitMillis -> Disposer.dispose(stop)
                 }
             }
             Disposer.register(stop, Disposable { timer.stop() })
@@ -202,7 +206,7 @@ internal object PendingComments {
 
     @Synchronized
     fun arm(path: OutlinePath) {
-        armed.entries.removeIf { System.currentTimeMillis() - it.value > CommentOnChangeAction.WAIT_MILLIS }
+        armed.entries.removeIf { System.currentTimeMillis() - it.value > CommentOnChangeAction.waitMillis }
         armed[path] = System.currentTimeMillis()
     }
 
@@ -210,6 +214,6 @@ internal object PendingComments {
     @Synchronized
     fun take(path: OutlinePath): Long? {
         val at = armed.remove(path) ?: return null
-        return at.takeIf { System.currentTimeMillis() - it <= CommentOnChangeAction.WAIT_MILLIS }
+        return at.takeIf { System.currentTimeMillis() - it <= CommentOnChangeAction.waitMillis }
     }
 }

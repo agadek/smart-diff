@@ -64,6 +64,7 @@ class CommentOnChangeActionTest : BasePlatformTestCase() {
     override fun tearDown() {
         try {
             ReviewCommentsAdapter.pluginsEnabledForTests = null
+            CommentOnChangeAction.waitMillis = CommentOnChangeAction.WAIT_MILLIS
             savedSettings?.let(SmartDiffSettings.getInstance()::loadState)
         } catch (e: Throwable) {
             addSuppressedException(e)
@@ -177,6 +178,32 @@ class CommentOnChangeActionTest : BasePlatformTestCase() {
         awaitRequest(model)
         assertEquals(listOf<Any>(1), model.requests)
         assertNull("the path is taken once", PendingComments.take(path))
+    }
+
+    fun `test outline 27 R12 nothing is requested when the model does not arrive in time`() {
+        // outline/27-comment-on-a-change R12: after the limit the row stays selected and no editor opens
+        CommentOnChangeAction.waitMillis = 300
+        val shown = open()
+        val outline = shown.awaitResult()
+        select(outline, "method hello()  changed")
+        val selected = outline.panel.selectedItem()
+        val path = OutlinePath.of(listOf(selected!!))
+        PendingComments.arm(path)
+        CommentOnChangeAction.revealed(outline, path)
+        dispatchFor(1_000)
+        val model = FakeModel()
+        shown.viewer.editor2.putUserData(CodeReviewCommentableEditorModel.KEY, model)
+        dispatchFor(1_000)
+        assertEquals(emptyList<Any>(), model.requests)
+        assertSame(selected, outline.panel.selectedItem())
+    }
+
+    private fun dispatchFor(millis: Long) {
+        val until = System.currentTimeMillis() + millis
+        while (System.currentTimeMillis() < until) {
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+            Thread.sleep(20)
+        }
     }
 
     private class FakeModel(
