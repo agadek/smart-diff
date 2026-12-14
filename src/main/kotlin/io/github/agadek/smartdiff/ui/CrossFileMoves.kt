@@ -8,6 +8,7 @@ import io.github.agadek.smartdiff.engine.api.Presence
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
+import io.github.agadek.smartdiff.engine.api.TokenDiff
 
 /**
  * A removed or added declaration of one file that may be part of a cross-file move (relationships/09), or a changed one
@@ -37,6 +38,8 @@ class MoveCandidate(
     val removedTokens: BooleanArray? = null,
     /** An added declaration its own file already links as an extraction (relationships/10 R7). */
     val extractedInFile: Boolean = false,
+    /** For a removed or added declaration: the hash of each of its tokens in order, to count a move's edits (relationships/11). */
+    val order: IntArray? = null,
 )
 
 /** One file of a change set: its name, how a note names it, and the change it shows (an opaque handle for the UI). */
@@ -62,14 +65,16 @@ class CrossFileLink(
     val kind: CrossFileKind = CrossFileKind.MOVE,
     /** For an extraction: the old-side range of the extracted code in the source (relationships/10 R13). */
     val origin: TextRange? = null,
+    /** For a move: how many places of its code changed on the way, or null when they were not counted (relationships/11). */
+    val edits: Int? = null,
 ) {
     /**
-     * `moved to OrderRepository.java` and `moved from OrderService.java` (relationships/09 R10, R11);
-     * `code extracted to costFor in PriceCalculator.java` and `extracted from summary in OrderService.java`
-     * (relationships/10 R8, R9).
+     * `moved unchanged to OrderRepository.java` and `moved with 2 edits from OrderService.java` (relationships/09 R10,
+     * R11, relationships/11 R1 to R3); `code extracted to costFor in PriceCalculator.java` and
+     * `extracted from summary in OrderService.java` (relationships/10 R8, R9).
      */
     val note: String get() = when (kind) {
-        CrossFileKind.MOVE -> if (removed) "moved to $otherName" else "moved from $otherName"
+        CrossFileKind.MOVE -> "moved " + CrossFileMoves.editsText(edits) + (if (removed) "to " else "from ") + otherName
         CrossFileKind.EXTRACT ->
             if (removed) "code extracted to ${other.subject.name} in $otherName" else "extracted from ${other.subject.name} in $otherName"
     }
@@ -127,11 +132,13 @@ object CrossFileMoves {
                         val end = range.end.coerceAtMost(text.length)
                         val start = range.start.coerceIn(0, end)
                         val body = node.body?.takeIf { !removed && subject.kind in TARGET_KINDS && it.end <= text.length && it.start in 0..it.end }
+                        val order = orderedTokens(text.subSequence(start, end))
                         @Suppress("DEPRECATION")
                         found += MoveCandidate(
-                            removed, subject, range, OutlinePath.of(path), tokens(text.subSequence(start, end)), parent,
+                            removed, subject, range, OutlinePath.of(path), order.copyOf().also { it.sort() }, parent,
                             sequence = body?.let { ordered(text, it).keys },
                             extractedInFile = node.extractedFrom.isNotEmpty(),
+                            order = order,
                         )
                         childParent = found.lastIndex
                     }
@@ -201,8 +208,41 @@ object CrossFileMoves {
     }
 
     /** The token hashes of [text], sorted. */
-    fun tokens(text: CharSequence): IntArray =
-        TOKEN.findAll(text).map { it.value.hashCode() }.toList().toIntArray().also { it.sort() }
+    fun tokens(text: CharSequence): IntArray = orderedTokens(text).also { it.sort() }
+
+    /** The token hashes of [text], in order. */
+    private fun orderedTokens(text: CharSequence): IntArray = TOKEN.findAll(text).map { it.value.hashCode() }.toList().toIntArray()
+
+    /** The most tokens removed plus added for which a move's edits are counted (relationships/11 R5). */
+    const val MAX_EDIT_TOKENS = 2_000
+
+    /**
+     * How many places of a moved declaration changed between its removed tokens [old] and its added tokens [new], in
+     * order (relationships/11 R2, R4): each run of tokens removed, added or replaced between two unchanged tokens is
+     * one edit. Null when either is unknown or the two differ by more than [MAX_EDIT_TOKENS] tokens (R5).
+     */
+    fun edits(old: IntArray?, new: IntArray?, cancellation: Cancellation = Cancellation.NONE): Int? {
+        if (old == null || new == null) return null
+        val matches = TokenDiff(old.asList(), new.asList(), { a, b -> a == b }, cancellation).matches(MAX_EDIT_TOKENS) ?: return null
+        var edits = 0
+        var oldNext = 0
+        var newNext = 0
+        for ((oldIndex, newIndex) in matches) {
+            if (oldIndex > oldNext || newIndex > newNext) edits++
+            oldNext = oldIndex + 1
+            newNext = newIndex + 1
+        }
+        if (oldNext < old.size || newNext < new.size) edits++
+        return edits
+    }
+
+    /** `unchanged `, `with 1 edit `, `with 3 edits `, or nothing when the edits were not counted (relationships/11 R1 to R3, R5). */
+    internal fun editsText(edits: Int?): String = when (edits) {
+        null -> ""
+        0 -> "unchanged "
+        1 -> "with 1 edit "
+        else -> "with $edits edits "
+    }
 
     /** The share of tokens [a] and [b] have in common, as 2 × shared ÷ (|a| + |b|). */
     fun shared(a: IntArray, b: IntArray): Double {
@@ -345,16 +385,23 @@ object CrossFileMoves {
         candidates: List<List<MoveCandidate>?>,
         pairs: List<Pair>,
         extractions: List<Extraction> = emptyList(),
+        cancellation: Cancellation = Cancellation.NONE,
     ): Map<End, List<CrossFileLink>> {
         val links = LinkedHashMap<End, MutableList<CrossFileLink>>()
         fun add(link: CrossFileLink) {
             links.getOrPut(End(link.removed, link.own.range), ::mutableListOf) += link
         }
         for (pair in pairs) {
+            if (pair.removedFile != file && pair.addedFile != file) continue
             val old = candidates[pair.removedFile]!![pair.removedIndex]
             val new = candidates[pair.addedFile]!![pair.addedIndex]
-            if (pair.removedFile == file) add(CrossFileLink(true, old, file, new, pair.addedFile, files, nameOf(pair.addedFile, files)))
-            if (pair.addedFile == file) add(CrossFileLink(false, new, file, old, pair.removedFile, files, nameOf(pair.removedFile, files)))
+            val edits = edits(old.order, new.order, cancellation)
+            if (pair.removedFile == file) {
+                add(CrossFileLink(true, old, file, new, pair.addedFile, files, nameOf(pair.addedFile, files), edits = edits))
+            }
+            if (pair.addedFile == file) {
+                add(CrossFileLink(false, new, file, old, pair.removedFile, files, nameOf(pair.removedFile, files), edits = edits))
+            }
         }
         for (extraction in extractions) {
             val source = candidates[extraction.sourceFile]!![extraction.sourceIndex]
@@ -387,7 +434,7 @@ object CrossFileMoves {
     ): List<Map<End, List<CrossFileLink>>> {
         val pairs = match(candidates)
         val extractions = matchExtractions(candidates, pairs, cancellation)
-        return files.indices.map { linksOf(it, files, candidates, pairs, extractions) }
+        return files.indices.map { linksOf(it, files, candidates, pairs, extractions, cancellation) }
     }
 
     /** The file's name, or its path when another file of the set has the same name (R12). */

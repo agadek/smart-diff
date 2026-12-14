@@ -53,7 +53,7 @@ Packages (under the plugin's root package, `io.github.agadek.smartdiff`):
 
 | Package | Depends on IntelliJ? | Responsibility |
 | --- | --- | --- |
-| `engine.api` | No | `ComparisonEngine`, request and result types, cancellation |
+| `engine.api` | No | `ComparisonEngine`, request and result types, cancellation, the token diff (`TokenDiff`) |
 | `engine.registry` | Yes | Extension point, engine lookup and selection (§4) |
 | `engine.declarations.model` | No | Declaration tree and tokens (internal to the declaration engine) |
 | `engine.declarations.analysis` | No | Matching (§7) and classification (§8) |

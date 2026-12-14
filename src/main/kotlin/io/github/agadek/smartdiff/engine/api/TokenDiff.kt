@@ -1,14 +1,13 @@
-package io.github.agadek.smartdiff.engine.declarations.analysis
-
-import io.github.agadek.smartdiff.engine.api.Cancellation
+package io.github.agadek.smartdiff.engine.api
 
 /**
  * Myers' difference algorithm, linear-space variant, over two sequences (declarations/10 details, the token comparison
  * step 4). It finds a longest common subsequence as the list of matched index pairs, in order on both sides, or null when
  * the edit distance, removed plus added elements, passes [maxEdits].
  *
- * The result is deterministic: the same inputs always give the same pairs. [cancellation] is checked every
- * [CHECK_EVERY] steps of the algorithm.
+ * It lives in `engine.api` so that the outline can count a moved declaration's edits (relationships/11) without depending
+ * on the declaration engine. The result is deterministic: the same inputs always give the same pairs. [cancellation] is
+ * checked every [CHECK_EVERY] steps of the algorithm.
  */
 internal class TokenDiff<T>(
     private val a: List<T>,

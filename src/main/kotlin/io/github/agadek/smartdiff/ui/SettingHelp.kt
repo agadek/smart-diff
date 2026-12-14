@@ -122,7 +122,7 @@ object SettingHelp {
             off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",
         ),
         "Link code moved or extracted to another file" to ToggleHelp(
-            on = "A declaration removed from one file of the change set and added to another shows `moved to OrderRepository.java` and `moved from OrderService.java`, with \"Go to Moved Declaration\" and \"Compare with Original\" in its context menu and gutter marker. A method extracted into another file shows `extracted from summary in OrderService.java`, and the method it came from `code extracted to costFor in PriceCalculator.java`.",
+            on = "A declaration removed from one file of the change set and added to another shows `moved unchanged to OrderRepository.java` and `moved unchanged from OrderService.java`, or `moved with 2 edits …` when its code changed on the way, with \"Go to Moved Declaration\" and \"Compare with Original\" in its context menu and gutter marker. A method extracted into another file shows `extracted from summary in OrderService.java`, and the method it came from `code extracted to costFor in PriceCalculator.java`.",
             off = "Such declarations show only as removed, added or changed in each file, as before this feature.",
         ),
         "Show old and new signature" to ToggleHelp(
