@@ -1441,7 +1441,8 @@ internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> =
         listOfNotNull(if (item.later) RowLabel(REVIEW_LATER_LABEL, SimpleTextAttributes.REGULAR_ATTRIBUTES) else null)
 
 /** The texts of [rowLabels]. */
-internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> = item.tags.map { it.text } + greyLabels(item, quiet)
+internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> = item.tags.map { it.text } + greyLabels(item, quiet) +
+    listOfNotNull(if (item.later) REVIEW_LATER_LABEL else null)
 
 private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
     val confidence = item.confidence?.takeUnless { quiet && it == Confidence.HIGH }

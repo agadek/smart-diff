@@ -105,6 +105,22 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
         assertTrue(third.reviewed.reviewed.isEmpty())
     }
 
+    fun `test outline 26 R27 a file with only reviewed and flagged changes is passed`() {
+        // outline/26-review-buttons R27
+        val a = file("A")
+        val b = file("B")
+        val c = file("C")
+        markAndFlag(b)
+        val window = Window(a, b, c)
+        val first = window.outline(a)
+        reviewToTheEnd(first)
+        mark(first)
+        val third = window.outline(c)
+        awaitSelection(third, "method hello()  changed")
+        assertTrue("the file was shown on the way", window.shown(b))
+        assertEquals("Passed 1 reviewed file", third.panel.statusLine.text)
+    }
+
     fun `test outline 21 R5 R10 it stops at a file without an outline and goes on at once from there`() {
         // outline/21-review-across-files R5, R10
         settings.compareLinesWithoutEngine = false
@@ -298,6 +314,20 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
     }
 
     /** Marks both changes of an A-to-C file, ending at the end of the file with nothing left. */
+    /** Flags the first change of [request]'s file for later and marks the other one reviewed. */
+    private fun markAndFlag(request: SimpleDiffRequest) {
+        val copy = SimpleDiffRequest(request.title, request.contents[0], request.contents[1], "HEAD", "Current")
+        val window = Window(copy)
+        val outline = window.outline(copy)
+        select(outline, "method hello()  changed")
+        outline.flagSelected(true)
+        select(outline, "method bye()  added")
+        outline.markSelected(true)
+        assertTrue(outline.reviewed.markable.all { it in outline.reviewed.reviewed || it in outline.reviewed.later })
+        assertFalse(outline.reviewed.later.isEmpty())
+        Disposer.dispose(window.processor)
+    }
+
     private fun reviewToTheEnd(outline: OutlineController) {
         select(outline, "method hello()  changed")
         mark(outline)

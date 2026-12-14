@@ -3164,6 +3164,63 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertSame("the second outline does not compare again", before, (second.state as OutlineState.Shown).result)
     }
 
+    fun `test outline 26 R21 R22 R28 Review Later from the context menu, the status line and Clear Reviewed Marks`() {
+        // outline/26-review-buttons R21, R22, R28
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val before = (outline.state as OutlineState.Shown).result
+        val context = viewerContext(outline)
+        select(outline, "method hello()  changed")
+        assertTrue("Review Later is offered on an unflagged row", isOffered(OutlinePanel.REVIEW_LATER_ACTION, context))
+        assertFalse("Remove Review Later is not", isOffered(OutlinePanel.REMOVE_REVIEW_LATER_ACTION, context))
+
+        perform(OutlinePanel.REVIEW_LATER_ACTION, outline)
+        assertTrue(rows(outline).toString(), rows(outline).contains("  method hello()  changed, review later"))
+        assertFalse("every change of the row is flagged", isOffered(OutlinePanel.REVIEW_LATER_ACTION, context))
+        assertTrue(isOffered(OutlinePanel.REMOVE_REVIEW_LATER_ACTION, context))
+        panel.stopStatusMessage()
+        panel.updateStatusLine()
+        assertTrue("with nothing reviewed it starts the line: ${panel.statusLine.text}", panel.statusLine.text.startsWith("<html>1 for later"))
+
+        select(outline, "method bye()  added")
+        perform(panel.markReviewedAction)
+        panel.stopStatusMessage()
+        panel.updateStatusLine()
+        assertTrue("it follows the reviewed count: ${panel.statusLine.text}", panel.statusLine.text.startsWith("<html>1 of 2 reviewed · 1 for later"))
+        assertTrue(panel.summary.text, panel.summary.text.contains("1 of 2 reviewed · 1 for later"))
+
+        select(outline, "method hello()  changed, review later")
+        perform(OutlinePanel.REMOVE_REVIEW_LATER_ACTION, outline)
+        assertTrue(rows(outline).toString(), rows(outline).contains("  method hello()  changed"))
+        perform(OutlinePanel.REVIEW_LATER_ACTION, outline)
+
+        val clear = panel.clearReviewedAction
+        clear.actionPerformed(TestActionEvent.createTestEvent(clear))
+        assertFalse("Clear Reviewed Marks removes the flags too: ${rows(outline)}", rows(outline).any { "review later" in it })
+        assertEquals("1 changed · 1 added", panel.summary.text)
+        assertSame("flagging never compares again", before, (outline.state as OutlineState.Shown).result)
+    }
+
+    fun `test outline 26 R23 a second outline of the same file shows the flag`() {
+        // outline/26-review-buttons R23
+        val file = projectFile("local/Greeter.java", JAVA_NEW)
+        fun request() = SimpleDiffRequest(
+            "Greeter.java",
+            DiffContents.vcsRevision(project, JAVA_OLD, "/repo/Greeter.java"),
+            DiffContents.localFile(project, file),
+            "HEAD", "Current",
+        )
+        val first = open(request()).awaitResult()
+        val second = open(request()).awaitResult()
+        val before = (second.state as OutlineState.Shown).result
+
+        select(first, "method hello()  changed")
+        first.flagSelected(true)
+
+        assertTrue("the second outline shows the flag: ${rows(second)}", rows(second).any { it == "  method hello()  changed, review later" })
+        assertSame("the second outline does not compare again", before, (second.state as OutlineState.Shown).result)
+    }
+
     fun `test outline 12 R8 another outline with different text does not drop the mark on rebuild`() {
         // outline/12-reviewed-marks R8
         val localText = "class Two {\n    int shared() { return 2; }\n}\n"

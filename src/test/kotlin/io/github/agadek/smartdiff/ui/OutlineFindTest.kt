@@ -66,6 +66,15 @@ class OutlineFindTest {
         assertEquals(listOf("*rename a → b"), shown(find("high", quiet = false, from = listOf(relationship))))
     }
 
+    // outline/18-find-in-outline R4, outline/26-review-buttons R18
+    @Test
+    fun `test outline 26 the review later label matches`() {
+        val flagged = OutlineItem(ItemKind.CHANGE, "method a()", later = true)
+        val plain = OutlineItem(ItemKind.CHANGE, "method b()")
+        assertEquals(listOf("*method a()"), shown(find("review later", from = listOf(flagged, plain))))
+        assertTrue(rowLabelTexts(flagged, quiet = true).contains(REVIEW_LATER_LABEL))
+    }
+
     // outline/18-find-in-outline R13
     @Test
     fun `test outline 18 R13 the refactorings view is filtered the same way`() {
