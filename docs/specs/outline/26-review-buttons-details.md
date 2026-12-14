@@ -9,7 +9,7 @@ Status: proposed, 2026-12-14
 The feature is built in three pull requests, each with its own tests:
 
 1. **Outline:** the review-later flag (R16 to R29), the buttons on outline rows (R1 to R9, R11 to R15) and the setting.
-2. **Trees:** the Changes tree and the review trees (R30 to R33).
+2. **Trees:** the Changes tree and the review trees (R30 to R33, R36).
 3. **Comment button:** R4 and R10, once "Comment on This Change" (outline/27) is merged.
 
 ## Design
@@ -26,7 +26,7 @@ The feature is built in three pull requests, each with its own tests:
 
 - `OutlineItem` gains `later: Boolean`, set by `OutlineModel.Builder.marked` from `Reviewed.isLater(item)`: every markable node of the row is in `later`, the same rule as `isReviewed` (R19).
 - `rowLabels` appends `review later` after the other labels, in `SimpleTextAttributes.REGULAR_ATTRIBUTES`, so it is not grey and the title is not greyed (R18). `OutlineItem.label`, the accessible name, gains it too (R34).
-- `OutlineModel.summaryParts` adds `K for later` right after the reviewed part, only when K is above 0 (R20, R29). The status line of outline/16 builds its text from the same parts (R28).
+- `OutlineModel.summaryParts` adds `K for later` right after the reviewed part, only when K is above 0 (R20, R29). The status line of outline/16 builds its text from the same parts, so `K for later` starts it when nothing is reviewed (R28).
 - `SmartDiffSettings.onlyReviewLater: Boolean = false` is a display setting. `OutlineModel.isHidden` treats a node that is not in `later` as hidden while it is on, with the container rules of a hidden type, and counts it in `N hidden` (R24). The toggle is "Show Only Review Later", after "Hide Reviewed" in the change type filter menu. Hide Reviewed and Show Only Review Later can both be on; a node is then shown only when it is flagged, since a flagged node is never reviewed (R17).
 
 ### Navigation (R25 to R27)
@@ -41,18 +41,20 @@ The feature is built in three pull requests, each with its own tests:
 - The tree, already an anonymous `Tree`, overrides `paintComponent` to paint the buttons of the hovered row after the rows: a strip at the right edge of the viewport's visible rectangle, filled with the row's background (the selection colour when the row is selected), holding the three icons 16 px each with 4 px gaps, scaled by `JBUI.scale` (R3, R12, R13).
 - Icons: "Mark as Reviewed" uses `AllIcons.Actions.Checked`, "Review Later" `AllIcons.Vcs.History`, "Comment on This Change" `AllIcons.General.Balloon`. A button whose state is set on every node of the row is drawn on the platform's toggled-button background, `JBUI.CurrentTheme.ActionButton.pressedBackground()`, so the state does not rely on the icon alone (R9).
 - `mousePressed` on a button selects the row through the tree's own selection, which shows it in the editors as a click does, then calls `controller.toggleReviewed(item)` or `controller.toggleLater(item)`, and consumes the event so the tree's UI does not start a drag or a second selection (R6, R7, R8, R11). A double-click on a button counts as two presses on it, never as a double-click on the row.
-- The tree's `getToolTipText(MouseEvent)` returns the button's text with its shortcut from `KeymapUtil.getFirstKeyboardShortcutText` for the button's action id (R5): "Mark as Reviewed" uses Space's text `Space`, "Review Later" the `SmartDiff.ReviewLater` action's shortcut. Over the row but not a button, it returns the row's full text from `rowTooltip` (R12).
+- The tree's `getToolTipText(MouseEvent)` returns the button's text with its shortcut from `KeymapUtil.getFirstKeyboardShortcutText` for the button's action id (R5): in the outline, "Mark as Reviewed" uses Space's text `Space` and "Review Later" the shortcut of `SmartDiff.ReviewLater`, or of `SmartDiff.RemoveReviewLater` while every node of the row is flagged. In the trees, the tooltips use the shortcuts of the trees' own actions (`SmartDiff.ChangesTree.MarkReviewed`, `SmartDiff.ChangesTree.ReviewLater` and their remove counterparts), never Space, since Space keeps its platform meaning there (changes-tree/09 R11). Over the row but not a button, it returns the row's full text from `rowTooltip` (R12).
 - The buttons are painted, not components, so they are not in the focus order and the tree's keyboard handling is unchanged (R34).
 - `SmartDiffSettings.showReviewButtons: Boolean = true` is a display setting; with it off, `RowButtons` paints nothing and claims no event (R14, R15). It is on the settings page in the "Interface" group after "Fold quiet declarations in the code" ([settings/01](../settings/01-settings-page.md) R43).
 
 ### Actions (R21, R22)
 
-- `SmartDiff.ReviewLater` is a toggle action registered in `plugin.xml`, in Keymap under SMART Diff and with no default shortcut. In the outline's context menu, "Review Later" and "Remove Review Later" follow "Unmark Reviewed", enabled by the same rules as Mark and Unmark (outline/12 details).
+- `SmartDiff.ReviewLater` ("Review Later") and `SmartDiff.RemoveReviewLater` ("Remove Review Later") are two actions registered in `plugin.xml`, in Keymap under SMART Diff and with no default shortcut. In the outline's context menu they follow "Unmark Reviewed": Review Later is enabled when the selected row has an unflagged node, Remove Review Later when it has a flagged one, by the same rules as Mark and Unmark (outline/12 details). The "Review Later" button runs one or the other by R8.
+- "Mark as Reviewed" in the outline stays reachable from the keyboard by Space (outline/12 R2) and is not a separate Keymap action (R34).
 
 ### Changes tree and review trees (R30 to R33)
 
 - `ReviewProgress` carries `later` next to `reviewed`, `ReviewProgress.copy` sets `OutlineItem.later`, and the file summary adds `K for later` by the rules of R20 (R31).
-- `ReviewLaterInTreeAction` and `RemoveReviewLaterInTreeAction` extend `ReviewedTreeAction` and sit after "Unmark Reviewed" in `smartdiff-vcs.xml` (R32). The trees' filter reads `onlyReviewLater` (R33).
+- `ReviewLaterInTreeAction` (`SmartDiff.ChangesTree.ReviewLater`) and `RemoveReviewLaterInTreeAction` (`SmartDiff.ChangesTree.RemoveReviewLater`) extend `ReviewedTreeAction` and sit after "Unmark Reviewed" in `smartdiff-vcs.xml` (R32). `ClearReviewedInTreeAction` calls `ReviewedMarks.clear`, which removes both states (R36). The trees' filter reads `onlyReviewLater` (R33).
+- The button tooltips follow R30.
 - The trees belong to the platform, so the buttons cannot be painted by overriding the tree. `ChangesTreeSetup.configure` adds a mouse motion listener and the press listener it already installs hit-tests the buttons; the buttons are painted by the tree's cell renderer for SMART rows (`DeclarationNode.render`, `SummaryChangeNode.render`), as icons appended after the row's text while the row is hovered. The exact painting is settled in slice 2.
 
 ### Edge cases
@@ -73,6 +75,7 @@ The feature is built in three pull requests, each with its own tests:
 | `RowButtonsTest`: hit areas by row and width, no buttons on unmarkable rows or a narrow outline, tooltips with and without a shortcut, a press selects and toggles without a new comparison, the setting off paints nothing | R2, R3, R5 to R9, R11, R12, R14 |
 | `OutlineIntegrationTest` outline 26: context menu Review Later and Remove Review Later, Clear Reviewed Marks clears flags, a second outline updates | R21, R22, R23 |
 | `SmartDiffSettingsTest`: `showReviewButtons` on and `onlyReviewLater` off by default, persisted, counted as display settings | R1, R15, R24 |
-| `ChangesTreeFilterTest` and `ReviewedTreeActionsTest` (slice 2): tree labels, counts, actions and filter | R30 to R33 |
+| `ChangesTreeFilterTest` and `ReviewedTreeActionsTest` (slice 2): tree labels, counts, actions, tooltips without Space, filter, Clear Reviewed Marks clears flags | R30 to R33, R36 |
+| Manual check, before each slice's pull request: the buttons and the toggled state in the light and dark themes, at 100 % and 200 % scale, in the outline and (slice 2) the Changes tree | R13 |
 
 The relationship benchmark and the corpus validation must give the same output as before (R35).
