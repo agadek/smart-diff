@@ -134,9 +134,12 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         // outline/26-review-buttons R39
         val shown = open(history()).awaitResult()
         val outline = shown.outline
+        // delta() is labelled added and changed, so both types are hidden.
         outline.setHidden(ChangeType.ADDED, true)
+        outline.setHidden(ChangeType.CHANGED, true)
         assertNull(outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4")))
         outline.setHidden(ChangeType.ADDED, false)
+        outline.setHidden(ChangeType.CHANGED, false)
         outline.editorButtons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
         outline.editorButtons.click(RowButtons.Button.REVIEWED)
         outline.setHideReviewed(true)
