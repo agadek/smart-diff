@@ -32,6 +32,8 @@ import com.intellij.ui.InplaceButton
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
 import com.intellij.ui.SimpleColoredComponent
+import io.github.agadek.smartdiff.ui.review.CommentMarks
+import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.awt.RelativePoint
@@ -56,6 +58,7 @@ import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
+import java.awt.Point
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import javax.accessibility.AccessibleContext
@@ -185,7 +188,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             else -> {
                 // relationships/10 R15: chosen by position, as two links can share a note, such as overloads.
                 val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(links.indices.toList())
-                    .setRenderer(SimpleListCellRenderer.create("") { links[it].note })
+                    // A subclass, not SimpleListCellRenderer.create, which Plugin Verifier reports (platform/01 R9).
+                    .setRenderer(object : SimpleListCellRenderer<Int>() {
+                        override fun customize(list: JList<out Int>, value: Int?, index: Int, selected: Boolean, hasFocus: Boolean) {
+                            text = value?.let { links[it].note } ?: ""
+                        }
+                    })
                     .setTitle(CHOOSE_CROSS_FILE_LINK)
                     .setItemChosenCallback { index -> action(links[index]) }
                     .createPopup()
@@ -233,7 +241,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal val reviewedActionGroup = DefaultActionGroup(
         expandDeclarationAction, goToCrossFileMoveAction, compareCrossFileMoveAction, copySummaryAction, Separator.getInstance(),
         markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
-        Separator.getInstance(), clearReviewedAction,
+        ActionManager.getInstance().getAction(REVIEW_COMMENTS_GROUP), Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
 
     /** The header with one row of buttons beside the summary, shown while the compact header is off (outline/15 R10). */
@@ -476,6 +484,11 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         PopupHandler.installPopupMenu(tree, reviewedActionGroup, "SmartDiffOutlineReviewed")
         object : DoubleClickListener() {
             override fun onDoubleClick(event: MouseEvent): Boolean {
+                // outline/28 R13: a double-click on a row's comment mark shows or hides its threads instead.
+                commentMarkAt(event.point)?.let {
+                    controller.showReviewThreads(it)
+                    return true
+                }
                 val item = selectedItem() ?: return false
                 controller.navigator.navigate(item)
                 return true
@@ -557,6 +570,64 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         super.doLayout()
     }
 
+    private var commentMarksModel: Any? = null
+    private var commentMarksLines: Pair<Set<Int>, Set<Int>>? = null
+    private var commentMarksResult: CommentMarks.Result = CommentMarks.Result.EMPTY
+
+    /** The comment marks of the rows the tree shows, worked out again only when the rows or the commented lines change (outline/28 R2 to R4). */
+    internal fun commentMarks(): CommentMarks.Result {
+        val lines = controller.commentedLines ?: return CommentMarks.Result.EMPTY
+        val model = tree.model
+        if (model === commentMarksModel && lines === commentMarksLines) return commentMarksResult
+        fun node(tree: DefaultMutableTreeNode): CommentMarks.Node = CommentMarks.Node(
+            tree.userObject as OutlineItem,
+            tree.children().toList().map { it as DefaultMutableTreeNode }.filter { it.userObject is OutlineItem }.map(::node),
+        )
+        val root = model.root as DefaultMutableTreeNode
+        val roots = root.children().toList().map { it as DefaultMutableTreeNode }.filter { it.userObject is OutlineItem }.map(::node)
+        commentMarksResult = CommentMarks.count(roots, lines.first, lines.second) { item, side ->
+            val (range, document) = when (side) {
+                CommentMarks.Side.OLD -> item.oldRange to (controller.oldEditor?.document ?: controller.oldDocument)
+                CommentMarks.Side.NEW -> item.newRange to (controller.newEditor?.document ?: controller.newDocument)
+            }
+            range?.let {
+                val length = document.textLength
+                val start = it.start.coerceIn(0, length)
+                val end = maxOf(start, minOf(it.end, length) - 1)
+                document.getLineNumber(start)..document.getLineNumber(end)
+            }
+        }
+        commentMarksModel = model
+        commentMarksLines = lines
+        return commentMarksResult
+    }
+
+    /** Redraws the rows and the status line for new commented lines, without comparing again (outline/28 R7, R18). */
+    internal fun commentMarksChanged() {
+        measureRows()
+        tree.repaint()
+        updateStatusLine()
+        updateRowTooltips()
+    }
+
+    /**
+     * The row whose comment mark is at [point] of the tree, or null (outline/28 R13). The row is drawn by the renderer
+     * to find out where its mark is.
+     */
+    internal fun commentMarkAt(point: Point): OutlineItem? {
+        val path = tree.getPathForLocation(point.x, point.y) ?: return null
+        val node = path.lastPathComponent as? DefaultMutableTreeNode ?: return null
+        val item = node.userObject as? OutlineItem ?: return null
+        if (commentMarks().count(item) == 0) return null
+        val bounds = tree.getPathBounds(path) ?: return null
+        val row = tree.getRowForPath(path)
+        val renderer = tree.cellRenderer.getTreeCellRendererComponent(
+            tree, node, tree.isRowSelected(row), tree.isExpanded(row), node.isLeaf, row, false,
+        ) as? Renderer ?: return null
+        renderer.setBounds(0, 0, bounds.width, bounds.height)
+        return item.takeIf { renderer.isOnMark(point.x - bounds.x) }
+    }
+
     /** Whether the outline shows a row the review navigation stops at (outline/16 R12, R14). */
     internal fun hasChangeRows(): Boolean = changeRows().any { it.isChange }
 
@@ -623,7 +694,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: return@mapNotNull null
             "$name $shortcut"
         }
-        val text = (listOfNotNull(progress) + shortcuts).joinToString(" · ")
+        // outline/28 R8: the commented lines follow the reviewed count.
+        val comments = CommentMarks.statusText(commentMarks())
+        val text = (listOfNotNull(progress, comments) + shortcuts).joinToString(" · ")
         statusLine.foreground = UIUtil.getContextHelpForeground()
         statusLine.text = if (text.isEmpty()) "" else "<html>${escape(text)}</html>"
         statusLine.accessibleContext.accessibleName = text
@@ -685,7 +758,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      */
     private fun updateRowTooltips() {
         val manager = ToolTipManager.sharedInstance()
-        if (quietRows || tree.toolTipText != null) manager.registerComponent(tree) else manager.unregisterComponent(tree)
+        if (quietRows || tree.toolTipText != null || controller.showsCommentMarks) manager.registerComponent(tree) else manager.unregisterComponent(tree)
     }
 
     /** Measures the rows again for the outline's new width, once per width (outline/17 R9). */
@@ -1121,16 +1194,32 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** Whether the row's indent is being looked up, which may draw the same row to measure it. */
         private var lookingUpIndent = false
 
+        /** The number of commented lines of the drawn row, 0 without a comment mark (outline/28 R2). */
+        private var markCount = 0
+
+        /** The row's text without its comment mark, for the accessible name (outline/28 R5). */
+        private var unmarkedText: String? = null
+
         override fun customizeCellRenderer(tree: JTree, value: Any?, selected: Boolean, expanded: Boolean, leaf: Boolean, row: Int, hasFocus: Boolean) {
             val node = value as? DefaultMutableTreeNode
             val item = node?.userObject as? OutlineItem
-            if (item == null || !quietRows) {
+            markCount = item?.let { commentMarks().count(it) } ?: 0
+            icon = null
+            try {
+                customizeRow(node, item)
+            } finally {
+                appendMark()
+            }
+        }
+
+        private fun customizeRow(node: DefaultMutableTreeNode?, item: OutlineItem?) {
+            if (node == null || item == null || !quietRows) {
                 fullText = null
                 toolTipText = null
                 if (item != null) appendItem(this, item, query = findQuery())
                 return
             }
-            val available = if (lookingUpIndent) 0 else rowAreaWidth() - indent(node)
+            val available = if (lookingUpIndent) 0 else rowAreaWidth() - indent(node) - markWidth()
             // Looking up the indent may have drawn the row into this component.
             clear()
             val labels = rowLabels(item, quiet = true)
@@ -1152,6 +1241,37 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             toolTipText = if (hasText) rowTooltip(item) else null
         }
 
+        /** Ends the row with its comment mark: the number of commented lines, then the comment icon (outline/28 R2). */
+        private fun appendMark() {
+            unmarkedText = null
+            if (markCount == 0) return
+            unmarkedText = getCharSequence(false).toString()
+            append("  ")
+            append(markCount.toString(), SimpleTextAttributes.GRAYED_ATTRIBUTES, COMMENT_MARK_TAG)
+            ReviewCommentsAdapter.commentIcon()?.let {
+                icon = it
+                isIconOnTheRight = true
+            }
+        }
+
+        /** The width [appendMark] adds, which a shortened row leaves free (outline/17 R7). */
+        private fun markWidth(): Int {
+            if (markCount == 0) return 0
+            val icon = ReviewCommentsAdapter.commentIcon()
+            return getFontMetrics(font).stringWidth("  $markCount") + (icon?.let { it.iconWidth + iconTextGap } ?: 0)
+        }
+
+        /** Whether [x], from the row's left edge, is on the drawn row's comment mark (outline/28 R13). */
+        fun isOnMark(x: Int): Boolean {
+            if (markCount == 0) return false
+            val index = findFragmentAt(x)
+            return index == SimpleColoredComponent.FRAGMENT_ICON || (index >= 0 && getFragmentTag(index) === COMMENT_MARK_TAG)
+        }
+
+        /** Over the comment mark, says what it counts (outline/28 R5). */
+        override fun getToolTipText(event: MouseEvent): String? =
+            if (isOnMark(event.x)) CommentMarks.text(markCount) else super.getToolTipText(event)
+
         /** Where the row starts, in the tree. Only a row whose size is not cached is drawn again for it. */
         private fun indent(node: DefaultMutableTreeNode): Int {
             lookingUpIndent = true
@@ -1164,7 +1284,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         override fun getAccessibleContext(): AccessibleContext {
             val context = accessibleContext ?: object : AccessibleColoredTreeCellRenderer() {
-                override fun getAccessibleName(): String = fullText ?: super.getAccessibleName()
+                override fun getAccessibleName(): String {
+                    val name = fullText ?: unmarkedText ?: super.getAccessibleName()
+                    return if (markCount == 0) name else "$name, ${CommentMarks.text(markCount)}"
+                }
             }
             accessibleContext = context
             return context
@@ -1177,11 +1300,17 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val LEGEND_NOTICE = "New to SMART Diff?"
         const val LEGEND_NOTICE_LINK = "See what the labels mean"
         const val NO_MATCHING_ROWS = "No matching rows"
+
+        /** Tags the fragment of a row's comment mark (outline/28 R13). */
+        val COMMENT_MARK_TAG = Any()
         const val MESSAGE = "message"
         const val RELATIONSHIP_KIND_FILTER_ICON_PATH = "/icons/relationshipKindFilter.svg"
 
         /** The review navigation actions, their group in the context menu, and how long the last message stays (outline/16). */
         const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"
+
+        /** "Comment on This Change", after review navigation in the context menu (outline/27 R1). */
+        const val REVIEW_COMMENTS_GROUP = "SmartDiff.ReviewComments"
         val REVIEW_NAVIGATION_ACTIONS = listOf("SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange")
         const val ALL_REVIEWED = "All changes reviewed"
 

@@ -28,6 +28,7 @@ enum class GuardedFeature(val displayName: String, val api: String) {
     CHANGES_TREE_HOOK("the Changes tree summaries", "the experimental Changes view API"),
     REVIEW_TREE_HOOK("the Git log and pull request tree summaries", "the changes tree, Git or collaboration tools API"),
     REVIEW_ACROSS_FILES("review navigation into the next file", "the diff window's file navigation actions"),
+    REVIEW_COMMENTS("pull request comments in the outline", "the collaboration tools' editor review model"),
 }
 
 /**

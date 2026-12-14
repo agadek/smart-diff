@@ -117,12 +117,16 @@ object SettingHelp {
             on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors. A click on the placeholder opens it. \"Fold Quiet Declarations in Code\" in the outline's filter menu switches it for one window.",
             off = "A new diff window folds nothing, as before this feature. The outline's filter menu can still switch folding on for one window.",
         ),
+        "Show review comments in the outline" to ToggleHelp(
+            on = "In a diff opened from a GitHub pull request or a GitLab merge request, each outline row whose code has review threads ends with a comment icon and the number of commented lines, and the status line counts them. \"Next Commented Change\", \"Previous Commented Change\" and \"Show Review Threads\" are in the outline's context menu.",
+            off = "The outline shows no comment marks and no comment actions, as before this feature.",
+        ),
         "Group relationship markers in the editor gutter" to ToggleHelp(
             on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",
             off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",
         ),
         "Link code moved or extracted to another file" to ToggleHelp(
-            on = "A declaration removed from one file of the change set and added to another shows `moved to OrderRepository.java` and `moved from OrderService.java`, with \"Go to Moved Declaration\" and \"Compare with Original\" in its context menu and gutter marker. A method extracted into another file shows `extracted from summary in OrderService.java`, and the method it came from `code extracted to costFor in PriceCalculator.java`.",
+            on = "A declaration removed from one file of the change set and added to another shows `moved unchanged to OrderRepository.java` and `moved unchanged from OrderService.java`, or `moved with 2 edits …` when its code changed on the way, with \"Go to Moved Declaration\" and \"Compare with Original\" in its context menu and gutter marker. A method extracted into another file shows `extracted from summary in OrderService.java`, and the method it came from `code extracted to costFor in PriceCalculator.java`.",
             off = "Such declarations show only as removed, added or changed in each file, as before this feature.",
         ),
         "Show old and new signature" to ToggleHelp(

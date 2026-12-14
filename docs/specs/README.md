@@ -126,6 +126,8 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13 |
 | [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13 |
 | [26 Review buttons](outline/26-review-buttons.md) | proposed, 2026-12-14 |
+| [27 Comment on a change](outline/27-comment-on-a-change.md) | implemented, 2026-12-14 |
+| [28 Comment marks in the outline](outline/28-comment-marks.md) | implemented, 2026-12-14 |
 
 ## Changes tree
 
@@ -181,3 +183,4 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [08 Moves inside declarations](relationships/08-moves-inside-declarations.md) | implemented, 2026-11-23; R22 and R23 amended and R29 and R30 added 2026-11-30 |
 | [09 Moves across files](relationships/09-moves-across-files.md) | implemented, 2026-12-04 |
 | [10 Extractions across files](relationships/10-extractions-across-files.md) | implemented, 2026-12-08 |
+| [11 Edits in moved code](relationships/11-edits-in-moved-code.md) | implemented, 2026-12-14 |

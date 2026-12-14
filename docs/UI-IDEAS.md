@@ -112,7 +112,7 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 
 **Size:** L in two steps. Step 1, whole declarations moved across files with links and Compare with Original, is L; most of the work is detection, the preview adds S–M. Step 2, code extracted into another file, is L.
 
-**Specified:** step 1 as [relationships/09 Moves across files](specs/relationships/09-moves-across-files.md), 2026-12-04: the change set is every file of the tree the diff was opened from, not only the open files, and the other file's diff opens with the declaration selected. Step 2 as [relationships/10 Extractions across files](specs/relationships/10-extractions-across-files.md), 2026-12-08: the note names the declaration and its file, `extracted from summary in OrderService.java`, and the source's side of Compare with Original is the extracted lines.
+**Specified:** step 1 as [relationships/09 Moves across files](specs/relationships/09-moves-across-files.md), 2026-12-04: the change set is every file of the tree the diff was opened from, not only the open files, and the other file's diff opens with the declaration selected. Step 2 as [relationships/10 Extractions across files](specs/relationships/10-extractions-across-files.md), 2026-12-08: the note names the declaration and its file, `extracted from summary in OrderService.java`, and the source's side of Compare with Original is the extracted lines. Whether the moved code changed, from the RefactorInsight comparison, as [relationships/11 Edits in moved code](specs/relationships/11-edits-in-moved-code.md), 2026-12-14: `moved unchanged to OrderRepository.java` or `moved with 2 edits from OrderService.java`.
 
 **Open questions:**
 - The [relationship benchmark](RELATIONSHIP-BENCHMARK.md) needs cross-file cases, and the `no-new-wrong-pairs` gate still applies.
@@ -135,7 +135,7 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 **Size:** step 1 S–M, step 2 M–L, step 3 L.
 
 **Open questions:**
-- First check, in a real IDE: whether the GitHub and GitLab plugins still show their gutter comment icons and inline threads in the SMART Diff viewer for a pull request. The viewer is built on the platform's side-by-side viewer, so they are expected to, but this is not verified.
-- How to open the plugins' new-comment editor at a line from another plugin's action.
+- First check, in a real IDE: whether the GitHub and GitLab plugins still show their gutter comment icons and inline threads in the SMART Diff viewer for a pull request. The viewer is built on the platform's side-by-side viewer, so they are expected to, but this is not verified. *(2026-12-14: the plugins' sources confirm it; the manual check of [outline/27](specs/outline/27-comment-on-a-change.md) R13 runs it in an IDE.)*
+- How to open the plugins' new-comment editor at a line from another plugin's action. *(2026-12-14: through the collaboration tools' editor model, [ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md).)*
 - Steps 2 and 3 read and write through the plugins' internal account and API classes: each needs an entry in [PLATFORM-API.md](PLATFORM-API.md) and an `ApiGuard` feature that turns it off when the classes change, with separate adapters for GitHub and GitLab.
 - How a comment's line maps to a declaration when the pull request's head has moved on.

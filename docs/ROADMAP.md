@@ -1,6 +1,6 @@
 # SMART Diff Roadmap
 
-Status: 2026-12-13. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
+Status: 2026-12-14. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
 
 The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). 0.6.0-rc.2, a release candidate with the work marked "next release" below and the [interface improvements](#interface-improvements), is pending the [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md) and [0.6.0-rc.2](releases/0.6.0-rc.2-manual-check.md) manual checks.
 
@@ -17,7 +17,7 @@ The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBr
 
 ## Open
 
-Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.md#semanticdiff) on 2026-10-22, items marked *(weak-point review)* from a review of the plugin's strengths and weaknesses on 2026-11-13, and items marked *(UI idea N)* from the [UI ideas](UI-IDEAS.md) of 2026-12-03, ranked there and refined by a comparison with [RefactorInsight](RESEARCH.md#refactorinsight) on 2026-12-04. The UI ideas follow the 0.6.0 work, in the ranking of UI-IDEAS.md; each gets a feature spec first ([SPEC-GUIDE.md](SPEC-GUIDE.md)) and its own setting in the "Interface" group that restores today's interface when turned off.
+Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.md#semanticdiff) on 2026-10-22, items marked *(weak-point review)* from a review of the plugin's strengths and weaknesses on 2026-11-13, and items marked *(UI idea N)* from the [UI ideas](UI-IDEAS.md) of 2026-12-03, ranked there and refined by a comparison with [RefactorInsight](RESEARCH.md#refactorinsight) on 2026-12-04; items marked *(RefactorInsight review)* came from a second review of RefactorInsight's features on 2026-12-14. The UI ideas follow the 0.6.0 work, in the ranking of UI-IDEAS.md; each gets a feature spec first ([SPEC-GUIDE.md](SPEC-GUIDE.md)) and its own setting in the "Interface" group that restores today's interface when turned off.
 
 | Item | Spec |
 | --- | --- |
@@ -27,12 +27,15 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Interface improvements](#interface-improvements) | [outline/15](specs/outline/15-compact-outline-header.md) to [outline/20](specs/outline/20-label-legend.md) (implemented) |
 | [Ruby](#ruby) | [Format coverage plan](FORMAT-COVERAGE.md) phase B5; not specified yet |
 | [Changes tree opening bugs](#changes-tree-opening-bugs) | Issues #111 and #144 |
-| [Code moved or extracted to another file](#code-moved-or-extracted-to-another-file) | Steps 1 and 2 specified and implemented: [relationships/09](specs/relationships/09-moves-across-files.md), [relationships/10](specs/relationships/10-extractions-across-files.md); the RefactorInsight points not specified yet; [UI idea 6](UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file) |
-| [Pull request comments](#pull-request-comments) | Not specified yet; [UI idea 7](UI-IDEAS.md#7-pr-comments-in-smart-diff) |
+| [Code moved or extracted to another file](#code-moved-or-extracted-to-another-file) | Steps 1 and 2 specified and implemented: [relationships/09](specs/relationships/09-moves-across-files.md), [relationships/10](specs/relationships/10-extractions-across-files.md); of the RefactorInsight points, edits in moved code is [relationships/11](specs/relationships/11-edits-in-moved-code.md), the others are not specified yet; [UI idea 6](UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file) |
+| [Pull request comments](#pull-request-comments) | Steps 1 and 2 implemented: [outline/27](specs/outline/27-comment-on-a-change.md), [outline/28](specs/outline/28-comment-marks.md); step 3 not specified yet; [UI idea 7](UI-IDEAS.md#7-pr-comments-in-smart-diff) |
 | [Old and new signature](#old-and-new-signature) | Specified and implemented: [outline/22](specs/outline/22-old-and-new-signature.md); [UI idea 2](UI-IDEAS.md#2-old-and-new-signature) |
 | [Riskiest changes first](#riskiest-changes-first) | Specified and implemented: [outline/23](specs/outline/23-riskiest-changes-first.md); [UI idea 3](UI-IDEAS.md#3-riskiest-changes-first) |
 | [Labels and folding in the code](#labels-and-folding-in-the-code) | Specified and implemented: [outline/24](specs/outline/24-labels-in-the-code.md), [outline/25](specs/outline/25-fold-quiet-declarations.md); [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
 | [Overview by change type across files](#overview-by-change-type-across-files) | Not specified yet; [UI idea 5](UI-IDEAS.md#5-overview-by-change-type-across-files) |
+| [Refactorings in commit messages](#refactorings-in-commit-messages) | Not specified yet |
+| [Fold changes outside declarations](#fold-changes-outside-declarations) | Not specified yet; extends [outline/25](specs/outline/25-fold-quiet-declarations.md) |
+| [Refactoring-only commits](#refactoring-only-commits) | Not specified yet |
 | [Later](#later) | Not specified yet |
 
 ### Close the open manual checks
@@ -75,7 +78,7 @@ Before the other UI ideas: a double-click on a Changes tree file or declaration 
 *(UI idea 6)* A declaration moved to another file shows today as `removed` in one file and `added` in the other. The idea links the two on both sides (`moved to OrderRepository.java`, `moved from OrderService.java`, `extracted to PriceCalculator.costFor`) in the outline, the gutter marker popup and the Changes tree rows, with a "Compare with Original" diff of just the moved code. Step 1 covers whole declarations moved across files, step 2 code extracted into another file; each is L. Both need the product scope extended, since [specs/README.md](specs/README.md) leaves cross-file refactoring detection out; this item replaces "Relationships across files" in [Later](#later). Step 1 is [relationships/09 Moves across files](specs/relationships/09-moves-across-files.md), 2026-12-04: it matches the whole change set and guards short declarations, with whole-declaration moves of the same kind, name and signature only. Step 2 is [relationships/10 Extractions across files](specs/relationships/10-extractions-across-files.md), 2026-12-08: an added method or function whose body is mostly code removed from a changed declaration in another file, with the extraction detection thresholds and the same notes, actions and setting. The other points below remain for later steps. The RefactorInsight comparison adds:
 
 - **Match the whole change set:** every file of Local Changes, the commit or the pull request, not only those of the open diff window, within the Changes tree's 500-file limit. Pair moved and renamed files and classes first, then pool the remaining removed and added declarations, as RefactoringMiner does.
-- **Say whether the code changed:** `moved unchanged` or `moved, 3 edits` on the link, so the reviewer opens Compare with Original only when needed.
+- **Say whether the code changed:** `moved unchanged` or `moved with 3 edits` on the link, so the reviewer opens Compare with Original only when needed. Specified and implemented as [relationships/11 Edits in moved code](specs/relationships/11-edits-in-moved-code.md), 2026-12-14, for moves of whole declarations.
 - **Compare with Original as a chain:** one diff chain over every cross-file relationship in the change set, so Next and Previous step through them, opened from the outline, the Changes tree and the Git log rows.
 - **Group many-to-one moves:** methods pulled up into a new superclass read as one `extracted superclass` relationship with its members, not as separate moves, and members moved from one class into a new class read as one `extracted class`. Compare with Original shows such a group with the source snippets stacked on one side, in SMART Diff's own panel rather than by rewiring the platform viewer.
 - **Guard short declarations:** across a whole change set, one-statement accessors are the main source of wrong pairs. A getter or setter pairs across files only on an exact match with a single candidate, and the pairing floor reuses the extraction thresholds ([EXTRACTION-DETECTION.md](EXTRACTION-DETECTION.md) §4.5) before any new one is tuned.
@@ -86,7 +89,7 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 
 ### Pull request comments
 
-*(UI idea 7)* Pull request review comments from SMART Diff, in three steps: a "Comment on This Change" action that opens the GitHub or GitLab plugin's own comment editor at the declaration's first changed line (S–M); comment badges on outline rows, "Next Unresolved Comment" and a "with unresolved comments" filter (M–L); and, optionally, SMART Diff's own comment popup (L). First check in a real IDE that the plugins' inline threads show in the SMART Diff viewer. Steps 2 and 3 use internal plugin classes, so each needs an entry in [PLATFORM-API.md](PLATFORM-API.md) and an `ApiGuard` feature.
+*(UI idea 7)* Pull request review comments from SMART Diff, in three steps: a "Comment on This Change" action that opens the GitHub or GitLab plugin's own comment editor at the declaration's first changed line (S–M); comment badges on outline rows, "Next Unresolved Comment" and a "with unresolved comments" filter (M–L); and, optionally, SMART Diff's own comment popup (L). Steps 1 and 2 were specified on 2026-12-14 as [outline/27](specs/outline/27-comment-on-a-change.md) and [outline/28](specs/outline/28-comment-marks.md), through the collaboration tools' editor model that both plugins share ([ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)): "Comment on This Change" opens the plugin's comment editor over the declaration's first changed lines, also from a pull request tree row; rows with review threads get a comment mark that follows the plugin live, with "Next Commented Change", "Previous Commented Change" and "Show Review Threads". Replying and resolving stay in the plugins' inline threads. That model gives lines only, so resolved state, comment previews, a "with unresolved comments" filter, comment text filled in from the change, marks in the review trees and SMART Diff's own popup form step 3, which needs adapters on each plugin's internal view models.
 
 ### Old and new signature
 
@@ -104,10 +107,21 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 
 *(UI idea 5)* A view of the selected files or a whole pull request grouped by label, for example every signature change, with each row opening its file's diff at the declaration. Size L. Where it lives and its cost on large change sets are open.
 
+### Refactorings in commit messages
+
+*(RefactorInsight review)* A Markdown list of the change set's relationships (renames, moves, extractions and inlinings, across files too), ready for a commit message or pull request description, building on [copy as Markdown](#copy-the-structural-summary-as-markdown). Size S. RefactorInsight users ask for it (issue #141); moved up from [Later](#later) because the Markdown summary already holds most of it. Open: whether it is a separate action or an option of "Copy Structural Summary", and whether the Commit tool window offers it next to the commit message; [changes-tree/10](specs/changes-tree/10-copy-summary.md) lists inserting the text into a commit message automatically as out of scope, so offering it there needs a change to that spec.
+
+### Fold changes outside declarations
+
+*(RefactorInsight review)* RefactorInsight's "Hide non-functional changes" also folds changed imports. [outline/25](specs/outline/25-fold-quiet-declarations.md) folds only [foldable declarations](GLOSSARY.md#foldable-declaration), so a [file region](GLOSSARY.md#file-region) change that only adds, removes or reorders imports stays open in both editors. The idea folds such a change with the same switch, with a label such as `imports only` as the placeholder. Size S. Open: which languages can tell import lines apart from other file region code (the PSI providers can; the Tree-sitter and structure-view languages may not), and whether an import that the change's new code uses still counts as foldable.
+
+### Refactoring-only commits
+
+*(RefactorInsight review)* A marker on Git log commits in which every changed declaration is a [foldable declaration](GLOSSARY.md#foldable-declaration) (moved, formatting-only, comment-only, rewrite-only or rename candidate), so a reviewer can skip them or read them last; RefactorInsight has the same idea as its issue #9. Rename candidates count, although the glossary counts them as [behaviour changes](GLOSSARY.md#behaviour-change), because a rename is what such a commit usually does. [File region](GLOSSARY.md#file-region) changes that only add, remove or reorder imports count, as in [Fold changes outside declarations](#fold-changes-outside-declarations), since nearly every move or rename also changes imports; any other file region change keeps the commit unmarked. Size M. The analysis runs only for a commit the user selects or asks about, never for every row the log shows: RefactorInsight's worst bugs came from analysing commits while the user scrolled the log (its issues #41, #36 and #8). Open: where the marker lives (the commit details panel, a log column or a filter), and how a commit with generated files counts.
+
 ### Later
 
 - **More stylesheet coverage:** rule sets inside SCSS control directives and the indented Sass syntax ([languages/18](specs/languages/18-css.md)).
-- **Refactorings in commit messages:** a Markdown list of the change set's relationships, ready for a commit message or pull request description, building on [copy as Markdown](#copy-the-structural-summary-as-markdown); RefactorInsight has it as an open request (issue #141).
 - **Refactoring history:** a per-declaration history of refactorings, as RefactorInsight offers; not a review feature, so only if history becomes a goal.
 - **Third-party engines:** consider making the `comparisonEngine` extension point public once a second production engine has used the result model without breaking changes (technical spec Q5).
 - **Licence:** whether the PolyForm Noncommercial license, which rules out most use at work, stays as it is or gains a commercial option is the maintainer's decision and stays an open question.

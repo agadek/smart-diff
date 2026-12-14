@@ -225,6 +225,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::foldQuietDeclarations)
                         .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's filter menu switches it per window.")
                 }
+                // settings/01 R44, outline/28 R1.
+                row {
+                    toggle("Show review comments in the outline")
+                        .bindSelected(settings::reviewCommentMarks)
+                        .comment("In a pull or merge request diff, a row whose code has review threads shows a comment icon and the number of commented lines, with actions to go to the next one and show its threads.")
+                }
                 row {
                     // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.
                     toggle("Group relationship markers in the editor gutter")

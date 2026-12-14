@@ -10,6 +10,7 @@ import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ContentRevision
 import com.intellij.openapi.vcs.VcsException
 import com.intellij.openapi.vfs.LocalFileSystem
+import io.github.agadek.smartdiff.engine.api.Cancellation
 import com.intellij.openapi.vcs.history.VcsRevisionNumber
 import io.github.agadek.smartdiff.ui.CrossFileFile
 import io.github.agadek.smartdiff.ui.CrossFileLink
@@ -72,8 +73,9 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         val candidates = summaries.mapIndexed { index, summary -> if (index == set.own) own else summary?.candidates }
         val pairs = CrossFileMoves.match(candidates)
         // relationships/10 R2: extractions are found in the same change set as moves.
-        val extractions = CrossFileMoves.matchExtractions(candidates, pairs, cancellation = { com.intellij.openapi.progress.ProgressManager.checkCanceled() })
-        return CrossFileMoves.linksOf(set.own, set.files, candidates, pairs, extractions)
+        val cancellation = Cancellation { com.intellij.openapi.progress.ProgressManager.checkCanceled() }
+        val extractions = CrossFileMoves.matchExtractions(candidates, pairs, cancellation = cancellation)
+        return CrossFileMoves.linksOf(set.own, set.files, candidates, pairs, extractions, cancellation)
     }
 
     /**

@@ -41,6 +41,9 @@ import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import io.github.agadek.smartdiff.generated.GeneratedFiles
+import io.github.agadek.smartdiff.ui.review.CommentMarks
+import io.github.agadek.smartdiff.ui.review.CommentOnChangeAction
+import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
 import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
 import io.github.agadek.smartdiff.ui.changes.SummaryMarkdown
 import com.intellij.openapi.diagnostic.thisLogger
@@ -270,6 +273,59 @@ class OutlineController internal constructor(
         }
     }
 
+    /**
+     * The lines of the old and the new editor with a shown review thread, or null outside a review diff, while the outline
+     * is shown and "Show review comments in the outline" is on (outline/28 R2, R17; details §2).
+     */
+    internal var commentedLines: Pair<Set<Int>, Set<Int>>? = null
+        private set
+
+    /** Reads the review model of each editor again; the plugins put it on the editors after the viewer exists (R7). */
+    private val commentWatch = Timer(COMMENT_POLL_MILLIS) { pollComments() }
+
+    /** Whether the diff is a review diff whose comment marks are shown (outline/28 R14, R17). */
+    val showsCommentMarks: Boolean
+        get() = commentedLines != null
+
+    /** Follows the review threads of the editors; a change redraws the marks without comparing again (outline/28 R7, R18). */
+    internal fun pollComments() {
+        if (disposed) return
+        val lines = if (isOutlineVisible && SmartDiffSettings.getInstance().reviewCommentMarks) {
+            val old = oldEditor?.let(ReviewCommentsAdapter::commentedLines)
+            val new = newEditor?.let(ReviewCommentsAdapter::commentedLines)
+            if (old == null && new == null) null else old.orEmpty() to new.orEmpty()
+        } else {
+            null
+        }
+        if (lines == commentedLines) return
+        commentedLines = lines
+        panel.commentMarksChanged()
+    }
+
+    /**
+     * Selects the next or previous shown change row with a comment mark as "Next Change" does, staying at the last or
+     * first one, and brings the row's first commented line into view (outline/28 R9 to R11).
+     */
+    fun goToCommentedChange(forward: Boolean) {
+        val marks = panel.commentMarks()
+        val rows = panel.changeRows()
+        val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
+        val marked = { item: OutlineItem -> marks.count(item) > 0 }
+        val to = (if (forward) ReviewNavigation.next(rows, from, marked) else ReviewNavigation.previous(rows, from, marked)) ?: return
+        val item = rows[to].item
+        panel.selectRow(item)
+        val (side, line) = marks.rows[item]?.first ?: return
+        val editor = (if (side == CommentMarks.Side.NEW) newEditor else oldEditor) ?: return
+        withSuppressedCaretFollow { navigator.withSyncDisabled { DiffUtil.scrollEditor(editor, line, false) } }
+    }
+
+    /** Shows or hides the review threads on each commented line of [item], on both sides, as their gutter icons do (outline/28 R12). */
+    fun showReviewThreads(item: OutlineItem) {
+        val lines = panel.commentMarks().rows[item] ?: return
+        oldEditor?.let { editor -> lines.old.forEach { ReviewCommentsAdapter.toggleThreads(editor, it) } }
+        newEditor?.let { editor -> lines.new.forEach { ReviewCommentsAdapter.toggleThreads(editor, it) } }
+    }
+
     private fun scrollToFirst(editor: Editor?, range: TextRange?) {
         if (editor == null || range == null) return
         val line = editor.document.getLineNumber(range.start.coerceIn(0, editor.document.textLength))
@@ -314,6 +370,7 @@ class OutlineController internal constructor(
         newEditor?.caretModel?.addCaretListener(caretListener(CaretSide.NEW), this)
         applyVisibility()
         if (isOutlineVisible) refresh()
+        commentWatch.start()
     }
 
     private fun displaySnapshot(settings: SmartDiffSettings): DisplaySnapshot = DisplaySnapshot(
@@ -367,6 +424,7 @@ class OutlineController internal constructor(
         panel.updateLegend()
         panel.updateStatusLine()
         panel.quietRows = settings.quieterOutlineRows
+        pollComments()
         val newAnalysis = analysisSnapshot(settings)
         val newDisplay = displaySnapshot(settings)
         if (!isOutlineVisible) {
@@ -927,7 +985,11 @@ class OutlineController internal constructor(
         if (keepSelection) {
             if (selection != null) panel.reveal(selection, scrollEditors = false)
         } else {
-            reveal?.let(panel::reveal)
+            reveal?.let { path ->
+                panel.reveal(path)
+                // outline/27 R11: a row opened by "Comment on This Change" from a review tree is commented on once shown.
+                CommentOnChangeAction.revealed(this, path)
+            }
             reveal = null
             arrive()
         }
@@ -1228,6 +1290,7 @@ class OutlineController internal constructor(
 
     override fun dispose() {
         disposed = true
+        commentWatch.stop()
         panel.stopStatusMessage()
         caretDebounce.stop()
         cancel()
@@ -1268,6 +1331,9 @@ class OutlineController internal constructor(
 
     companion object {
         const val DEBOUNCE_MILLIS = 300
+
+        /** How often the editors' review models are read; within outline/28 R7's 1 s (details §2). */
+        const val COMMENT_POLL_MILLIS = 500
 
         /** Debounce for caret-follow selection (outline/07 R5). */
         const val CARET_DEBOUNCE_MILLIS = 100

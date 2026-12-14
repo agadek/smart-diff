@@ -472,3 +472,18 @@ _Avoid_: auto-generated file, machine file, ignored file
 
 A tree of changed files outside the [Changes tree](#changes-tree): the Git log's commit details, or the changes of a GitHub pull request or a GitLab merge request.
 _Avoid_: change browser, commit tree, PR tree
+
+### Review diff
+
+A two-sided diff of a GitHub pull request or a GitLab merge request in which the bundled GitHub or GitLab plugin shows its review threads and lets the user comment.
+_Avoid_: PR diff, review mode, request diff
+
+### Review thread
+
+A pull or merge request comment and its replies, anchored to a line, that the GitHub or GitLab plugin shows inside a review diff; SMART Diff never stores or sends one.
+_Avoid_: comment, discussion, conversation, note
+
+### Comment mark
+
+The comment icon and count at the end of an outline row whose code has review threads in a review diff ([outline/28](specs/outline/28-comment-marks.md)).
+_Avoid_: comment badge, comment counter, bubble

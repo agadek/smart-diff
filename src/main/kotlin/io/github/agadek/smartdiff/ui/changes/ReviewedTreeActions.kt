@@ -9,6 +9,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import io.github.agadek.smartdiff.engine.api.ChangeNode
+import io.github.agadek.smartdiff.ui.OutlinePanel
 import io.github.agadek.smartdiff.ui.ReviewedMarks
 import io.github.agadek.smartdiff.ui.identitySetOf
 import io.github.agadek.smartdiff.ui.nodesOf
@@ -154,12 +155,18 @@ internal object ReviewedTreeMenus {
         if (application.isDispatchThread) installNow() else application.invokeLater { installNow() }
     }
 
-    internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) = addToMenus(actionManager, GROUP_ID)
+    /** The pull and merge request trees' context menus. */
+    val REVIEW_MENU_IDS = listOf("Github.PullRequest.Changes.Popup", "GitLab.Merge.Request.Changes.Popup")
 
-    /** Adds the group [groupId] to each of [MENU_IDS] that exists and does not hold it yet. */
-    internal fun addToMenus(actionManager: ActionManager, groupId: String) {
+    internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) {
+        addToMenus(actionManager, GROUP_ID)
+        addToMenus(actionManager, OutlinePanel.REVIEW_COMMENTS_GROUP, REVIEW_MENU_IDS)
+    }
+
+    /** Adds the group [groupId] to each of [menuIds] that exists and does not hold it yet. */
+    internal fun addToMenus(actionManager: ActionManager, groupId: String, menuIds: List<String> = MENU_IDS) {
         val group = actionManager.getAction(groupId) as? DefaultActionGroup ?: return
-        for (id in MENU_IDS) {
+        for (id in menuIds) {
             val menu = actionManager.getAction(id) as? DefaultActionGroup ?: continue
             try {
                 if (!menu.containsAction(group)) menu.add(group)
