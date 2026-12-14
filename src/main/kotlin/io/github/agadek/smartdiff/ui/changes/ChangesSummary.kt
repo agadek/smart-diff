@@ -35,6 +35,7 @@ import io.github.agadek.smartdiff.engine.api.ComparisonRequest
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.Limits
+import io.github.agadek.smartdiff.engine.api.Relationship
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.api.compareSafely
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
@@ -756,6 +757,8 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             tooltip = generated?.label,
             review = review,
             candidates = candidates,
+            analyzed = analyzed && generated == null,
+            relationships = if (analyzed) result.relationships else emptyList(),
         )
     }
 
@@ -870,9 +873,14 @@ class FileSummary(
     val review: ReviewIndex? = null,
     /** The file's removed and added declarations, for cross-file moves (relationships/09 R2); empty when not analyzed. */
     val candidates: List<MoveCandidate> = emptyList(),
+    /** Whether the engine analyzed the file, fully or in part; false for a reason, a failure or `generated` (changes-tree/11 R18). */
+    val analyzed: Boolean = false,
+    /** The analyzed result's relationships, unfiltered, for Copy and Insert Refactorings (changes-tree/11 R6, R16). */
+    val relationships: List<Relationship> = emptyList(),
 ) {
     /** A copy with [items] in place of the rows, such as the rows with cross-file move notes (relationships/09 R13). */
-    fun withItems(items: List<OutlineItem>): FileSummary = FileSummary(text, items, retryable, tooltip, review, candidates)
+    fun withItems(items: List<OutlineItem>): FileSummary =
+        FileSummary(text, items, retryable, tooltip, review, candidates, analyzed, relationships)
 }
 
 /**

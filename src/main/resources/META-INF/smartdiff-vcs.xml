@@ -48,7 +48,20 @@
                     class="io.github.agadek.smartdiff.ui.changes.CopyStructuralSummaryAction"
                     text="Copy Structural Summary"
                     description="Copy the selected files' structural summary as Markdown"/>
+            <!-- changes-tree/11 R1: right after Copy Structural Summary, in the same menus. -->
+            <action id="SmartDiff.ChangesTree.CopyRefactorings"
+                    class="io.github.agadek.smartdiff.ui.changes.CopyRefactoringsAction"
+                    text="Copy Refactorings"
+                    description="Copy the refactorings of the selected files as a Markdown list"/>
         </group>
+        <!-- changes-tree/11 R3: the commit message toolbar of the Commit tool window and the commit dialog. -->
+        <action id="SmartDiff.Commit.InsertRefactorings"
+                class="io.github.agadek.smartdiff.ui.changes.InsertRefactoringsAction"
+                text="Insert Refactorings"
+                description="Add the refactorings of the changes included for commit to the end of the commit message"
+                icon="AllIcons.Actions.ListFiles">
+            <add-to-group group-id="Vcs.MessageActionGroup" anchor="last"/>
+        </action>
         <group id="SmartDiff.ChangesTree.Reviewed" text="Reviewed Marks" popup="false">
             <separator/>
             <action id="SmartDiff.ChangesTree.MarkReviewed"

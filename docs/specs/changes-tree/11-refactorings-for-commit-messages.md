@@ -1,6 +1,6 @@
 # Refactorings for commit messages
 
-Status: proposed, 2026-12-14
+Status: implemented, 2026-12-14
 
 **Description:** "Copy Refactorings" puts a Markdown list of the [relationships](../../GLOSSARY.md#relationship) found in the selected files, such as renames, moves, extractions and inlinings, and the [cross-file moves](../../GLOSSARY.md#cross-file-move) and [cross-file extractions](../../GLOSSARY.md#cross-file-extraction) between them, on the clipboard. "Insert Refactorings" adds the same list for the changes included for commit to the end of the commit message.
 

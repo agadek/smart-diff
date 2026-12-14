@@ -154,7 +154,7 @@ object RefactoringsModel {
         RelationshipKind.CODE_MOVE -> "moved code"
     }
 
-    private fun name(subject: Subject): String = when (subject) {
+    internal fun name(subject: Subject): String = when (subject) {
         is Subject.Declaration -> if (subject.name.isEmpty()) OutlineModel.kindName(subject.kind) else OutlineModel.name(subject)
         is Subject.Region -> subject.description
     }

@@ -105,7 +105,7 @@ object SummaryMarkdown {
     }
 
     /** Escapes non-code Markdown text and prevents raw HTML (R11). */
-    private fun plain(text: String): String = buildString {
+    internal fun plain(text: String): String = buildString {
         for (char in text) append(
             when (char) {
                 '&' -> "&amp;"
