@@ -41,6 +41,7 @@ import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import io.github.agadek.smartdiff.generated.GeneratedFiles
+import io.github.agadek.smartdiff.ui.review.CommentOnChangeAction
 import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
 import io.github.agadek.smartdiff.ui.changes.SummaryMarkdown
 import com.intellij.openapi.diagnostic.thisLogger
@@ -927,7 +928,11 @@ class OutlineController internal constructor(
         if (keepSelection) {
             if (selection != null) panel.reveal(selection, scrollEditors = false)
         } else {
-            reveal?.let(panel::reveal)
+            reveal?.let { path ->
+                panel.reveal(path)
+                // outline/27 R11: a row opened by "Comment on This Change" from a review tree is commented on once shown.
+                CommentOnChangeAction.revealed(this, path)
+            }
             reveal = null
             arrive()
         }

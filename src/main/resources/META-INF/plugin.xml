@@ -147,6 +147,17 @@
                 <keyboard-shortcut keymap="$default" first-keystroke="control alt shift COMMA"/>
             </action>
         </group>
+        <!-- Pull request comments (outline/27, ADR 0017): registered once here, whichever of the GitHub and GitLab plugins
+             is enabled. The action names no collaboration tools class; it reaches them only through ReviewCommentsAdapter,
+             which checks for either plugin first. The shortcut is free in the default, macOS, GNOME and KDE keymaps. -->
+        <group id="SmartDiff.ReviewComments">
+            <action id="SmartDiff.CommentOnChange"
+                    class="io.github.agadek.smartdiff.ui.review.CommentOnChangeAction"
+                    text="Comment on This Change"
+                    description="Open the pull request's comment editor on the selected change's first changed lines">
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt shift SEMICOLON"/>
+            </action>
+        </group>
     </actions>
 
     <extensions defaultExtensionNs="io.github.agadek.smartdiff">
