@@ -1,6 +1,6 @@
 # Review buttons: details
 
-Status: proposed, 2026-12-14
+Status: proposed, 2026-12-14; slice 1 (outline) is implemented, 2026-12-14
 
 **Feature:** [Review buttons](26-review-buttons.md)
 

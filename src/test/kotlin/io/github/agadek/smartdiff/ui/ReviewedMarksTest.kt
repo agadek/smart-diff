@@ -144,4 +144,56 @@ class ReviewedMarksTest : BasePlatformTestCase() {
         assertTrue("a different text has a different fingerprint", exact != ReviewedMarks.fingerprint(node, request.copy(oldText = "different text\n")))
         assertEquals(64, exact.length)
     }
+
+    fun `test outline 26 R16 R17 a review-later flag is applied and replaces a reviewed mark both ways`() {
+        // outline/26-review-buttons R16, R17
+        val path = ReviewedMarks.paths(result)[node]!!
+        val fingerprint = ReviewedMarks.fingerprint(node, request)
+        val mark = ReviewedMark(path = path, fingerprint = fingerprint, markedAt = 1)
+
+        service.add("src/A.java", listOf(mark), ReviewedMark.LATER)
+        assertEquals(listOf(ReviewedMark.LATER), service.marksFor("src/A.java").map { it.state })
+        val flagged = ReviewedMarks.applyMarks(service.marksFor("src/A.java"), result, request, WhitespacePolicy.INSIGNIFICANT)
+        assertTrue("the flag is applied", node in flagged.later)
+        assertFalse("a flagged node is not reviewed", node in flagged.reviewed)
+
+        service.add("src/A.java", listOf(mark), ReviewedMark.REVIEWED)
+        assertEquals("marking replaces the flag", listOf(ReviewedMark.REVIEWED), service.marksFor("src/A.java").map { it.state })
+
+        service.add("src/A.java", listOf(mark), ReviewedMark.LATER)
+        assertEquals("flagging replaces the mark", listOf(ReviewedMark.LATER), service.marksFor("src/A.java").map { it.state })
+
+        service.removePaths("src/A.java", listOf(path), ReviewedMark.REVIEWED)
+        assertEquals("unmarking leaves the flag", 1, service.marksFor("src/A.java").size)
+        service.removePaths("src/A.java", listOf(path), ReviewedMark.LATER)
+        assertTrue("unflagging removes it", service.marksFor("src/A.java").isEmpty())
+    }
+
+    fun `test outline 26 R17 a mark stored without a state loads as reviewed`() {
+        // outline/26-review-buttons R17
+        val path = ReviewedMarks.paths(result)[node]!!
+        val state = ReviewedMarksState().apply {
+            marks = mutableListOf(ReviewedMark(fileKey = "src/A.java", path = path, fingerprint = ReviewedMarks.fingerprint(node, request), markedAt = 1))
+        }
+        service.loadState(state)
+        val applied = ReviewedMarks.applyMarks(service.marksFor("src/A.java"), result, request, WhitespacePolicy.INSIGNIFICANT)
+        assertTrue(node in applied.reviewed)
+        assertTrue(applied.later.isEmpty())
+    }
+
+    fun `test outline 26 R22 R23 clear removes flags and a stale flag is dropped`() {
+        // outline/26-review-buttons R22, R23
+        val path = ReviewedMarks.paths(result)[node]!!
+        val fingerprint = ReviewedMarks.fingerprint(node, request)
+        service.add("src/A.java", listOf(ReviewedMark(path = path, fingerprint = fingerprint, markedAt = 1)), ReviewedMark.LATER)
+        assertTrue(service.hasMarks("src/A.java"))
+        service.clear("src/A.java")
+        assertTrue("Clear Reviewed Marks removes flags too", service.marksFor("src/A.java").isEmpty())
+
+        val flag = ReviewedMark(path = path, fingerprint = fingerprint, state = ReviewedMark.LATER)
+        val edited = request.copy(newText = "xyz text changed here\n")
+        val applied = ReviewedMarks.applyMarks(listOf(flag), result, edited, WhitespacePolicy.INSIGNIFICANT)
+        assertFalse("an edit drops the flag", node in applied.later)
+        assertEquals(listOf(flag), applied.stale)
+    }
 }

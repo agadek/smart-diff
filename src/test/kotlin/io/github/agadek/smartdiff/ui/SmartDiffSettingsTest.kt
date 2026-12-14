@@ -308,6 +308,28 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.reviewCommentMarks)
     }
 
+    // outline/26-review-buttons R1, R15, R24; settings/01-settings-page R43
+    fun `test outline 26 R1 R24 review buttons are on and Show Only Review Later is off by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.showReviewButtons)
+        assertFalse(settings.onlyReviewLater)
+        val analysis = settings.analysisRevision
+
+        settings.showReviewButtons = false
+        settings.onlyReviewLater = true
+
+        assertFalse(settings.state.showReviewButtons)
+        assertTrue(settings.state.onlyReviewLater)
+        assertEquals("neither compares files again", analysis, settings.analysisRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.showReviewButtons)
+        assertTrue("changing another setting keeps it", settings.onlyReviewLater)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { showReviewButtons = false; onlyReviewLater = true })
+        assertFalse("a stored false value is read back", settings.showReviewButtons)
+        assertTrue("a stored true value is read back", settings.onlyReviewLater)
+    }
+
     // outline/25-fold-quiet-declarations R1, R4; settings/01-settings-page R42
     fun `test outline 25 R1 folding quiet declarations is off by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

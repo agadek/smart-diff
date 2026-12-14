@@ -157,4 +157,19 @@ class ReviewNavigationTest {
     private fun container(name: String, vararg children: ChangeNode) = ChangeNode(
         Subject.Declaration(DeclarationKind.CLASS, name, null), TextRange(0, 9), TextRange(0, 9), Presence.MATCHED, children = children.toList(),
     )
+
+    // outline/26-review-buttons R25, R26
+    @Test
+    fun `test outline 26 R25 R26 mark and next passes flagged rows and Next Change stops at them`() {
+        val rows = ReviewNavigation.rows(
+            OutlineModel.build(result, "", "", false, emptySet(), WhitespacePolicy.INSIGNIFICANT, false, setOf(a), false, later = setOf(b)),
+        )
+        val toDo: (OutlineItem) -> Boolean = { item -> item.node != null && item.node !in setOf(a, b) }
+        assertEquals("a flagged row is passed", "method c()", title(rows, ReviewNavigation.nextUnreviewed(rows, index(rows, "method a()"), toDo)))
+        assertEquals("Next Change stops at it", "method b()", title(rows, ReviewNavigation.next(rows, index(rows, "method a()"))))
+        assertEquals("Previous Change stops at it", "method b()", title(rows, ReviewNavigation.previous(rows, index(rows, "method c()"))))
+        assertNull(ReviewNavigation.nextUnreviewed(rows, null) { item -> item.node != null && item.node !in setOf(a, b, c, formatting) })
+        assertEquals("All changes reviewed, 1 for later", OutlinePanel.allReviewedText(0, 1))
+        assertEquals(OutlinePanel.ALL_REVIEWED, OutlinePanel.allReviewedText(0, 0))
+    }
 }

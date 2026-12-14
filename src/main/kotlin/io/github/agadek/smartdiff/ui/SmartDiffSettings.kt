@@ -90,6 +90,12 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
         /** Leave reviewed changes out of the outline (outline/12 R12). Off by default. */
         var hideReviewed: Boolean = false
+
+        /** Show only changes flagged for later (outline/26 R24). Off by default. */
+        var onlyReviewLater: Boolean = false
+
+        /** Show the review buttons on the change row under the pointer (outline/26 R1, settings/01 R43). */
+        var showReviewButtons: Boolean = true
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
         var markMovedCode: Boolean = true
 
@@ -284,6 +290,16 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var hideReviewed: Boolean
         get() = current.hideReviewed
         set(value) = update { hideReviewed = value }
+
+    /** Whether the outline shows only changes flagged for later; a display setting (outline/26 R24). */
+    var onlyReviewLater: Boolean
+        get() = current.onlyReviewLater
+        set(value) = update { onlyReviewLater = value }
+
+    /** Whether outline rows show the review buttons under the pointer; a display setting (outline/26 R1, R15). */
+    var showReviewButtons: Boolean
+        get() = current.showReviewButtons
+        set(value) = update { showReviewButtons = value }
     /** Whether the editors show moved-code markers (outline/13 R1). Display-only: no new comparison (R12). */
     var markMovedCode: Boolean
         get() = current.markMovedCode
@@ -466,6 +482,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.reviewCommentMarks = old.reviewCommentMarks
             it.labelLegendHintShown = old.labelLegendHintShown
             it.hideReviewed = old.hideReviewed
+            it.onlyReviewLater = old.onlyReviewLater
+            it.showReviewButtons = old.showReviewButtons
             it.markMovedCode = old.markMovedCode
             it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.linkCrossFileMoves = old.linkCrossFileMoves

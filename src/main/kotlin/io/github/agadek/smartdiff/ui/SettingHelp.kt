@@ -117,6 +117,10 @@ object SettingHelp {
             on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors. A click on the placeholder opens it. \"Fold Quiet Declarations in Code\" in the outline's filter menu switches it for one window.",
             off = "A new diff window folds nothing, as before this feature. The outline's filter menu can still switch folding on for one window.",
         ),
+        "Show review buttons on changes" to ToggleHelp(
+            on = "While the pointer is over a change in the outline, the row shows a Mark as Reviewed button and a Review Later button at its right edge. A flag for later is shown as `review later`, and \"Show Only Review Later\" in the outline's filter menu shows only flagged changes.",
+            off = "Rows show no buttons, as before this feature. Space, the context menu and the filter menu still mark and flag changes.",
+        ),
         "Show review comments in the outline" to ToggleHelp(
             on = "In a diff opened from a GitHub pull request or a GitLab merge request, each outline row whose code has review threads ends with a comment icon and the number of commented lines, and the status line counts them. \"Next Commented Change\", \"Previous Commented Change\" and \"Show Review Threads\" are in the outline's context menu.",
             off = "The outline shows no comment marks and no comment actions, as before this feature.",

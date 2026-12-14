@@ -139,6 +139,8 @@ class OutlineItem(
      * relationships/10 R8, R9), in the order their notes are shown.
      */
     val crossFileLinks: List<CrossFileLink> = emptyList(),
+    /** Whether every markable node of this row and its children is flagged for later (outline/26 R18, R19). */
+    var later: Boolean = false,
 ) {
     /** The first of [crossFileLinks], or null. */
     val crossFileMove: CrossFileLink? get() = crossFileLinks.firstOrNull()
@@ -187,30 +189,30 @@ class OutlineItem(
     /** The row's text, which is also its accessible name unless the row is drawn quieter (outline/17): the title, the labels, the note, the confidence and its mark. */
     val label: String get() {
         val labels = tags.map { it.text } + listOfNotNull(note, confidence?.name?.lowercase()) +
-            if (reviewed) listOf("reviewed") else emptyList()
+            listOfNotNull(if (reviewed) "reviewed" else null, if (later) REVIEW_LATER_LABEL else null)
         return if (labels.isEmpty()) title else "$title  ${labels.joinToString(", ")}"
     }
 
     /** A copy of this row with new children, which keeps every other field. */
     internal fun withChildren(children: List<OutlineItem>): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, crossFileLinks)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, crossFileLinks, later)
 
     /** A copy with the notes and links of cross-file moves and extractions added and new children (relationships/09 R10, R11). */
     internal fun withCrossFileLinks(links: List<CrossFileLink>, children: List<OutlineItem>): OutlineItem =
         OutlineItem(
             kind, title, tags, oldRange, newRange, details, children, (listOfNotNull(note) + links.map { it.note }).joinToString(", "),
-            confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, links,
+            confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, links, later,
         )
 
     /** A copy without the move marker, for a container tree row shown under the refactorings view's Other changes. */
     internal fun withoutMoved(): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, evidence = evidence, relationship = relationship, crossFileLinks = crossFileLinks)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, evidence = evidence, relationship = relationship, crossFileLinks = crossFileLinks, later = later)
 
     /** A copy of this row without its own labels or details, as a container of the rows that remain. */
     internal fun asContainer(children: List<OutlineItem>): OutlineItem =
         OutlineItem(
             kind, title, emptyList(), oldRange, newRange, emptyList(), children,
-            note = null, confidence = null, frames = emptyList(), node = node, endpoints = endpoints, reviewed = reviewed,
+            note = null, confidence = null, frames = emptyList(), node = node, endpoints = endpoints, reviewed = reviewed, later = later,
         )
 
     override fun toString(): String = label
@@ -260,7 +262,7 @@ object OutlineModel {
      * children has no change label. Formatting-only changes are collected in a group per container unless [formattingInline].
      * A change whose every label is of a [hidden] type is left out, or shown only as a container of its other changes.
      * [reviewed] nodes make their rows grey with a `reviewed` label; with [hideReviewed] they are hidden as a change type
-     * is. [oldText] and [newText] are read only to name the lines of unanalyzed ranges and to know grouped usages.
+     * is. [later] nodes get a `review later` label; with [onlyLater] every other change is hidden (outline/26 R18, R24). [oldText] and [newText] are read only to name the lines of unanalyzed ranges and to know grouped usages.
      */
     fun build(
         result: ComparisonResult,
@@ -273,25 +275,29 @@ object OutlineModel {
         reviewed: Set<ChangeNode> = emptySet(),
         hideReviewed: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
+        later: Set<ChangeNode> = emptySet(),
+        onlyLater: Boolean = false,
     ): List<OutlineItem> {
         val uncertain = mutableListOf<OutlineItem>()
         val usages = Usages(result, oldText, newText, whitespacePolicy)
         val reviewedSet = identitySetOf(reviewed)
+        val laterSet = identitySetOf(later)
         val markable = markableNodes(result, oldText, newText, whitespacePolicy)
-        val reviewedState = Reviewed(reviewedSet, markable, emptyMap(), emptyMap())
+        val reviewedState = Reviewed(reviewedSet, markable, emptyMap(), emptyMap(), later = laterSet)
+        val filter = ReviewFilter(hideReviewed, reviewedSet, onlyLater, laterSet)
         val builder = Builder(
-            formattingInline, hidden, uncertain, Links(result), usages, markCommentOnly, reviewedState, hideReviewed, rewriteOnly,
+            formattingInline, hidden, uncertain, Links(result), usages, markCommentOnly, reviewedState, filter, rewriteOnly,
             oldText, newText,
         )
         val rows = mutableListOf<OutlineItem>()
-        result.fileRegion?.takeIf { it.isReported && !isHidden(it, hidden, markCommentOnly = markCommentOnly, hideReviewed = hideReviewed, reviewed = reviewedSet, rewriteOnly = rewriteOnly) }?.let { region ->
+        result.fileRegion?.takeIf { it.isReported && !isHidden(it, hidden, markCommentOnly = markCommentOnly, rewriteOnly = rewriteOnly, filter = filter) }?.let { region ->
             rows += fileRegionRow(region, tags(region, markCommentOnly = markCommentOnly, rewriteOnly = rewriteOnly), oldText, newText, result.analysisNote == AnalysisNote.LINES)
-                .also { it.reviewed = reviewedState.isReviewed(it) }
+                .also { reviewedState.mark(it) }
         }
         rows += builder.children(result.changes)
         if (uncertain.isNotEmpty()) {
             rows += OutlineItem(ItemKind.UNCERTAIN_GROUP, "Uncertain (${uncertain.size})", children = uncertain)
-                .also { it.reviewed = reviewedState.isReviewed(it) }
+                .also { reviewedState.mark(it) }
         }
         if (result.unanalyzed.isNotEmpty()) {
             val ranges = result.unanalyzed.map { pair ->
@@ -308,7 +314,8 @@ object OutlineModel {
      * declaration extracted from old code counts as extracted instead of added; a removed declaration inlined into
      * another counts as inlined instead of removed. It counts every change, hidden or not, and ends with how many are
      * [hidden], such as `· 2 hidden`. When at least one change is [reviewed], it ends with `N of M reviewed`, after the
-     * hidden count and before the analysis note (outline/12 R6).
+     * hidden count and before the analysis note (outline/12 R6), and `K for later` follows while a change is [later]
+     * (outline/26 R20).
      */
     fun summary(
         result: ComparisonResult,
@@ -320,8 +327,10 @@ object OutlineModel {
         reviewed: Set<ChangeNode> = emptySet(),
         hideReviewed: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
+        later: Set<ChangeNode> = emptySet(),
+        onlyLater: Boolean = false,
     ): String = summaryText(
-        summaryParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly),
+        summaryParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly, later, onlyLater),
     )
 
     /** The summary line of [parts] (outline/15 R4). */
@@ -341,8 +350,10 @@ object OutlineModel {
         reviewed: Set<ChangeNode> = emptySet(),
         hideReviewed: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
+        later: Set<ChangeNode> = emptySet(),
+        onlyLater: Boolean = false,
     ): List<SummaryPart> =
-        countedParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly)
+        countedParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly, later, onlyLater)
             .ifEmpty { listOf(SummaryPart("No structural changes")) }
 
     /**
@@ -368,6 +379,8 @@ object OutlineModel {
         reviewed: Set<ChangeNode> = emptySet(),
         hideReviewed: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
+        later: Set<ChangeNode> = emptySet(),
+        onlyLater: Boolean = false,
     ): List<SummaryPart> {
         val usages = Usages(result, oldText, newText, whitespacePolicy)
         val counts = LinkedHashMap<String, Int>()
@@ -391,14 +404,24 @@ object OutlineModel {
         val markable = markableNodes(result, oldText, newText, whitespacePolicy)
         val reviewedSet = identitySetOf(reviewed)
         val reviewedCount = markable.count { it in reviewedSet }
-        val reviewedPart = if (reviewedCount > 0) listOf("$reviewedCount of ${markable.size} reviewed") else emptyList()
+        val laterSet = identitySetOf(later)
+        val reviewedPart = reviewParts(reviewedCount, markable.size, markable.count { it in laterSet })
         val note = if (result.status == Status.ANALYZED || result.status == Status.PARTIAL) listOfNotNull(result.analysisNote) else emptyList()
         val uncolored = listOfNotNull(
-            hiddenCount(result, hidden, markCommentOnly, reviewedSet, hideReviewed, rewriteOnly).takeIf { it > 0 }?.let { "$it hidden" },
+            hiddenCount(result, hidden, markCommentOnly, reviewedSet, hideReviewed, rewriteOnly, laterSet, onlyLater).takeIf { it > 0 }?.let { "$it hidden" },
         ) + reviewedPart + note
         return counts.filterValues { it > 0 }.map { (label, n) -> SummaryPart("$n $label", COLORED_TAGS.firstOrNull { it.text == label }) } +
             uncolored.map { SummaryPart(it) }
     }
+
+    /**
+     * The `N of M reviewed` and `K for later` parts: each only while its count is above 0, `K for later` right after the
+     * reviewed part or in its place (outline/12 R6, outline/26 R20, R28, R29).
+     */
+    fun reviewParts(reviewed: Int, markable: Int, later: Int): List<String> = listOfNotNull(
+        if (reviewed > 0) "$reviewed of $markable reviewed" else null,
+        if (later > 0) "$later for later" else null,
+    )
 
     /** How many changes [build] leaves out, or shows only as containers, because their types are [hidden]. */
     fun hiddenCount(
@@ -408,12 +431,14 @@ object OutlineModel {
         reviewed: Set<ChangeNode> = emptySet(),
         hideReviewed: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
+        later: Set<ChangeNode> = emptySet(),
+        onlyLater: Boolean = false,
     ): Int {
-        if (hidden.isEmpty() && !hideReviewed) return 0
+        if (hidden.isEmpty() && !hideReviewed && !onlyLater) return 0
         val usages = Usages(result, "", "", WhitespacePolicy.INSIGNIFICANT)
-        val reviewedSet = identitySetOf(reviewed)
+        val filter = ReviewFilter(hideReviewed, identitySetOf(reviewed), onlyLater, identitySetOf(later))
         fun count(node: ChangeNode): Int =
-            (if (node.isReported && isHidden(node, hidden, usages.hasUsages(node), markCommentOnly, hideReviewed, reviewedSet, rewriteOnly)) 1 else 0) +
+            (if (node.isReported && isHidden(node, hidden, usages.hasUsages(node), markCommentOnly, rewriteOnly = rewriteOnly, filter = filter)) 1 else 0) +
                 node.children.sumOf(::count)
         return (result.fileRegion?.let(::count) ?: 0) + result.changes.sumOf(::count)
     }
@@ -440,7 +465,11 @@ object OutlineModel {
     fun groupedUsageNodes(result: ComparisonResult): Set<ChangeNode> =
         Usages(result, "", "", WhitespacePolicy.INSIGNIFICANT).nodesWithUsages()
 
-    /** A change itself whose every label is of a [hidden] type; an uncertain, rename candidate, grouped usage or unanalyzed change never is. With [hideReviewed], a [reviewed] change is hidden too. */
+    /**
+     * A change itself whose every label is of a [hidden] type; an uncertain, rename candidate, grouped usage or unanalyzed
+     * change never is. With [hideReviewed], a [reviewed] change is hidden too, and [filter] hides by its review state as
+     * well: reviewed with Hide Reviewed, not flagged with Show Only Review Later (outline/26 R24).
+     */
     fun isHidden(
         node: ChangeNode,
         hidden: Set<ChangeType>,
@@ -449,9 +478,11 @@ object OutlineModel {
         hideReviewed: Boolean = false,
         reviewed: Set<ChangeNode> = emptySet(),
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
+        filter: ReviewFilter? = null,
     ): Boolean {
         if (groupedUsages || !node.isChangedItself) return false
         if (hideReviewed && node in reviewed) return true
+        if (filter != null && filter.hides(node)) return true
         if (hidden.isEmpty()) return false
         val hiddenTags = hidden.flatMapTo(HashSet()) { it.tags }
         return tags(node, markCommentOnly = markCommentOnly, rewriteOnly = rewriteOnly).all { it in hiddenTags }
@@ -689,14 +720,14 @@ object OutlineModel {
         private val usages: Usages,
         private val markCommentOnly: Boolean,
         private val reviewed: Reviewed,
-        private val hideReviewed: Boolean,
+        private val filter: ReviewFilter,
         private val rewriteOnly: Set<EquivalenceRule>,
         private val oldText: CharSequence,
         private val newText: CharSequence,
     ) {
 
         /** Sets a row's reviewed flag from its own and its children's markable nodes (outline/12 R4, R5). */
-        private fun <T : OutlineItem> marked(item: T): T = item.also { it.reviewed = reviewed.isReviewed(it) }
+        private fun <T : OutlineItem> marked(item: T): T = item.also { reviewed.mark(it) }
 
         /** The rows for [nodes], the children of one container; uncertain nodes go to [uncertain] instead. */
         fun children(nodes: List<ChangeNode>): List<OutlineItem> {
@@ -723,7 +754,7 @@ object OutlineModel {
         private fun item(node: ChangeNode): OutlineItem? {
             val children = children(node.children) + codeMoveRows(node)
             val grouped = usages.references(node)
-            if (isHidden(node, hidden, grouped.isNotEmpty(), markCommentOnly, hideReviewed, reviewed.reviewed, rewriteOnly)) {
+            if (isHidden(node, hidden, grouped.isNotEmpty(), markCommentOnly, rewriteOnly = rewriteOnly, filter = filter)) {
                 if (children.isEmpty()) return null
                 return marked(OutlineItem(ItemKind.CHANGE, title(node), emptyList(), node.oldRange, node.newRange, children = children, node = node))
             }

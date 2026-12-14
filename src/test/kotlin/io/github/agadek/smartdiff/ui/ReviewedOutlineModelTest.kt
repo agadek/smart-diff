@@ -235,4 +235,78 @@ class ReviewedOutlineModelTest {
         assertFalse("an unreviewed change keeps Other changes unmarked", otherSection.reviewed)
         assertTrue(flatten(rows).any { it.label == "method other()  changed" })
     }
+
+    private fun buildLater(result: ComparisonResult, later: Set<ChangeNode>, onlyLater: Boolean = false, reviewed: Set<ChangeNode> = emptySet()) =
+        OutlineModel.build(
+            result, request.oldText, request.newText, false, emptySet(), WhitespacePolicy.INSIGNIFICANT, false, reviewed, false,
+            later = later, onlyLater = onlyLater,
+        )
+
+    @Test
+    // outline/26-review-buttons R18
+    fun `outline 26 R18 a flagged row gains the review later label and its title is not greyed`() {
+        val changed = node("change", content = Content.CHANGED)
+        val item = buildLater(result(changed), identitySetOf(changed)).single()
+
+        assertTrue(item.later)
+        assertFalse(item.reviewed)
+        assertEquals("method change()  changed, review later", item.label)
+        val parts = fragments(item)
+        assertEquals("method change()", parts.first().first)
+        assertFalse(parts.first().second == SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        assertTrue(parts.any { it.first.contains("review later") })
+    }
+
+    @Test
+    // outline/26-review-buttons R19
+    fun `outline 26 R19 a container is flagged only when every change under it is`() {
+        val a = node("a", content = Content.CHANGED)
+        val b = node("b", content = Content.CHANGED)
+        val result = result(node("Container", children = listOf(a, b)))
+
+        assertTrue(buildLater(result, identitySetOf(a, b)).single().later)
+        assertFalse(buildLater(result, identitySetOf(a)).single().later)
+    }
+
+    @Test
+    // outline/26-review-buttons R20, R29
+    fun `outline 26 R20 R29 the summary counts flagged changes only while there are some`() {
+        val a = node("a", content = Content.CHANGED)
+        val b = node("b", content = Content.CHANGED)
+        val result = result(a, b)
+        val withFlag = OutlineModel.summary(
+            result, emptySet(), request.oldText, request.newText, WhitespacePolicy.INSIGNIFICANT, false, identitySetOf(a), false,
+            later = identitySetOf(b),
+        )
+        assertTrue(withFlag, withFlag.contains("1 of 2 reviewed"))
+        assertTrue(withFlag, withFlag.contains("1 for later"))
+        assertTrue(withFlag.indexOf("for later") > withFlag.indexOf("reviewed"))
+
+        val onlyFlag = OutlineModel.summary(
+            result, emptySet(), request.oldText, request.newText, WhitespacePolicy.INSIGNIFICANT, false, emptySet(), false,
+            later = identitySetOf(b),
+        )
+        assertFalse(onlyFlag.contains("reviewed"))
+        assertTrue(onlyFlag.contains("1 for later"))
+
+        assertEquals(summary(result, identitySetOf(a)), OutlineModel.summary(
+            result, emptySet(), request.oldText, request.newText, WhitespacePolicy.INSIGNIFICANT, false, identitySetOf(a), false,
+        ))
+        assertFalse(summary(result, identitySetOf(a)).contains("for later"))
+        assertEquals(listOf("2 of 3 reviewed", "1 for later"), OutlineModel.reviewParts(2, 3, 1))
+        assertEquals(emptyList<String>(), OutlineModel.reviewParts(0, 3, 0))
+    }
+
+    @Test
+    // outline/26-review-buttons R24
+    fun `outline 26 R24 Show Only Review Later leaves out unflagged changes and counts them hidden`() {
+        val a = node("a", content = Content.CHANGED)
+        val b = node("b", content = Content.CHANGED)
+        val result = result(node("Container", children = listOf(a, b)), node("c", content = Content.CHANGED))
+
+        val shown = flatten(buildLater(result, identitySetOf(a), onlyLater = true))
+        assertEquals(listOf("class Container", "method a()"), shown.map { it.title })
+        assertTrue(OutlineModel.hiddenCount(result, emptySet(), later = identitySetOf(a), onlyLater = true) > 0)
+        assertEquals(0, OutlineModel.hiddenCount(result, emptySet(), later = identitySetOf(a), onlyLater = false))
+    }
 }

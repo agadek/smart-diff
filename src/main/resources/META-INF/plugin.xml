@@ -147,6 +147,16 @@
                 <keyboard-shortcut keymap="$default" first-keystroke="control alt shift COMMA"/>
             </action>
         </group>
+        <!-- Review-later flags (outline/26 R21): in the outline's context menu after "Unmark Reviewed" and in Keymap,
+             without default shortcuts. -->
+        <action id="SmartDiff.ReviewLater"
+                class="io.github.agadek.smartdiff.ui.ReviewLaterAction"
+                text="Review Later"
+                description="Flag the selected change to come back to it later"/>
+        <action id="SmartDiff.RemoveReviewLater"
+                class="io.github.agadek.smartdiff.ui.RemoveReviewLaterAction"
+                text="Remove Review Later"
+                description="Remove the selected change's review-later flag"/>
         <!-- Pull request comments (outline/27, ADR 0017): registered once here, whichever of the GitHub and GitLab plugins
              is enabled. The action names no collaboration tools class; it reaches them only through ReviewCommentsAdapter,
              which checks for either plugin first. The shortcut is free in the default, macOS, GNOME and KDE keymaps. -->
