@@ -14,7 +14,7 @@ The count is worked out when a file's cross-file links are built, from the candi
 
 ### Counting (R2, R3, R5)
 
-`CrossFileMoves.edits(old, new)` aligns the two sequences with `TokenDiff`, the linear-space Myers diff of the token comparison ([declarations/10](../declarations/10-fine-grained-differencing-details.md)), and counts the runs between matched tokens: each stretch of tokens removed, added or replaced between two unchanged tokens, or before the first or after the last, is one edit. So `filter(o -> ok(o))` that became `filter(o -> ok(o)).sorted()` is one edit, and a parameter renamed at its declaration and its one use is two.
+`CrossFileMoves.edits(old, new)` aligns the two sequences with `TokenDiff`, the linear-space Myers diff of the token comparison ([declarations/10](../declarations/10-fine-grained-differencing-details.md)), which lives in `engine.api` so that `ui` does not depend on the declaration engine, and counts the runs between matched tokens: each stretch of tokens removed, added or replaced between two unchanged tokens, or before the first or after the last, is one edit. So `filter(o -> ok(o))` that became `filter(o -> ok(o)).sorted()` is one edit, and a parameter renamed at its declaration and its one use is two.
 
 `TokenDiff.matches` returns null when the removed plus added tokens pass `MAX_EDIT_TOKENS` = 2,000; the link then has no count and the note is that of relationships/09 (R5). The limit bounds the diff's work, which is at most the sequences' length times the edit distance; a pair has at least 70% of its tokens in common (relationships/09 R6), so few real moves come near it. The diff checks the matching's cancellation.
 

@@ -8,7 +8,7 @@ import io.github.agadek.smartdiff.engine.api.Presence
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
-import io.github.agadek.smartdiff.engine.declarations.analysis.TokenDiff
+import io.github.agadek.smartdiff.engine.api.TokenDiff
 
 /**
  * A removed or added declaration of one file that may be part of a cross-file move (relationships/09), or a changed one
