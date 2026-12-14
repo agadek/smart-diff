@@ -154,12 +154,21 @@ internal object ReviewedTreeMenus {
         if (application.isDispatchThread) installNow() else application.invokeLater { installNow() }
     }
 
-    internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) = addToMenus(actionManager, GROUP_ID)
+    /** "Comment on This Change" on a declaration row of a pull or merge request tree (outline/27 R11). */
+    const val REVIEW_COMMENTS_GROUP_ID = "SmartDiff.ReviewComments"
 
-    /** Adds the group [groupId] to each of [MENU_IDS] that exists and does not hold it yet. */
-    internal fun addToMenus(actionManager: ActionManager, groupId: String) {
+    /** The pull and merge request trees' context menus. */
+    val REVIEW_MENU_IDS = listOf("Github.PullRequest.Changes.Popup", "GitLab.Merge.Request.Changes.Popup")
+
+    internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) {
+        addToMenus(actionManager, GROUP_ID)
+        addToMenus(actionManager, REVIEW_COMMENTS_GROUP_ID, REVIEW_MENU_IDS)
+    }
+
+    /** Adds the group [groupId] to each of [menuIds] that exists and does not hold it yet. */
+    internal fun addToMenus(actionManager: ActionManager, groupId: String, menuIds: List<String> = MENU_IDS) {
         val group = actionManager.getAction(groupId) as? DefaultActionGroup ?: return
-        for (id in MENU_IDS) {
+        for (id in menuIds) {
             val menu = actionManager.getAction(id) as? DefaultActionGroup ?: continue
             try {
                 if (!menu.containsAction(group)) menu.add(group)

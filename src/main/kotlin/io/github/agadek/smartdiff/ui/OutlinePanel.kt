@@ -238,7 +238,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal val reviewedActionGroup = DefaultActionGroup(
         expandDeclarationAction, goToCrossFileMoveAction, compareCrossFileMoveAction, copySummaryAction, Separator.getInstance(),
         markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
-        Separator.getInstance(), clearReviewedAction,
+        ActionManager.getInstance().getAction(REVIEW_COMMENTS_GROUP), Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
 
     /** The header with one row of buttons beside the summary, shown while the compact header is off (outline/15 R10). */
@@ -1187,6 +1187,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         /** The review navigation actions, their group in the context menu, and how long the last message stays (outline/16). */
         const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"
+
+        /** "Comment on This Change", after review navigation in the context menu (outline/27 R1). */
+        const val REVIEW_COMMENTS_GROUP = "SmartDiff.ReviewComments"
         val REVIEW_NAVIGATION_ACTIONS = listOf("SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange")
         const val ALL_REVIEWED = "All changes reviewed"
 

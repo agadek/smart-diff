@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Review comments go through the collaboration tools' editor model

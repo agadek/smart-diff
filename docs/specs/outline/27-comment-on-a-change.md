@@ -1,6 +1,6 @@
 # Comment on a change
 
-Status: proposed, 2026-12-14
+Status: implemented, 2026-12-14
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff), "Comment on This Change" opens the GitHub or GitLab plugin's own new-comment editor over the first changed lines of the selected [declaration](../../GLOSSARY.md#declaration). Posting, replying and resolving stay in the plugins' inline [review threads](../../GLOSSARY.md#review-thread).
 

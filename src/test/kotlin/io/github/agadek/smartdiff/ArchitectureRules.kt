@@ -84,6 +84,9 @@ class ArchitectureRules(private val root: String) {
         "com.jetbrains.python.." to listOf("$root.engine.declarations.psi.python..", "$root.references.PythonReferenceResolver"),
         "org.jetbrains.kotlin.analysis.." to listOf("$root.references.KotlinReferenceResolver"),
         "com.intellij.openapi.actionSystem.ex.ActionUtil" to listOf("$root.ui.DiffWindowFiles"),
+        "com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel" to listOf("$root.ui.review.ReviewCommentsAdapter"),
+        "com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel.Companion" to listOf("$root.ui.review.ReviewCommentsAdapter"),
+        "com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel.WithMultilineComments" to listOf("$root.ui.review.ReviewCommentsAdapter"),
     )
 
     /** One rule per entry of [platformApiAdapters], by API (platform/01 R7). */
