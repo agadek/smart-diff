@@ -199,6 +199,8 @@ class OutlineController internal constructor(
         val markCommentOnly: Boolean,
         val rewriteOnly: Set<EquivalenceRule>,
         val hideReviewed: Boolean,
+        val onlyReviewLater: Boolean,
+        val showReviewButtons: Boolean,
         val quieterOutlineRows: Boolean,
         val markMovedCode: Boolean,
         val groupRelationshipMarkers: Boolean,
@@ -379,6 +381,8 @@ class OutlineController internal constructor(
         settings.markCommentOnly,
         settings.rewriteOnlyRules,
         settings.hideReviewed,
+        settings.onlyReviewLater,
+        settings.showReviewButtons,
         settings.quieterOutlineRows,
         settings.markMovedCode,
         settings.groupRelationshipMarkers,
@@ -652,6 +656,9 @@ class OutlineController internal constructor(
     /** Hides or shows reviewed changes in every outline, without comparing again (outline/12 R12). */
     fun setHideReviewed(hide: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::hideReviewed, hide)
 
+    /** Shows only the changes flagged for later in every outline, without comparing again (outline/26 R24). */
+    fun setOnlyReviewLater(only: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::onlyReviewLater, only)
+
     /** Whether this file has any mark, for the Clear Reviewed Marks action (outline/12 R11). */
     fun hasReviewedMarks(): Boolean = fileKey?.let(marks::hasMarks) ?: localMarks.isNotEmpty()
 
@@ -663,6 +670,25 @@ class OutlineController internal constructor(
     /** Whether a mark can still be put on a change of [item] (outline/16 R2). */
     internal fun isUnreviewed(item: OutlineItem): Boolean = reviewed.nodesOf(item).any { it !in reviewed.reviewed }
 
+    /** Whether [item] has a change that is neither reviewed nor flagged for later, where Mark Reviewed and Go to Next Unreviewed stops (outline/26 R25). */
+    internal fun isToDo(item: OutlineItem): Boolean = reviewed.nodesOf(item).any { it !in reviewed.reviewed && it !in reviewed.later }
+
+    /** Whether [item] has a change a flag can be put on, and whether every such change is flagged (outline/26 R8, R21). */
+    internal fun hasUnflagged(item: OutlineItem): Boolean = reviewed.nodesOf(item).any { it !in reviewed.later }
+    internal fun hasFlagged(item: OutlineItem): Boolean = reviewed.nodesOf(item).any { it in reviewed.later }
+
+    /** Flags or unflags the selected row's changes for later (outline/26 R16, R21). */
+    fun flagSelected(flag: Boolean) {
+        panel.selectedItem()?.let { setLater(it, flag) }
+    }
+
+    /** The Review Later button: flags the row's changes, or unflags them when all are flagged (outline/26 R8). */
+    fun toggleLater(item: OutlineItem) {
+        val nodes = reviewed.nodesOf(item)
+        if (nodes.isEmpty()) return
+        setLater(item, !nodes.all { it in reviewed.later })
+    }
+
     /**
      * Marks the selected change row and selects the next unreviewed one after its place before marking, as a click does
      * (outline/16 R2 to R4, R6, R17). With another row selected it marks nothing.
@@ -671,8 +697,8 @@ class OutlineController internal constructor(
         val rows = panel.changeRows()
         val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
         if (from != null && rows[from].isChange) setReviewed(rows[from].item, true)
-        val next = ReviewNavigation.nextUnreviewed(rows, from, ::isUnreviewed)
-        if (next == null) atEnd(ReviewStep.MARK_AND_NEXT, OutlinePanel.allReviewedText(hiddenUnreviewed())) else panel.selectRow(rows[next].item)
+        val next = ReviewNavigation.nextUnreviewed(rows, from, ::isToDo)
+        if (next == null) atEnd(ReviewStep.MARK_AND_NEXT, OutlinePanel.allReviewedText(hiddenUnreviewed(), laterCount())) else panel.selectRow(rows[next].item)
     }
 
     /** The step a first press at the end of the file armed, and the row it was pressed on (outline/21 R2, R8, R11). */
@@ -718,7 +744,7 @@ class OutlineController internal constructor(
         val pending = ReviewAcrossFiles.take(context, viewer) ?: return
         val rows = panel.changeRows()
         val target = when (pending.step) {
-            ReviewStep.MARK_AND_NEXT -> ReviewNavigation.next(rows, null, ::isUnreviewed)
+            ReviewStep.MARK_AND_NEXT -> ReviewNavigation.next(rows, null, ::isToDo)
             ReviewStep.NEXT -> ReviewNavigation.next(rows, null)
             ReviewStep.PREVIOUS -> ReviewNavigation.previous(rows, null)
         }
@@ -738,7 +764,7 @@ class OutlineController internal constructor(
                 }, modality)
                 return
             }
-            panel.showStatusMessage(listOfNotNull(passedText, OutlinePanel.allReviewedText(hiddenUnreviewed())).joinToString(". "))
+            panel.showStatusMessage(listOfNotNull(passedText, OutlinePanel.allReviewedText(hiddenUnreviewed(), laterCount())).joinToString(". "))
             return
         }
         passedText?.let(panel::showStatusMessage)
@@ -749,12 +775,18 @@ class OutlineController internal constructor(
         ReviewAcrossFiles.take(context, viewer)
     }
 
-    /** How many unreviewed changes no row the tree shows stands for; 0 while the setting is off (outline/16 R20, R21). */
+    /**
+     * How many unreviewed changes no row the tree shows stands for; 0 while the setting is off (outline/16 R20, R21).
+     * Flagged changes are counted by [laterCount] instead (outline/26 R26).
+     */
     private fun hiddenUnreviewed(): Int {
         if (!SmartDiffSettings.getInstance().mentionHiddenUnreviewed) return 0
         val shown = identitySetOf(panel.changeRows().filter { it.isChange }.flatMap { reviewed.nodesOf(it.item) })
-        return reviewed.markable.count { it !in reviewed.reviewed && it !in shown }
+        return reviewed.markable.count { it !in reviewed.reviewed && it !in reviewed.later && it !in shown }
     }
+
+    /** How many changes of the file are flagged for later (outline/26 R26). */
+    private fun laterCount(): Int = reviewed.markable.count { it in reviewed.later }
 
     /** Selects the next or previous change row, as a click does (outline/16 R5, R6). */
     fun goToChange(forward: Boolean) {
@@ -771,29 +803,38 @@ class OutlineController internal constructor(
         setReviewed(item, !nodes.all { it in reviewed.reviewed })
     }
 
-    private fun setReviewed(item: OutlineItem, mark: Boolean) {
-        val request = shownRequest ?: return
+    private fun setReviewed(item: OutlineItem, mark: Boolean) = setState(item, mark, ReviewedMark.REVIEWED)
+
+    private fun setLater(item: OutlineItem, flag: Boolean) = setState(item, flag, ReviewedMark.LATER)
+
+    /**
+     * Puts [state] on the row's changes, replacing the other state, or takes [state] off them and leaves the other alone
+     * (outline/12 R2, R3; outline/26 R8, R17).
+     */
+    private fun setState(item: OutlineItem, set: Boolean, state: String) {
+        shownRequest ?: return
         val nodes = reviewed.nodesOf(item)
         if (nodes.isEmpty()) return
         val entries = nodes.mapNotNull { node ->
             val path = reviewed.paths[node] ?: return@mapNotNull null
             val fingerprint = reviewed.fingerprints[node] ?: return@mapNotNull null
-            ReviewedMark(path = path, fingerprint = fingerprint, markedAt = System.currentTimeMillis())
+            ReviewedMark(path = path, fingerprint = fingerprint, markedAt = System.currentTimeMillis(), state = state)
         }
         if (fileKey == null) {
-            if (mark) {
+            if (set) {
                 for (entry in entries) {
+                    localMarks.removeAll { it.path == entry.path && it.fingerprint == entry.fingerprint && it.state != state }
                     if (localMarks.none { it.path == entry.path && it.fingerprint == entry.fingerprint }) localMarks += entry
                 }
             } else {
                 val paths = entries.mapTo(HashSet()) { it.path }
-                localMarks.removeAll { it.path in paths }
+                localMarks.removeAll { it.path in paths && it.state == state }
             }
             rebuild()
-        } else if (mark) {
-            marks.add(fileKey, entries)
+        } else if (set) {
+            marks.add(fileKey, entries, state)
         } else {
-            marks.removePaths(fileKey, entries.mapTo(HashSet()) { it.path })
+            marks.removePaths(fileKey, entries.mapTo(HashSet()) { it.path }, state)
         }
     }
 
@@ -894,6 +935,7 @@ class OutlineController internal constructor(
         val markCommentOnly = settings.markCommentOnly
         val rewriteOnly = settings.rewriteOnlyRules
         val hideReviewed = settings.hideReviewed
+        val onlyLater = settings.onlyReviewLater
         val whitespacePolicy = policy ?: whitespacePolicy(languageId)
         val selection = if (keepSelection) panel.selectedPath() else null
         val view = settings.outlineView
@@ -907,16 +949,17 @@ class OutlineController internal constructor(
             marks.apply(fileKey, result, request, whitespacePolicy, dropStale)
         }
         val reviewedNodes = reviewed.reviewed
+        val laterNodes = reviewed.later
         val rows = if (view == OutlineView.REFACTORINGS) {
             RefactoringsModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, hidden,
                 settings.hiddenRelationshipKinds, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly,
-                evidenceInTooltip = quietRows,
+                evidenceInTooltip = quietRows, later = laterNodes, onlyLater = onlyLater,
             )
         } else {
             OutlineModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
-                markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly,
+                markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater,
             )
         }
         // relationships/09 R10, R11, R24: the notes of this file's cross-file moves, once they are matched for this result.
@@ -929,10 +972,10 @@ class OutlineController internal constructor(
         show(
             OutlineState.Shown(
                 result,
-                OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly) +
+                OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater) +
                     listOfNotNull(generatedPart(request, settings)),
                 items,
-                OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly),
+                OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater),
                 note,
                 whitespacePolicy,
             ),
@@ -955,7 +998,7 @@ class OutlineController internal constructor(
                 CrossFileMoves.annotate(
                     OutlineModel.build(
                         result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
-                        markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly,
+                        markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater,
                     ),
                     crossFile,
                 )

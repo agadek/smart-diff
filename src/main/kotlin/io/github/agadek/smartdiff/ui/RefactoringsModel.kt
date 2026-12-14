@@ -44,16 +44,22 @@ object RefactoringsModel {
         hideReviewed: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
         evidenceInTooltip: Boolean = false,
+        later: Set<ChangeNode> = emptySet(),
+        onlyLater: Boolean = false,
     ): List<OutlineItem> {
         val relationships = visibleRelationships(result, hiddenKinds)
         val colours = renameColours(result, hiddenKinds)
-        val state = Reviewed(identitySetOf(reviewed), ReviewedMarks.markable(result, oldText, newText, whitespacePolicy), emptyMap(), emptyMap())
-        fun mark(item: OutlineItem): OutlineItem = item.also { it.reviewed = state.isReviewed(it) }
+        val state = Reviewed(
+            identitySetOf(reviewed), ReviewedMarks.markable(result, oldText, newText, whitespacePolicy), emptyMap(), emptyMap(),
+            later = identitySetOf(later),
+        )
+        fun mark(item: OutlineItem): OutlineItem = item.also(state::mark)
         val rows = relationships.map { link -> mark(relationship(link, colours[link], newText, result, evidenceInTooltip)) }
         val coverage = Coverage.of(relationships)
         val lowLinks = lowLinks(relationships)
         val containerTree = OutlineModel.build(
             result, oldText, newText, formattingInline, hidden, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly,
+            later, onlyLater,
         )
         val other = containerTree.mapNotNull { otherChanges(it, coverage, lowLinks) }
         val refactorings = rows.ifEmpty { listOf(OutlineItem(ItemKind.EVIDENCE, NO_REFACTORINGS)) }

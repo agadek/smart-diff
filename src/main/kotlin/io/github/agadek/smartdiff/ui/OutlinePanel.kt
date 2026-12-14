@@ -53,6 +53,7 @@ import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Color
 import java.awt.Dimension
+import java.awt.Graphics
 import java.awt.FlowLayout
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
@@ -98,7 +99,28 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal val tree: Tree = object : Tree(DefaultTreeModel(DefaultMutableTreeNode())) {
         // outline/17 R10: quiet rows fit the viewport, so it never scrolls sideways.
         override fun getScrollableTracksViewportWidth(): Boolean = quietRows || super.getScrollableTracksViewportWidth()
+
+        // outline/26: the hovered row's buttons take their mouse events before the tree, paint over the rows and
+        // have their own tooltips.
+        override fun processMouseEvent(e: MouseEvent) {
+            if (rowButtons?.handle(e) != true) super.processMouseEvent(e)
+        }
+
+        override fun processMouseMotionEvent(e: MouseEvent) {
+            rowButtons?.handle(e)
+            super.processMouseMotionEvent(e)
+        }
+
+        override fun paintComponent(g: Graphics) {
+            super.paintComponent(g)
+            rowButtons?.paint(g)
+        }
+
+        override fun getToolTipText(event: MouseEvent): String? = rowButtons?.tooltip(event) ?: super.getToolTipText(event)
     }
+
+    /** The buttons of the row under the pointer (outline/26 R1 to R15); set once the tree exists. */
+    private var rowButtons: RowButtons? = null
     internal val message = JBLabel("", SwingConstants.CENTER)
 
     /** Says which side the selected item is absent from (§10). */
@@ -223,7 +245,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     /** The nodes a mark of the selected row is put on; empty without a selection. */
     private fun selectedNodes() = selectedItem()?.let(controller.reviewed::nodesOf).orEmpty()
 
-    internal val clearReviewedAction = object : DumbAwareAction("Clear Reviewed Marks", "Remove every reviewed mark of this file", null) {
+    internal val clearReviewedAction = object : DumbAwareAction("Clear Reviewed Marks", "Remove every reviewed mark and review-later flag of this file", null) {
         override fun actionPerformed(e: AnActionEvent) = controller.clearReviewedMarks()
         override fun update(e: AnActionEvent) {
             e.presentation.isEnabledAndVisible = controller.hasReviewedMarks()
@@ -240,7 +262,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      */
     internal val reviewedActionGroup = DefaultActionGroup(
         expandDeclarationAction, goToCrossFileMoveAction, compareCrossFileMoveAction, copySummaryAction, Separator.getInstance(),
-        markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
+        markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_LATER_ACTION),
+        ActionManager.getInstance().getAction(REMOVE_REVIEW_LATER_ACTION), ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
         ActionManager.getInstance().getAction(REVIEW_COMMENTS_GROUP), Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
 
@@ -375,7 +398,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         // ends the menu (R2). "Hide Reviewed" comes after a separator (outline/12 R12), and the window's folding choice
         // ends the menu after another (outline/25 R2).
         val filterActions = ChangeType.entries.map(::HideAction) + Separator.getInstance() + MarkCommentOnlyAction() + MarkRewriteOnlyAction() +
-            Separator.getInstance() + HideReviewedAction() + Separator.getInstance() + FoldQuietDeclarationsAction()
+            Separator.getInstance() + HideReviewedAction() + OnlyReviewLaterAction() + Separator.getInstance() + FoldQuietDeclarationsAction()
         val filter = DefaultActionGroup("Hide Change Types", filterActions).apply {
             templatePresentation.description = "Hide types of changes from the outline"
             templatePresentation.icon = AllIcons.General.Filter
@@ -465,6 +488,14 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.showsRootHandles = true
         tree.selectionModel.selectionMode = TreeSelectionModel.SINGLE_TREE_SELECTION
         tree.cellRenderer = Renderer()
+        rowButtons = RowButtons(tree, object : RowButtons.Target {
+            override val enabled: Boolean get() = SmartDiffSettings.getInstance().showReviewButtons
+            override fun isMarkable(item: OutlineItem) = controller.reviewed.nodesOf(item).isNotEmpty()
+            override fun allReviewed(item: OutlineItem) = !controller.isUnreviewed(item)
+            override fun allLater(item: OutlineItem) = !controller.hasUnflagged(item)
+            override fun toggleReviewed(item: OutlineItem) = controller.toggleReviewed(item)
+            override fun toggleLater(item: OutlineItem) = controller.toggleLater(item)
+        })
         tree.accessibleContext.accessibleName = "Structural outline"
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
@@ -688,7 +719,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         if (statusMessage.isRunning) return
         val reviewed = controller.reviewed
         val count = reviewed.markable.count { it in reviewed.reviewed }
-        val progress = if (count > 0) "$count of ${reviewed.markable.size} reviewed" else null
+        // outline/26 R28: `K for later` right after the reviewed count, or in its place.
+        val progress = OutlineModel.reviewParts(count, reviewed.markable.size, reviewed.markable.count { it in reviewed.later })
+            .ifEmpty { null }?.joinToString(" · ")
         val shortcuts = REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
             val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id).ifEmpty { return@mapNotNull null }
             val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: return@mapNotNull null
@@ -758,7 +791,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      */
     private fun updateRowTooltips() {
         val manager = ToolTipManager.sharedInstance()
-        if (quietRows || tree.toolTipText != null || controller.showsCommentMarks) manager.registerComponent(tree) else manager.unregisterComponent(tree)
+        if (quietRows || tree.toolTipText != null || controller.showsCommentMarks || SmartDiffSettings.getInstance().showReviewButtons) manager.registerComponent(tree) else manager.unregisterComponent(tree)
     }
 
     /** Measures the rows again for the outline's new width, once per width (outline/17 R9). */
@@ -856,6 +889,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     private fun setTree(items: List<OutlineItem>) {
         this.items = items
+        rowButtons?.clear()
         showRows()
     }
 
@@ -1171,6 +1205,13 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
+    /** The filter menu's "Show Only Review Later" checkbox, after "Hide Reviewed" (outline/26 R24). */
+    private inner class OnlyReviewLaterAction : DumbAwareToggleAction(ONLY_REVIEW_LATER) {
+        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().onlyReviewLater
+        override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setOnlyReviewLater(state)
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
     /** The filter menu's "Fold Quiet Declarations in Code" checkbox, for this diff window only (outline/25 R2, R3). */
     private inner class FoldQuietDeclarationsAction : DumbAwareToggleAction(FOLD_QUIET_DECLARATIONS) {
         override fun isSelected(e: AnActionEvent): Boolean = controller.isFoldingQuietDeclarations
@@ -1309,13 +1350,19 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** The review navigation actions, their group in the context menu, and how long the last message stays (outline/16). */
         const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"
 
+        /** The review-later actions, after "Unmark Reviewed" in the context menu (outline/26 R21). */
+        const val REVIEW_LATER_ACTION = "SmartDiff.ReviewLater"
+        const val REMOVE_REVIEW_LATER_ACTION = "SmartDiff.RemoveReviewLater"
+
         /** "Comment on This Change", after review navigation in the context menu (outline/27 R1). */
         const val REVIEW_COMMENTS_GROUP = "SmartDiff.ReviewComments"
         val REVIEW_NAVIGATION_ACTIONS = listOf("SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange")
         const val ALL_REVIEWED = "All changes reviewed"
 
-        /** What the outline says when no shown change is left unreviewed and [hidden] are hidden (outline/16 R4, R20). */
-        fun allReviewedText(hidden: Int): String = if (hidden > 0) "All shown changes reviewed ($hidden hidden)" else ALL_REVIEWED
+        /** What the outline says when no shown change is left unreviewed, [hidden] are hidden and [later] are flagged (outline/16 R4, R20; outline/26 R26). */
+        fun allReviewedText(hidden: Int, later: Int = 0): String =
+            (if (hidden > 0) "All shown changes reviewed ($hidden hidden)" else ALL_REVIEWED) +
+                if (later > 0) ", $later for later" else ""
         const val STATUS_MESSAGE_MILLIS = 3000
 
         /** The filter menu checkbox and settings page label for outline/11 R2. */
@@ -1326,6 +1373,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         /** The filter menu checkbox for outline/12 R12. */
         const val HIDE_REVIEWED = "Hide Reviewed"
+        const val ONLY_REVIEW_LATER = "Show Only Review Later"
         const val FOLD_QUIET_DECLARATIONS = "Fold Quiet Declarations in Code"
 
         /**
@@ -1381,12 +1429,16 @@ internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem, qu
 /** The label of a reviewed row. */
 internal const val REVIEWED_LABEL = "reviewed"
 
+/** The label of a row flagged for later (outline/26 R18). */
+internal const val REVIEW_LATER_LABEL = "review later"
+
 /** One label after a row's title. */
 internal class RowLabel(val text: String, val attributes: SimpleTextAttributes)
 
 /** The labels of [item] in order; a [quiet] row leaves out high confidence (outline/17 R6, R11). */
 internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> =
-    item.tags.map { RowLabel(it.text, tagAttributes(it)) } + greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) }
+    item.tags.map { RowLabel(it.text, tagAttributes(it)) } + greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) } +
+        listOfNotNull(if (item.later) RowLabel(REVIEW_LATER_LABEL, SimpleTextAttributes.REGULAR_ATTRIBUTES) else null)
 
 /** The texts of [rowLabels]. */
 internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> = item.tags.map { it.text } + greyLabels(item, quiet)

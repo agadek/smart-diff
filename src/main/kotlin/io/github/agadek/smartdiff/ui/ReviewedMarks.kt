@@ -20,13 +20,25 @@ import java.security.MessageDigest
 import java.util.Collections
 import java.util.IdentityHashMap
 
-/** One stored mark: the file, the declaration path, the text it was marked on and when (outline/12). */
+/**
+ * One stored mark: the file, the declaration path, the text it was marked on, when, and whether it is a reviewed mark or
+ * a review-later flag (outline/12, outline/26 R16, R17). A mark stored before the flag existed has no state and loads as
+ * reviewed.
+ */
 class ReviewedMark(
     var fileKey: String = "",
     var path: String = "",
     var fingerprint: String = "",
     var markedAt: Long = 0,
-)
+    var state: String = REVIEWED,
+) {
+    val isLater: Boolean get() = state == LATER
+
+    companion object {
+        const val REVIEWED = "REVIEWED"
+        const val LATER = "LATER"
+    }
+}
 
 /** The workspace-file state of [ReviewedMarks]. */
 class ReviewedMarksState {
@@ -64,6 +76,8 @@ class Reviewed(
     val paths: Map<ChangeNode, String>,
     val fingerprints: Map<ChangeNode, String>,
     val stale: List<ReviewedMark> = emptyList(),
+    /** The nodes flagged for later; never one of [reviewed] (outline/26 R17). */
+    val later: Set<ChangeNode> = emptySet(),
 ) {
     /** The markable nodes of a row, used for the mark actions and the reviewed label. */
     fun nodesOf(item: OutlineItem): Set<ChangeNode> = nodesOf(item, markable)
@@ -74,9 +88,34 @@ class Reviewed(
         return nodes.isNotEmpty() && nodes.all { it in reviewed }
     }
 
+    /** Sets a row's reviewed and review-later flags from its own and its children's markable nodes (outline/12 R4, R5; outline/26 R18, R19). */
+    fun mark(item: OutlineItem) {
+        item.reviewed = isReviewed(item)
+        item.later = isLater(item)
+    }
+
+    /** Whether every node of a row is flagged for later; a row with no markable nodes never is (outline/26 R19). */
+    fun isLater(item: OutlineItem): Boolean {
+        val nodes = nodesOf(item)
+        return nodes.isNotEmpty() && nodes.all { it in later }
+    }
+
     companion object {
         val EMPTY = Reviewed(emptySet(), emptySet(), emptyMap(), emptyMap())
     }
+}
+
+/**
+ * Which changes the review filters hide: with [hideReviewed] the [reviewed] ones, with [onlyLater] every one that is not
+ * in [later] (outline/12 R12, outline/26 R24).
+ */
+class ReviewFilter(
+    val hideReviewed: Boolean,
+    val reviewed: Set<ChangeNode>,
+    val onlyLater: Boolean = false,
+    val later: Set<ChangeNode> = emptySet(),
+) {
+    fun hides(node: ChangeNode): Boolean = (hideReviewed && node in reviewed) || (onlyLater && node !in later)
 }
 
 /**
@@ -132,13 +171,18 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         return reviewed
     }
 
-    /** Adds [marks] to one file, keeping at most [LIMIT] marks and dropping the oldest first (outline/12 R9). */
-    fun add(fileKey: String, marks: List<ReviewedMark>) {
+    /**
+     * Adds [marks] to one file in [state], keeping at most [LIMIT] marks and dropping the oldest first (outline/12 R9). A
+     * mark of the same path and fingerprint in the other state is replaced, so a change is never both reviewed and
+     * flagged for later (outline/26 R17).
+     */
+    fun add(fileKey: String, marks: List<ReviewedMark>, state: String = ReviewedMark.REVIEWED) {
         if (marks.isEmpty()) return
         val now = System.currentTimeMillis()
         val all = current.marks.toMutableList()
         for (mark in marks) {
-            val candidate = ReviewedMark(fileKey, mark.path, mark.fingerprint, mark.markedAt.takeIf { it > 0 } ?: now)
+            val candidate = ReviewedMark(fileKey, mark.path, mark.fingerprint, mark.markedAt.takeIf { it > 0 } ?: now, state)
+            all.removeAll { it.fileKey == candidate.fileKey && it.path == candidate.path && it.fingerprint == candidate.fingerprint && it.state != state }
             if (all.none { it.fileKey == candidate.fileKey && it.path == candidate.path && it.fingerprint == candidate.fingerprint }) {
                 all += candidate
             }
@@ -147,10 +191,10 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         publish(fileKey)
     }
 
-    /** Removes every mark of [paths] from one file, whatever its fingerprint (outline/12 R2, R3). */
-    fun removePaths(fileKey: String, paths: Collection<String>) {
+    /** Removes every mark of [paths] in [state] from one file, whatever its fingerprint (outline/12 R2, R3; outline/26 R8). */
+    fun removePaths(fileKey: String, paths: Collection<String>, state: String = ReviewedMark.REVIEWED) {
         if (paths.isEmpty()) return
-        replace(current.marks.filterNot { it.fileKey == fileKey && it.path in paths })
+        replace(current.marks.filterNot { it.fileKey == fileKey && it.path in paths && it.state == state })
         publish(fileKey)
     }
 
@@ -167,7 +211,7 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         replace(current.marks.filterNot { mark -> mark.fileKey == fileKey && mark.path to mark.fingerprint in keys })
     }
 
-    /** Removes every mark of one file (outline/12 R11). */
+    /** Removes every mark and review-later flag of one file (outline/12 R11, outline/26 R22). */
     fun clear(fileKey: String) {
         if (!hasMarks(fileKey)) return
         replace(current.marks.filterNot { it.fileKey == fileKey })
@@ -280,17 +324,19 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
             val fingerprints = IdentityHashMap<ChangeNode, String>()
             val byPath = HashMap<String, MutableSet<String>>()
             val reviewed = identitySetOf<ChangeNode>()
+            val later = identitySetOf<ChangeNode>()
             for (node in markable) {
                 val path = paths[node] ?: continue
                 val fingerprint = fingerprint(node, request)
                 fingerprints[node] = fingerprint
                 byPath.getOrPut(path, ::HashSet) += fingerprint
-                if (marks.any { it.path == path && it.fingerprint == fingerprint }) reviewed += node
+                val mark = marks.firstOrNull { it.path == path && it.fingerprint == fingerprint } ?: continue
+                if (mark.isLater) later += node else reviewed += node
             }
             val stale = marks.filter { mark ->
                 byPath[mark.path]?.let { mark.fingerprint !in it } == true
             }
-            return Reviewed(reviewed, markable, paths, fingerprints, stale)
+            return Reviewed(reviewed, markable, paths, fingerprints, stale, later)
         }
     }
 }

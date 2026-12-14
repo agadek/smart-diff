@@ -25,10 +25,10 @@ class ReviewIndex internal constructor(
     val paths: Map<ChangeNode, String>,
     val fingerprints: Map<ChangeNode, String>,
 ) {
-    /** The nodes of [marks] that match a markable node by path and fingerprint (R13). */
+    /** The nodes of [marks] that match a markable node by path and fingerprint (R13); review-later flags are not reviewed (outline/26 R17). */
     fun reviewed(marks: List<ReviewedMark>): Set<ChangeNode> {
         if (marks.isEmpty()) return emptySet()
-        val keys = marks.mapTo(HashSet()) { it.path to it.fingerprint }
+        val keys = marks.filterNot { it.isLater }.mapTo(HashSet()) { it.path to it.fingerprint }
         return markable.filterTo(identitySetOf()) { node -> paths[node] to fingerprints[node] in keys }
     }
 

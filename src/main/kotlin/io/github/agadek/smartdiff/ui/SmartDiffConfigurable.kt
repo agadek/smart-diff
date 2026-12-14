@@ -225,6 +225,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::foldQuietDeclarations)
                         .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's filter menu switches it per window.")
                 }
+                // settings/01 R43, outline/26 R1.
+                row {
+                    toggle("Show review buttons on changes")
+                        .bindSelected(settings::showReviewButtons)
+                        .comment("While the pointer is over a change in the outline, buttons mark it as reviewed or flag it to review later.")
+                }
                 // settings/01 R44, outline/28 R1.
                 row {
                     toggle("Show review comments in the outline")
