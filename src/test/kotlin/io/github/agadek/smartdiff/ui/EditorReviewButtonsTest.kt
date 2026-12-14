@@ -6,8 +6,7 @@ import com.intellij.diff.DiffManager
 import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.requests.DiffRequest
 import com.intellij.diff.requests.SimpleDiffRequest
-import com.intellij.diff.tools.fragmented.UnifiedDiffTool
-import com.intellij.diff.util.DiffUserDataKeysEx
+import com.intellij.diff.tools.fragmented.UnifiedDiffViewer
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
@@ -38,6 +37,7 @@ import java.awt.event.MouseEvent
 class EditorReviewButtonsTest : BasePlatformTestCase() {
 
     private val created = mutableListOf<Pair<DiffRequest, FrameDiffTool.DiffViewer>>()
+    private val contexts = mutableListOf<DiffContext>()
     private val settings get() = SmartDiffSettings.getInstance()
     private var savedSettings: SmartDiffSettings.SettingsState? = null
 
@@ -49,6 +49,7 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         val extension = object : DiffExtension() {
             override fun onViewerCreated(viewer: FrameDiffTool.DiffViewer, context: DiffContext, request: DiffRequest) {
                 created += request to viewer
+                contexts += context
             }
         }
         ExtensionTestUtil.addExtensions(DiffExtension.EP_NAME, listOf(extension), testRootDisposable)
@@ -218,17 +219,22 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
     }
 
     fun `test outline 26 R44 no buttons in the unified viewer`() {
-        // outline/26-review-buttons R44
-        val request = history()
-        request.putUserData(DiffUserDataKeysEx.FORCE_DIFF_TOOL, UnifiedDiffTool.INSTANCE)
-        val disposable: Disposable = Disposer.newDisposable(testRootDisposable)
-        val panel = DiffManager.getInstance().createRequestPanel(project, disposable, null)
-        panel.setRequest(request)
-        PlatformTestUtil.waitWithEventsDispatching("no viewer", { created.any { it.first === request } }, 10)
-        val viewer = created.last { it.first === request }.second
-        assertFalse(viewer is TwosideTextDiffViewer)
-        val outline = OutlineController.of(viewer)
-        assertTrue("an outline on the unified viewer adds no buttons", outline == null || !outline.editorButtons.listening)
+        // outline/26-review-buttons R44: the buttons listen only on the side-by-side viewer.
+        val shown = open(history())
+        val context = contexts.last()
+        val unified = UnifiedDiffViewer(context, history())
+        Disposer.register(testRootDisposable) { unified.dispose() }
+        val target = object : EditorReviewButtons.Target {
+            override val enabled = true
+            override fun isMarkable(item: OutlineItem) = true
+            override fun allReviewed(item: OutlineItem) = false
+            override fun allLater(item: OutlineItem) = false
+            override fun selectQuietly(item: OutlineItem) {}
+            override fun toggleReviewed(item: OutlineItem) {}
+            override fun toggleLater(item: OutlineItem) {}
+        }
+        assertFalse("the unified viewer", EditorReviewButtons(unified, target, testRootDisposable).listening)
+        assertTrue("the side-by-side viewer", EditorReviewButtons(shown.viewer, target, testRootDisposable).listening)
     }
 
     fun `test outline 26 R43 an edit removes the buttons`() {
