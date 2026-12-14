@@ -185,7 +185,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             else -> {
                 // relationships/10 R15: chosen by position, as two links can share a note, such as overloads.
                 val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(links.indices.toList())
-                    .setRenderer(SimpleListCellRenderer.create("") { links[it].note })
+                    // A subclass, not SimpleListCellRenderer.create, which Plugin Verifier reports (platform/01 R9).
+                    .setRenderer(object : SimpleListCellRenderer<Int>() {
+                        override fun customize(list: JList<out Int>, value: Int?, index: Int, selected: Boolean, hasFocus: Boolean) {
+                            text = value?.let { links[it].note } ?: ""
+                        }
+                    })
                     .setTitle(CHOOSE_CROSS_FILE_LINK)
                     .setItemChosenCallback { index -> action(links[index]) }
                     .createPopup()
