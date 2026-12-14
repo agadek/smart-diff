@@ -30,7 +30,8 @@ class RefactoringsActionsTest : BasePlatformTestCase() {
         val manager = ActionManager.getInstance()
         val action = manager.getAction("SmartDiff.Commit.InsertRefactorings") as InsertRefactoringsAction
         val toolbar = manager.getAction("Vcs.MessageActionGroup") as DefaultActionGroup
-        assertTrue(toolbar.containsAction(action))
+        val toolbarIds = toolbar.childActionsOrStubs.map { manager.getId(it) }
+        assertTrue("toolbar has $toolbarIds", "SmartDiff.Commit.InsertRefactorings" in toolbarIds)
         val event = TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project))
         action.update(event)
         assertFalse(event.presentation.isEnabledAndVisible)
