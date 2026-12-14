@@ -1,0 +1,105 @@
+# Refactorings for commit messages: details
+
+Status: proposed, 2026-12-14
+
+Feature: [Refactorings for commit messages](11-refactorings-for-commit-messages.md)
+
+## Design
+
+Both actions build one list from the same pure formatter. They differ only in which files they list (R5) and where the text goes (R22, R23). The list is built from what the summaries already hold, so neither action compares a file that the trees have summarized.
+
+### Data
+
+`FileSummary` gains `relationships: List<Relationship>`, the analyzed result's `relationships` as `ChangesSummaryService.summarize` receives them, empty for a file that is not analyzed, generated or has a reason. `withItems` keeps it. It is unfiltered: the change type filter, the relationship kind filter and the reviewed marks never touch it (R16). The trees compare with `detectCodeMoves = false`, so it holds no code moves, and the formatter still skips them (R7).
+
+A summary computed before this field existed is never kept across IDE restarts, so no migration is needed.
+
+### Collecting the files
+
+`RefactoringsCopy.entries(project, changes, known, cancellation)` returns one `RefactoringsMarkdown.FileEntry` per listed file, on a pooled thread:
+
+- **Copy Refactorings** takes the files of `StructuralSummaryCopy.selectedFiles(tree)` in tree order (R2, R15). A file row with a `FileSummary` uses it; pending files are awaited through the tree's scope as "Copy Structural Summary" does ([changes-tree/10 details](10-copy-summary-details.md), R21).
+- **Insert Refactorings** takes `VcsDataKeys.COMMIT_WORKFLOW_UI`'s `getIncludedChanges()`, read on the event dispatch thread when the action runs, sorted by `StructuralSummaryCopy.path` (R15), and awaits their summaries in the Local Changes scope through `ChangesSummaryService.awaitSummaries(changes, cancellation)` (R21).
+- Both cut the files at `SummaryMarkdown.MAX_FILES`, 500 (R5).
+- A file whose summary is absent, generated (`FileSummary.text` starts with `generated`) or has a reason counts as not analyzed and adds no entry (R18, R26).
+
+The task runs under `Task.Backgroundable` with cancellation, as changes-tree/10 R14 does. Cancelling it changes nothing.
+
+### Cross-file links (R12, R13, R17)
+
+Cross-file links are matched again over the listed files only, from the `FileSummary.candidates` each summary already holds: `CrossFileMoves.links(files, candidates)` with the listed files as the change set. The rows' existing notes are not read, because a tree's notes may point to a file that is not listed, which the list leaves out. With `SmartDiffSettings.linkCrossFileMoves` off, no links are matched (R17).
+
+A link is listed once, from its added end (`CrossFileLink.removed == false`): the added declaration of a move, the target of an extraction. Its bullet is placed under whichever of its two files comes first in the list's file order (R15).
+
+### Formatter
+
+`RefactoringsMarkdown` in `ui/changes/RefactoringsMarkdown.kt` is pure Kotlin with no IntelliJ API. It takes the entries and the cross-file links and returns `Output(text, bullets, omittedBullets)`.
+
+For each file, in order:
+
+1. `RefactoringsModel.visibleRelationships(result)` order: relationships sorted by their first new-side position (R15). The formatter sorts `FileSummary.relationships` the same way, without a result.
+2. A relationship is skipped when its confidence is `LOW`, or its kinds are empty or exactly `{CODE_MOVE}`; `CODE_MOVE` is dropped from a relationship of several kinds (R6, R7).
+3. The bullet's phrase comes from the table below; names are `RefactoringsModel`'s `name(subject)`, made internal for this, each in `SummaryMarkdown.code` (R10, R20).
+4. The suffix is ` (candidate)`, ` (N usages)` or ` (candidate, N usages)`, from `Confidence.MEDIUM` and the count of `Evidence.Reference` (R8, R9). `1 usage` is singular.
+5. Then the cross-file bullets placed under this file, in new-side order of their added end.
+
+| Kinds | Phrase |
+| --- | --- |
+| rename | ``Rename `old` to `new` in `file` `` |
+| move, same name | ``Move `name` in `file` `` |
+| kind change, same name | ``Change kind of `name` from class to interface in `file` ``, the kind names of `OutlineModel.kindName` |
+| extraction | ``Extract `new` from `old` in `file` `` |
+| inlining | ``Inline `old` into `new` in `file` `` |
+| several kinds, or one kind with names that differ where the row above has one name | The verbs in the order rename, move, change kind of, extract, inline, as `Rename and move`, lower case after the first, then `` `old` to `new` `` or `` `name` `` when the names are equal (R11) |
+| cross-file move | ``Move `name` from `old file` to `new file` `` |
+| cross-file extraction | ``Extract `target` in `new file` from `source` in `old file` `` |
+
+A relationship with more than one old or new endpoint names its first ones and adds ` +N more` before the suffix, as the refactorings view title does.
+
+File names (R14): a file is named by `CrossFileFile.name`, its file name. When two listed files share a name, both are named by their path from the project directory, as relationships/09 R12 does. Only files that appear in a bullet take part in the check.
+
+Text outside code spans, the verbs, `in`, `from`, `to` and the suffix, is fixed and needs no escaping; kind names go through `SummaryMarkdown`'s escaping (R20).
+
+### Limits
+
+`MAX_BULLETS = 200` (R19). Bullets past it are counted, not written, and the text ends with `- _N more refactorings left out._`, or `- _1 more refactoring left out._`. 200 lines are already far longer than a readable commit message body; the limit only keeps a huge refactoring from freezing the commit message editor.
+
+### Copy Refactorings (R1, R2, R22, R25 to R27)
+
+`CopyRefactoringsAction` is added to the `SmartDiff.ChangesTree.CopySummary` group after `CopyStructuralSummaryAction`, so it reaches every menu the group is installed in by `CopySummaryMenus` (R1). Its `update` is `StructuralSummaryCopy.hasSelectedFile` (R2). On success it writes the text through `StructuralSummaryCopy.clipboardWriter` and one line through `statusWriter` (R22). An empty list writes only `No refactorings found` (R25).
+
+### Insert Refactorings (R3, R4, R23 to R27)
+
+`InsertRefactoringsAction` is registered in `smartdiff-vcs.xml` with `<add-to-group group-id="Vcs.MessageActionGroup" anchor="last"/>`. That group is the commit message toolbar of the Commit tool window, which references it from `ChangesView.CommitToolbar`, and of the commit dialog (R3). Its `update` runs on `ActionUpdateThread.EDT` and enables the action when `VcsDataKeys.COMMIT_WORKFLOW_UI` is present and `getIncludedChanges()` is not empty, and `VcsDataKeys.COMMIT_MESSAGE_DOCUMENT` is present and writable (R4).
+
+On success, on the event dispatch thread, it appends to the document inside one `WriteCommandAction.runWriteCommandAction(project, "Insert Refactorings", null, …)`, which is one undoable step (R23):
+
+- message empty or only white space: the document's text is replaced by the list (R24);
+- otherwise: trailing white space is kept as it is, and `"\n\n" + list` is inserted after the last non-blank character when the message ends without a blank line, `"\n" + list` when it ends with one line break, and `list` when it already ends with a blank line, so exactly one blank line separates them (R23).
+
+When the document changed between starting and finishing, the list is still appended to its current text; the included changes are the ones read when the action started.
+
+The status line is `Refactorings inserted (N)`, with the same `No refactorings found` and `, N files not analyzed` forms (R25, R26).
+
+### Platform APIs
+
+`VcsDataKeys.COMMIT_WORKFLOW_UI`, `CommitWorkflowUi.getIncludedChanges()`, `VcsDataKeys.COMMIT_MESSAGE_DOCUMENT` and the `Vcs.MessageActionGroup` group are in the platform's VCS API from 2025.1 onwards. The implementation adds them to the [platform API inventory](../../PLATFORM-API.md), and Plugin Verifier checks them on every supported build. When a key is missing at run time the action stays hidden.
+
+### Nothing leaves the IDE (R27)
+
+Both actions use only the clipboard, the commit message document and the status bar. The text holds names and file paths, never code. There is no heading, so the author chooses one, such as `Refactorings:`, when the message needs it.
+
+## Tests
+
+| Requirement | Check |
+| --- | --- |
+| R6 to R11, R14, R15, R19, R20 | `RefactoringsMarkdownTest`: the feature file's example exactly; each kind's phrase; several kinds; `+N more`; low confidence and code moves skipped; medium confidence and usage counts, singular and plural; files in the given order and relationships in new-side order; two files with one name; 200 and 201 bullets and the ending line; names with backticks and Markdown punctuation |
+| R12, R13, R15, R17 | `RefactoringsMarkdownTest` over `FileSummary` candidates of two files: a move and an extraction listed once, under the first file; a link to a file that is not listed is left out; no cross-file bullets with the setting off |
+| R16 | `RefactoringsMarkdownTest`: a summary whose rows a hidden change type and a reviewed mark filter still lists all its relationships |
+| R18, R26 | `RefactoringsCopyTest`: generated, failed, timed-out and too-large files add no bullet and are counted in the status line |
+| R1, R2, R22, R25 | `CopyRefactoringsActionTest`: registration after "Copy Structural Summary" in each menu, enabled state, plain-text clipboard, the status line and nothing copied for an empty list |
+| R21 | `CopyRefactoringsActionTest`: a pending summary is computed off the UI thread under cancellable progress |
+| R3, R4, R23, R24 | `InsertRefactoringsActionTest`: registration in `Vcs.MessageActionGroup`; disabled without included changes or without a document; appending to an empty message, to one with no final line break, one line break and a blank line; a single Undo restores the message |
+| R5 | `RefactoringsCopyTest`: 501 files list the first 500; included changes in path order |
+| R27 | `CopyStructuralSummaryArchitectureTest` extended to the new classes: no network, process, notification or file-writing API; formatter output has no heading, footer or plugin name |
+| R3, R23 | Manual check: in a project with the example's commit, click "Insert Refactorings" in the Commit tool window and in the commit dialog, check the text and that Undo removes it |

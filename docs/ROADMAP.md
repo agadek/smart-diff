@@ -33,7 +33,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Riskiest changes first](#riskiest-changes-first) | Specified and implemented: [outline/23](specs/outline/23-riskiest-changes-first.md); [UI idea 3](UI-IDEAS.md#3-riskiest-changes-first) |
 | [Labels and folding in the code](#labels-and-folding-in-the-code) | Specified and implemented: [outline/24](specs/outline/24-labels-in-the-code.md), [outline/25](specs/outline/25-fold-quiet-declarations.md); [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
 | [Overview by change type across files](#overview-by-change-type-across-files) | Not specified yet; [UI idea 5](UI-IDEAS.md#5-overview-by-change-type-across-files) |
-| [Refactorings in commit messages](#refactorings-in-commit-messages) | Not specified yet |
+| [Refactorings in commit messages](#refactorings-in-commit-messages) | Specified: [changes-tree/11](specs/changes-tree/11-refactorings-for-commit-messages.md) (proposed) |
 | [Fold changes outside declarations](#fold-changes-outside-declarations) | Not specified yet; extends [outline/25](specs/outline/25-fold-quiet-declarations.md) |
 | [Refactoring-only commits](#refactoring-only-commits) | Not specified yet |
 | [Later](#later) | Not specified yet |
@@ -109,7 +109,7 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 
 ### Refactorings in commit messages
 
-*(RefactorInsight review)* A Markdown list of the change set's relationships (renames, moves, extractions and inlinings, across files too), ready for a commit message or pull request description, building on [copy as Markdown](#copy-the-structural-summary-as-markdown). Size S. RefactorInsight users ask for it (issue #141); moved up from [Later](#later) because the Markdown summary already holds most of it. Open: whether it is a separate action or an option of "Copy Structural Summary", and whether the Commit tool window offers it next to the commit message; [changes-tree/10](specs/changes-tree/10-copy-summary.md) lists inserting the text into a commit message automatically as out of scope, so offering it there needs a change to that spec.
+*(RefactorInsight review)* A Markdown list of the change set's relationships (renames, moves, extractions and inlinings, across files too), ready for a commit message or pull request description, building on [copy as Markdown](#copy-the-structural-summary-as-markdown). Size S. RefactorInsight users ask for it (issue #141); moved up from [Later](#later) because the Markdown summary already holds most of it. Specified as [changes-tree/11](specs/changes-tree/11-refactorings-for-commit-messages.md): a separate "Copy Refactorings" action in the trees' context menus, next to "Copy Structural Summary", and an "Insert Refactorings" button in the commit message toolbar that appends the list for the changes included for commit.
 
 ### Fold changes outside declarations
 
