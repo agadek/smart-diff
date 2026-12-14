@@ -423,6 +423,11 @@ _Avoid_: refactoring filter, relationship filter
 A mark the reviewer puts on a change in the structural outline, the Changes tree or a review tree to say they have read it, kept until that declaration's text changes again.
 _Avoid_: approved, checked, done
 
+### Review-later flag
+
+A flag the reviewer puts on a change in the structural outline, the Changes tree or a review tree to come back to it, kept until that declaration's text changes again; a flagged change is not reviewed.
+_Avoid_: bookmark, todo, pending
+
 ### Label legend
 
 The popup, opened from the structural outline's help button, that explains each label, confidence word and row colour.
