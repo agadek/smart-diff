@@ -45,6 +45,10 @@ Each optional plugin subproject's own architecture test checks its plugin's row,
 - `php`: the `com.jetbrains.php..` row;
 - `sql`: the `com.intellij.sql..` row.
 
+## Planned
+
+[Comment on a change](specs/outline/27-comment-on-a-change.md) and [comment marks in the outline](specs/outline/28-comment-marks.md) will use the collaboration tools' experimental editor review model, `com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel` (with its `KEY` and `WithMultilineComments`) and `CodeReviewEditorGutterControlsModel` (with `ControlsState`), only in `io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter`, under the feature `REVIEW_COMMENTS`; without them the outline has no comment actions or marks, as outside a pull request ([ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)). There is no public replacement in 2025.1. The implementation adds their rows to the inventory from its Plugin Verifier reports and removes this paragraph.
+
 ## Replaced
 
 - `com.intellij.lang.LanguageStructureViewBuilder#INSTANCE` (deprecated) was replaced by `LanguageStructureViewBuilder.getInstance()`, public in 2025.1, in `StructureViewDeclarationProvider` (R9).
