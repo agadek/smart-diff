@@ -36,7 +36,7 @@ Next and previous use the row order of `ReviewNavigation` (outline/16 details §
 
 ### 6. Setting (R1, R18)
 
-`SettingsState.reviewCommentMarks = true`, the checkbox "Show review comments in the outline" in the "Interface" group after "Fold quiet declarations in the code" until "Show review buttons on rows" exists (settings/01 R44). A settings change calls `pollComments()`, which drops the lines when the setting is off and reads them again when it is on, so open outlines redraw from the kept result (R18). With it off nothing is drawn, the status line part is left out and the three actions are hidden (R17).
+`SettingsState.reviewCommentMarks = true`, the checkbox "Show review comments in the outline" in the "Interface" group after "Fold quiet declarations in the code" until "Show review buttons on changes" exists (settings/01 R44). A settings change calls `pollComments()`, which drops the lines when the setting is off and reads them again when it is on, so open outlines redraw from the kept result (R18). With it off nothing is drawn, the status line part is left out and the three actions are hidden (R17).
 
 ### 7. Failures (R19)
 

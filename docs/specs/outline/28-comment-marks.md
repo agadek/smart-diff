@@ -8,7 +8,7 @@ Status: implemented, 2026-12-14
 
 ## Requirements
 
-- **R1** "Show review comments in the outline", in the "Interface" group of the settings page after "Show review buttons on rows", is on by default.
+- **R1** "Show review comments in the outline", in the "Interface" group of the settings page after "Show review buttons on changes", is on by default.
 - **R2** While it is on, in a review diff each change row whose range contains a line with a review thread, on either side, ends with a comment mark: the number of such lines and a comment icon.
 - **R3** A line counts only for the innermost row whose range contains it, on the side of the editor the thread is in.
 - **R4** A container shown only for its children never gets a comment mark of its own.
