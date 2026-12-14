@@ -2,15 +2,16 @@ package io.github.agadek.smartdiff.ui.changes
 
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.DataKey
 import com.intellij.openapi.actionSystem.PlatformDataKeys
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.vcs.VcsDataKeys
 import com.intellij.openapi.vcs.changes.Change
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
@@ -127,6 +128,33 @@ class CopyRefactoringsAction : DumbAwareAction(
     }
 }
 
+/**
+ * The commit workflow's data, read without the platform's `VcsDataKeys` and `CommitWorkflowUi`: in 2026.3 they are in the
+ * `intellij.platform.vcs` content module, which the `com.intellij.modules.vcs` dependency does not resolve for Plugin
+ * Verifier. The keys are taken by the names `VcsDataKeys` gives them, and the public `getIncludedChanges` is called by
+ * reflection (changes-tree/11 details, Platform APIs).
+ */
+internal object CommitMessageData {
+    val WORKFLOW_UI: DataKey<Any> = DataKey.create("Vcs.CommitWorkflowUI")
+    val MESSAGE_DOCUMENT: DataKey<Document> = DataKey.create("COMMIT_MESSAGE_DOCUMENT")
+
+    @Volatile
+    private var warned = false
+
+    /** The changes included for commit in [ui], or null when it has no public `getIncludedChanges()`. */
+    fun includedChanges(ui: Any): List<Change>? = try {
+        val method = ui.javaClass.getMethod("getIncludedChanges")
+        method.trySetAccessible()
+        (method.invoke(ui) as? Collection<*>)?.filterIsInstance<Change>()
+    } catch (e: ReflectiveOperationException) {
+        if (!warned) {
+            warned = true
+            thisLogger().warn("The commit workflow has no getIncludedChanges(); Insert Refactorings stays hidden", e)
+        }
+        null
+    }
+}
+
 /** Append the refactorings of the changes included for commit to the commit message (changes-tree/11 R3, R4, R23). */
 class InsertRefactoringsAction : DumbAwareAction(
     "Insert Refactorings",
@@ -136,16 +164,16 @@ class InsertRefactoringsAction : DumbAwareAction(
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
 
     override fun update(e: AnActionEvent) {
-        val ui = e.getData(VcsDataKeys.COMMIT_WORKFLOW_UI)
-        val document = e.getData(VcsDataKeys.COMMIT_MESSAGE_DOCUMENT)
-        e.presentation.isVisible = e.project != null && ui != null && document != null
-        e.presentation.isEnabled = e.presentation.isVisible && document!!.isWritable && ui!!.getIncludedChanges().isNotEmpty()
+        val included = e.getData(CommitMessageData.WORKFLOW_UI)?.let(CommitMessageData::includedChanges)
+        val document = e.getData(CommitMessageData.MESSAGE_DOCUMENT)
+        e.presentation.isVisible = e.project != null && included != null && document != null
+        e.presentation.isEnabled = e.presentation.isVisible && document!!.isWritable && included!!.isNotEmpty()
     }
 
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
-        val document = e.getData(VcsDataKeys.COMMIT_MESSAGE_DOCUMENT) ?: return
-        val included = e.getData(VcsDataKeys.COMMIT_WORKFLOW_UI)?.getIncludedChanges().orEmpty()
+        val document = e.getData(CommitMessageData.MESSAGE_DOCUMENT) ?: return
+        val included = e.getData(CommitMessageData.WORKFLOW_UI)?.let(CommitMessageData::includedChanges).orEmpty()
         if (included.isEmpty()) return
         val changes = sorted(project, included).take(SummaryMarkdown.MAX_FILES)
         RefactoringsCopy.run(project, "Collecting Refactorings", { cancellation ->

@@ -7,7 +7,7 @@ import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.command.CommandEvent
 import com.intellij.openapi.command.CommandListener
 import com.intellij.openapi.editor.EditorFactory
-import com.intellij.openapi.vcs.VcsDataKeys
+import com.intellij.openapi.vcs.changes.Change
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
@@ -38,10 +38,18 @@ class RefactoringsActionsTest : BasePlatformTestCase() {
         val document = EditorFactory.getInstance().createDocument("Fix")
         val onlyDocument = TestActionEvent.createTestEvent(
             action,
-            SimpleDataContext.builder().add(CommonDataKeys.PROJECT, project).add(VcsDataKeys.COMMIT_MESSAGE_DOCUMENT, document).build(),
+            SimpleDataContext.builder().add(CommonDataKeys.PROJECT, project).add(CommitMessageData.MESSAGE_DOCUMENT, document).build(),
         )
         action.update(onlyDocument)
         assertFalse("no commit workflow, no action", onlyDocument.presentation.isEnabledAndVisible)
+    }
+
+    // changes-tree/11 R3, R4: the keys keep the platform's names, and the included changes come from the public method.
+    fun `test R3 R4 the commit message data reads the platform keys and the included changes`() {
+        assertEquals("Vcs.CommitWorkflowUI", CommitMessageData.WORKFLOW_UI.name)
+        assertEquals("COMMIT_MESSAGE_DOCUMENT", CommitMessageData.MESSAGE_DOCUMENT.name)
+        assertEquals(emptyList<Change>(), CommitMessageData.includedChanges(FakeWorkflowUi()))
+        assertNull(CommitMessageData.includedChanges(Any()))
     }
 
     // changes-tree/11 R23, R24
@@ -65,4 +73,9 @@ class RefactoringsActionsTest : BasePlatformTestCase() {
         RefactoringsCopy.insert(project, empty, list)
         assertEquals(list, empty.text)
     }
+}
+
+/** Stands in for the platform's commit workflow UI, which has a public `getIncludedChanges()`. */
+class FakeWorkflowUi {
+    fun getIncludedChanges(): List<Change> = emptyList()
 }
