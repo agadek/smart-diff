@@ -17,8 +17,8 @@ Status: implemented, 2026-12-04
 - **R7** A declaration is not part of a cross-file move when another removed or added declaration of the change set has the same kind, name, signature and receiver.
 - **R8** A declaration of fewer than 10 tokens is never part of a cross-file move.
 - **R9** A declaration inside a container that is part of a cross-file move is not matched on its own.
-- **R10** The removed declaration keeps its `removed` [label](../../GLOSSARY.md#label) and gets the note `moved to <file>`.
-- **R11** The added declaration keeps its `added` label and gets the note `moved from <file>`.
+- **R10** The removed declaration keeps its `removed` [label](../../GLOSSARY.md#label) and gets the note `moved to <file>`; [relationships/11](11-edits-in-moved-code.md) adds whether the code changed.
+- **R11** The added declaration keeps its `added` label and gets the note `moved from <file>`; [relationships/11](11-edits-in-moved-code.md) adds whether the code changed.
 - **R12** The note names the other file by its name, or by its path when another file of the change set has the same name.
 - **R13** The Changes tree's and the review trees' declaration rows show the same notes.
 - **R14** "Go to Moved Declaration" in the row's context menu opens the other file's diff with the other declaration selected in its outline.

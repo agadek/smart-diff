@@ -147,11 +147,11 @@ class CrossFileMovesTest {
         val names = files("src/OrderService.java", "src/OrderRepository.java")
         val links = CrossFileMoves.links(names, listOf(candidates(service), candidates(repository)))
         val removedRow = CrossFileMoves.annotate(items(service), links[0]).single()
-        assertEquals("moved to OrderRepository.java", removedRow.note)
+        assertEquals("moved unchanged to OrderRepository.java", removedRow.note)
         assertEquals(listOf(Tag.REMOVED), removedRow.tags)
         assertSame(links[0].values.single().single(), removedRow.crossFileMove)
         val addedRow = CrossFileMoves.annotate(items(repository), links[1]).single()
-        assertEquals("moved from OrderService.java", addedRow.note)
+        assertEquals("moved unchanged from OrderService.java", addedRow.note)
         assertEquals(listOf(Tag.ADDED), addedRow.tags)
         assertEquals("findByCustomer", addedRow.crossFileMove!!.other.subject.name)
     }
@@ -191,10 +191,56 @@ class CrossFileMovesTest {
         val target = targets.single()
         assertEquals(links[0].values.single().single().own.range, target.oldRange)
         assertNull(target.newRange)
-        assertEquals("moved to OrderRepository.java", target.rows.single().title)
+        assertEquals("moved unchanged to OrderRepository.java", target.rows.single().title)
         assertEquals(setOf(RelationshipKind.MOVE), target.rows.single().kinds)
         val existing = RelationshipTarget(target.oldRange, null, listOf(RelationshipRow("inlined into total", OutlinePath(emptyList()), setOf(RelationshipKind.INLINE))))
         val merged = CrossFileMoves.targets(rows, listOf(existing)).single()
-        assertEquals(listOf("inlined into total", "moved to OrderRepository.java"), merged.rows.map { it.title })
+        assertEquals(listOf("inlined into total", "moved unchanged to OrderRepository.java"), merged.rows.map { it.title })
+    }
+
+    private fun notes(removed: String, added: String): kotlin.Pair<String?, String?> {
+        val service = file(removed = listOf(method("findByCustomer") to removed))
+        val repository = file(added = listOf(method("findByCustomer") to added))
+        val links = CrossFileMoves.links(files("OrderService.java", "OrderRepository.java"), listOf(candidates(service), candidates(repository)))
+        return CrossFileMoves.annotate(items(service), links[0]).single().note to CrossFileMoves.annotate(items(repository), links[1]).single().note
+    }
+
+    @Test
+    fun `test relationships 11 R1 R3 a move without edits says unchanged on both ends`() {
+        assertEquals("moved unchanged to OrderRepository.java" to "moved unchanged from OrderService.java", notes(find, find))
+    }
+
+    @Test
+    fun `test relationships 11 R2 R3 a move with one edit says so on both ends`() {
+        assertEquals("moved with 1 edit to OrderRepository.java" to "moved with 1 edit from OrderService.java", notes(find, findEdited))
+    }
+
+    @Test
+    fun `test relationships 11 R2 each changed place is one edit`() {
+        val twoEdits = findEdited.replace("Customer customer", "Customer owner").replace("equals(customer)", "equals(owner)")
+        assertEquals("moved with 3 edits to OrderRepository.java", notes(find, twoEdits).first)
+        val old = intArrayOf(1, 2, 3, 4, 5, 6)
+        assertEquals(0, CrossFileMoves.edits(old, old.copyOf()))
+        assertEquals(1, CrossFileMoves.edits(old, intArrayOf(1, 2, 9, 9, 5, 6)))
+        assertEquals(2, CrossFileMoves.edits(old, intArrayOf(0, 1, 2, 3, 4, 5)))
+        assertEquals(1, CrossFileMoves.edits(old, intArrayOf(1, 2, 3, 4, 5, 6, 7)))
+        assertEquals(1, CrossFileMoves.edits(old, intArrayOf(1, 2, 3)))
+    }
+
+    @Test
+    fun `test relationships 11 R4 whitespace and line breaks are not edits`() {
+        val reformatted = find.replace("\n    ", "\n        ").replace(".filter(", "\n            .filter(")
+        assertEquals("moved unchanged to OrderRepository.java", notes(find, reformatted).first)
+    }
+
+    @Test
+    fun `test relationships 11 R5 a move whose edits are past the limit is not counted`() {
+        val old = IntArray(CrossFileMoves.MAX_EDIT_TOKENS) { it }
+        val new = IntArray(CrossFileMoves.MAX_EDIT_TOKENS) { -1 - it }
+        assertNull(CrossFileMoves.edits(old, new))
+        assertNull(CrossFileMoves.edits(null, old))
+        val link = CrossFileLink(true, candidates(file(removed = listOf(method("findByCustomer") to find))).single(), 0,
+            candidates(file(added = listOf(method("findByCustomer") to find))).single(), 1, files("A.java", "OrderRepository.java"), "OrderRepository.java")
+        assertEquals("moved to OrderRepository.java", link.note)
     }
 }
