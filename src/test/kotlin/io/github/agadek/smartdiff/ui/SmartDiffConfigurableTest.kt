@@ -239,6 +239,31 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 28 R1 the checkbox is in the Interface group`() {
+        // outline/28-comment-marks R1; settings/01-settings-page R44
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Show review comments in the outline")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(
+                "after the fold checkbox, while the review buttons checkbox does not exist",
+                boxes.indexOf("Fold quiet declarations in the code") + 1,
+                boxes.indexOf("Show review comments in the outline"),
+            )
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.reviewCommentMarks)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 25 R1 the checkbox is in the Interface group`() {
         // outline/25-fold-quiet-declarations R1; settings/01-settings-page R42
         val configurable = SmartDiffConfigurable()

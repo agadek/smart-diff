@@ -87,6 +87,8 @@ class ArchitectureRules(private val root: String) {
         "com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel" to listOf("$root.ui.review.ReviewCommentsAdapter"),
         "com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel.Companion" to listOf("$root.ui.review.ReviewCommentsAdapter"),
         "com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel.WithMultilineComments" to listOf("$root.ui.review.ReviewCommentsAdapter"),
+        "com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsModel" to listOf("$root.ui.review.ReviewCommentsAdapter"),
+        "com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsModel.ControlsState" to listOf("$root.ui.review.ReviewCommentsAdapter"),
     )
 
     /** One rule per entry of [platformApiAdapters], by API (platform/01 R7). */
