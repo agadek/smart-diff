@@ -1,0 +1,373 @@
+package io.github.agadek.smartdiff.ui
+
+import com.intellij.diff.DiffContext
+import com.intellij.diff.DiffExtension
+import com.intellij.diff.DiffManager
+import com.intellij.diff.FrameDiffTool
+import com.intellij.diff.requests.DiffRequest
+import com.intellij.diff.requests.SimpleDiffRequest
+import com.intellij.diff.tools.fragmented.UnifiedDiffViewer
+import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.util.Disposer
+import com.intellij.testFramework.ExtensionTestUtil
+import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.TestActionEvent
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import io.github.agadek.smartdiff.engine.api.Cancellation
+import io.github.agadek.smartdiff.engine.api.ChangeNode
+import io.github.agadek.smartdiff.engine.api.ComparisonEngine
+import io.github.agadek.smartdiff.engine.api.ComparisonRequest
+import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Content
+import io.github.agadek.smartdiff.engine.api.DeclarationKind
+import io.github.agadek.smartdiff.engine.api.EngineId
+import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.Status
+import io.github.agadek.smartdiff.engine.api.Subject
+import io.github.agadek.smartdiff.engine.api.TextRange
+import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
+import java.awt.event.InputEvent
+import java.awt.event.MouseEvent
+
+/** The review buttons of outline/26 R37 to R44 in the editors of an open diff. */
+class EditorReviewButtonsTest : BasePlatformTestCase() {
+
+    private val created = mutableListOf<Pair<DiffRequest, FrameDiffTool.DiffViewer>>()
+    private val contexts = mutableListOf<DiffContext>()
+    private val settings get() = SmartDiffSettings.getInstance()
+    private var savedSettings: SmartDiffSettings.SettingsState? = null
+
+    override fun setUp() {
+        super.setUp()
+        savedSettings = settings.state
+        settings.loadState(SmartDiffSettings.SettingsState())
+        ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
+        val extension = object : DiffExtension() {
+            override fun onViewerCreated(viewer: FrameDiffTool.DiffViewer, context: DiffContext, request: DiffRequest) {
+                created += request to viewer
+                contexts += context
+            }
+        }
+        ExtensionTestUtil.addExtensions(DiffExtension.EP_NAME, listOf(extension), testRootDisposable)
+        ExtensionTestUtil.maskExtensions(
+            ComparisonEngineFactory.EP_NAME,
+            listOf(object : ComparisonEngineFactory {
+                override fun create(p: com.intellij.openapi.project.Project?) = ButtonEngine()
+            }),
+            testRootDisposable,
+        )
+    }
+
+    override fun tearDown() {
+        try {
+            savedSettings?.let(settings::loadState)
+            ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
+        } catch (e: Throwable) {
+            addSuppressedException(e)
+        } finally {
+            super.tearDown()
+        }
+    }
+
+    fun `test outline 26 R39 the innermost markable declaration under the pointer gets the buttons`() {
+        // outline/26-review-buttons R39
+        val shown = open(history()).awaitResult()
+        val buttons = shown.outline.editorButtons
+        val inner = buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 20"))
+        assertEquals("method inner()", inner?.title)
+        assertEquals("the class around it when the pointer is outside the method", "class Inner", buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("class Inner") + 2)?.title)
+        assertNull("no declaration at the top", buttons.rowAt(EditorReviewButtons.Side.NEW, 0))
+    }
+
+    fun `test outline 26 R37 R39 the pointer past the end of a one-line declaration stays on it`() {
+        // outline/26-review-buttons R37, R39: inner() fits on one line inside the changed class Inner.
+        val shown = open(history()).awaitResult()
+        val buttons = shown.outline.editorButtons
+        val editor = shown.viewer.editor2
+        val lineEnd = lineEnd(editor, NEW, INNER_NEW)
+        assertEquals("method inner()", buttons.rowAt(EditorReviewButtons.Side.NEW, lineEnd, NEW)?.title)
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 20"))
+        val inlay = buttons.shown
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, lineEnd)
+        assertSame("moving to the end of the line keeps the buttons where they are", inlay, buttons.shown)
+        assertEquals("method inner()", (buttons.shown?.renderer as? EditorReviewButtons.ButtonsRenderer)?.item?.title)
+    }
+
+    fun `test outline 26 R37 R38 R40 the buttons end the header line on the sides the declaration has`() {
+        // outline/26-review-buttons R37, R38, R40
+        val shown = open(history()).awaitResult()
+        val buttons = shown.outline.editorButtons
+        val oldTitles = OLD.indices.mapNotNull { buttons.rowAt(EditorReviewButtons.Side.OLD, it)?.title }.toSet()
+        val newTitles = NEW.indices.mapNotNull { buttons.rowAt(EditorReviewButtons.Side.NEW, it)?.title }.toSet()
+        assertTrue("a removed declaration has buttons only on the old side", "method eps()" in oldTitles && "method eps()" !in newTitles)
+        assertTrue("an added declaration only on the new side", "method delta()" in newTitles && "method delta()" !in oldTitles)
+        assertTrue("a matched one on both", "method beta()" in oldTitles && "method beta()" in newTitles)
+
+        // beta has a doc comment that names it: the buttons go on the line with the header, as a code label does.
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 2"))
+        val inlay = buttons.shown
+        assertNotNull(inlay)
+        assertEquals(lineEnd(shown.viewer.editor2, NEW, "int beta()"), inlay!!.offset)
+
+        // R38: the same header line with code labels off.
+        settings.labelsInCode = false
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 2"))
+        assertEquals("with code labels off", lineEnd(shown.viewer.editor2, NEW, "int beta()"), buttons.shown?.offset)
+        assertEquals("the documents are unchanged", listOf(OLD, NEW), listOf(shown.viewer.editor1.document.text, shown.viewer.editor2.document.text))
+    }
+
+    fun `test outline 26 R41 a click marks and flags without moving the caret`() {
+        // outline/26-review-buttons R41
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        val editor = shown.viewer.editor2
+        editor.caretModel.moveToOffset(0)
+        val scroll = editor.scrollingModel.verticalScrollOffset
+        val buttons = outline.editorButtons
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+
+        buttons.click(RowButtons.Button.REVIEWED)
+        assertTrue("the declaration is reviewed: ${rows(outline)}", rows(outline).any { it.startsWith("method delta()") && it.endsWith("reviewed") })
+        assertEquals("the outline selects its row", "method delta()", outline.panel.selectedItem()?.title)
+        assertEquals("the caret stays", 0, editor.caretModel.offset)
+        assertEquals("the scroll position stays", scroll, editor.scrollingModel.verticalScrollOffset)
+        assertNotNull("the buttons stay on the declaration", buttons.shown)
+
+        buttons.click(RowButtons.Button.LATER)
+        assertTrue("flagging replaces the mark: ${rows(outline)}", rows(outline).any { it.startsWith("method delta()") && it.endsWith("review later") })
+        assertEquals(0, editor.caretModel.offset)
+    }
+
+    fun `test outline 26 R41 in the refactorings view the selection stays`() {
+        // outline/26-review-buttons R41
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        outline.setOutlineView(OutlineView.REFACTORINGS)
+        outline.panel.tree.clearSelection()
+        val buttons = outline.editorButtons
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        buttons.click(RowButtons.Button.REVIEWED)
+        assertNull("the selection stays as it is", outline.panel.selectedItem())
+        assertTrue("the declaration is marked", outline.reviewed.reviewed.isNotEmpty())
+    }
+
+    fun `test outline 26 R39 a declaration hidden by the filter gets no buttons`() {
+        // outline/26-review-buttons R39
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        // delta() is labelled added and changed, so both types are hidden.
+        outline.setHidden(ChangeType.ADDED, true)
+        outline.setHidden(ChangeType.CHANGED, true)
+        assertNull(outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4")))
+        outline.setHidden(ChangeType.ADDED, false)
+        outline.setHidden(ChangeType.CHANGED, false)
+        outline.editorButtons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        outline.editorButtons.click(RowButtons.Button.REVIEWED)
+        outline.setHideReviewed(true)
+        assertNull("Hide Reviewed hides its buttons", outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4")))
+    }
+
+    fun `test outline 26 R39 Show Only Review Later leaves buttons only on flagged declarations`() {
+        // outline/26-review-buttons R39
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        outline.editorButtons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        outline.editorButtons.click(RowButtons.Button.LATER)
+        outline.setOnlyReviewLater(true)
+        assertNull("an unflagged declaration has none", outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 2")))
+        assertEquals("method delta()", outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))?.title)
+    }
+
+    fun `test outline 26 R41 with find hiding the row a click marks it and keeps the selection`() {
+        // outline/26-review-buttons R41
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        val panel = outline.panel
+        panel.findAction.actionPerformed(TestActionEvent.createTestEvent(panel.findAction))
+        panel.findField.text = "beta"
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        panel.tree.clearSelection()
+        outline.editorButtons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        outline.editorButtons.click(RowButtons.Button.REVIEWED)
+        assertNull("the selection stays as it is", panel.selectedItem())
+        assertEquals("delta() is marked", 1, outline.reviewed.reviewed.size)
+    }
+
+    fun `test outline 26 R41 a press on the inlay through the editor keeps the caret`() {
+        // outline/26-review-buttons R41: the press goes through the editor's own mouse handling.
+        val shown = open(history()).awaitResult()
+        val editor = shown.viewer.editor2
+        editor.caretModel.moveToOffset(0)
+        val buttons = shown.outline.editorButtons
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        val bounds = buttons.shown?.bounds ?: return
+        val area = EditorReviewButtons.areas(bounds).first { it.first == RowButtons.Button.REVIEWED }.second
+        val x = area.x + area.width / 2
+        val y = area.y + area.height / 2
+        val component = editor.contentComponent
+        for (id in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+            val modifiers = if (id == MouseEvent.MOUSE_PRESSED) InputEvent.BUTTON1_DOWN_MASK else 0
+            component.dispatchEvent(MouseEvent(component, id, System.currentTimeMillis(), modifiers, x, y, 1, false, MouseEvent.BUTTON1))
+        }
+        assertEquals("the caret stays", 0, editor.caretModel.offset)
+        assertEquals("the press marked delta()", 1, shown.outline.reviewed.reviewed.size)
+    }
+
+    fun `test outline 26 R44 no buttons in the unified viewer`() {
+        // outline/26-review-buttons R44: the buttons listen only on the side-by-side viewer.
+        val shown = open(history())
+        val context = contexts.last()
+        val unified = UnifiedDiffViewer(context, history())
+        Disposer.register(testRootDisposable) { unified.dispose() }
+        val target = object : EditorReviewButtons.Target {
+            override val enabled = true
+            override fun isMarkable(item: OutlineItem) = true
+            override fun allReviewed(item: OutlineItem) = false
+            override fun allLater(item: OutlineItem) = false
+            override fun selectQuietly(item: OutlineItem) {}
+            override fun toggleReviewed(item: OutlineItem) {}
+            override fun toggleLater(item: OutlineItem) {}
+        }
+        assertFalse("the unified viewer", EditorReviewButtons(unified, target, testRootDisposable).listening)
+        assertTrue("the side-by-side viewer", EditorReviewButtons(shown.viewer, target, testRootDisposable).listening)
+    }
+
+    fun `test outline 26 R43 an edit removes the buttons`() {
+        // outline/26-review-buttons R43
+        val local = myFixture.addFileToProject("local/Fixture.java", NEW).virtualFile
+        val shown = open(
+            SimpleDiffRequest("local", DiffContents.vcsRevision(project, OLD, "/repo/Fixture.java"), DiffContents.localFile(project, local), "HEAD", "Current"),
+        ).awaitResult()
+        val buttons = shown.outline.editorButtons
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        assertNotNull(buttons.shown)
+
+        WriteCommandAction.runWriteCommandAction(project) {
+            shown.viewer.editor2.document.insertString(0, "// edited\n")
+        }
+        assertNull("no buttons until the next result", buttons.shown)
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, shown.viewer.editor2.document.text.indexOf("return 4"))
+        assertNull(buttons.shown)
+    }
+
+    fun `test outline 26 R44 no buttons with the setting off or the outline hidden`() {
+        // outline/26-review-buttons R44
+        val shown = open(history()).awaitResult()
+        val buttons = shown.outline.editorButtons
+        settings.showReviewButtons = false
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        assertNull(buttons.shown)
+        settings.showReviewButtons = true
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        assertNotNull(buttons.shown)
+        shown.outline.setOutlineVisible(false)
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        assertNull(buttons.shown)
+    }
+
+    fun `test outline 26 R5 R9 the tooltips name the action that undoes a set state`() {
+        // outline/26-review-buttons R5, R9, R42
+        val shown = open(history()).awaitResult()
+        val buttons = shown.outline.editorButtons
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        val item = buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))!!
+        assertEquals("Mark as Reviewed (Space)", buttons.tooltipText(RowButtons.Button.REVIEWED, item))
+        assertTrue(buttons.tooltipText(RowButtons.Button.LATER, item).startsWith("Review Later"))
+        buttons.click(RowButtons.Button.REVIEWED)
+        val after = buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))!!
+        assertEquals("Unmark Reviewed (Space)", buttons.tooltipText(RowButtons.Button.REVIEWED, after))
+    }
+
+    private fun rows(outline: OutlineController): List<String> {
+        val out = mutableListOf<String>()
+        fun visit(items: List<OutlineItem>) {
+            for (item in items) {
+                out += item.label
+                visit(item.children)
+            }
+        }
+        visit((outline.state as OutlineState.Shown).items)
+        return out
+    }
+
+    private fun lineEnd(editor: Editor, text: String, marker: String): Int =
+        editor.document.getLineEndOffset(editor.document.getLineNumber(text.indexOf(marker)))
+
+    private inner class Shown(val viewer: TwosideTextDiffViewer) {
+        val outline: OutlineController = OutlineController.of(viewer) ?: error("no outline attached")
+        fun awaitResult(): Shown = apply { PlatformTestUtil.waitWithEventsDispatching("no result", { outline.state is OutlineState.Shown }, 10) }
+    }
+
+    private fun open(request: SimpleDiffRequest): Shown {
+        val disposable: Disposable = Disposer.newDisposable(testRootDisposable)
+        val panel = DiffManager.getInstance().createRequestPanel(project, disposable, null)
+        panel.setRequest(request)
+        PlatformTestUtil.waitWithEventsDispatching("no viewer", { created.any { it.first === request } }, 10)
+        return Shown(created.last { it.first === request }.second as TwosideTextDiffViewer)
+    }
+
+    private fun history(): SimpleDiffRequest = SimpleDiffRequest(
+        "Fixture.java",
+        DiffContents.vcsRevision(project, OLD, "/repo/Fixture.java"),
+        DiffContents.vcsRevision(project, NEW, "/repo/Fixture.java"),
+        "old",
+        "new",
+    )
+
+    /** A changed method with a doc comment, a removed one, an added one and a class with a changed method in it. */
+    private class ButtonEngine : ComparisonEngine {
+        override val id = EngineId("smartdiff.test.editorButtons")
+        override val displayName = "Editor buttons (test)"
+        override val version = "1"
+        override fun supports(languageId: String) = languageId == "JAVA"
+
+        override fun compare(request: ComparisonRequest, cancellation: Cancellation): ComparisonResult {
+            val old = request.oldText
+            val new = request.newText
+            fun method(name: String, oldRange: TextRange?, newRange: TextRange?, presence: Presence, content: Content) = ChangeNode(
+                Subject.Declaration(DeclarationKind.METHOD, name, ""), oldRange, newRange, presence, content = content,
+            )
+            val inner = method("inner", rangeOf(old, INNER_OLD), rangeOf(new, INNER_NEW), Presence.MATCHED, Content.CHANGED)
+            val innerClass = ChangeNode(
+                Subject.Declaration(DeclarationKind.CLASS, "Inner", null),
+                rangeOf(old, CLASS_OLD), rangeOf(new, CLASS_NEW), Presence.MATCHED, content = Content.CHANGED,
+                children = listOf(inner),
+            )
+            return ComparisonResult(
+                id, version, Status.ANALYZED,
+                changes = listOf(
+                    method("beta", rangeOf(old, BETA_OLD), rangeOf(new, BETA_NEW), Presence.MATCHED, Content.CHANGED),
+                    method("eps", rangeOf(old, EPS), null, Presence.REMOVED, Content.CHANGED),
+                    innerClass,
+                    method("delta", null, rangeOf(new, DELTA), Presence.ADDED, Content.CHANGED),
+                ),
+            )
+        }
+    }
+
+    companion object {
+        const val BETA_OLD = "int beta() { return 1; }"
+        const val BETA_NEW = "/** Returns what beta() returns. */\n    int beta() { return 2; }"
+        const val EPS = "int eps() { return 5; }"
+        const val DELTA = "int delta() { return 4; }"
+        const val INNER_OLD = "int inner() { return 10; }"
+        const val INNER_NEW = "int inner() { return 20; }"
+        const val CLASS_OLD = "class Inner {\n        $INNER_OLD\n    }"
+        const val CLASS_NEW = "class Inner {\n        $INNER_NEW\n    }"
+
+        val OLD = "class Fixture {\n    $BETA_OLD\n    $EPS\n    $CLASS_OLD\n}\n"
+        val NEW = "class Fixture {\n    $BETA_NEW\n    $CLASS_NEW\n    $DELTA\n}\n"
+
+        fun rangeOf(text: CharSequence, declaration: String): TextRange? {
+            val start = text.indexOf(declaration).takeIf { it >= 0 } ?: return null
+            return TextRange(start, start + declaration.length)
+        }
+    }
+}

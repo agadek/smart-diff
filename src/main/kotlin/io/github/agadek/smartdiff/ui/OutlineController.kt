@@ -133,6 +133,17 @@ class OutlineController internal constructor(
 
     internal val codeLabels = CodeLabels(viewer)
 
+    /** The review buttons on the declaration under the pointer in the diff editors (outline/26 R37 to R44). */
+    internal val editorButtons = EditorReviewButtons(viewer, object : EditorReviewButtons.Target {
+        override val enabled: Boolean get() = !disposed && isOutlineVisible && SmartDiffSettings.getInstance().showReviewButtons
+        override fun isMarkable(item: OutlineItem) = reviewed.nodesOf(item).isNotEmpty()
+        override fun allReviewed(item: OutlineItem) = !isUnreviewed(item)
+        override fun allLater(item: OutlineItem) = !hasUnflagged(item)
+        override fun selectQuietly(item: OutlineItem) = selectRowWithoutNavigating(item)
+        override fun toggleReviewed(item: OutlineItem) = this@OutlineController.toggleReviewed(item)
+        override fun toggleLater(item: OutlineItem) = this@OutlineController.toggleLater(item)
+    }, this)
+
     /** The folds of the foldable declarations while "Fold Quiet Declarations in Code" is on (outline/25). */
     internal val quietFolds = QuietFolds(viewer)
 
@@ -504,6 +515,7 @@ class OutlineController internal constructor(
         usageHighlights.clear()
         movedMarkers.clear()
         codeLabels.clear()
+        editorButtons.clear()
         quietFolds.clear()
         (viewer as? FilteringDiffViewer)?.hide(HiddenLines.NONE)
         removeStrip()
@@ -796,6 +808,15 @@ class OutlineController internal constructor(
         if (to != null) panel.selectRow(rows[to].item) else atEnd(if (forward) ReviewStep.NEXT else ReviewStep.PREVIOUS, message = null)
     }
 
+    /**
+     * Selects [item]'s row in the outline without moving the editors' caret or scroll position, when the outline shows
+     * the container tree and the find field leaves the row shown (outline/26 R41).
+     */
+    internal fun selectRowWithoutNavigating(item: OutlineItem) {
+        if (SmartDiffSettings.getInstance().outlineView != OutlineView.CONTAINER_TREE) return
+        panel.selectRowQuietly(item)
+    }
+
     /** Space toggles a row: all its nodes reviewed unmarks them, otherwise they are marked (outline/12 R2). */
     fun toggleReviewed(item: OutlineItem) {
         val nodes = reviewed.nodesOf(item)
@@ -992,24 +1013,22 @@ class OutlineController internal constructor(
         } else {
             movedMarkers.clear()
         }
-        // outline/24 R2, R10, R13: the container tree's labels in both views, only while the setting is on.
-        if (settings.labelsInCode) {
-            val tree = if (view == OutlineView.REFACTORINGS) {
-                CrossFileMoves.annotate(
-                    OutlineModel.build(
-                        result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
-                        markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater,
-                    ),
-                    crossFile,
-                )
-            } else {
-                // The rows before the riskiest-first order, so both views agree on which label a line keeps (R6, R10).
-                annotated
-            }
-            codeLabels.show(CodeLabels.targets(tree))
+        // outline/24 R2, R10, R13: the container tree's labels in both views, only while the setting is on. The review
+        // buttons in the editors use the same rows, whether code labels are on or off (outline/26 R38, R39).
+        val containerTree = if (view == OutlineView.REFACTORINGS) {
+            CrossFileMoves.annotate(
+                OutlineModel.build(
+                    result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
+                    markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater,
+                ),
+                crossFile,
+            )
         } else {
-            codeLabels.clear()
+            // The rows before the riskiest-first order, so both views agree on which label a line keeps (R6, R10).
+            annotated
         }
+        if (settings.labelsInCode) codeLabels.show(CodeLabels.targets(containerTree)) else codeLabels.clear()
+        editorButtons.show(containerTree)
         // outline/25 R5 to R7: the foldable declarations of the container tree without the filter, in both views.
         if (isFoldingQuietDeclarations) {
             val tree = OutlineModel.build(
@@ -1152,6 +1171,7 @@ class OutlineController internal constructor(
         usageHighlights.clear()
         movedMarkers.clear()
         codeLabels.clear()
+        editorButtons.clear()
         (viewer as? FilteringDiffViewer)?.forgetHidden()
         debounce.restart()
     }
@@ -1168,6 +1188,7 @@ class OutlineController internal constructor(
             usageHighlights.clear()
             movedMarkers.clear()
             codeLabels.clear()
+            editorButtons.clear()
             // outline/25 R14: the folds stay while a new comparison runs, and its result updates them.
             if (state !is OutlineState.Loading) quietFolds.clear()
         }
@@ -1341,6 +1362,7 @@ class OutlineController internal constructor(
         usageHighlights.clear()
         movedMarkers.clear()
         codeLabels.clear()
+        editorButtons.clear()
         quietFolds.clear()
         removeStrip()
         state = OutlineState.Hidden

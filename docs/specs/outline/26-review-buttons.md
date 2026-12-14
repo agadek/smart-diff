@@ -1,6 +1,6 @@
 # Review buttons
 
-Status: proposed, 2026-12-14; the buttons on outline rows without the comment button (R1 to R3, R5 to R9, R11 to R15) and the review-later flag in the outline (R16 to R29) are implemented, 2026-12-14
+Status: proposed, 2026-12-14; the buttons on outline rows without the comment button (R1 to R3, R5 to R9, R11 to R15) and the review-later flag in the outline (R16 to R29) are implemented, 2026-12-14; the buttons in the diff editors without the comment button (R37 to R44) are implemented, 2026-12-14
 
 **Description:** Each change row of the [structural outline](../../GLOSSARY.md#structural-outline), the [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree), and each changed [declaration](../../GLOSSARY.md#declaration) in the diff editors, shows buttons while the pointer is over it: "Mark as Reviewed", which sets the [reviewed mark](../../GLOSSARY.md#reviewed-mark), "Review Later", which sets a new [review-later flag](../../GLOSSARY.md#review-later-flag), and, in a pull request or merge request, "Comment on This Change". A filter shows only the changes flagged for later.
 

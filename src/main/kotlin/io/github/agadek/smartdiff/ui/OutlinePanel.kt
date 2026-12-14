@@ -499,7 +499,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.accessibleContext.accessibleName = "Structural outline"
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
-            select(selectedItem())
+            // outline/26 R41: a row selected from an editor's review buttons leaves the editors as they are.
+            select(selectedItem(), navigate = !quietSelection)
             controller.rowSelected(selectedItem())
         }
         tree.addKeyListener(object : KeyAdapter() {
@@ -668,6 +669,23 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     /** The tree's nodes that hold a row, depth first. */
     private fun rowNodes(): List<DefaultMutableTreeNode> = (tree.model.root as DefaultMutableTreeNode).preorderEnumeration().toList()
         .map { it as DefaultMutableTreeNode }.filter { it.userObject is OutlineItem }
+
+    /** Set while [selectRowQuietly] selects a row, so the selection does not move the editors. */
+    private var quietSelection = false
+
+    /** Selects the row that shows [item], when the tree shows it, without moving the editors (outline/26 R41). */
+    internal fun selectRowQuietly(item: OutlineItem) {
+        val nodes = rowNodes()
+        val index = ReviewNavigation.find(changeRows(), item) ?: return
+        val path = TreePath(nodes[index].path)
+        quietSelection = true
+        try {
+            tree.selectionPath = path
+        } finally {
+            quietSelection = false
+        }
+        tree.scrollPathToVisible(path)
+    }
 
     /** Selects the row that shows [item] as a click does, when the tree shows it (outline/16 R6). */
     internal fun selectRow(item: OutlineItem) {
@@ -1111,8 +1129,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         return if (items.isEmpty()) null else OutlinePath.of(items)
     }
 
-    private fun select(item: OutlineItem?) {
-        controller.navigator.select(item, scrollEditorsOnSelection)
+    private fun select(item: OutlineItem?, navigate: Boolean = true) {
+        if (navigate) controller.navigator.select(item, scrollEditorsOnSelection)
         absence.text = when {
             item == null || item.isGroup || (item.oldRange == null && item.newRange == null) -> ""
             item.oldRange == null -> "Not present on the old side"
