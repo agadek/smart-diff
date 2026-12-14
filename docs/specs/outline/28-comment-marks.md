@@ -8,14 +8,14 @@ Status: proposed, 2026-12-14
 
 ## Requirements
 
-- **R1** "Show review comments in the outline", in the "Interface" group of the settings page after "Fold quiet declarations in the code", is on by default.
+- **R1** "Show review comments in the outline", in the "Interface" group of the settings page after "Show review buttons on rows", is on by default.
 - **R2** While it is on, in a review diff each change row whose range contains a line with a review thread, on either side, ends with a comment mark: a comment icon and the number of such lines.
 - **R3** A line counts only for the innermost row whose range contains it, on the side of the editor the thread is in.
 - **R4** A container shown only for its children never gets a comment mark of its own.
 - **R5** The mark's tooltip and the row's accessible name say `Review comments on N lines`, or `on 1 line`.
 - **R6** A review thread that the plugin hides, such as a resolved one while the plugin hides resolved threads, is not counted.
 - **R7** A comment mark appears, changes or disappears within 1 s after a thread is added, hidden, shown or removed, without comparing again.
-- **R8** While at least one line in the file has a review thread, the status line of [review navigation](16-review-navigation.md) shows `Comments on N lines`, then `, M outside the outline` when M of them are on no shown change row.
+- **R8** While at least one line in the file has a review thread, the status line of [review navigation](16-review-navigation.md) shows `Comments on N lines` after the reviewed count and after `K for later` when that part is shown ([outline/26](26-review-buttons.md) R28), then `, M outside the outline` when M of them are on no shown change row.
 - **R9** "Next Commented Change" and "Previous Commented Change" select the next or previous change row with a comment mark, the same way "Next Change" does, and leave the selection as it is at the last or first one.
 - **R10** They skip rows the [change type filter](../../GLOSSARY.md#change-type-filter), Hide Reviewed or the find field hides.
 - **R11** After selecting a row they bring the row's first line with a review thread into view in its editor.
@@ -42,4 +42,4 @@ Status: proposed, 2026-12-14
 - [Comment on a change](27-comment-on-a-change.md), [ADR 0017](../../adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)
 - [UI idea 7](../../UI-IDEAS.md#7-pr-comments-in-smart-diff), step 2
 - [Review navigation](16-review-navigation.md), [find in the outline](18-find-in-outline.md), [reviewed marks](12-reviewed-marks.md)
-- [Settings page](../settings/01-settings-page.md) R43
+- [Settings page](../settings/01-settings-page.md) R44

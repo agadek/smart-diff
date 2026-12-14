@@ -39,7 +39,7 @@ internal object ReviewCommentsAdapter {
 }
 ```
 
-Each call runs inside `ApiGuard.run(REVIEW_COMMENTS, fallback)`; with the feature off every call answers "not a review editor". The class loads only from `smartdiff-github.xml` and `smartdiff-gitlab.xml` registrations, so without either plugin it is never loaded (R14). The collaboration tools module is already a compile-time dependency (`bundledModule("intellij.platform.collaborationTools")`, changes-tree/07).
+Each call runs inside `ApiGuard.run(REVIEW_COMMENTS, fallback)`; with the feature off every call answers "not a review editor". The four actions of outline/27 and outline/28 are registered once, in the main `plugin.xml`, so enabling both the GitHub and the GitLab plugin does not register an action id twice. The action classes never name a collaboration tools class: they reach it only through `ReviewCommentsAdapter`, which they call inside `ApiGuard.run`. Before it touches any review class the adapter checks that the GitHub or the GitLab plugin is installed and enabled (`PluginManagerCore.getPlugin(PluginId.getId("org.jetbrains.plugins.github"))` or `"org.jetbrains.plugins.gitlab"`, not `isDisabled`); otherwise it answers "not a review editor" without loading the review classes, so the actions stay hidden. When the classes are missing or changed, the `LinkageError` from loading the adapter turns `REVIEW_COMMENTS` off. Either way the plugin loads and the other features are unchanged (R14). The collaboration tools module is already a compile-time dependency (`bundledModule("intellij.platform.collaborationTools")`, changes-tree/07).
 
 ### 3. Which lines (R4 to R7)
 
@@ -53,7 +53,7 @@ GitHub accepts a multi-line comment only inside one diff hunk, and both plugins 
 
 ### 4. The action (R1, R2, R8 to R10)
 
-`CommentOnChangeAction`, a `DumbAwareAction` with id `SmartDiff.CommentOnChange` and the text "Comment on This Change", with `ActionUpdateThread.EDT`, in the outline's popup group after the review navigation group. It finds the controller as the review navigation actions do (outline/16 details): from the editor's `OutlineController.EDITOR_KEY`, or else from `DiffDataKeys.DIFF_VIEWER`, and takes the selected row of the shown view, so the container tree and the refactorings view behave the same (R10). The review buttons of outline/26, specified separately, call this action by id after selecting their row; when it is disabled they fall back to their own local note.
+`CommentOnChangeAction`, a `DumbAwareAction` with id `SmartDiff.CommentOnChange` and the text "Comment on This Change", with `ActionUpdateThread.EDT`, in the outline's popup group after the review navigation group. It finds the controller as the review navigation actions do (outline/16 details): from the editor's `OutlineController.EDITOR_KEY`, or else from `DiffDataKeys.DIFF_VIEWER`, and takes the selected row of the shown view, so the container tree and the refactorings view behave the same (R10). The "Comment on This Change" button of the review buttons ([outline/26](26-review-buttons.md) R4, R10) runs this action by id on its row, and is hidden wherever the action is hidden or disabled, including the case of R7.
 
 `actionPerformed` puts the caret on the target's first line in the target side's editor, scrolls it into view and, as the platform's own action does, calls `requestComment` from `scrollingModel.runActionOnScrollingFinished`, so the plugin's editor opens in view and takes the focus itself (R8). It works from the outline or either editor (R9).
 
@@ -61,7 +61,7 @@ Default shortcut in `$default`: `control alt shift M`, checked like outline/16 R
 
 ### 5. From a review tree (R11, R12)
 
-The declaration rows of a pull or merge request's review tree already open the file's diff with the row's declaration selected (changes-tree/07 R10). `CommentOnChangeAction.update` there needs only a declaration row of a `GitHubTreeAdapter` or `GitLabTreeAdapter` tree; it cannot know yet whether the plugin accepts the lines, so it stays enabled. `actionPerformed` opens the row the same way and registers a one-shot wait on the opened outline: when its result is shown and an editor becomes a review editor (`watch`, polled as in [outline/28 details §2](28-comment-marks-details.md#2-following-the-plugins-model)), it runs §4 on the selected row once. After 10 s without a review editor, or when the diff is closed, the wait ends silently (R12).
+The declaration rows of a pull or merge request's review tree already open the file's diff with the row's declaration selected (changes-tree/07 R10). `CommentOnChangeAction.update` there needs only a declaration row of a `GitHubTreeAdapter` or `GitLabTreeAdapter` tree; it cannot know yet whether the plugin accepts the lines, so it stays enabled. `actionPerformed` opens the row the same way and registers a one-shot wait on the opened outline: when its result is shown and an editor becomes a review editor (`watch`, polled as in [outline/28 details §2](28-comment-marks-details.md#2-following-the-plugins-model)), it runs §4 on the selected row once. After 10 s without a review editor, or when the diff is closed, the wait ends silently (R12). The 10 s wait is for the plugin to attach its review model, not for threads: a review diff with no threads is still commentable.
 
 ### 6. Failures
 

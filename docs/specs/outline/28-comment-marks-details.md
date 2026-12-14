@@ -24,7 +24,7 @@ Without a model on either editor nothing is drawn and the actions are hidden, so
 
 ### 4. Status line (R8)
 
-The review navigation status line ([outline/16 details](16-review-navigation-details.md#status-line-r12-r13)) adds `Comments on N lines` after the reviewed count, and `, M outside the outline` when M > 0, separated as its other parts are. While the review navigation setting is off the status line is hidden, so R8 then shows nothing.
+The review navigation status line ([outline/16 details](16-review-navigation-details.md#status-line-r12-r13)) adds `Comments on N lines` after the reviewed count, and after the `K for later` part of [outline/26](26-review-buttons.md) R28 when that part is shown, and `, M outside the outline` when M > 0, separated as its other parts are. While the review navigation setting is off the status line is hidden, so R8 then shows nothing.
 
 ### 5. Actions (R9 to R15)
 
@@ -36,7 +36,7 @@ Next and previous use the row order of `ReviewNavigation` (outline/16 details §
 
 ### 6. Setting (R1, R18)
 
-`SettingsState.reviewCommentMarks = true`, the checkbox "Show review comments in the outline" in the "Interface" group after "Fold quiet declarations in the code" (settings/01 R43). It is part of the controller's `DisplaySnapshot`, so applying it rebuilds open outlines from the kept result (R18). With it off the watch timer stops, nothing is drawn, the status line part is left out and the three actions are hidden (R17).
+`SettingsState.reviewCommentMarks = true`, the checkbox "Show review comments in the outline" in the "Interface" group after "Show review buttons on rows" (settings/01 R44). It is part of the controller's `DisplaySnapshot`, so applying it rebuilds open outlines from the kept result (R18). With it off the watch timer stops, nothing is drawn, the status line part is left out and the three actions are hidden (R17).
 
 ### 7. Failures (R19)
 
