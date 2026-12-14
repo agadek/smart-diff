@@ -50,6 +50,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R40** "List behaviour changes first", in the "Interface" group after "Show label legend and first-run hint", is off by default ([outline/23](../outline/23-riskiest-changes-first.md)).
 - **R41** "Show change labels in the code", in the "Interface" group after "List behaviour changes first", is on by default ([outline/24](../outline/24-labels-in-the-code.md)).
 - **R42** "Fold quiet declarations in the code", in the "Interface" group after "Show change labels in the code", is off by default; it gives the starting value of each diff window's "Fold Quiet Declarations in Code" ([outline/25](../outline/25-fold-quiet-declarations.md)).
+- **R43** "Show review comments in the outline", in the "Interface" group after "Fold quiet declarations in the code", is on by default ([outline/28](../outline/28-comment-marks.md)).
 
 ## References
 
@@ -71,6 +72,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [Riskiest changes first](../outline/23-riskiest-changes-first.md) (R40)
 - [Labels in the code](../outline/24-labels-in-the-code.md) (R41)
 - [Fold quiet declarations](../outline/25-fold-quiet-declarations.md) (R42)
+- [Comment marks in the outline](../outline/28-comment-marks.md) (R43)
 - [Extractions across files](../relationships/10-extractions-across-files.md) (R38)
 - [Setting help](02-setting-help.md): the help icon of each checkbox
 - [Setting help examples](03-setting-help-examples.md): On and Off pictures in the help of the checkboxes whose effect can be seen
