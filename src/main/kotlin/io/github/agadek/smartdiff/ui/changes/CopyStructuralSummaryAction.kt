@@ -80,6 +80,26 @@ internal object StructuralSummaryCopy {
      * R14). Files past the limit need no summary because the formatter omits them whole.
      */
     fun entries(project: Project, tree: JTree, selected: List<CopyFile>, cancellation: Cancellation): List<SummaryMarkdown.FileEntry> {
+        val summaries = summaries(project, tree, selected, cancellation)
+        // R9: `high` confidence is copied exactly when the outline shows it, as the outline's own copy does.
+        val quietRows = SmartDiffSettings.getInstance().quieterOutlineRows
+        return selected.mapIndexed { index, file ->
+            // Entries past 500 are placeholders used only to make the formatter count omitted files.
+            val summary = summaries.getOrNull(index)
+            SummaryMarkdown.FileEntry(
+                path = path(project, file.change),
+                summary = summary?.text ?: changeType(file.change),
+                items = summary?.items.orEmpty(),
+                quietRows = quietRows,
+            )
+        }
+    }
+
+    /**
+     * The summaries of the first 500 of [selected], in order: a file row's own summary, or one awaited through the
+     * tree's scope on this background thread (changes-tree/10 R14, changes-tree/11 R21). Null where there is none.
+     */
+    fun summaries(project: Project, tree: JTree, selected: List<CopyFile>, cancellation: Cancellation): List<FileSummary?> {
         val service = ChangesSummaryService.getInstance(project)
         val included = selected.take(SummaryMarkdown.MAX_FILES)
         val pending = included.filter { it.summary == null }
@@ -90,18 +110,7 @@ internal object StructuralSummaryCopy {
             else service.awaitSummaries(changes, scope, cancellation)
             pending.zip(summaries).associate { it.first.node to it.second }
         }
-        // R9: `high` confidence is copied exactly when the outline shows it, as the outline's own copy does.
-        val quietRows = SmartDiffSettings.getInstance().quieterOutlineRows
-        return selected.map { file ->
-            // Entries past 500 are placeholders used only to make the formatter count omitted files.
-            val summary = file.summary ?: computed[file.node]
-            SummaryMarkdown.FileEntry(
-                path = path(project, file.change),
-                summary = summary?.text ?: changeType(file.change),
-                items = summary?.items.orEmpty(),
-                quietRows = quietRows,
-            )
-        }
+        return included.map { file -> file.summary ?: computed[file.node] }
     }
 
     /** Project-relative path where possible; a file outside the project falls back to the path it carries (R5). */

@@ -1,6 +1,6 @@
 # Refactorings for commit messages: details
 
-Status: proposed, 2026-12-14
+Status: implemented, 2026-12-14
 
 Feature: [Refactorings for commit messages](11-refactorings-for-commit-messages.md)
 
@@ -10,7 +10,7 @@ Both actions build one list from the same pure formatter. They differ only in wh
 
 ### Data
 
-`FileSummary` gains `relationships: List<Relationship>`, the analyzed result's `relationships` as `ChangesSummaryService.summarize` receives them, empty for a file that is not analyzed, generated or has a reason. `withItems` keeps it. It is unfiltered: the change type filter, the relationship kind filter and the reviewed marks never touch it (R16). The trees compare with `detectCodeMoves = false`, so it holds no code moves, and the formatter still skips them (R7).
+`FileSummary` gains `relationships: List<Relationship>`, the analyzed result's `relationships` as `ChangesSummaryService.summarize` receives them, empty for a file that is not analyzed or has a reason, and `analyzed: Boolean`, true for an analyzed or partly analyzed file that is not generated. `withItems` keeps both. It is unfiltered: the change type filter, the relationship kind filter and the reviewed marks never touch it (R16). The trees compare with `detectCodeMoves = false`, so it holds no code moves, and the formatter still skips them (R7).
 
 A summary computed before this field existed is never kept across IDE restarts, so no migration is needed.
 
@@ -19,9 +19,9 @@ A summary computed before this field existed is never kept across IDE restarts, 
 `RefactoringsCopy.entries(project, changes, known, cancellation)` returns one `RefactoringsMarkdown.FileEntry` per listed file, on a pooled thread:
 
 - **Copy Refactorings** takes the files of `StructuralSummaryCopy.selectedFiles(tree)` in tree order (R2, R15). A file row with a `FileSummary` uses it; pending files are awaited through the tree's scope as "Copy Structural Summary" does ([changes-tree/10 details](10-copy-summary-details.md), R21).
-- **Insert Refactorings** takes `VcsDataKeys.COMMIT_WORKFLOW_UI`'s `getIncludedChanges()`, read on the event dispatch thread when the action runs, sorted by `StructuralSummaryCopy.path` (R15), and awaits their summaries in the Local Changes scope through `ChangesSummaryService.awaitSummaries(changes, cancellation)` (R21).
+- **Insert Refactorings** takes the commit workflow UI's `getIncludedChanges()` through `CommitMessageData` (see Platform APIs), read on the event dispatch thread when the action runs, sorted by `StructuralSummaryCopy.path` (R15), and awaits their summaries in the Local Changes scope through `ChangesSummaryService.awaitSummaries(changes, cancellation)` (R21).
 - Both cut the files at `SummaryMarkdown.MAX_FILES`, 500 (R5).
-- A file whose summary is absent, generated (`FileSummary.text` starts with `generated`) or has a reason counts as not analyzed and adds no entry (R18, R26).
+- A file whose summary is absent has no engine and is skipped without being counted. A file whose summary has `analyzed` false, because it is generated, failed, timed out or is too large, adds no entry and is counted as not analyzed (R18, R26). `RefactoringsCopy.format` does both.
 
 The task runs under `Task.Backgroundable` with cancellation, as changes-tree/10 R14 does. Cancelling it changes nothing.
 
@@ -54,7 +54,7 @@ For each file, in order:
 | cross-file move | ``Move `name` from `old file` to `new file` `` |
 | cross-file extraction | ``Extract `target` in `new file` from `source` in `old file` `` |
 
-A relationship with more than one old or new endpoint names its first ones and adds ` +N more` before the suffix, as the refactorings view title does.
+A relationship with more than one old or new endpoint names its first ones and adds ` +N more` after the names, before `in`, as the refactorings view title does.
 
 File names (R14): a file is named by `CrossFileFile.name`, its file name. When two listed files share a name, both are named by their path from the project directory, as relationships/09 R12 does. Only files that appear in a bullet take part in the check.
 
@@ -66,11 +66,11 @@ Text outside code spans, the verbs, `in`, `from`, `to` and the suffix, is fixed 
 
 ### Copy Refactorings (R1, R2, R22, R25 to R27)
 
-`CopyRefactoringsAction` is added to the `SmartDiff.ChangesTree.CopySummary` group after `CopyStructuralSummaryAction`, so it reaches every menu the group is installed in by `CopySummaryMenus` (R1). Its `update` is `StructuralSummaryCopy.hasSelectedFile` (R2). On success it writes the text through `StructuralSummaryCopy.clipboardWriter` and one line through `statusWriter` (R22). An empty list writes only `No refactorings found` (R25).
+`CopyRefactoringsAction`, in `ui/changes/RefactoringsActions.kt` with `InsertRefactoringsAction` and the `RefactoringsCopy` helpers, is added to the `SmartDiff.ChangesTree.CopySummary` group after `CopyStructuralSummaryAction`, so it reaches every menu the group is installed in by `CopySummaryMenus` (R1). Its `update` is `StructuralSummaryCopy.hasSelectedFile` (R2). On success it writes the text through `StructuralSummaryCopy.clipboardWriter` and one line through `statusWriter` (R22). An empty list writes only `No refactorings found` (R25).
 
 ### Insert Refactorings (R3, R4, R23 to R27)
 
-`InsertRefactoringsAction` is registered in `smartdiff-vcs.xml` with `<add-to-group group-id="Vcs.MessageActionGroup" anchor="last"/>`. That group is the commit message toolbar of the Commit tool window, which references it from `ChangesView.CommitToolbar`, and of the commit dialog (R3). Its `update` runs on `ActionUpdateThread.EDT` and enables the action when `VcsDataKeys.COMMIT_WORKFLOW_UI` is present and `getIncludedChanges()` is not empty, and `VcsDataKeys.COMMIT_MESSAGE_DOCUMENT` is present and writable (R4).
+`InsertRefactoringsAction` is registered in `smartdiff-vcs.xml` with `<add-to-group group-id="Vcs.MessageActionGroup" anchor="last"/>`. That group is the commit message toolbar of the Commit tool window, which references it from `ChangesView.CommitToolbar`, and of the commit dialog (R3). Its `update` runs on `ActionUpdateThread.EDT` and enables the action when the commit workflow UI is present and its `getIncludedChanges()` is not empty, and the commit message document is present and writable, both read through `CommitMessageData` (R4).
 
 On success, on the event dispatch thread, it appends to the document inside one `WriteCommandAction.runWriteCommandAction(project, "Insert Refactorings", null, …)`, which is one undoable step (R23):
 
@@ -83,7 +83,7 @@ The status line is `Refactorings inserted (N)`, with the same `No refactorings f
 
 ### Platform APIs
 
-`VcsDataKeys.COMMIT_WORKFLOW_UI`, `CommitWorkflowUi.getIncludedChanges()`, `VcsDataKeys.COMMIT_MESSAGE_DOCUMENT` and the `Vcs.MessageActionGroup` group are in the platform's VCS API from 2025.1 onwards. The implementation adds them to the [platform API inventory](../../PLATFORM-API.md), and Plugin Verifier checks them on every supported build. When a key is missing at run time the action stays hidden.
+`Vcs.MessageActionGroup` is in the platform from 2025.1 onwards. In 2026.3, `VcsDataKeys` and `CommitWorkflowUi` live in the `intellij.platform.vcs` content module, which the plugin's `com.intellij.modules.vcs` dependency does not resolve for Plugin Verifier. So `CommitMessageData` reads both data keys by their names (`"Vcs.CommitWorkflowUI"`, `"COMMIT_MESSAGE_DOCUMENT"`) and calls the public `getIncludedChanges` by reflection, as the [moves-across-files details](../relationships/09-moves-across-files-details.md) do for `ChangeListManager`. When either is missing at run time, the action stays hidden.
 
 ### Nothing leaves the IDE (R27)
 
@@ -96,10 +96,9 @@ Both actions use only the clipboard, the commit message document and the status 
 | R6 to R11, R14, R15, R19, R20 | `RefactoringsMarkdownTest`: the feature file's example exactly; each kind's phrase; several kinds; `+N more`; low confidence and code moves skipped; medium confidence and usage counts, singular and plural; files in the given order and relationships in new-side order; two files with one name; 200 and 201 bullets and the ending line; names with backticks and Markdown punctuation |
 | R12, R13, R15, R17 | `RefactoringsMarkdownTest` over `FileSummary` candidates of two files: a move and an extraction listed once, under the first file; a link to a file that is not listed is left out; no cross-file bullets with the setting off |
 | R16 | `RefactoringsMarkdownTest`: a summary whose rows a hidden change type and a reviewed mark filter still lists all its relationships |
-| R18, R26 | `RefactoringsCopyTest`: generated, failed, timed-out and too-large files add no bullet and are counted in the status line |
-| R1, R2, R22, R25 | `CopyRefactoringsActionTest`: registration after "Copy Structural Summary" in each menu, enabled state, plain-text clipboard, the status line and nothing copied for an empty list |
-| R21 | `CopyRefactoringsActionTest`: a pending summary is computed off the UI thread under cancellable progress |
-| R3, R4, R23, R24 | `InsertRefactoringsActionTest`: registration in `Vcs.MessageActionGroup`; disabled without included changes or without a document; appending to an empty message, to one with no final line break, one line break and a blank line; a single Undo restores the message |
-| R5 | `RefactoringsCopyTest`: 501 files list the first 500; included changes in path order |
+| R18, R26 | `RefactoringsMarkdownTest`: generated and not-analyzed files add no bullet and are counted in the status line; a file without a summary is not counted |
+| R1, R3, R4 | `RefactoringsActionsTest`: "Copy Refactorings" right after "Copy Structural Summary" in the shared menu group; "Insert Refactorings" in `Vcs.MessageActionGroup` and hidden without a commit workflow; `CommitMessageData` keeps the platform's key names and reads `getIncludedChanges()`, null when the method is missing |
+| R23, R24 | `RefactoringsActionsTest`: the list appended in one command, and an empty message getting the list alone; `RefactoringsMarkdownTest`: appending to an empty message, to one with no final line break, one line break, a blank line and a line of spaces |
+| R2, R5, R21, R22, R25 | Shared with "Copy Structural Summary": the same enabled check, file selection, 500-file cut and background awaiting, which `CopyStructuralSummaryActionTest` covers; the clipboard and the status line through the same writers |
 | R27 | `CopyStructuralSummaryArchitectureTest` extended to the new classes: no network, process, notification or file-writing API; formatter output has no heading, footer or plugin name |
-| R3, R23 | Manual check: in a project with the example's commit, click "Insert Refactorings" in the Commit tool window and in the commit dialog, check the text and that Undo removes it |
+| R3, R15, R22 to R25 | Manual check: in a project with the example's commit, click "Insert Refactorings" in the Commit tool window and in the commit dialog, check the text, its path order and that one Undo removes it; then "Copy Refactorings" on the same files in Local Changes and in the Git log, and on a file with no refactoring |
