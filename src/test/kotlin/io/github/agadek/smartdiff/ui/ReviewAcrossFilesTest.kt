@@ -313,7 +313,6 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
         Disposer.dispose(window.processor)
     }
 
-    /** Marks both changes of an A-to-C file, ending at the end of the file with nothing left. */
     /** Flags the first change of [request]'s file for later and marks the other one reviewed. */
     private fun markAndFlag(request: SimpleDiffRequest) {
         val copy = SimpleDiffRequest(request.title, request.contents[0], request.contents[1], "HEAD", "Current")
@@ -328,6 +327,7 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
         Disposer.dispose(window.processor)
     }
 
+    /** Marks both changes of an A-to-C file, ending at the end of the file with nothing left. */
     private fun reviewToTheEnd(outline: OutlineController) {
         select(outline, "method hello()  changed")
         mark(outline)
