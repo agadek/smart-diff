@@ -18,6 +18,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.Alarm
 import com.intellij.util.ui.JBUI
+import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import java.awt.Graphics
 import java.awt.Graphics2D
@@ -59,6 +60,9 @@ internal class EditorReviewButtons(
     private val removal = Alarm(this)
     private var tooltip: IdeTooltip? = null
     private var swallowClick = false
+
+    /** Whether the buttons listen to the editors: only in a two-sided text diff (R44). */
+    internal val listening: Boolean = viewer is TwosideTextDiffViewer
 
     init {
         Disposer.register(parent, this)
@@ -144,7 +148,7 @@ internal class EditorReviewButtons(
             remove()
             return
         }
-        val item = rowAt(side, offset)
+        val item = rowAt(side, offset, editor.document.immutableCharSequence)
         if (item == null) {
             removeLater()
             return
@@ -155,13 +159,21 @@ internal class EditorReviewButtons(
         place(editor, side, item)
     }
 
-    /** The innermost markable row whose range on [side] holds [offset] (R39, R40). */
-    internal fun rowAt(side: Side, offset: Int): OutlineItem? {
+    /**
+     * The innermost markable row whose range on [side] holds [offset] (R39, R40). With [text], the blank rest of the line
+     * after a range's end counts as the range's, so the pointer past the end of a one-line declaration is on it (R37).
+     */
+    internal fun rowAt(side: Side, offset: Int, text: CharSequence? = null): OutlineItem? {
         var found: OutlineItem? = null
+        fun holds(range: TextRange): Boolean {
+            if (offset >= range.start && offset < range.end) return true
+            if (text == null || offset < range.end || offset > text.length) return false
+            return (range.end until offset).all { text[it] == ' ' || text[it] == '\t' || text[it] == '\r' }
+        }
         fun visit(level: List<OutlineItem>) {
             for (item in level) {
                 val range = side.range(item)
-                if (range != null && offset >= range.start && offset < range.end) {
+                if (range != null && holds(range)) {
                     if (item.kind == ItemKind.CHANGE && target.isMarkable(item)) found = item
                     visit(item.children)
                 } else if (range == null) {
@@ -187,6 +199,8 @@ internal class EditorReviewButtons(
     }
 
     private fun pressed(e: EditorMouseEvent) {
+        // A press dragged off the buttons gets no click, so the flag never outlives the next press.
+        swallowClick = false
         val current = inlay ?: return
         if (!current.isValid || e.inlay !== current) return
         // R41: the editor never sees the press, so the caret and the scroll position stay.
@@ -267,8 +281,8 @@ internal class EditorReviewButtons(
 
         fun name(item: OutlineItem): String? {
             val node = item.node
-            val newName = (node?.subject as? io.github.agadek.smartdiff.engine.api.Subject.Declaration)?.name
-            return if (this == NEW) newName else (node?.renamedFrom as? io.github.agadek.smartdiff.engine.api.Subject.Declaration)?.name ?: newName
+            val newName = (node?.subject as? Subject.Declaration)?.name
+            return if (this == NEW) newName else (node?.renamedFrom as? Subject.Declaration)?.name ?: newName
         }
     }
 

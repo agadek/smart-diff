@@ -6,6 +6,8 @@ import com.intellij.diff.DiffManager
 import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.requests.DiffRequest
 import com.intellij.diff.requests.SimpleDiffRequest
+import com.intellij.diff.tools.fragmented.UnifiedDiffTool
+import com.intellij.diff.util.DiffUserDataKeysEx
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
@@ -14,6 +16,7 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
+import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ChangeNode
@@ -28,6 +31,8 @@ import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
+import java.awt.event.InputEvent
+import java.awt.event.MouseEvent
 
 /** The review buttons of outline/26 R37 to R44 in the editors of an open diff. */
 class EditorReviewButtonsTest : BasePlatformTestCase() {
@@ -77,6 +82,20 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         assertNull("no declaration at the top", buttons.rowAt(EditorReviewButtons.Side.NEW, 0))
     }
 
+    fun `test outline 26 R37 R39 the pointer past the end of a one-line declaration stays on it`() {
+        // outline/26-review-buttons R37, R39: inner() fits on one line inside the changed class Inner.
+        val shown = open(history()).awaitResult()
+        val buttons = shown.outline.editorButtons
+        val editor = shown.viewer.editor2
+        val lineEnd = lineEnd(editor, NEW, INNER_NEW)
+        assertEquals("method inner()", buttons.rowAt(EditorReviewButtons.Side.NEW, lineEnd, NEW)?.title)
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 20"))
+        val inlay = buttons.shown
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, lineEnd)
+        assertSame("moving to the end of the line keeps the buttons where they are", inlay, buttons.shown)
+        assertEquals("method inner()", (buttons.shown?.renderer as? EditorReviewButtons.ButtonsRenderer)?.item?.title)
+    }
+
     fun `test outline 26 R37 R38 R40 the buttons end the header line on the sides the declaration has`() {
         // outline/26-review-buttons R37, R38, R40
         val shown = open(history()).awaitResult()
@@ -92,6 +111,12 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         val inlay = buttons.shown
         assertNotNull(inlay)
         assertEquals(lineEnd(shown.viewer.editor2, NEW, "int beta()"), inlay!!.offset)
+
+        // R38: the same header line with code labels off.
+        settings.labelsInCode = false
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 2"))
+        assertEquals("with code labels off", lineEnd(shown.viewer.editor2, NEW, "int beta()"), buttons.shown?.offset)
         assertEquals("the documents are unchanged", listOf(OLD, NEW), listOf(shown.viewer.editor1.document.text, shown.viewer.editor2.document.text))
     }
 
@@ -144,6 +169,66 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         outline.editorButtons.click(RowButtons.Button.REVIEWED)
         outline.setHideReviewed(true)
         assertNull("Hide Reviewed hides its buttons", outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4")))
+    }
+
+    fun `test outline 26 R39 Show Only Review Later leaves buttons only on flagged declarations`() {
+        // outline/26-review-buttons R39
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        outline.editorButtons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        outline.editorButtons.click(RowButtons.Button.LATER)
+        outline.setOnlyReviewLater(true)
+        assertNull("an unflagged declaration has none", outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 2")))
+        assertEquals("method delta()", outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))?.title)
+    }
+
+    fun `test outline 26 R41 with find hiding the row a click marks it and keeps the selection`() {
+        // outline/26-review-buttons R41
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        val panel = outline.panel
+        panel.findAction.actionPerformed(TestActionEvent.createTestEvent(panel.findAction))
+        panel.findField.text = "beta"
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        panel.tree.clearSelection()
+        outline.editorButtons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        outline.editorButtons.click(RowButtons.Button.REVIEWED)
+        assertNull("the selection stays as it is", panel.selectedItem())
+        assertEquals("delta() is marked", 1, outline.reviewed.reviewed.size)
+    }
+
+    fun `test outline 26 R41 a press on the inlay through the editor keeps the caret`() {
+        // outline/26-review-buttons R41: the press goes through the editor's own mouse handling.
+        val shown = open(history()).awaitResult()
+        val editor = shown.viewer.editor2
+        editor.caretModel.moveToOffset(0)
+        val buttons = shown.outline.editorButtons
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        val bounds = buttons.shown?.bounds ?: return
+        val area = EditorReviewButtons.areas(bounds).first { it.first == RowButtons.Button.REVIEWED }.second
+        val x = area.x + area.width / 2
+        val y = area.y + area.height / 2
+        val component = editor.contentComponent
+        for (id in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
+            val modifiers = if (id == MouseEvent.MOUSE_PRESSED) InputEvent.BUTTON1_DOWN_MASK else 0
+            component.dispatchEvent(MouseEvent(component, id, System.currentTimeMillis(), modifiers, x, y, 1, false, MouseEvent.BUTTON1))
+        }
+        assertEquals("the caret stays", 0, editor.caretModel.offset)
+        assertEquals("the press marked delta()", 1, shown.outline.reviewed.reviewed.size)
+    }
+
+    fun `test outline 26 R44 no buttons in the unified viewer`() {
+        // outline/26-review-buttons R44
+        val request = history()
+        request.putUserData(DiffUserDataKeysEx.FORCE_DIFF_TOOL, UnifiedDiffTool.INSTANCE)
+        val disposable: Disposable = Disposer.newDisposable(testRootDisposable)
+        val panel = DiffManager.getInstance().createRequestPanel(project, disposable, null)
+        panel.setRequest(request)
+        PlatformTestUtil.waitWithEventsDispatching("no viewer", { created.any { it.first === request } }, 10)
+        val viewer = created.last { it.first === request }.second
+        assertFalse(viewer is TwosideTextDiffViewer)
+        val outline = OutlineController.of(viewer)
+        assertTrue("an outline on the unified viewer adds no buttons", outline == null || !outline.editorButtons.listening)
     }
 
     fun `test outline 26 R43 an edit removes the buttons`() {
@@ -246,7 +331,7 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
             val inner = method("inner", rangeOf(old, INNER_OLD), rangeOf(new, INNER_NEW), Presence.MATCHED, Content.CHANGED)
             val innerClass = ChangeNode(
                 Subject.Declaration(DeclarationKind.CLASS, "Inner", null),
-                rangeOf(old, CLASS_OLD), rangeOf(new, CLASS_NEW), Presence.MATCHED, content = Content.UNCHANGED,
+                rangeOf(old, CLASS_OLD), rangeOf(new, CLASS_NEW), Presence.MATCHED, content = Content.CHANGED,
                 children = listOf(inner),
             )
             return ComparisonResult(

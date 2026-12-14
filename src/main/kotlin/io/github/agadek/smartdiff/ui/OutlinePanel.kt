@@ -500,8 +500,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
             // outline/26 R41: a row selected from an editor's review buttons leaves the editors as they are.
-            if (quietSelection) return@addTreeSelectionListener
-            select(selectedItem())
+            select(selectedItem(), navigate = !quietSelection)
             controller.rowSelected(selectedItem())
         }
         tree.addKeyListener(object : KeyAdapter() {
@@ -1130,8 +1129,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         return if (items.isEmpty()) null else OutlinePath.of(items)
     }
 
-    private fun select(item: OutlineItem?) {
-        controller.navigator.select(item, scrollEditorsOnSelection)
+    private fun select(item: OutlineItem?, navigate: Boolean = true) {
+        if (navigate) controller.navigator.select(item, scrollEditorsOnSelection)
         absence.text = when {
             item == null || item.isGroup || (item.oldRange == null && item.newRange == null) -> ""
             item.oldRange == null -> "Not present on the old side"
