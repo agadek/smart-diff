@@ -1419,7 +1419,11 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         val menu = outline.panel.reviewedActionGroup.childActionsOrStubs.toList()
         val unmark = menu.indexOfFirst { it.templatePresentation.text == "Unmark Reviewed" }
-        assertSame("the actions follow Unmark Reviewed", group, menu[unmark + 1])
+        // outline/26-review-buttons R21: Review Later and Remove Review Later come right after Unmark Reviewed.
+        val actions = ActionManager.getInstance()
+        assertSame(actions.getAction(OutlinePanel.REVIEW_LATER_ACTION), menu[unmark + 1])
+        assertSame(actions.getAction(OutlinePanel.REMOVE_REVIEW_LATER_ACTION), menu[unmark + 2])
+        assertSame("the actions follow Unmark Reviewed and the review-later actions", group, menu[unmark + 3])
     }
 
     fun `test outline 16 R9 the actions work from an editor`() {

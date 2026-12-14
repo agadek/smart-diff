@@ -95,7 +95,8 @@ class QuietFoldsEditorTest : BasePlatformTestCase() {
         val entry = entries.last() as ToggleAction
         assertEquals(OutlinePanel.FOLD_QUIET_DECLARATIONS, entry.templatePresentation.text)
         assertTrue("after a separator", entries[entries.size - 2] is Separator)
-        assertEquals(OutlinePanel.HIDE_REVIEWED, entries[entries.size - 3].templatePresentation.text)
+        assertEquals(OutlinePanel.ONLY_REVIEW_LATER, entries[entries.size - 3].templatePresentation.text)
+        assertEquals(OutlinePanel.HIDE_REVIEWED, entries[entries.size - 4].templatePresentation.text)
         assertTrue(entry.isSelected(TestActionEvent.createTestEvent(entry)))
 
         entry.setSelected(TestActionEvent.createTestEvent(entry), false)
