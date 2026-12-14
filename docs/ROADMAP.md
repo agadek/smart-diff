@@ -17,7 +17,7 @@ The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBr
 
 ## Open
 
-Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.md#semanticdiff) on 2026-10-22, items marked *(weak-point review)* from a review of the plugin's strengths and weaknesses on 2026-11-13, and items marked *(UI idea N)* from the [UI ideas](UI-IDEAS.md) of 2026-12-03, ranked there and refined by a comparison with [RefactorInsight](RESEARCH.md#refactorinsight) on 2026-12-04. The UI ideas follow the 0.6.0 work, in the ranking of UI-IDEAS.md; each gets a feature spec first ([SPEC-GUIDE.md](SPEC-GUIDE.md)) and its own setting in the "Interface" group that restores today's interface when turned off.
+Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.md#semanticdiff) on 2026-10-22, items marked *(weak-point review)* from a review of the plugin's strengths and weaknesses on 2026-11-13, and items marked *(UI idea N)* from the [UI ideas](UI-IDEAS.md) of 2026-12-03, ranked there and refined by a comparison with [RefactorInsight](RESEARCH.md#refactorinsight) on 2026-12-04; items marked *(RefactorInsight review)* came from a second review of RefactorInsight's features on 2026-12-14. The UI ideas follow the 0.6.0 work, in the ranking of UI-IDEAS.md; each gets a feature spec first ([SPEC-GUIDE.md](SPEC-GUIDE.md)) and its own setting in the "Interface" group that restores today's interface when turned off.
 
 | Item | Spec |
 | --- | --- |
@@ -33,6 +33,9 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Riskiest changes first](#riskiest-changes-first) | Specified and implemented: [outline/23](specs/outline/23-riskiest-changes-first.md); [UI idea 3](UI-IDEAS.md#3-riskiest-changes-first) |
 | [Labels and folding in the code](#labels-and-folding-in-the-code) | Specified and implemented: [outline/24](specs/outline/24-labels-in-the-code.md), [outline/25](specs/outline/25-fold-quiet-declarations.md); [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
 | [Overview by change type across files](#overview-by-change-type-across-files) | Not specified yet; [UI idea 5](UI-IDEAS.md#5-overview-by-change-type-across-files) |
+| [Refactorings in commit messages](#refactorings-in-commit-messages) | Not specified yet |
+| [Fold changes outside declarations](#fold-changes-outside-declarations) | Not specified yet; extends [outline/25](specs/outline/25-fold-quiet-declarations.md) |
+| [Refactoring-only commits](#refactoring-only-commits) | Not specified yet |
 | [Later](#later) | Not specified yet |
 
 ### Close the open manual checks
@@ -104,10 +107,21 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 
 *(UI idea 5)* A view of the selected files or a whole pull request grouped by label, for example every signature change, with each row opening its file's diff at the declaration. Size L. Where it lives and its cost on large change sets are open.
 
+### Refactorings in commit messages
+
+*(RefactorInsight review)* A Markdown list of the change set's relationships (renames, moves, extractions and inlinings, across files too), ready for a commit message or pull request description, building on [copy as Markdown](#copy-the-structural-summary-as-markdown). Size S. RefactorInsight users ask for it (issue #141); moved up from [Later](#later) because the Markdown summary already holds most of it. Open: whether it is a separate action or an option of "Copy Structural Summary", and whether the Commit tool window offers it next to the commit message.
+
+### Fold changes outside declarations
+
+*(RefactorInsight review)* RefactorInsight's "Hide non-functional changes" also folds changed imports. [outline/25](specs/outline/25-fold-quiet-declarations.md) folds only [foldable declarations](GLOSSARY.md#foldable-declaration), so a [file region](GLOSSARY.md#file-region) change that only adds, removes or reorders imports stays open in both editors. The idea folds such a change with the same switch, with a label such as `imports only` as the placeholder. Size S. Open: which languages can tell import lines apart from other file region code (the PSI providers can; the Tree-sitter and structure-view languages may not), and whether an import that the change's new code uses counts as quiet.
+
+### Refactoring-only commits
+
+*(RefactorInsight review)* A marker on Git log commits whose every change is quiet (moved, renamed, formatting-only, comment-only or rewrite-only), so a reviewer can skip them or read them last; RefactorInsight has the same idea as its issue #9. Size M. The analysis runs only for a commit the user selects or asks about, never for every row the log shows: RefactorInsight's worst bugs came from analysing commits while the user scrolled the log (its issues #41, #36 and #8). Open: where the marker lives (the commit details panel, a log column or a filter), and how a commit with generated files counts.
+
 ### Later
 
 - **More stylesheet coverage:** rule sets inside SCSS control directives and the indented Sass syntax ([languages/18](specs/languages/18-css.md)).
-- **Refactorings in commit messages:** a Markdown list of the change set's relationships, ready for a commit message or pull request description, building on [copy as Markdown](#copy-the-structural-summary-as-markdown); RefactorInsight has it as an open request (issue #141).
 - **Refactoring history:** a per-declaration history of refactorings, as RefactorInsight offers; not a review feature, so only if history becomes a goal.
 - **Third-party engines:** consider making the `comparisonEngine` extension point public once a second production engine has used the result model without breaking changes (technical spec Q5).
 - **Licence:** whether the PolyForm Noncommercial license, which rules out most use at work, stays as it is or gains a commercial option is the maintainer's decision and stays an open question.
