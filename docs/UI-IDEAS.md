@@ -135,7 +135,7 @@ The ideas keep the numbers they were discussed under; the ranking is the order p
 **Size:** step 1 S–M, step 2 M–L, step 3 L.
 
 **Open questions:**
-- First check, in a real IDE: whether the GitHub and GitLab plugins still show their gutter comment icons and inline threads in the SMART Diff viewer for a pull request. The viewer is built on the platform's side-by-side viewer, so they are expected to, but this is not verified.
-- How to open the plugins' new-comment editor at a line from another plugin's action.
+- First check, in a real IDE: whether the GitHub and GitLab plugins still show their gutter comment icons and inline threads in the SMART Diff viewer for a pull request. The viewer is built on the platform's side-by-side viewer, so they are expected to, but this is not verified. *(2026-12-14: the plugins' sources confirm it; the manual check of [outline/27](specs/outline/27-comment-on-a-change.md) R13 runs it in an IDE.)*
+- How to open the plugins' new-comment editor at a line from another plugin's action. *(2026-12-14: through the collaboration tools' editor model, [ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md).)*
 - Steps 2 and 3 read and write through the plugins' internal account and API classes: each needs an entry in [PLATFORM-API.md](PLATFORM-API.md) and an `ApiGuard` feature that turns it off when the classes change, with separate adapters for GitHub and GitLab.
 - How a comment's line maps to a declaration when the pull request's head has moved on.

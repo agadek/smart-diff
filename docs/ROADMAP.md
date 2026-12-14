@@ -1,6 +1,6 @@
 # SMART Diff Roadmap
 
-Status: 2026-12-13. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
+Status: 2026-12-14. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
 
 The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). 0.6.0-rc.2, a release candidate with the work marked "next release" below and the [interface improvements](#interface-improvements), is pending the [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md) and [0.6.0-rc.2](releases/0.6.0-rc.2-manual-check.md) manual checks.
 
@@ -28,7 +28,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Ruby](#ruby) | [Format coverage plan](FORMAT-COVERAGE.md) phase B5; not specified yet |
 | [Changes tree opening bugs](#changes-tree-opening-bugs) | Issues #111 and #144 |
 | [Code moved or extracted to another file](#code-moved-or-extracted-to-another-file) | Steps 1 and 2 specified and implemented: [relationships/09](specs/relationships/09-moves-across-files.md), [relationships/10](specs/relationships/10-extractions-across-files.md); the RefactorInsight points not specified yet; [UI idea 6](UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file) |
-| [Pull request comments](#pull-request-comments) | Not specified yet; [UI idea 7](UI-IDEAS.md#7-pr-comments-in-smart-diff) |
+| [Pull request comments](#pull-request-comments) | Steps 1 and 2 proposed: [outline/27](specs/outline/27-comment-on-a-change.md), [outline/28](specs/outline/28-comment-marks.md); step 3 not specified yet; [UI idea 7](UI-IDEAS.md#7-pr-comments-in-smart-diff) |
 | [Old and new signature](#old-and-new-signature) | Specified and implemented: [outline/22](specs/outline/22-old-and-new-signature.md); [UI idea 2](UI-IDEAS.md#2-old-and-new-signature) |
 | [Riskiest changes first](#riskiest-changes-first) | Specified and implemented: [outline/23](specs/outline/23-riskiest-changes-first.md); [UI idea 3](UI-IDEAS.md#3-riskiest-changes-first) |
 | [Labels and folding in the code](#labels-and-folding-in-the-code) | Specified and implemented: [outline/24](specs/outline/24-labels-in-the-code.md), [outline/25](specs/outline/25-fold-quiet-declarations.md); [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
@@ -86,7 +86,7 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 
 ### Pull request comments
 
-*(UI idea 7)* Pull request review comments from SMART Diff, in three steps: a "Comment on This Change" action that opens the GitHub or GitLab plugin's own comment editor at the declaration's first changed line (S–M); comment badges on outline rows, "Next Unresolved Comment" and a "with unresolved comments" filter (M–L); and, optionally, SMART Diff's own comment popup (L). First check in a real IDE that the plugins' inline threads show in the SMART Diff viewer. Steps 2 and 3 use internal plugin classes, so each needs an entry in [PLATFORM-API.md](PLATFORM-API.md) and an `ApiGuard` feature.
+*(UI idea 7)* Pull request review comments from SMART Diff, in three steps: a "Comment on This Change" action that opens the GitHub or GitLab plugin's own comment editor at the declaration's first changed line (S–M); comment badges on outline rows, "Next Unresolved Comment" and a "with unresolved comments" filter (M–L); and, optionally, SMART Diff's own comment popup (L). Steps 1 and 2 were specified on 2026-12-14 as [outline/27](specs/outline/27-comment-on-a-change.md) and [outline/28](specs/outline/28-comment-marks.md), through the collaboration tools' editor model that both plugins share ([ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)): "Comment on This Change" opens the plugin's comment editor over the declaration's first changed lines, also from a pull request tree row; rows with review threads get a comment mark that follows the plugin live, with "Next Commented Change", "Previous Commented Change" and "Show Review Threads". Replying and resolving stay in the plugins' inline threads. That model gives lines only, so resolved state, comment previews, a "with unresolved comments" filter, comment text filled in from the change, marks in the review trees and SMART Diff's own popup form step 3, which needs adapters on each plugin's internal view models.
 
 ### Old and new signature
 
