@@ -42,7 +42,7 @@ For three selected files, one Java file with a rename and an extraction, one add
 
 ## Out of scope
 
-- Inserting the text into a commit message or pull request description automatically.
+- Inserting the text into a commit message or pull request description automatically; [changes-tree/11](11-refactorings-for-commit-messages.md) adds a list of refactorings to the commit message when the author asks.
 - HTML, JSON or file export, and a command-line interface.
 - The merge outline and [three-sided diffs](../../GLOSSARY.md#three-sided-diff).
 - AI-written prose about the change.
