@@ -93,6 +93,8 @@ internal object ChangesTreeSetup {
 
     /** Applies or removes the setup on [tree]; safe to call more than once. */
     fun configure(tree: ChangesTree, suppressExpansion: Boolean) {
+        // outline/26 R30: the review buttons, on every tree with summarized rows, whatever its declaration rows.
+        TreeReviewButtons.install(tree)
         if (suppressExpansion) {
             if (tree.getClientProperty(SAVED_TOGGLE_CLICK_COUNT) == null) {
                 tree.putClientProperty(SAVED_TOGGLE_CLICK_COUNT, tree.toggleClickCount)

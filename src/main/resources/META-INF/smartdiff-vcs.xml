@@ -59,6 +59,14 @@
                     class="io.github.agadek.smartdiff.ui.changes.UnmarkReviewedInTreeAction"
                     text="Unmark Reviewed"
                     description="Unmark the selected files or declarations"/>
+            <action id="SmartDiff.ChangesTree.ReviewLater"
+                    class="io.github.agadek.smartdiff.ui.changes.ReviewLaterInTreeAction"
+                    text="Review Later"
+                    description="Flag the changes of the selected files or declarations to review later"/>
+            <action id="SmartDiff.ChangesTree.RemoveReviewLater"
+                    class="io.github.agadek.smartdiff.ui.changes.RemoveReviewLaterInTreeAction"
+                    text="Remove Review Later"
+                    description="Take the review-later flag off the selected files or declarations"/>
             <action id="SmartDiff.ChangesTree.ClearReviewed"
                     class="io.github.agadek.smartdiff.ui.changes.ClearReviewedInTreeAction"
                     text="Clear Reviewed Marks"

@@ -7,6 +7,7 @@ import com.intellij.openapi.vcs.changes.ChangesViewModifier
 import com.intellij.openapi.vcs.changes.SimpleContentRevision
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserChangeNode
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
+import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.openapi.vcs.changes.ui.NoneChangesGroupingFactory
 import com.intellij.openapi.vcs.changes.ui.TreeModelBuilder
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -247,6 +248,164 @@ class ReviewProgressTest : BasePlatformTestCase() {
         Disposer.dispose(parent)
         assertTrue(scope.localMarks.isEmpty())
     }
+
+    fun `test outline 26 R31 a flagged row shows review later and the summary K for later`() {
+        // outline/26-review-buttons R31 (R18 to R20, R29)
+        val change = cart()
+        val row = declarations(file(change)).single { it.item.title == "method isEmpty()" }
+
+        ReviewedTreeMarks.flag(project, ReviewedTreeMarks.targets(selected(row)))
+
+        assertEquals("1 changed · 1 added · 1 for later", file(change).summary)
+        assertEquals(listOf("class Cart", "  method total()  changed", "  method isEmpty()  added, review later"), rows(file(change)))
+        val total = declarations(file(change)).single { it.item.title == "method total()" }
+        ReviewedTreeMarks.mark(project, ReviewedTreeMarks.targets(selected(total)))
+        assertEquals("1 changed · 1 added · 1 of 2 reviewed · 1 for later", file(change).summary)
+        val container = declarations(file(change)).single { it.item.title == "class Cart" }
+        ReviewedTreeMarks.flag(project, ReviewedTreeMarks.targets(selected(container)))
+        assertEquals("R19: every change flagged", listOf("class Cart  review later", "  method total()  changed, review later", "  method isEmpty()  added, review later"), rows(file(change)))
+        assertEquals("R17: flagging removes the reviewed mark", "1 changed · 1 added · 2 for later", file(change).summary)
+    }
+
+    fun `test outline 26 R32 Review Later and Remove Review Later follow the tree's rules`() {
+        // outline/26-review-buttons R32 (changes-tree/09 R6 to R10)
+        val change = cart()
+        val file = file(change)
+        val targets = ReviewedTreeMarks.targets(selected(file))
+        assertTrue(ReviewedTreeMarks.canFlag(targets))
+        assertFalse(ReviewedTreeMarks.canUnflag(targets))
+
+        ReviewedTreeMarks.flag(project, targets)
+
+        assertEquals(2, marks.marksFor(fileKey).count { it.isLater })
+        val again = ReviewedTreeMarks.targets(selected(file(change)))
+        assertFalse(ReviewedTreeMarks.canFlag(again))
+        assertTrue(ReviewedTreeMarks.canUnflag(again))
+        assertTrue("Mark as Reviewed still applies to a flagged change", ReviewedTreeMarks.canMark(again))
+        ReviewedTreeMarks.unflag(project, again)
+        assertTrue(marks.marksFor(fileKey).isEmpty())
+        assertEquals("1 changed · 1 added", file(change).summary)
+
+        val manager = ActionManager.getInstance()
+        val group = manager.getAction(ReviewedTreeMenus.GROUP_ID) as com.intellij.openapi.actionSystem.DefaultActionGroup
+        val ids = group.getChildren(manager).mapNotNull { manager.getId(it) }
+        assertEquals(
+            listOf("SmartDiff.ChangesTree.MarkReviewed", "SmartDiff.ChangesTree.UnmarkReviewed", "SmartDiff.ChangesTree.ReviewLater", "SmartDiff.ChangesTree.RemoveReviewLater", "SmartDiff.ChangesTree.ClearReviewed"),
+            ids,
+        )
+        for (id in listOf("SmartDiff.ChangesTree.ReviewLater", "SmartDiff.ChangesTree.RemoveReviewLater")) {
+            assertTrue(id, manager.getAction(id).shortcutSet.shortcuts.isEmpty())
+        }
+    }
+
+    fun `test outline 26 R33 Show Only Review Later hides unflagged rows and keeps the file row`() {
+        // outline/26-review-buttons R33
+        val change = cart()
+        val row = declarations(file(change)).single { it.item.title == "method isEmpty()" }
+        ReviewedTreeMarks.flag(project, ReviewedTreeMarks.targets(selected(row)))
+        settings.onlyReviewLater = true
+
+        val node = file(change)
+
+        assertEquals(listOf("class Cart", "  method isEmpty()  added, review later"), rows(node))
+        assertTrue(node.summary.startsWith("1 changed · 1 added · "))
+        assertTrue(node.summary.endsWith("1 for later"))
+        val hidden = cart("${project.basePath}/src/Other.java")
+        assertTrue("a file with nothing flagged keeps its row", files(listOf(hidden)).getValue(hidden).summary.isNotEmpty())
+        assertTrue(ChangesTreeHideChangeTypesGroup().getChildren(null).any { it.templateText == ChangesTreeHideChangeTypesGroup.ONLY_REVIEW_LATER })
+    }
+
+    fun `test outline 26 R36 Clear Reviewed Marks removes the file's flags too`() {
+        // outline/26-review-buttons R36
+        val change = cart()
+        val row = declarations(file(change)).single { it.item.title == "method isEmpty()" }
+        ReviewedTreeMarks.flag(project, ReviewedTreeMarks.targets(selected(row)))
+        val targets = ReviewedTreeMarks.targets(selected(file(change)))
+        assertTrue("a flag alone enables Clear", ReviewedTreeMarks.canClear(targets))
+
+        ReviewedTreeMarks.clear(project, targets)
+
+        assertTrue(marks.marksFor(fileKey).isEmpty())
+        assertEquals("1 changed · 1 added", file(change).summary)
+    }
+
+    fun `test outline 26 R30 the buttons show on a hovered declaration or file row and toggle its state`() {
+        // outline/26-review-buttons R30
+        val change = cart()
+        val root = files(listOf(change)).getValue(change).root as ChangesBrowserNode<*>
+        val tree = changesTree(root)
+        val buttons = TreeReviewButtons.install(tree)
+        assertSame("installed once", buttons, TreeReviewButtons.install(tree))
+
+        val row = rowOf(tree) { it is DeclarationNode && it.item.title == "method isEmpty()" }
+        buttons.hover(tree.getRowBounds(row).y + 1)
+        assertTrue(buttons.isVisible)
+        assertEquals("the right edge of the visible tree", tree.visibleRect.width, buttons.bounds.x + buttons.bounds.width)
+        tree.selectionRow = 0
+        buttons.click(io.github.agadek.smartdiff.ui.RowButtons.Button.REVIEWED)
+        assertEquals("only the row's change is marked", 1, marks.marksFor(fileKey).size)
+        assertEquals("the selection stays", 0, tree.minSelectionRow)
+
+        val fileRow = rowOf(tree) { it is SummaryChangeNode }
+        buttons.hover(tree.getRowBounds(fileRow).y + 1)
+        assertTrue(buttons.isVisible)
+        buttons.click(io.github.agadek.smartdiff.ui.RowButtons.Button.LATER)
+        assertEquals("the whole file is flagged", 2, marks.marksFor(fileKey).count { it.isLater })
+    }
+
+    fun `test outline 26 R30 no buttons on a row without a summary, or with the setting off`() {
+        // outline/26-review-buttons R30, R14
+        val text = Change(
+            SimpleContentRevision("a\n", VcsUtil.getFilePath("${project.basePath}/notes.txt", false), "1"),
+            SimpleContentRevision("b\n", VcsUtil.getFilePath("${project.basePath}/notes.txt", false), "2"),
+        )
+        val (plainRoot, _) = tree(listOf(text))
+        val plainTree = changesTree(plainRoot)
+        val plainButtons = TreeReviewButtons.install(plainTree)
+        plainButtons.hover(plainTree.getRowBounds(plainTree.rowCount - 1).y + 1)
+        assertFalse("a row without a summary", plainButtons.isVisible)
+
+        val change = cart()
+        val tree = changesTree(files(listOf(change)).getValue(change).root as ChangesBrowserNode<*>)
+        val buttons = TreeReviewButtons.install(tree)
+        settings.showReviewButtons = false
+        buttons.hover(tree.getRowBounds(rowOf(tree) { it is SummaryChangeNode }).y + 1)
+        assertFalse("the setting off", buttons.isVisible)
+    }
+
+    fun `test outline 26 R30 the tooltips name the tree's actions and never Space`() {
+        // outline/26-review-buttons R30, R5, R9
+        val change = cart()
+        val tree = changesTree(files(listOf(change)).getValue(change).root as ChangesBrowserNode<*>)
+        val buttons = TreeReviewButtons.install(tree)
+        val row = rowOf(tree) { it is DeclarationNode && it.item.title == "method isEmpty()" }
+        buttons.hover(tree.getRowBounds(row).y + 1)
+        val target = buttons.target()!!
+        val reviewed = io.github.agadek.smartdiff.ui.RowButtons.Button.REVIEWED
+        val later = io.github.agadek.smartdiff.ui.RowButtons.Button.LATER
+        assertEquals("Mark as Reviewed", buttons.tooltip(reviewed, target))
+        assertEquals("Review Later", buttons.tooltip(later, target))
+
+        ReviewedTreeMarks.mark(project, listOf(target))
+        val marked = ReviewedTreeMarks.targetOf(declarations(file(change)).single { it.item.title == "method isEmpty()" })!!
+        assertEquals("Unmark Reviewed", buttons.tooltip(reviewed, marked))
+        assertFalse(buttons.tooltip(reviewed, marked).contains("Space"))
+    }
+
+    /** A Changes tree showing [root] with every row expanded, sized so its rows and buttons have room. */
+    private fun changesTree(root: ChangesBrowserNode<*>): ChangesTree {
+        val tree = object : ChangesTree(project, false, false) {
+            override fun rebuildTree() = Unit
+        }
+        tree.model = DefaultTreeModel(root)
+        tree.setSize(800, 600)
+        var i = 0
+        while (i < tree.rowCount) tree.expandRow(i++)
+        return tree
+    }
+
+    private fun rowOf(tree: ChangesTree, predicate: (Any?) -> Boolean): Int =
+        (0 until tree.rowCount).first { predicate(tree.getPathForRow(it).lastPathComponent) }
 
     private fun markTitled(index: ReviewIndex, name: String) {
         val node = index.markable.single { index.paths[it]!!.substringAfterLast('/').contains(name) }

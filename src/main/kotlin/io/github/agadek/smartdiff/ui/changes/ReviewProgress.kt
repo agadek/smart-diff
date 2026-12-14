@@ -6,6 +6,7 @@ import io.github.agadek.smartdiff.engine.api.ComparisonRequest
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 import io.github.agadek.smartdiff.ui.OutlineItem
+import io.github.agadek.smartdiff.ui.OutlineModel
 import io.github.agadek.smartdiff.ui.ReviewedMark
 import io.github.agadek.smartdiff.ui.ReviewedMarks
 import io.github.agadek.smartdiff.ui.identitySetOf
@@ -32,11 +33,18 @@ class ReviewIndex internal constructor(
         return markable.filterTo(identitySetOf()) { node -> paths[node] to fingerprints[node] in keys }
     }
 
-    /** A mark for each of [nodes], as the outline makes them. */
-    fun marksOf(nodes: Collection<ChangeNode>): List<ReviewedMark> = nodes.mapNotNull { node ->
+    /** The nodes of [marks] flagged for later that match a markable node by path and fingerprint (outline/26 R31). */
+    fun later(marks: List<ReviewedMark>): Set<ChangeNode> {
+        if (marks.none { it.isLater }) return emptySet()
+        val keys = marks.filter { it.isLater }.mapTo(HashSet()) { it.path to it.fingerprint }
+        return markable.filterTo(identitySetOf()) { node -> paths[node] to fingerprints[node] in keys }
+    }
+
+    /** A mark for each of [nodes] in [state], as the outline makes them. */
+    fun marksOf(nodes: Collection<ChangeNode>, state: String = ReviewedMark.REVIEWED): List<ReviewedMark> = nodes.mapNotNull { node ->
         val path = paths[node] ?: return@mapNotNull null
         val fingerprint = fingerprints[node] ?: return@mapNotNull null
-        ReviewedMark(fileKey ?: localKey, path, fingerprint)
+        ReviewedMark(fileKey ?: localKey, path, fingerprint, state = state)
     }
 
     companion object {
@@ -61,8 +69,16 @@ class ReviewIndex internal constructor(
     }
 }
 
-/** A file's review progress in a tree: its reviewed nodes, its rows with the reviewed label, and the summary's ending. */
-class ReviewProgress(val reviewed: Set<ChangeNode>, val items: List<OutlineItem>, val suffix: String) {
+/**
+ * A file's review progress in a tree: its reviewed nodes, its nodes flagged for later (outline/26 R31), its rows with the
+ * reviewed and review-later labels, and the summary's ending.
+ */
+class ReviewProgress(
+    val reviewed: Set<ChangeNode>,
+    val items: List<OutlineItem>,
+    val suffix: String,
+    val later: Set<ChangeNode> = emptySet(),
+) {
     companion object {
         /**
          * The progress of a summary with [index] against [marks]. With no reviewed node the rows are [items] themselves
@@ -71,18 +87,28 @@ class ReviewProgress(val reviewed: Set<ChangeNode>, val items: List<OutlineItem>
         fun of(index: ReviewIndex?, items: List<OutlineItem>, marks: List<ReviewedMark>): ReviewProgress {
             if (index == null) return ReviewProgress(emptySet(), items, "")
             val reviewed = index.reviewed(marks)
-            if (reviewed.isEmpty()) return ReviewProgress(reviewed, items, "")
+            val later = index.later(marks)
+            // outline/26 R29: with nothing flagged, the tree is as without the flag.
+            if (reviewed.isEmpty() && later.isEmpty()) return ReviewProgress(reviewed, items, "")
             val total = index.markable.size
-            // R1, R2: `all reviewed` replaces the counts once every markable change is reviewed.
-            val suffix = if (reviewed.size == total) " · all reviewed" else " · ${reviewed.size} of $total reviewed"
-            return ReviewProgress(reviewed, items.map { copy(it, index.markable, reviewed) }, suffix)
+            // R1, R2: `all reviewed` replaces the counts once every markable change is reviewed. outline/26 R31:
+            // `K for later` follows the reviewed part, or takes its place.
+            val parts = if (reviewed.size == total) listOf("all reviewed") else OutlineModel.reviewParts(reviewed.size, total, later.size)
+            val suffix = parts.joinToString("") { " · $it" }
+            return ReviewProgress(reviewed, items.map { copy(it, index.markable, reviewed, later) }, suffix, later)
         }
 
-        /** A copy of [item] and its rows, each reviewed when its markable nodes are all reviewed (R4, R5). */
-        private fun copy(item: OutlineItem, markable: Set<ChangeNode>, reviewed: Set<ChangeNode>): OutlineItem {
-            val children = item.children.map { copy(it, markable, reviewed) }
+        /**
+         * A copy of [item] and its rows, each reviewed when its markable nodes are all reviewed (R4, R5) and flagged for
+         * later when they are all flagged (outline/26 R31).
+         */
+        private fun copy(item: OutlineItem, markable: Set<ChangeNode>, reviewed: Set<ChangeNode>, later: Set<ChangeNode>): OutlineItem {
+            val children = item.children.map { copy(it, markable, reviewed, later) }
             val nodes = nodesOf(item, markable)
-            return item.withChildren(children).also { it.reviewed = nodes.isNotEmpty() && nodes.all { node -> node in reviewed } }
+            return item.withChildren(children).also {
+                it.reviewed = nodes.isNotEmpty() && nodes.all { node -> node in reviewed }
+                it.later = nodes.isNotEmpty() && nodes.all { node -> node in later }
+            }
         }
     }
 }

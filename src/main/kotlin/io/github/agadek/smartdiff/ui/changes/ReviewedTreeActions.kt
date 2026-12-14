@@ -10,6 +10,7 @@ import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.ui.OutlinePanel
+import io.github.agadek.smartdiff.ui.ReviewedMark
 import io.github.agadek.smartdiff.ui.ReviewedMarks
 import io.github.agadek.smartdiff.ui.identitySetOf
 import io.github.agadek.smartdiff.ui.nodesOf
@@ -24,61 +25,97 @@ internal object ReviewedTreeMarks {
     /** The targets of the rows selected in [tree]: a file row stands for its whole file, a declaration row for its own nodes. */
     fun targets(tree: JTree?): List<ReviewTarget> {
         val paths = tree?.selectionPaths ?: return emptyList()
-        return paths.mapNotNull { path ->
-            when (val node = path.lastPathComponent) {
-                is DeclarationNode -> {
-                    val review = node.reviewRow?.review ?: return@mapNotNull null
-                    val index = review.index ?: return@mapNotNull null
-                    ReviewTarget(review, index, nodesOf(node.item, index.markable), isFileRow = false)
-                }
-                is ReviewFileNode -> {
-                    val review = node.review ?: return@mapNotNull null
-                    val index = review.index ?: return@mapNotNull null
-                    ReviewTarget(review, index, index.markable, isFileRow = true)
-                }
-                else -> null
+        return paths.mapNotNull { targetOf(it.lastPathComponent) }
+    }
+
+    /** The target of one row: a file row stands for its whole file, a declaration row for its own nodes; null without any. */
+    fun targetOf(node: Any?): ReviewTarget? {
+        val target = when (node) {
+            is DeclarationNode -> {
+                val review = node.reviewRow?.review ?: return null
+                val index = review.index ?: return null
+                ReviewTarget(review, index, nodesOf(node.item, index.markable), isFileRow = false)
             }
-        }.filter { it.nodes.isNotEmpty() }
+            is ReviewFileNode -> {
+                val review = node.review ?: return null
+                val index = review.index ?: return null
+                ReviewTarget(review, index, index.markable, isFileRow = true)
+            }
+            else -> null
+        }
+        return target?.takeIf { it.nodes.isNotEmpty() }
     }
 
     fun canMark(targets: List<ReviewTarget>): Boolean = targets.any { t -> t.nodes.any { it !in t.review.progress.reviewed } }
 
     fun canUnmark(targets: List<ReviewTarget>): Boolean = targets.any { t -> t.nodes.any { it in t.review.progress.reviewed } }
 
-    fun canClear(targets: List<ReviewTarget>): Boolean = targets.any { it.isFileRow && it.review.progress.reviewed.isNotEmpty() }
+    /** Whether a selected file has a mark or a review-later flag to clear (R8, outline/26 R36). */
+    fun canClear(targets: List<ReviewTarget>): Boolean =
+        targets.any { it.isFileRow && (it.review.progress.reviewed.isNotEmpty() || it.review.progress.later.isNotEmpty()) }
+
+    /** Whether a selected row has a change that is not flagged for later (outline/26 R32). */
+    fun canFlag(targets: List<ReviewTarget>): Boolean = targets.any { t -> t.nodes.any { it !in t.review.progress.later } }
+
+    /** Whether a selected row has a change flagged for later (outline/26 R32). */
+    fun canUnflag(targets: List<ReviewTarget>): Boolean = targets.any { t -> t.nodes.any { it in t.review.progress.later } }
+
+    /** Whether every node of [target] is reviewed, so its button shows the toggled state (outline/26 R30, R9). */
+    fun allReviewed(target: ReviewTarget): Boolean = target.nodes.all { it in target.review.progress.reviewed }
+
+    /** Whether every node of [target] is flagged for later (outline/26 R30, R9). */
+    fun allLater(target: ReviewTarget): Boolean = target.nodes.all { it in target.review.progress.later }
 
     /** Marks every node of [targets] that is not reviewed yet; nothing is compared again (R12). */
-    fun mark(project: Project, targets: List<ReviewTarget>) {
+    fun mark(project: Project, targets: List<ReviewTarget>) =
+        put(project, targets, ReviewedMark.REVIEWED) { t, node -> node !in t.review.progress.reviewed }
+
+    /**
+     * Flags every node of [targets] that is not flagged yet; a reviewed node loses its reviewed mark, as in the outline
+     * (outline/26 R17, R32).
+     */
+    fun flag(project: Project, targets: List<ReviewTarget>) =
+        put(project, targets, ReviewedMark.LATER) { t, node -> node !in t.review.progress.later }
+
+    /** Unmarks every node of [targets], whatever text it was marked on, as the outline does (outline/12 R2). */
+    fun unmark(project: Project, targets: List<ReviewTarget>) = remove(project, targets, ReviewedMark.REVIEWED)
+
+    /** Takes the review-later flag off every node of [targets] (outline/26 R32). */
+    fun unflag(project: Project, targets: List<ReviewTarget>) = remove(project, targets, ReviewedMark.LATER)
+
+    /** Stores a mark in [state] for the nodes of [targets] that [missing] picks; the other state's mark of a node goes. */
+    private fun put(project: Project, targets: List<ReviewTarget>, state: String, missing: (ReviewTarget, ChangeNode) -> Boolean) {
         for ((index, group) in byFile(targets)) {
-            val nodes = group.flatMapTo(identitySetOf()) { t -> t.nodes.filter { it !in t.review.progress.reviewed } }
-            val marks = index.marksOf(nodes)
+            val nodes = group.flatMapTo(identitySetOf()) { t -> t.nodes.filter { missing(t, it) } }
+            val marks = index.marksOf(nodes, state)
+            if (marks.isEmpty()) continue
             val key = index.fileKey
             if (key != null) {
-                ReviewedMarks.getInstance(project).add(key, marks)
+                ReviewedMarks.getInstance(project).add(key, marks, state)
             } else {
                 val scope = group.first().review.scope
-                scope.localMarks.merge(index.localKey, marks) { old, new -> old + new }
+                val keys = marks.mapTo(HashSet()) { it.path to it.fingerprint }
+                scope.localMarks.merge(index.localKey, marks) { old, new -> old.filterNot { it.path to it.fingerprint in keys } + new }
                 scope.rebuild()
             }
         }
     }
 
-    /** Unmarks every node of [targets], whatever text it was marked on, as the outline does (outline/12 R2). */
-    fun unmark(project: Project, targets: List<ReviewTarget>) {
+    private fun remove(project: Project, targets: List<ReviewTarget>, state: String) {
         for ((index, group) in byFile(targets)) {
             val paths = group.flatMap { t -> t.nodes.mapNotNull { index.paths[it] } }.toSet()
             val key = index.fileKey
             if (key != null) {
-                ReviewedMarks.getInstance(project).removePaths(key, paths)
+                ReviewedMarks.getInstance(project).removePaths(key, paths, state)
             } else {
                 val scope = group.first().review.scope
-                scope.localMarks.computeIfPresent(index.localKey) { _, old -> old.filterNot { it.path in paths } }
+                scope.localMarks.computeIfPresent(index.localKey) { _, old -> old.filterNot { it.path in paths && it.state == state } }
                 scope.rebuild()
             }
         }
     }
 
-    /** Removes every mark of the selected files (R8). */
+    /** Removes every mark and review-later flag of the selected files (R8, outline/26 R36). */
     fun clear(project: Project, targets: List<ReviewTarget>) {
         for ((index, group) in byFile(targets.filter { it.isFileRow })) {
             val key = index.fileKey
@@ -128,6 +165,18 @@ class MarkReviewedInTreeAction : ReviewedTreeAction("Mark as Reviewed") {
 class UnmarkReviewedInTreeAction : ReviewedTreeAction("Unmark Reviewed") {
     override fun enabled(targets: List<ReviewTarget>) = ReviewedTreeMarks.canUnmark(targets)
     override fun run(project: Project, targets: List<ReviewTarget>) = ReviewedTreeMarks.unmark(project, targets)
+}
+
+/** "Review Later" in a tree's context menu, after "Unmark Reviewed" (outline/26 R32). */
+class ReviewLaterInTreeAction : ReviewedTreeAction("Review Later") {
+    override fun enabled(targets: List<ReviewTarget>) = ReviewedTreeMarks.canFlag(targets)
+    override fun run(project: Project, targets: List<ReviewTarget>) = ReviewedTreeMarks.flag(project, targets)
+}
+
+/** "Remove Review Later" in a tree's context menu (outline/26 R32). */
+class RemoveReviewLaterInTreeAction : ReviewedTreeAction("Remove Review Later") {
+    override fun enabled(targets: List<ReviewTarget>) = ReviewedTreeMarks.canUnflag(targets)
+    override fun run(project: Project, targets: List<ReviewTarget>) = ReviewedTreeMarks.unflag(project, targets)
 }
 
 /** "Clear Reviewed Marks" on a file row (changes-tree/09 R8). */
