@@ -50,7 +50,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R40** "List behaviour changes first", in the "Interface" group after "Show label legend and first-run hint", is off by default ([outline/23](../outline/23-riskiest-changes-first.md)).
 - **R41** "Show change labels in the code", in the "Interface" group after "List behaviour changes first", is on by default ([outline/24](../outline/24-labels-in-the-code.md)).
 - **R42** "Fold quiet declarations in the code", in the "Interface" group after "Show change labels in the code", is off by default; it gives the starting value of each diff window's "Fold Quiet Declarations in Code" ([outline/25](../outline/25-fold-quiet-declarations.md)).
-- **R43** "Show review buttons on rows", in the "Interface" group after "Fold quiet declarations in the code", is on by default ([outline/26](../outline/26-review-buttons.md)).
+- **R43** "Show review buttons on changes", in the "Interface" group after "Fold quiet declarations in the code", is on by default ([outline/26](../outline/26-review-buttons.md)).
 
 ## References
 

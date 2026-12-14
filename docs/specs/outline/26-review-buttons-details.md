@@ -6,11 +6,12 @@ Status: proposed, 2026-12-14
 
 ## Slices
 
-The feature is built in three pull requests, each with its own tests:
+The feature is built in four pull requests, each with its own tests:
 
 1. **Outline:** the review-later flag (R16 to R29), the buttons on outline rows (R1 to R9, R11 to R15) and the setting.
-2. **Trees:** the Changes tree and the review trees (R30 to R33, R36).
-3. **Comment button:** R4 and R10, once "Comment on This Change" (outline/27) is merged.
+2. **Diff editors:** the buttons on declarations in the editors (R37 to R44).
+3. **Trees:** the Changes tree and the review trees (R30 to R33, R36).
+4. **Comment button:** R4 and R10 in the outline, the editors and the trees, once "Comment on This Change" (outline/27) is merged.
 
 ## Design
 
@@ -50,6 +51,16 @@ The feature is built in three pull requests, each with its own tests:
 - `SmartDiff.ReviewLater` ("Review Later") and `SmartDiff.RemoveReviewLater` ("Remove Review Later") are two actions registered in `plugin.xml`, in Keymap under SMART Diff and with no default shortcut. In the outline's context menu they follow "Unmark Reviewed": Review Later is enabled when the selected row has an unflagged node, Remove Review Later when it has a flagged one, by the same rules as Mark and Unmark (outline/12 details). The "Review Later" button runs one or the other by R8.
 - "Mark as Reviewed" in the outline stays reachable from the keyboard by Space (outline/12 R2) and is not a separate Keymap action (R34).
 
+### Buttons in the diff editors (R37 to R44)
+
+- `EditorReviewButtons`, one per `OutlineController`, adds an `EditorMouseMotionListener` and an `EditorMouseListener` to each of the diff's two editors, and is disposed with the controller.
+- **Which declaration:** on a mouse move, the offset under the pointer (`editor.xyToLogicalPosition`, then `logicalPositionToOffset`) is looked up in the container tree rows the controller shows, built from the same rows as the code labels of [outline/24](24-labels-in-the-code-details.md); the innermost row whose range on that editor's side holds the offset and whose `Reviewed.nodesOf(item)` is not empty wins (R39). A removed row has no new range and an added row no old range, so R40 follows from the ranges.
+- **Where:** the header line is the line of `CodeLabels.headerOffset(text, range, name)`, the function outline/24 uses for R5, so the buttons and the code label share one line (R38). The buttons are one after-line-end inlay, `editor.inlayModel.addAfterLineEndElement(offset, false, renderer)`, at the end of that line, with `priority` lower than the code label's so it comes after it (R37). Only the hovered declaration has the inlay; moving to another declaration disposes it and adds a new one, and moving off every declaration, or `mouseExited`, disposes it after 300 ms, so the pointer can travel from the code to the buttons without them going away.
+- **Drawing:** the renderer paints the three icons of the outline buttons at 16 px with 4 px gaps, scaled by `JBUI.scale`, on the editor's background, and the toggled background of R9. An inlay is not part of the document, so R42's text and line-number rules hold, as they do for code labels.
+- **Clicks:** `mouseClicked` with `event.inlay` being the buttons' inlay hit-tests the x position against the three icons, consumes the event, and calls `controller.selectRowWithoutNavigating(item)` then `toggleReviewed` or `toggleLater` (R41). Selecting without navigating keeps the caret and the scroll position. The Comment icon runs `SmartDiff.CommentOnChange` with the row selected (slice 4).
+- **Tooltips:** while the pointer is over an icon, the mouse motion listener finds the icon by its x position in the inlay's bounds and shows the text of R5 for it with `IdeTooltipManager`, and hides it when the pointer leaves the icon (R42).
+- **Edits and the setting:** a document change disposes the inlay and ignores mouse moves until the controller shows a new result (R43). The listeners check `SmartDiffSettings.showReviewButtons`, the outline toggle and the viewer kind on each move, so turning any of them off removes the inlay at the next move and adds nothing (R44, R15).
+
 ### Changes tree and review trees (R30 to R33)
 
 - `ReviewProgress` carries `later` next to `reviewed`, `ReviewProgress.copy` sets `OutlineItem.later`, and the file summary adds `K for later` by the rules of R20 (R31).
@@ -75,7 +86,8 @@ The feature is built in three pull requests, each with its own tests:
 | `RowButtonsTest`: hit areas by row and width, no buttons on unmarkable rows or a narrow outline, tooltips with and without a shortcut, a press selects and toggles without a new comparison, the setting off paints nothing | R2, R3, R5 to R9, R11, R12, R14 |
 | `OutlineIntegrationTest` outline 26: context menu Review Later and Remove Review Later, Clear Reviewed Marks clears flags, a second outline updates | R21, R22, R23 |
 | `SmartDiffSettingsTest`: `showReviewButtons` on and `onlyReviewLater` off by default, persisted, counted as display settings | R1, R15, R24 |
-| `ChangesTreeFilterTest` and `ReviewedTreeActionsTest` (slice 2): tree labels, counts, actions, tooltips without Space, filter, Clear Reviewed Marks clears flags | R30 to R33, R36 |
-| Manual check, before each slice's pull request: the buttons and the toggled state in the light and dark themes, at 100 % and 200 % scale, in the outline and (slice 2) the Changes tree | R13 |
+| `EditorReviewButtonsTest` (slice 2): the innermost markable declaration under the pointer, the header line with and without code labels, old and new side for removed and added declarations, a click marks and flags without moving the caret, an edit removes the inlay, no inlay with the setting off, the outline hidden or in the unified viewer | R37 to R44 |
+| `ChangesTreeFilterTest` and `ReviewedTreeActionsTest` (slice 3): tree labels, counts, actions, tooltips without Space, filter, Clear Reviewed Marks clears flags | R30 to R33, R36 |
+| Manual check, before each slice's pull request: the buttons and the toggled state in the light and dark themes, at 100 % and 200 % scale, in the outline, (slice 2) the diff editors and (slice 3) the Changes tree | R13, R42 |
 
 The relationship benchmark and the corpus validation must give the same output as before (R35).

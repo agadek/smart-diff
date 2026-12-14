@@ -2,7 +2,7 @@
 
 Status: proposed, 2026-12-14
 
-**Description:** Each change row of the [structural outline](../../GLOSSARY.md#structural-outline), the [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree) shows buttons while the pointer is over it: "Mark as Reviewed", which sets the [reviewed mark](../../GLOSSARY.md#reviewed-mark), "Review Later", which sets a new [review-later flag](../../GLOSSARY.md#review-later-flag), and, in a pull request or merge request, "Comment on This Change". A filter shows only the changes flagged for later.
+**Description:** Each change row of the [structural outline](../../GLOSSARY.md#structural-outline), the [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree), and each changed [declaration](../../GLOSSARY.md#declaration) in the diff editors, shows buttons while the pointer is over it: "Mark as Reviewed", which sets the [reviewed mark](../../GLOSSARY.md#reviewed-mark), "Review Later", which sets a new [review-later flag](../../GLOSSARY.md#review-later-flag), and, in a pull request or merge request, "Comment on This Change". A filter shows only the changes flagged for later.
 
 **Use case:** A reviewer reads a pull request with the mouse. They tick each method they have read with one click on its row, flag a tricky one to come back to after lunch, and click the comment button on a third to ask the author a question, without opening a context menu or learning a shortcut. Later they turn on "Show Only Review Later" and see just the method they flagged.
 
@@ -10,7 +10,7 @@ Status: proposed, 2026-12-14
 
 ### Buttons on rows
 
-- **R1** "Show review buttons on rows" on the settings page is on by default.
+- **R1** "Show review buttons on changes" on the settings page is on by default.
 - **R2** While it is on, a row of the outline that has a change a reviewed mark can be put on shows the buttons while the pointer is over the row, and only then.
 - **R3** The buttons are "Mark as Reviewed", "Review Later" and "Comment on This Change", in that order, at the right edge of the visible outline, on the row's own background.
 - **R4** "Comment on This Change" is shown only where that action (outline/27) is enabled for the row; where it is disabled or hidden, the row shows the other two buttons.
@@ -51,6 +51,17 @@ Status: proposed, 2026-12-14
 - **R33** "Show Only Review Later" is in the trees' "Hide Change Types" menu and is the same setting as the outline's; file rows are never hidden.
 - **R36** "Clear Reviewed Marks" on a file row of a tree removes the file's review-later flags too, as R22 does in the outline.
 
+### Diff editors
+
+- **R37** While the setting is on, in each editor of a two-sided diff with an outline shown, the declaration under the pointer shows the buttons of R3 at the end of its header line, after its [code label](../../GLOSSARY.md#code-label) when it has one.
+- **R38** The header line is the line a code label goes on ([outline/24](24-labels-in-the-code.md) R5), whether code labels are on or off.
+- **R39** Only a declaration whose row in the [container tree](../../GLOSSARY.md#container-tree) has a change a reviewed mark can be put on gets buttons; with nested declarations, the innermost such declaration under the pointer does.
+- **R40** A removed declaration shows the buttons only in the old-side editor, an added one only in the new-side editor, and any other in each editor where it has a range.
+- **R41** Clicking a button selects the declaration's row in the outline and does the button's action on that row, as R6 to R10 say for the outline, and leaves the caret and the scroll position as they are.
+- **R42** The buttons show their state as R9 says, have the tooltips of R5, and cannot be selected, copied or edited; the document and the line numbers stay the same.
+- **R43** An edit in either editor hides the buttons until the next comparison shows its result.
+- **R44** With the outline hidden, with the setting off, in the unified diff viewer and in three-sided diffs, the editors show no buttons.
+
 ### Always
 
 - **R34** Every button's action is also in a context menu and can be done from the keyboard (Space or Keymap), the buttons are not in the focus order, and a flagged row's accessible name includes `review later`.
@@ -61,11 +72,12 @@ Status: proposed, 2026-12-14
 - What "Comment on This Change" does, which outline/27 specifies, and comment marks on rows (outline/28).
 - Private notes on a change outside a pull request or merge request.
 - Approving a whole pull request or merge request, and GitHub's or GitLab's "Viewed" state.
-- Buttons on the [code labels](../../GLOSSARY.md#code-label) in the editors, in the merge outline and in three-sided diffs.
+- Buttons in the merge outline, the unified diff viewer and three-sided diffs.
 
 ## References
 
 - [Details: design and tests](26-review-buttons-details.md)
+- [Labels in the code](24-labels-in-the-code.md) (R37, R38)
 - [Reviewed marks](12-reviewed-marks.md), [review navigation](16-review-navigation.md), [review across files](21-review-across-files.md)
 - [Review progress in the Changes tree](../changes-tree/09-review-progress.md)
 - [Settings page](../settings/01-settings-page.md) R43
