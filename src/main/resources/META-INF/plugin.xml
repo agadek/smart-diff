@@ -157,6 +157,19 @@
                     description="Open the pull request's comment editor on the selected change's first changed lines">
                 <keyboard-shortcut keymap="$default" first-keystroke="control alt shift SEMICOLON"/>
             </action>
+            <!-- Comment marks (outline/28 R14): no default shortcuts; shown only while the outline shows comment marks. -->
+            <action id="SmartDiff.NextCommentedChange"
+                    class="io.github.agadek.smartdiff.ui.review.NextCommentedChangeAction"
+                    text="Next Commented Change"
+                    description="Show the next change of the structural outline that has review threads"/>
+            <action id="SmartDiff.PreviousCommentedChange"
+                    class="io.github.agadek.smartdiff.ui.review.PreviousCommentedChangeAction"
+                    text="Previous Commented Change"
+                    description="Show the previous change of the structural outline that has review threads"/>
+            <action id="SmartDiff.ShowReviewThreads"
+                    class="io.github.agadek.smartdiff.ui.review.ShowReviewThreadsAction"
+                    text="Show Review Threads"
+                    description="Show or hide the review threads on the selected change's lines"/>
         </group>
     </actions>
 

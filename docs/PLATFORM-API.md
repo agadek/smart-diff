@@ -36,6 +36,8 @@ The API column names a class, a class and member as `Class#member`, or a package
 | `com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel` | experimental | `io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter` | `REVIEW_COMMENTS` | No "Comment on This Change", as outside a pull request ([outline/27](specs/outline/27-comment-on-a-change.md) R14) | None: the GitHub and GitLab plugins share their review model only through this experimental interface ([ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)) |
 | `com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel.Companion` | experimental | `io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter` | `REVIEW_COMMENTS` | No "Comment on This Change", as outside a pull request ([outline/27](specs/outline/27-comment-on-a-change.md) R14) | None: the GitHub and GitLab plugins share their review model only through this experimental interface ([ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)) |
 | `com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel.WithMultilineComments` | experimental | `io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter` | `REVIEW_COMMENTS` | No "Comment on This Change", as outside a pull request ([outline/27](specs/outline/27-comment-on-a-change.md) R14) | None: the GitHub and GitLab plugins share their review model only through this experimental interface ([ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)) |
+| `com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsModel` | experimental | `io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter` | `REVIEW_COMMENTS` | No comment marks and no comment mark actions, as outside a pull request ([outline/28](specs/outline/28-comment-marks.md) R19) | None: the GitHub and GitLab plugins share which lines have review threads only through this experimental interface ([ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)) |
+| `com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsModel.ControlsState` | experimental | `io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter` | `REVIEW_COMMENTS` | No comment marks and no comment mark actions, as outside a pull request ([outline/28](specs/outline/28-comment-marks.md) R19) | None: the GitHub and GitLab plugins share which lines have review threads only through this experimental interface ([ADR 0017](adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)) |
 | `com.intellij.openapi.actionSystem.ex.ActionUtil#performDumbAwareUpdate` | deprecated (from 2026.3) | `io.github.agadek.smartdiff.ui.DiffWindowFiles` | `REVIEW_ACROSS_FILES` | Review navigation stays inside each file, as with its setting off ([outline/21](specs/outline/21-review-across-files.md) R14) | None: its replacement `ActionUtil.updateAction` is not in 2025.1, and calling `AnAction.update` directly is an override-only use |
 | `org.jetbrains.kotlin.analysis..` | Kotlin Analysis API, not used | `io.github.agadek.smartdiff.references.KotlinReferenceResolver` | `KOTLIN_REFERENCES` | Kotlin renames without grouped usages (R12) | Not needed: the resolver uses `PsiReference.resolve()` only |
 
@@ -47,10 +49,6 @@ Each optional plugin subproject's own architecture test checks its plugin's row,
 - `css`: the `com.intellij.psi.css..` row;
 - `php`: the `com.jetbrains.php..` row;
 - `sql`: the `com.intellij.sql..` row.
-
-## Planned
-
-[Comment marks in the outline](specs/outline/28-comment-marks.md) will also use `com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsModel` and its `ControlsState`, only in `ReviewCommentsAdapter`, under `REVIEW_COMMENTS`. Its implementation adds their rows from its Plugin Verifier reports and removes this paragraph.
 
 ## Replaced
 

@@ -1,6 +1,6 @@
 # Comment marks in the outline
 
-Status: proposed, 2026-12-14
+Status: implemented, 2026-12-14
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff), each outline row whose code has [review threads](../../GLOSSARY.md#review-thread) gets a [comment mark](../../GLOSSARY.md#comment-mark), kept up to date while threads are added or hidden. "Next Commented Change" and "Previous Commented Change" step through those rows, and "Show Review Threads" shows or hides a row's threads in the editor, where the reviewer replies and resolves them.
 
@@ -9,7 +9,7 @@ Status: proposed, 2026-12-14
 ## Requirements
 
 - **R1** "Show review comments in the outline", in the "Interface" group of the settings page after "Show review buttons on rows", is on by default.
-- **R2** While it is on, in a review diff each change row whose range contains a line with a review thread, on either side, ends with a comment mark: a comment icon and the number of such lines.
+- **R2** While it is on, in a review diff each change row whose range contains a line with a review thread, on either side, ends with a comment mark: the number of such lines and a comment icon.
 - **R3** A line counts only for the innermost row whose range contains it, on the side of the editor the thread is in.
 - **R4** A container shown only for its children never gets a comment mark of its own.
 - **R5** The mark's tooltip and the row's accessible name say `Review comments on N lines`, or `on 1 line`.
@@ -19,7 +19,7 @@ Status: proposed, 2026-12-14
 - **R9** "Next Commented Change" and "Previous Commented Change" select the next or previous change row with a comment mark, the same way "Next Change" does, and leave the selection as it is at the last or first one.
 - **R10** They skip rows the [change type filter](../../GLOSSARY.md#change-type-filter), Hide Reviewed or the find field hides.
 - **R11** After selecting a row they bring the row's first line with a review thread into view in its editor.
-- **R12** "Show Review Threads" on a row with a comment mark shows the threads on the row's lines in the editor when they are all hidden, and hides them otherwise, as a click on the plugin's gutter icon does.
+- **R12** "Show Review Threads" on a row with a comment mark shows or hides the threads on each of the row's commented lines in the editor, as a click on the plugin's gutter icon of each line does.
 - **R13** Double-clicking a row's comment mark runs "Show Review Threads" on that row.
 - **R14** The three actions are in the outline's context menu and in Keymap under SMART Diff, without default shortcuts, and are shown only in a review diff.
 - **R15** They work the same way in the [container tree](../../GLOSSARY.md#container-tree) and the [refactorings view](../../GLOSSARY.md#refactorings-view), and from either editor.

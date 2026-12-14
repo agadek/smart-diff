@@ -289,6 +289,25 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.labelsInCode)
     }
 
+    // outline/28-comment-marks R1, R18; settings/01-settings-page R44
+    fun `test outline 28 R1 review comment marks are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.reviewCommentMarks)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.reviewCommentMarks = false
+
+        assertFalse(settings.state.reviewCommentMarks)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.reviewCommentMarks)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { reviewCommentMarks = false })
+        assertFalse("a stored false value is read back", settings.reviewCommentMarks)
+    }
+
     // outline/25-fold-quiet-declarations R1, R4; settings/01-settings-page R42
     fun `test outline 25 R1 folding quiet declarations is off by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

@@ -1,16 +1,18 @@
 package io.github.agadek.smartdiff.ui.review
 
 import com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel
+import com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsModel
 import com.intellij.diff.util.LineRange
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.extensions.PluginId
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
+import javax.swing.Icon
 
 /**
  * The only class that uses the collaboration tools' editor review model, which the bundled GitHub and GitLab plugins put
- * on each editor of a pull or merge request diff (outline/27 details §1, §2, ADR 0017). Nothing of the GitHub or GitLab
+ * on each editor of a pull or merge request diff (outline/27 details §1, §2, outline/28 details §1, ADR 0017). Nothing of the GitHub or GitLab
  * plugins' own classes is used.
  *
  * Every call checks first that the GitHub or the GitLab plugin is installed and enabled, so without either the review
@@ -44,6 +46,18 @@ internal object ReviewCommentsAdapter {
     /** Opens the plugin's new-comment editor over [lines] of [editor], or on its first line when the plugin takes one line only. */
     fun requestComment(editor: Editor, lines: IntRange) = guarded(Unit) { Models.request(editor, lines) }
 
+    /**
+     * The 0-based lines of [editor] with a review thread the plugin shows, or null when [editor] is not a review editor
+     * (outline/28 R2, R6). A plugin that shows no gutter controls gives an empty set.
+     */
+    fun commentedLines(editor: Editor): Set<Int>? = guarded(null) { Models.commentedLines(editor) }
+
+    /** Shows the review threads on [line] of [editor] when they are hidden and hides them otherwise, as their gutter icon does (outline/28 R12). */
+    fun toggleThreads(editor: Editor, line: Int) = guarded(Unit) { Models.toggle(editor, line) }
+
+    /** The comment icon of the plugins' own review views, or null without them (outline/28 R2). */
+    fun commentIcon(): Icon? = guarded(null) { Models.icon() }
+
     private fun <T> guarded(fallback: T, block: () -> T): T {
         if (!reviewPluginEnabled()) return fallback
         return ApiGuard.run(GuardedFeature.REVIEW_COMMENTS, fallback = { fallback }, block = block)
@@ -54,6 +68,17 @@ internal object ReviewCommentsAdapter {
         private fun model(editor: Editor): CodeReviewCommentableEditorModel? = editor.getUserData(CodeReviewCommentableEditorModel.KEY)
 
         fun has(editor: Editor): Boolean = model(editor) != null
+
+        fun commentedLines(editor: Editor): Set<Int>? {
+            val model = model(editor) ?: return null
+            return (model as? CodeReviewEditorGutterControlsModel)?.gutterControlsState?.value?.linesWithComments.orEmpty()
+        }
+
+        fun toggle(editor: Editor, line: Int) {
+            (model(editor) as? CodeReviewEditorGutterControlsModel)?.toggleComments(line)
+        }
+
+        fun icon(): Icon = icons.CollaborationToolsIcons.Comment
 
         fun canComment(editor: Editor, lines: IntRange): Boolean {
             val model = model(editor) ?: return false

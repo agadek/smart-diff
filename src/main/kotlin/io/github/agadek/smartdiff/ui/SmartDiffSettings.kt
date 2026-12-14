@@ -82,6 +82,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Fold moved, reformatted and other quiet declarations in the diff editors of a new diff window (outline/25 R1, settings/01 R42). Off by default. */
         var foldQuietDeclarations: Boolean = false
 
+        /** Mark outline rows with review threads in a pull or merge request diff (outline/28 R1, settings/01 R44). */
+        var reviewCommentMarks: Boolean = true
+
         /** Whether the notice about the label legend was closed or the legend opened; not on the settings page (outline/20 R10). */
         var labelLegendHintShown: Boolean = false
 
@@ -306,6 +309,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.foldQuietDeclarations
         set(value) = update { foldQuietDeclarations = value }
 
+    /** Whether rows with review threads get a comment mark in a review diff (outline/28 R1). Display-only: no new comparison (R18). */
+    var reviewCommentMarks: Boolean
+        get() = current.reviewCommentMarks
+        set(value) = update { reviewCommentMarks = value }
+
     /** Whether declarations moved to another file are linked (relationships/09 R1). Display-only: no new comparison (R25). */
     var linkCrossFileMoves: Boolean
         get() = current.linkCrossFileMoves
@@ -455,6 +463,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.riskiestChangesFirst = old.riskiestChangesFirst
             it.labelsInCode = old.labelsInCode
             it.foldQuietDeclarations = old.foldQuietDeclarations
+            it.reviewCommentMarks = old.reviewCommentMarks
             it.labelLegendHintShown = old.labelLegendHintShown
             it.hideReviewed = old.hideReviewed
             it.markMovedCode = old.markMovedCode
