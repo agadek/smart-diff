@@ -49,6 +49,10 @@ internal class EditorReviewButtons(
         fun selectQuietly(item: OutlineItem)
         fun toggleReviewed(item: OutlineItem)
         fun toggleLater(item: OutlineItem)
+        /** Whether "Comment on This Change" (outline/27) is enabled for [item], so its button shows (R4). */
+        fun canComment(item: OutlineItem): Boolean = false
+        /** Runs "Comment on This Change" on [item] (R10). */
+        fun comment(item: OutlineItem) = Unit
     }
 
     private var rows: List<OutlineItem> = emptyList()
@@ -194,7 +198,7 @@ internal class EditorReviewButtons(
         val header = CodeLabels.headerOffset(document.immutableCharSequence, range, name).coerceIn(0, document.textLength)
         val line = document.getLineNumber(header)
         val properties = InlayProperties().relatesToPrecedingText(true).priority(PRIORITY)
-        inlay = editor.inlayModel.addAfterLineEndElement(document.getLineEndOffset(line), properties, ButtonsRenderer(item))
+        inlay = editor.inlayModel.addAfterLineEndElement(document.getLineEndOffset(line), properties, ButtonsRenderer(item, RowButtons.buttons(target.canComment(item))))
         placedSide = side
     }
 
@@ -217,6 +221,7 @@ internal class EditorReviewButtons(
         when (button) {
             RowButtons.Button.REVIEWED -> target.toggleReviewed(item)
             RowButtons.Button.LATER -> target.toggleLater(item)
+            RowButtons.Button.COMMENT -> target.comment(item)
         }
         inlay?.takeIf { it.isValid }?.repaint()
     }
@@ -224,7 +229,8 @@ internal class EditorReviewButtons(
     /** The button under [point] in [inlay]'s bounds. */
     internal fun buttonAt(inlay: Inlay<*>, point: Point): RowButtons.Button? {
         val bounds = inlay.bounds ?: return null
-        return areas(bounds).firstOrNull { (_, area) -> point.x >= area.x && point.x < area.x + area.width }?.first
+        val buttons = (inlay.renderer as? ButtonsRenderer)?.buttons ?: return null
+        return RowButtons.areas(bounds, buttons).firstOrNull { (_, area) -> point.x >= area.x && point.x < area.x + area.width }?.first
     }
 
     /** The text of R5 for [button] on [item], with the outline's shortcuts. */
@@ -236,6 +242,7 @@ internal class EditorReviewButtons(
             } else {
                 "Review Later" to KeymapUtil.getFirstKeyboardShortcutText(OutlinePanel.REVIEW_LATER_ACTION)
             }
+            RowButtons.Button.COMMENT -> RowButtons.COMMENT_TEXT to KeymapUtil.getFirstKeyboardShortcutText(RowButtons.COMMENT_ACTION)
         }
         return if (key.isEmpty()) text else "$text ($key)"
     }
@@ -287,9 +294,13 @@ internal class EditorReviewButtons(
     }
 
     /** Draws the buttons as the outline does, with the toggled background of R9 (R42). */
-    internal inner class ButtonsRenderer(val item: OutlineItem) : EditorCustomElementRenderer {
+    internal inner class ButtonsRenderer(
+        val item: OutlineItem,
+        /** The buttons shown, "Comment on This Change" only where that action is enabled for the row (R4). */
+        val buttons: List<RowButtons.Button> = RowButtons.buttons(false),
+    ) : EditorCustomElementRenderer {
 
-        override fun calcWidthInPixels(inlay: Inlay<*>): Int = width()
+        override fun calcWidthInPixels(inlay: Inlay<*>): Int = RowButtons.width(buttons.size)
 
         override fun calcHeightInPixels(inlay: Inlay<*>): Int = inlay.editor.lineHeight
 
@@ -297,10 +308,11 @@ internal class EditorReviewButtons(
             val graphics = g.create() as Graphics2D
             try {
                 graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-                for ((button, area) in areas(targetRegion)) {
+                for ((button, area) in RowButtons.areas(targetRegion, buttons)) {
                     val set = when (button) {
                         RowButtons.Button.REVIEWED -> target.allReviewed(item)
                         RowButtons.Button.LATER -> target.allLater(item)
+                        RowButtons.Button.COMMENT -> false
                     }
                     if (set) {
                         graphics.color = JBUI.CurrentTheme.ActionButton.pressedBackground()
@@ -321,22 +333,5 @@ internal class EditorReviewButtons(
         const val PRIORITY = -10
 
         const val REMOVE_DELAY_MILLIS = 300
-
-        /** The inlay's width: the icons of the outline's buttons with their gaps, and a gap before them. */
-        fun width(): Int {
-            val size = JBUI.scale(RowButtons.ICON_SIZE)
-            val gap = JBUI.scale(RowButtons.GAP)
-            return RowButtons.Button.entries.size * (size + gap) + gap
-        }
-
-        /** Where each button is drawn in [bounds]. */
-        fun areas(bounds: Rectangle): List<Pair<RowButtons.Button, Rectangle>> {
-            val size = JBUI.scale(RowButtons.ICON_SIZE)
-            val gap = JBUI.scale(RowButtons.GAP)
-            val top = bounds.y + (bounds.height - size) / 2
-            return RowButtons.Button.entries.mapIndexed { index, button ->
-                button to Rectangle(bounds.x + gap + index * (size + gap), top, size, size)
-            }
-        }
     }
 }

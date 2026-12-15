@@ -142,6 +142,8 @@ class OutlineController internal constructor(
         override fun selectQuietly(item: OutlineItem) = selectRowWithoutNavigating(item)
         override fun toggleReviewed(item: OutlineItem) = this@OutlineController.toggleReviewed(item)
         override fun toggleLater(item: OutlineItem) = this@OutlineController.toggleLater(item)
+        override fun canComment(item: OutlineItem) = this@OutlineController.canComment(item)
+        override fun comment(item: OutlineItem) = commentOn(item)
     }, this)
 
     /** The folds of the foldable declarations while "Fold Quiet Declarations in Code" is on (outline/25). */
@@ -667,6 +669,14 @@ class OutlineController internal constructor(
 
     /** Hides or shows reviewed changes in every outline, without comparing again (outline/12 R12). */
     fun setHideReviewed(hide: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::hideReviewed, hide)
+
+    /** Whether "Comment on This Change" is enabled for [item], so the review buttons show it (outline/26 R4). */
+    fun canComment(item: OutlineItem): Boolean = CommentOnChangeAction.targetFor(this, item)?.lines != null
+
+    /** Runs "Comment on This Change" on [item] (outline/26 R10). */
+    fun commentOn(item: OutlineItem) {
+        CommentOnChangeAction.targetFor(this, item)?.let(CommentOnChangeAction::comment)
+    }
 
     /** Shows only the changes flagged for later in every outline, without comparing again (outline/26 R24). */
     fun setOnlyReviewLater(only: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::onlyReviewLater, only)

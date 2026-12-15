@@ -67,30 +67,36 @@ class CommentOnChangeAction : DumbAwareAction() {
         return target(controller, e.getData(CommonDataKeys.EDITOR))
     }
 
-    private class TreeTarget(val tree: ChangesTree, val summaries: ReviewTreeSummaries, val node: DeclarationNode)
+    internal class TreeTarget(val tree: ChangesTree, val summaries: ReviewTreeSummaries, val node: DeclarationNode)
 
     /** A single declaration row of a pull or merge request tree (R11). */
     private fun treeTarget(e: AnActionEvent): TreeTarget? {
-        if (!ReviewCommentsAdapter.reviewPluginEnabled()) return null
         val tree = e.getData(PlatformCoreDataKeys.CONTEXT_COMPONENT) as? ChangesTree ?: return null
-        val summaries = ReviewTreeSummaries.of(tree) ?: return null
-        if (summaries.adapter !is CodeReviewTreeAdapter) return null
         val node = tree.selectionPaths?.singleOrNull()?.lastPathComponent as? DeclarationNode ?: return null
-        if (node.item.kind != ItemKind.CHANGE || node.reviewFileNode == null) return null
-        return TreeTarget(tree, summaries, node)
-    }
-
-    private fun open(target: TreeTarget) {
-        val file = target.node.reviewFileNode ?: return
-        val path = target.node.path
-        PendingComments.arm(path)
-        val opened = ApiGuard.run(GuardedFeature.REVIEW_TREE_HOOK, fallback = { false }) {
-            target.summaries.adapter.open(target.tree, file, path)
-        }
-        if (!opened) PendingComments.take(path)
+        return treeTargetFor(tree, node)
     }
 
     companion object {
+        /** [node] of [tree] as the action's target, when the tree is a pull or merge request tree (R11, outline/26 R4). */
+        internal fun treeTargetFor(tree: ChangesTree, node: DeclarationNode): TreeTarget? {
+            if (!ReviewCommentsAdapter.reviewPluginEnabled()) return null
+            val summaries = ReviewTreeSummaries.of(tree) ?: return null
+            if (summaries.adapter !is CodeReviewTreeAdapter) return null
+            if (node.item.kind != ItemKind.CHANGE || node.reviewFileNode == null) return null
+            return TreeTarget(tree, summaries, node)
+        }
+
+        /** Opens the file's diff from a review tree row and comments once it is a review diff (R11, R12). */
+        internal fun open(target: TreeTarget) {
+            val file = target.node.reviewFileNode ?: return
+            val path = target.node.path
+            PendingComments.arm(path)
+            val opened = ApiGuard.run(GuardedFeature.REVIEW_TREE_HOOK, fallback = { false }) {
+                target.summaries.adapter.open(target.tree, file, path)
+            }
+            if (!opened) PendingComments.take(path)
+        }
+
         const val ID = "SmartDiff.CommentOnChange"
         const val NOT_IN_CHANGES = "Not part of the pull request's changes"
 
@@ -110,6 +116,11 @@ class CommentOnChangeAction : DumbAwareAction() {
          */
         internal fun target(controller: OutlineController, editor: Editor? = null): Target? {
             val item = controller.panel.selectedItem() ?: caretRow(controller, editor) ?: return null
+            return targetFor(controller, item)
+        }
+
+        /** What the action comments on for [item] in [controller]'s diff, whether or not the row is selected (outline/26 R4). */
+        internal fun targetFor(controller: OutlineController, item: OutlineItem): Target? {
             if (item.kind !in COMMENTABLE) return null
             val newEditor = controller.newEditor
             val oldEditor = controller.oldEditor

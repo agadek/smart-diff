@@ -37,11 +37,16 @@ internal class RowButtons(
         fun allLater(item: OutlineItem): Boolean
         fun toggleReviewed(item: OutlineItem)
         fun toggleLater(item: OutlineItem)
+        /** Whether "Comment on This Change" (outline/27) is enabled for [item], so its button shows (R4). */
+        fun canComment(item: OutlineItem): Boolean = false
+        /** Runs "Comment on This Change" on [item], already selected (R10). */
+        fun comment(item: OutlineItem) = Unit
     }
 
     internal enum class Button(val icon: Icon) {
         REVIEWED(AllIcons.Actions.Checked),
         LATER(AllIcons.Vcs.History),
+        COMMENT(AllIcons.General.Balloon),
     }
 
     /** The row under the pointer, or -1. */
@@ -101,6 +106,7 @@ internal class RowButtons(
             Button.REVIEWED -> if (target.allReviewed(item)) "Unmark Reviewed" to "Space" else "Mark as Reviewed" to "Space"
             Button.LATER -> if (target.allLater(item)) "Remove Review Later" to shortcut(OutlinePanel.REMOVE_REVIEW_LATER_ACTION)
                 else "Review Later" to shortcut(OutlinePanel.REVIEW_LATER_ACTION)
+            Button.COMMENT -> COMMENT_TEXT to shortcut(COMMENT_ACTION)
         }
         return if (key.isEmpty()) text else "$text ($key)"
     }
@@ -115,10 +121,11 @@ internal class RowButtons(
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             g.color = if (tree.isRowSelected(row)) UIUtil.getTreeSelectionBackground(tree.hasFocus()) else tree.background
             g.fillRect(strip.x, strip.y, strip.width, strip.height)
-            for ((button, area) in areas(strip)) {
+            for ((button, area) in areas(strip, buttons(item))) {
                 val set = when (button) {
                     Button.REVIEWED -> target.allReviewed(item)
                     Button.LATER -> target.allLater(item)
+                    Button.COMMENT -> false
                 }
                 if (set) {
                     g.color = JBUI.CurrentTheme.ActionButton.pressedBackground()
@@ -136,7 +143,8 @@ internal class RowButtons(
     /** The button under [x] on [row], if the row shows buttons. */
     internal fun buttonAt(row: Int, x: Int): Button? {
         val strip = strip(row) ?: return null
-        return areas(strip).firstOrNull { (_, area) -> x >= area.x && x < area.x + area.width }?.first
+        val item = item(row) ?: return null
+        return areas(strip, buttons(item)).firstOrNull { (_, area) -> x >= area.x && x < area.x + area.width }?.first
     }
 
     /** The strip the buttons of [row] take at the right edge of the visible outline, or null when it shows none (R3, narrow outline). */
@@ -146,21 +154,13 @@ internal class RowButtons(
         if (!target.isMarkable(item)) return null
         val bounds = tree.getRowBounds(row) ?: return null
         val visible = tree.visibleRect
-        val size = JBUI.scale(ICON_SIZE)
-        val gap = JBUI.scale(GAP)
-        val width = Button.entries.size * (size + gap) + gap
+        val width = width(buttons(item).size)
         if (visible.width < width + JBUI.scale(MIN_ROOM)) return null
         return Rectangle(visible.x + visible.width - width, bounds.y, width, bounds.height)
     }
 
-    private fun areas(strip: Rectangle): List<Pair<Button, Rectangle>> {
-        val size = JBUI.scale(ICON_SIZE)
-        val gap = JBUI.scale(GAP)
-        val top = strip.y + (strip.height - size) / 2
-        return Button.entries.mapIndexed { index, button ->
-            button to Rectangle(strip.x + gap + index * (size + gap), top, size, size)
-        }
-    }
+    /** The row's buttons: "Comment on This Change" only where that action is enabled for it (R3, R4). */
+    private fun buttons(item: OutlineItem): List<Button> = buttons(target.canComment(item))
 
     private fun press(row: Int, button: Button) {
         val item = item(row) ?: return
@@ -169,6 +169,7 @@ internal class RowButtons(
         when (button) {
             Button.REVIEWED -> target.toggleReviewed(item)
             Button.LATER -> target.toggleLater(item)
+            Button.COMMENT -> target.comment(item)
         }
         tree.repaint()
     }
@@ -204,5 +205,26 @@ internal class RowButtons(
 
         /** Below this much room beside the strip, no buttons are painted (narrow outline). */
         const val MIN_ROOM = 40
+
+        const val COMMENT_TEXT = "Comment on This Change"
+
+        /** "Comment on This Change" (outline/27), whose shortcut the comment button's tooltip shows (R5). */
+        const val COMMENT_ACTION = "SmartDiff.CommentOnChange"
+
+        /** The buttons in their order, with "Comment on This Change" only when [comment] (R3, R4). */
+        fun buttons(comment: Boolean): List<Button> = if (comment) Button.entries else listOf(Button.REVIEWED, Button.LATER)
+
+        /** The width of a strip of [count] buttons with their gaps, and a gap before them. */
+        fun width(count: Int): Int = count * (JBUI.scale(ICON_SIZE) + JBUI.scale(GAP)) + JBUI.scale(GAP)
+
+        /** Where each of [buttons] is drawn in [bounds]. */
+        fun areas(bounds: Rectangle, buttons: List<Button>): List<Pair<Button, Rectangle>> {
+            val size = JBUI.scale(ICON_SIZE)
+            val gap = JBUI.scale(GAP)
+            val top = bounds.y + (bounds.height - size) / 2
+            return buttons.mapIndexed { index, button ->
+                button to Rectangle(bounds.x + gap + index * (size + gap), top, size, size)
+            }
+        }
     }
 }

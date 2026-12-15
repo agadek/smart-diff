@@ -236,6 +236,35 @@ class CommentOnChangeActionTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 26 R4 R10 the review buttons offer the comment only in a review diff and run it`() {
+        // outline/26-review-buttons R4, R10 in the outline and the diff editors
+        val shown = open()
+        val outline = shown.awaitResult()
+        val hello = rows(outline).single { it.title.contains("hello") }
+        assertFalse("no review model, no comment button", outline.canComment(hello))
+
+        val model = FakeModel()
+        shown.viewer.editor2.putUserData(CodeReviewCommentableEditorModel.KEY, model)
+        assertTrue(outline.canComment(hello))
+        outline.editorButtons.show((outline.state as OutlineState.Shown).items)
+        outline.editorButtons.hover(shown.viewer.editor2, io.github.agadek.smartdiff.ui.EditorReviewButtons.Side.NEW, NEW.indexOf("return \"hello\""))
+        val renderer = outline.editorButtons.shown?.renderer as? io.github.agadek.smartdiff.ui.EditorReviewButtons.ButtonsRenderer
+        if (renderer != null) {
+            assertEquals("the editor's buttons end with the comment", io.github.agadek.smartdiff.ui.RowButtons.Button.COMMENT, renderer.buttons.last())
+        }
+
+        outline.commentOn(hello)
+        awaitRequest(model)
+        assertEquals(listOf<Any>(1), model.requests)
+    }
+
+    private fun rows(outline: OutlineController): List<OutlineItem> {
+        val all = mutableListOf<OutlineItem>()
+        fun visit(items: List<OutlineItem>): Unit = items.forEach { all += it; visit(it.children) }
+        visit((outline.state as OutlineState.Shown).items)
+        return all
+    }
+
     private fun open(): Shown {
         val request = SimpleDiffRequest(
             "Greeter.java",
