@@ -149,7 +149,7 @@ class RefactoringOnlyTreeTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test changes-tree 12 R11 a file with the same content counts and keeps the platform row`() {
+    fun `test changes-tree 12 R11 a file with the same content counts and keeps its row`() {
         // changes-tree/12-refactoring-only-commits R11
         val alone = marker(summarized(listOf(refactored())))?.row
         assertNotNull("the refactored file alone is marked", alone)
@@ -159,8 +159,16 @@ class RefactoringOnlyTreeTest : BasePlatformTestCase() {
         val row = marker(tree)?.row
         assertEquals("the file counts", 2, row?.files)
         assertEquals("the file adds no label", alone!!.labels, row?.labels)
-        assertFalse("its row stays the platform's, as before", tree.fileRows().any { it is ReviewSummaryNode && it.change === same })
+
+        settings.markRefactoringOnlyCommits = false
+        service.clear()
+        val before = summarized(listOf(refactored(), modified("Same.java", ordered, ordered)))
+        assertEquals("its row stays as it was before", sameRow(before), sameRow(tree))
     }
+
+    /** What the tree shows for `Same.java`: its summary, or null for the platform's own row. */
+    private fun sameRow(tree: TestReviewTree): String? =
+        tree.fileRows().filterIsInstance<ReviewSummaryNode>().singleOrNull { it.change.afterRevision?.file?.name == "Same.java" }?.summary
 
     fun `test changes-tree 12 R16 R18 R19 filters do not change the row and the settings turn it off`() {
         // changes-tree/12-refactoring-only-commits R16, R18, R19
