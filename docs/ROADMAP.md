@@ -1,8 +1,8 @@
 # SMART Diff Roadmap
 
-Status: 2026-12-14. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
+Status: 2026-12-15. The open items are candidates, not commitments, and their order is a proposal. Scope details live in the [product scope](specs/README.md#product-scope), the [feature specifications](specs/README.md) and the [technical specification](TECHNICAL-SPECIFICATION.md); what each release contains is in the [changelog](../CHANGELOG.md).
 
-The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). 0.6.0-rc.2, a release candidate with the work marked "next release" below and the [interface improvements](#interface-improvements), is pending the [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md) and [0.6.0-rc.2](releases/0.6.0-rc.2-manual-check.md) manual checks.
+The latest release is 0.6.0, published on 2026-12-15 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). It was released before the [0.6.0-rc.1](releases/0.6.0-rc.1-manual-check.md), [0.6.0-rc.2](releases/0.6.0-rc.2-manual-check.md) and [0.6.0](releases/0.6.0-manual-check.md) manual checks, the corpus validation and the relationship benchmark were run; they are listed under [Close the open manual checks](#close-the-open-manual-checks).
 
 ## Releases
 
@@ -14,6 +14,7 @@ The latest release is 0.5.0, published on 2026-11-26 on GitHub and on the [JetBr
 | 0.3.0 | 2026-11-10 | Changes tree in the IDE: hide and filter, caret follow, rename grouping step 1 | [Plan](releases/0.3.0-plan.md), [manual check](releases/0.3.0-manual-check.md) |
 | 0.4.0 | 2026-11-20 | Structural relationships, Python, Rust, data formats, Swift | [Plan](releases/0.4.0-plan.md), [validation](VALIDATION.md#2026-11-19-040-release-validation) |
 | 0.5.0 | 2026-11-26 | JavaScript and TypeScript, Go, CSS, PHP, SQL, C#, C and C++, moves inside declarations, one shared filter, Marketplace distribution | [Validation](VALIDATION.md#2026-11-25-050-release-validation) |
+| 0.6.0 | 2026-12-15 | Outline interface improvements, review progress and buttons, generated files, code moved or extracted to another file, pull request comments, labels and folding in the code, more rewrite-only rules | [Changelog](../CHANGELOG.md#060---2026-12-15), [manual check](releases/0.6.0-manual-check.md) (pending) |
 
 ## Open
 
@@ -45,9 +46,11 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 - **Changes tree caret follow** ([changes-tree/05](specs/changes-tree/05-changes-tree-caret-follow.md), issue #110, closed as delivered): R3 through the Local Changes splitter preview, R5 commit inclusion and R11. The splitter preview could not be produced on IC 2025.1 in the 0.3.0 runs ([manual check](releases/0.3.0-manual-check.md#d-changes-tree-caret-follow-110-r1r11)).
 - **Other 0.3.0 rows:** the outline filter toggle, the Structural Outline shortcut and its toolbar position, result-edit following in the merge window and the merge window's `not tracked` note, listed in the [0.3.0 manual check](releases/0.3.0-manual-check.md).
 - **The [refactorings view manual check](VALIDATION.md#2026-11-09-refactorings-view-manual-check).**
+- **The corpus validation and the relationship benchmark for 0.6.0**, not run before the release ([RELEASING.md](RELEASING.md) step 3).
 - **The 0.4.0 and 0.5.0 physical checks** on IC 2025.1.3 and IU 2026.3, pending since each release's validation.
 - **The [0.6.0-rc.1 manual check](releases/0.6.0-rc.1-manual-check.md):** the six outline interface improvements, the settings help, copy as Markdown, review progress, generated files, Rust equivalence rules and Tree-sitter code moves.
 - **The [0.6.0-rc.2 manual check](releases/0.6.0-rc.2-manual-check.md):** review across files from the keyboard, generated files by file name, and the PHP and CSS, SCSS and Less equivalence rules.
+- **The [0.6.0 manual check](releases/0.6.0-manual-check.md):** code moved or extracted to another file, old and new signatures, riskiest changes first, labels and folding in the code, review buttons, pull request comments, refactorings for commit messages and refactoring-only commits.
 - **Generated files** ([changes-tree/08](specs/changes-tree/08-generated-files.md), PR #239): a project with a `.gitattributes` marking one file `linguist-generated`, a changed `package-lock.json`, a Go file with the `Code generated … DO NOT EDIT.` header and an ordinary changed file; what Local Changes and the Commit tool window show with "Summarize generated files" off and on, and the outline's summary line for the generated file.
 - **Review progress in the Changes tree** ([changes-tree/09](specs/changes-tree/09-review-progress.md), PR #242): marking a file in Local Changes marks every change in its outline; marking one declaration in the outline shows `1 of M reviewed` in the tree; editing it drops the mark; the marks survive a restart; the same in a pull request's changes tree when an account is configured.
 
@@ -140,7 +143,7 @@ A removed and an added declaration of the same kind in the same container, with 
 
 ### Rename grouping across usages
 
-*(gap review)* A rename is read once with every usage it changed, each rename with its own highlight colour, for Java, Kotlin K2, Scala 2, Scala 3 and Python ([relationships/04](specs/relationships/04-rename-grouping.md), 0.3.0 and 0.4.0), and Go, Rust, PHP, SQL, and JavaScript and TypeScript (R20, next release). The Tree-sitter languages have no reference resolution, so they stay out.
+*(gap review)* A rename is read once with every usage it changed, each rename with its own highlight colour, for Java, Kotlin K2, Scala 2, Scala 3 and Python ([relationships/04](specs/relationships/04-rename-grouping.md), 0.3.0 and 0.4.0), and Go, Rust, PHP, SQL, and JavaScript and TypeScript (R20, 0.6.0). The Tree-sitter languages have no reference resolution, so they stay out.
 
 ### Extraction detection
 
@@ -148,7 +151,7 @@ An added method linked to the code it was extracted from, labelled "extracted fr
 
 ### Moves inside declarations
 
-*(gap review)* Statements moved within or between declarations become `CODE_MOVE` relationships, listed as `moved code lines A–B → C–D` with markers and the edits inside highlighted, for Java, Kotlin, Scala 2, Scala 3 and Python ([relationships/08](specs/relationships/08-moves-inside-declarations.md), 0.5.0), then JavaScript and TypeScript, Go, PHP and CSS with their providers. Swift, C#, C and C++ get changed runs from the Tree-sitter engine and, with Rust, code moves ([declarations/10](specs/declarations/10-fine-grained-differencing.md) R24, R25, [relationships/08](specs/relationships/08-moves-inside-declarations.md) R22, R29, R30, next release).
+*(gap review)* Statements moved within or between declarations become `CODE_MOVE` relationships, listed as `moved code lines A–B → C–D` with markers and the edits inside highlighted, for Java, Kotlin, Scala 2, Scala 3 and Python ([relationships/08](specs/relationships/08-moves-inside-declarations.md), 0.5.0), then JavaScript and TypeScript, Go, PHP and CSS with their providers. Swift, C#, C and C++ get changed runs from the Tree-sitter engine and, with Rust, code moves ([declarations/10](specs/declarations/10-fine-grained-differencing.md) R24, R25, [relationships/08](specs/relationships/08-moves-inside-declarations.md) R22, R29, R30, 0.6.0).
 
 ### Fine-grained differencing
 
@@ -160,7 +163,7 @@ A summary line and expandable declaration rows for each file in Local Changes an
 
 ### Generated files
 
-*(gap review)* Lock files, minified files and source maps, the output of common code generators such as protobuf, gRPC, Dart build_runner and .NET designers (by file name), files with a generated-code header, including protoc, Thrift, ANTLR and Cython headers, and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated` show `generated` in the Changes tree and the review trees instead of a summary, and are not compared there; the outline still compares them and ends its summary line with `· generated` ([changes-tree/08](specs/changes-tree/08-generated-files.md), next release).
+*(gap review)* Lock files, minified files and source maps, the output of common code generators such as protobuf, gRPC, Dart build_runner and .NET designers (by file name), files with a generated-code header, including protoc, Thrift, ANTLR and Cython headers, and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated` show `generated` in the Changes tree and the review trees instead of a summary, and are not compared there; the outline still compares them and ends its summary line with `· generated` ([changes-tree/08](specs/changes-tree/08-generated-files.md), 0.6.0).
 
 ### Summaries for added and deleted files
 
@@ -192,11 +195,11 @@ The [format coverage plan](FORMAT-COVERAGE.md) is delivered except phase B5, [Ru
 
 ### Tree-sitter support
 
-A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) and C#, C and C++ (0.5.0) in files the IDE opens as plain text or TextMate files, run in a native helper process ([engines/05](specs/engines/05-tree-sitter.md), [ADR 0015](adr/0015-tree-sitter-languages-are-chosen-by-file-name.md), [ADR 0016](adr/0016-tree-sitter-runs-in-a-native-helper-process.md)). Changed runs and moves inside declarations for these languages come with the next release ([moves inside declarations](#moves-inside-declarations)).
+A `Declarations (Tree-sitter)` engine with bundled grammars for Swift (0.4.0) and C#, C and C++ (0.5.0) in files the IDE opens as plain text or TextMate files, run in a native helper process ([engines/05](specs/engines/05-tree-sitter.md), [ADR 0015](adr/0015-tree-sitter-languages-are-chosen-by-file-name.md), [ADR 0016](adr/0016-tree-sitter-runs-in-a-native-helper-process.md)). Changed runs and moves inside declarations for these languages came with 0.6.0 ([moves inside declarations](#moves-inside-declarations)).
 
 ### C and C++ macro recovery
 
-*(T3 validation)* A C or C++ file that the grammar cannot fully parse is parsed again with common macro patterns, such as export and `constexpr` macros, namespace macros on lines of their own, `foreach`-style block macros and conditionals inside function bodies, read as blank space and still compared ([engines/06](specs/engines/06-c-cpp-macro-recovery.md), next release). Nothing is expanded. The [validation](VALIDATION.md#2026-11-26-c-and-c-macro-recovery) reran the T3 corpus.
+*(T3 validation)* A C or C++ file that the grammar cannot fully parse is parsed again with common macro patterns, such as export and `constexpr` macros, namespace macros on lines of their own, `foreach`-style block macros and conditionals inside function bodies, read as blank space and still compared ([engines/06](specs/engines/06-c-cpp-macro-recovery.md), 0.6.0). Nothing is expanded. The [validation](VALIDATION.md#2026-11-26-c-and-c-macro-recovery) reran the T3 corpus.
 
 ### Moved lines in unsupported files
 
@@ -220,11 +223,11 @@ Mark changes reviewed, see `N of M reviewed` in the summary line and hide review
 
 ### Copy the structural summary as Markdown
 
-*(gap review)* "Copy Structural Summary" copies selected files from Local Changes, the Commit tool window, the Git log or the GitHub and GitLab pull request trees, or one file from its outline, as a Markdown list of file summaries and declaration rows. It includes every reported change, whatever the current filter hides, and copies no source code ([changes-tree/10](specs/changes-tree/10-copy-summary.md), next release).
+*(gap review)* "Copy Structural Summary" copies selected files from Local Changes, the Commit tool window, the Git log or the GitHub and GitLab pull request trees, or one file from its outline, as a Markdown list of file summaries and declaration rows. It includes every reported change, whatever the current filter hides, and copies no source code ([changes-tree/10](specs/changes-tree/10-copy-summary.md), 0.6.0).
 
 ### Review progress in the Changes tree
 
-*(gap review)* Local Changes, the Commit tool window, the Git log and the GitHub and GitLab pull request trees end each file's summary with `N of M reviewed` or `all reviewed`, show the `reviewed` label on declaration rows, mark a whole file or a declaration from the context menu, and hide reviewed rows with Hide Reviewed. The marks are the outline's, matched by declaration and text ([changes-tree/09](specs/changes-tree/09-review-progress.md), next release).
+*(gap review)* Local Changes, the Commit tool window, the Git log and the GitHub and GitLab pull request trees end each file's summary with `N of M reviewed` or `all reviewed`, show the `reviewed` label on declaration rows, mark a whole file or a declaration from the context menu, and hide reviewed rows with Hide Reviewed. The marks are the outline's, matched by declaration and text ([changes-tree/09](specs/changes-tree/09-review-progress.md), 0.6.0).
 
 ### Visual links for moved code
 
