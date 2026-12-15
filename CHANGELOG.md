@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [0.6.0-rc.3] - 2026-12-15
+## [0.6.0] - 2026-12-15
 
 ### Added
 
@@ -18,25 +18,10 @@
 - Moves across files: a declaration removed from one file of a commit, pull request or change list and added to another shows `moved to OrderRepository.java` on the removed row and `moved from OrderService.java` on the added row, in the outline, the Changes tree and the review trees. Every file of the tree the diff was opened from is compared, not only the open ones. "Go to Moved Declaration" in the row's context menu and in its gutter marker opens the other file's diff with the declaration selected, and "Compare with Original" shows the old and the new code side by side in a popup, with "Open in Diff Window". "Link declarations moved to another file", in the "Interface" group, is on by default.
 - Extractions across files: a method or function added to one file of a commit, pull request or change list whose code was removed from a method in another file shows `extracted from summary in OrderService.java`, and the method it came from shows `code extracted to costFor in PriceCalculator.java`, in the outline, the Changes tree and the review trees. "Go to Original Declaration" and "Go to Extracted Declaration" open the other file's diff with the declaration selected, and "Compare with Original" shows the extracted lines beside the new method. The setting is renamed "Link code moved or extracted to another file".
 - Old and new signature: a method whose parameters changed shows what changed in its row, such as `applyDiscount(Order, double → BigDecimal)`, with `+int` for an added parameter and `−String` for a removed one, in the outline, the Changes tree, the review trees, find in the outline and "Copy Structural Summary". "Show old and new signature", in the "Interface" group, is on by default, and turning it off shows the new signature alone, as before.
-
-### Fixed
-
-- Selecting the "File region" row, or placing the caret on unchanged code, no longer frames the whole file and highlights every comment in it. In YAML, JSON and other files whose comments sit between top-level keys, the row frames and highlights only the comments or other text outside the keys that changed, and the caret selects it only there.
-- A double-click in the empty part of a declaration row in Local Changes, the Commit tool window or a review tree, right of its label, opens the declaration, as it does on the label.
-
-## [0.6.0-rc.2] - 2026-12-07
-
-### Added
-
 - "Mark rewrite-only changes" has rules for CSS, SCSS and Less: hex colours in another case or short form (`#FFFFFF` and `#fff`), numbers with other zeros (`0.50` and `.5`), zero lengths without a unit (`margin: 0px` and `margin: 0`), strings with other quotes, the last semicolon of a block, and the case of property names, units and `!important`. A rule set that Prettier or a Stylelint fixer touched can show as `rewrite-only` instead of `changed`. Nothing in a selector, a custom property, an `@media` or other at-rule prelude, an SCSS or Less interpolation or a Less escape counts as a rewrite. Each rule has its own checkbox in a new "CSS, SCSS and Less" group on the settings page, on by default.
 - More generated files: minified files such as `app.min.js`, source maps such as `app.js.map`, and the output of common code generators by file name, such as protobuf and gRPC stubs (`orders.pb.go`, `orders_pb2.py`), Dart build_runner files (`user.g.dart`, `user.freezed.dart`) and .NET designer files (`Form1.Designer.cs`), show `generated` in the Changes tree and the review trees without a `.gitattributes` line. Their tooltip says `generated: file name`. Files whose header says protoc, Thrift, ANTLR or Cython generated them show `generated` too. A `.gitattributes` line that unsets `linguist-generated` still wins, and "Mark generated files" off turns all of it off.
 - "Mark rewrite-only changes" has rules for PHP: strings with other quotes or escapes, numeric literals in another base or format, `array(…)` written as `[…]`, trailing commas, keywords and `true`, `false` and `null` in another letter case, redundant parentheses, and the order of `use` imports. A function or a `use` block that PHP-CS-Fixer or PHP_CodeSniffer touched can show as `rewrite-only` instead of `changed`. Nothing inside an interpolated string, a heredoc or a nowdoc counts as a rewrite. Each rule has its own checkbox in a new "PHP" group on the settings page, on by default.
 - Review across files from the keyboard: in a diff window, editor tab or pull request diff that shows several files, "Mark Reviewed and Go to Next Unreviewed" at the end of a file says "Press again to go to the next file", and the second press opens the next file that still has unreviewed changes and selects its first one, passing files whose changes are all reviewed. "Next Change" and "Previous Change" go on into the next and previous file the same way. "Continue review navigation in the next file", under "Review navigation in the outline" on the settings page, is on by default, and turning it off keeps the actions inside one file.
-
-## [0.6.0-rc.1] - 2026-12-02
-
-### Added
-
 - Copy structural summaries as Markdown: "Copy Structural Summary" in Local Changes, the Commit tool window, the Git log, GitHub and GitLab pull request trees, and the structural outline puts the selected files' summaries and declaration rows on the clipboard, ready for a pull request description, review comment or commit message. It copies every reported change, whatever the current filter hides, and no source code.
 - Setting help: each checkbox on the SMART Diff settings page has a help icon. Its tooltip says what the setting does while it is on and what changes when it is turned off, including the per change type, relationship kind and equivalence rule checkboxes.
 - Setting help examples: the help of the settings whose effect can be seen, such as "Quieter outline rows", "Mark moved code in the editors" and "Show structural summary in the Changes tree", shows a small picture of the view with the setting on and with it off, in the current theme.
@@ -58,6 +43,11 @@
 ### Changed
 
 - C and C++ files with macros the grammar cannot read, such as export and `constexpr` macros, namespace macros on lines of their own and `foreach`-style block macros, are parsed again around those macros, so far fewer declarations are unanalyzed. Nothing is expanded, and the macros are still compared.
+
+### Fixed
+
+- Selecting the "File region" row, or placing the caret on unchanged code, no longer frames the whole file and highlights every comment in it. In YAML, JSON and other files whose comments sit between top-level keys, the row frames and highlights only the comments or other text outside the keys that changed, and the caret selects it only there.
+- A double-click in the empty part of a declaration row in Local Changes, the Commit tool window or a review tree, right of its label, opens the declaration, as it does on the label.
 
 ## [0.5.0] - 2026-11-25
 
@@ -171,10 +161,8 @@
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.3...HEAD
-[0.6.0-rc.3]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.2...v0.6.0-rc.3
-[0.6.0-rc.2]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.1...v0.6.0-rc.2
-[0.6.0-rc.1]: https://github.com/agadek/smart-diff/compare/v0.5.0...v0.6.0-rc.1
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/agadek/smart-diff/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/agadek/smart-diff/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/agadek/smart-diff/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/agadek/smart-diff/compare/v0.2.0...v0.3.0
