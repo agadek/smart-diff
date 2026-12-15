@@ -263,9 +263,10 @@ class ChangesTreeFilterTest : BasePlatformTestCase() {
         val labels = filter.getChildren(manager).map { it.templatePresentation.text }
 
         // outline/11-comment-only-changes, out of scope: the Changes tree never gains the comment-only entry
-        // changes-tree/09-review-progress R16: after the change types, a separator and Hide Reviewed
-        assertEquals("one toggle per change type", ChangeType.withoutCommentOnly.map { it.text }, labels.dropLast(2))
-        assertEquals(listOf(null, "Hide Reviewed"), labels.takeLast(2))
+        // changes-tree/09-review-progress R16: after the change types, a separator and Hide Reviewed;
+        // outline/26-review-buttons R33: then Show Only Review Later
+        assertEquals("one toggle per change type", ChangeType.withoutCommentOnly.map { it.text }, labels.dropLast(3))
+        assertEquals(listOf(null, "Hide Reviewed", "Show Only Review Later"), labels.takeLast(3))
         assertFalse("the tree has no comment-only filter", ChangeType.COMMENT_ONLY.text in labels)
         assertTrue("the filter shares the toggles' group", actions.getChildren(manager).toList().contains(filter))
         val viewOptions = manager.getAction(ChangesTreeActions.VIEW_OPTIONS_GROUP_ID) as? DefaultActionGroup
