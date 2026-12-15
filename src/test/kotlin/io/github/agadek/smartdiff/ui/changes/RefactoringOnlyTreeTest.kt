@@ -151,10 +151,14 @@ class RefactoringOnlyTreeTest : BasePlatformTestCase() {
 
     fun `test changes-tree 12 R11 a file with the same content counts and keeps the platform row`() {
         // changes-tree/12-refactoring-only-commits R11
+        val alone = marker(summarized(listOf(refactored())))?.row
+        assertNotNull("the refactored file alone is marked", alone)
         val same = modified("Same.java", ordered, ordered)
         val tree = summarized(listOf(refactored(), same))
 
-        assertEquals("2 files · moved", marker(tree)?.row?.detail)
+        val row = marker(tree)?.row
+        assertEquals("the file counts", 2, row?.files)
+        assertEquals("the file adds no label", alone!!.labels, row?.labels)
         assertFalse("its row stays the platform's, as before", tree.fileRows().any { it is ReviewSummaryNode && it.change === same })
     }
 
