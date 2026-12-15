@@ -392,6 +392,54 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertFalse(buttons.tooltip(reviewed, marked).contains("Space"))
     }
 
+    fun `test outline 26 R30 R12 the buttons follow a scroll and hide when the pointer is gone`() {
+        // outline/26-review-buttons R30, R12
+        val change = cart()
+        val tree = changesTree(files(listOf(change)).getValue(change).root as ChangesBrowserNode<*>)
+        val pane = javax.swing.JScrollPane(tree)
+        val rowHeight = tree.getRowBounds(0).height
+        pane.setSize(800, rowHeight * 2 + pane.insets.top + pane.insets.bottom + pane.horizontalScrollBar.preferredSize.height)
+        pane.doLayout()
+        pane.viewport.doLayout()
+        val buttons = TreeReviewButtons.install(tree)
+        val isEmpty = rowOf(tree) { it is DeclarationNode && it.item.title == "method isEmpty()" }
+        val total = rowOf(tree) { it is DeclarationNode && it.item.title == "method total()" }
+
+        buttons.hover(tree.getRowBounds(total).y + 1)
+        assertTrue(buttons.isVisible)
+        // The row now under the pointer after a scroll gets the buttons.
+        buttons.relocate(java.awt.Point(10, tree.getRowBounds(isEmpty).y + 1))
+        assertEquals(tree.getRowBounds(isEmpty).y, buttons.bounds.y)
+        assertEquals("method isEmpty()", (buttons.path?.lastPathComponent as? DeclarationNode)?.item?.title)
+
+        // A scroll with no pointer over the tree hides them.
+        pane.viewport.viewPosition = java.awt.Point(0, tree.getRowBounds(isEmpty).y)
+        assertFalse(buttons.isVisible)
+    }
+
+    fun `test outline 26 R30 the buttons stay left of a scrollbar drawn over the tree`() {
+        // outline/26-review-buttons R30: the new UI's scrollbar is not opaque and lies over the viewport.
+        val change = cart()
+        val tree = changesTree(files(listOf(change)).getValue(change).root as ChangesBrowserNode<*>)
+        val pane = javax.swing.JScrollPane(tree)
+        pane.setSize(800, 600)
+        pane.doLayout()
+        pane.viewport.doLayout()
+        val bar = pane.verticalScrollBar
+        bar.isOpaque = false
+        bar.isVisible = true
+        val viewport = pane.viewport.bounds
+        bar.setBounds(viewport.x + viewport.width - 12, viewport.y, 12, viewport.height)
+        val buttons = TreeReviewButtons.install(tree)
+        val row = rowOf(tree) { it is DeclarationNode && it.item.title == "method isEmpty()" }
+
+        val strip = buttons.strip(tree.getPathForRow(row))!!
+        val barX = javax.swing.SwingUtilities.convertPoint(pane, bar.x, 0, tree).x
+        assertEquals("right next to the scrollbar", barX, strip.x + strip.width)
+        bar.isOpaque = true
+        assertEquals("an opaque scrollbar is beside the viewport", tree.visibleRect.x + tree.visibleRect.width, buttons.strip(tree.getPathForRow(row))!!.let { it.x + it.width })
+    }
+
     /** A Changes tree showing [root] with every row expanded, sized so its rows and buttons have room. */
     private fun changesTree(root: ChangesBrowserNode<*>): ChangesTree {
         val tree = object : ChangesTree(project, false, false) {

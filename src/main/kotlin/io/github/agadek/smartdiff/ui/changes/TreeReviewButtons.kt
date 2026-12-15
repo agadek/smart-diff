@@ -8,11 +8,17 @@ import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.RowButtons
 import java.awt.Graphics
 import java.awt.Graphics2D
+import java.awt.HeadlessException
 import java.awt.Rectangle
+import java.awt.Point
 import java.awt.RenderingHints
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import javax.swing.JComponent
+import javax.swing.JScrollPane
+import javax.swing.JViewport
 import javax.swing.SwingUtilities
 import javax.swing.ToolTipManager
 import javax.swing.tree.TreePath
@@ -70,6 +76,15 @@ internal class TreeReviewButtons private constructor(
         bounds = strip
         isVisible = true
         repaint()
+    }
+
+    /**
+     * Places the buttons again after the tree scrolled or its visible area changed (R12, R30): on the row now under
+     * [pointer], in tree coordinates, or nowhere when the pointer is not over the tree.
+     */
+    internal fun relocate(pointer: Point?) {
+        if (!isVisible) return
+        if (pointer == null) hideButtons() else hover(pointer.y)
     }
 
     internal fun hideButtons() {
@@ -161,9 +176,22 @@ internal class TreeReviewButtons private constructor(
         if (ReviewedTreeMarks.targetOf(path.lastPathComponent) == null) return null
         val bounds = tree.getPathBounds(path) ?: return null
         val visible = tree.visibleRect
+        val right = visible.x + visible.width - overlay(visible)
         val width = width()
-        if (visible.width < width + JBUI.scale(RowButtons.MIN_ROOM)) return null
-        return Rectangle(visible.x + visible.width - width, bounds.y, width, bounds.height)
+        if (right - visible.x < width + JBUI.scale(RowButtons.MIN_ROOM)) return null
+        return Rectangle(right - width, bounds.y, width, bounds.height)
+    }
+
+    /**
+     * How much of the visible tree's right edge a scrollbar drawn over it covers: the new UI's vertical scrollbar is not
+     * opaque and lies over the viewport, as the outline also allows for.
+     */
+    private fun overlay(visible: Rectangle): Int {
+        val pane = SwingUtilities.getAncestorOfClass(JScrollPane::class.java, tree) as? JScrollPane ?: return 0
+        val bar = pane.verticalScrollBar ?: return 0
+        if (!bar.isVisible || bar.isOpaque || bar.parent == null) return 0
+        val barX = SwingUtilities.convertPoint(bar.parent, bar.x, bar.y, tree).x
+        return (visible.x + visible.width - barX).coerceIn(0, bar.width)
     }
 
     /** Hides the buttons when the pointer leaves the tree for anything but the buttons. */
@@ -192,7 +220,21 @@ internal class TreeReviewButtons private constructor(
             val listener = TreeListener(buttons)
             tree.addMouseListener(listener)
             tree.addMouseMotionListener(listener)
+            // Scrolling moves the tree in its viewport, and a resize or a scrollbar changes its visible area (R12).
+            val follow = { buttons.relocate(pointer(tree)) }
+            tree.addComponentListener(object : ComponentAdapter() {
+                override fun componentMoved(e: ComponentEvent) = follow()
+                override fun componentResized(e: ComponentEvent) = follow()
+            })
+            (tree.parent as? JViewport)?.addChangeListener { follow() }
             return buttons
+        }
+
+        /** Where the pointer is over [tree] or its buttons, or null; without a screen, never. */
+        private fun pointer(tree: ChangesTree): Point? = try {
+            tree.getMousePosition(true)
+        } catch (e: HeadlessException) {
+            null
         }
 
         /** The buttons of [tree], if installed. */
