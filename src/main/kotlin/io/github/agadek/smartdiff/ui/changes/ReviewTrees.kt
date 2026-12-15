@@ -122,7 +122,8 @@ class RefactoringOnlyNode internal constructor(val row: RefactoringOnlyRow) : Ch
         renderer.toolTipText = RefactoringOnly.TOOLTIP
     }
 
-    override fun getTooltip(): String = RefactoringOnly.TOOLTIP
+    /** The row's tooltip, which `render` sets on the renderer. */
+    val tooltip: String get() = RefactoringOnly.TOOLTIP
 
     override fun getTextPresentation(): String = RefactoringOnly.TEXT
 
