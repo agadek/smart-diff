@@ -51,6 +51,19 @@ class ChangesTreeHideChangeTypesGroup : DefaultActionGroup("Hide Change Types", 
         // changes-tree/09 R16: the outline's Hide Reviewed, the same setting.
         addSeparator()
         add(HideReviewedAction())
+        // outline/26 R33: the outline's Show Only Review Later, the same setting.
+        add(OnlyReviewLaterAction())
+    }
+
+    private class OnlyReviewLaterAction : DumbAwareToggleAction(ONLY_REVIEW_LATER) {
+        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().onlyReviewLater
+
+        override fun setSelected(e: AnActionEvent, state: Boolean) {
+            SmartDiffSettings.getInstance().onlyReviewLater = state
+            notifyChangesTreeSettingsChanged()
+        }
     }
 
     private class HideReviewedAction : DumbAwareToggleAction(HIDE_REVIEWED) {
@@ -66,6 +79,7 @@ class ChangesTreeHideChangeTypesGroup : DefaultActionGroup("Hide Change Types", 
 
     companion object {
         const val HIDE_REVIEWED = "Hide Reviewed"
+        const val ONLY_REVIEW_LATER = "Show Only Review Later"
     }
 
     private class HideChangeTypeAction(private val type: ChangeType) : DumbAwareToggleAction(type.text) {

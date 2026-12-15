@@ -1,6 +1,6 @@
 # Review buttons: details
 
-Status: proposed, 2026-12-14; slice 1 (outline) and slice 2 (diff editors) are implemented, 2026-12-14
+Status: proposed, 2026-12-14; slices 1 (outline), 2 (diff editors) and 3 (trees) are implemented, 2026-12-14
 
 **Feature:** [Review buttons](26-review-buttons.md)
 
@@ -66,7 +66,7 @@ The feature is built in four pull requests, each with its own tests:
 - `ReviewProgress` carries `later` next to `reviewed`, `ReviewProgress.copy` sets `OutlineItem.later`, and the file summary adds `K for later` by the rules of R20 (R31).
 - `ReviewLaterInTreeAction` (`SmartDiff.ChangesTree.ReviewLater`) and `RemoveReviewLaterInTreeAction` (`SmartDiff.ChangesTree.RemoveReviewLater`) extend `ReviewedTreeAction` and sit after "Unmark Reviewed" in `smartdiff-vcs.xml` (R32). `ClearReviewedInTreeAction` calls `ReviewedMarks.clear`, which removes both states (R36). The trees' filter reads `onlyReviewLater` (R33).
 - The button tooltips follow R30.
-- The trees belong to the platform, so the buttons cannot be painted by overriding the tree. `ChangesTreeSetup.configure` adds a mouse motion listener and the press listener it already installs hit-tests the buttons; the buttons are painted by the tree's cell renderer for SMART rows (`DeclarationNode.render`, `SummaryChangeNode.render`), as icons appended after the row's text while the row is hovered. The exact painting is settled in slice 2.
+- The trees belong to the platform, so the buttons cannot be painted by overriding the tree. `ChangesTreeSetup.configure` installs `TreeReviewButtons`, a small child component of the tree that is not focusable (R34). The tree's mouse motion listener places it at the right edge of the visible tree on the hovered row while that row has a markable change and "Show review buttons" is on; it hides when the pointer leaves the tree for anything but the buttons, or the row has none. It takes its own presses, releases and clicks, so the tree never selects, opens or expands the row behind it, and the selection stays as it is. A click runs the same writes as the context menu's actions on that one row: a declaration row's own changes, or a file row's whole file. The trees are rebuilt from the cached summaries, and the buttons find the row under the pointer again when they are painted, so the toggled state shows at once.
 
 ### Edge cases
 
@@ -87,7 +87,7 @@ The feature is built in four pull requests, each with its own tests:
 | `OutlineIntegrationTest` outline 26: context menu Review Later and Remove Review Later, Clear Reviewed Marks clears flags, a second outline updates | R21, R22, R23 |
 | `SmartDiffSettingsTest`: `showReviewButtons` on and `onlyReviewLater` off by default, persisted, counted as display settings | R1, R15, R24 |
 | `EditorReviewButtonsTest` (slice 2): the innermost markable declaration under the pointer, the header line with and without code labels, old and new side for removed and added declarations, a click marks and flags without moving the caret, an edit removes the inlay, no inlay for a declaration hidden by the filter, Hide Reviewed or Show Only Review Later, a click with the refactorings view shown or with the find field hiding the row marks the declaration and keeps the selection, no inlay with the setting off, the outline hidden or in the unified viewer | R37 to R44 |
-| `ChangesTreeFilterTest` and `ReviewedTreeActionsTest` (slice 3): tree labels, counts, actions, tooltips without Space, filter, Clear Reviewed Marks clears flags | R30 to R33, R36 |
+| `ReviewProgressTest` (slice 3): tree labels and counts, the Review Later actions and their menu, Show Only Review Later, Clear Reviewed Marks clears flags, the buttons on hovered declaration and file rows, no buttons without a summary or with the setting off, tooltips without Space | R30 to R33, R36 |
 | Manual check, before each slice's pull request: the buttons and the toggled state in the light and dark themes, at 100 % and 200 % scale, in the outline, (slice 2) the diff editors and (slice 3) the Changes tree | R13, R42 |
 
 The relationship benchmark and the corpus validation must give the same output as before (R35).
