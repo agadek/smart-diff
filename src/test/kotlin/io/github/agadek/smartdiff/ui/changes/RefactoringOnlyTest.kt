@@ -2,11 +2,16 @@ package io.github.agadek.smartdiff.ui.changes
 
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.Content
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
+import io.github.agadek.smartdiff.engine.api.Evidence
 import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.Relationship
+import io.github.agadek.smartdiff.engine.api.RelationshipEndpoint
+import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
@@ -79,6 +84,40 @@ class RefactoringOnlyTest {
             verdict!!.labels,
         )
         assertEquals("the rules the rewrite-only change needs", setOf(EquivalenceRule.JAVA_NUMERIC_LITERALS), verdict.rewriteRules)
+    }
+
+    @Test
+    fun `test changes-tree 12 R6 a declaration whose only change is a renamed usage gives a verdict`() {
+        // changes-tree/12-refactoring-only-commits R6
+        val old = "int total() { return 2; }\nint twice() { return total() * 2; }\n"
+        val new = "int sum() { return 2; }\nint twice() { return sum() * 2; }\n"
+        val oldSubject = method("total")
+        val newSubject = method("sum")
+        val oldSum = TextRange(0, old.indexOf("}") + 1)
+        val newSum = TextRange(0, new.indexOf("}") + 1)
+        val sum = ChangeNode(newSubject, oldSum, newSum, Presence.MATCHED, renamedFrom = oldSubject)
+        val twice = ChangeNode(
+            method("twice"), TextRange(old.indexOf("int twice"), old.length), TextRange(new.indexOf("int twice"), new.length),
+            Presence.MATCHED, content = Content.CHANGED,
+        )
+        val usage = Evidence.Reference(
+            newSubject,
+            TextRange(old.indexOf("total() * 2"), old.indexOf("total() * 2") + "total".length),
+            TextRange(new.indexOf("sum() * 2"), new.indexOf("sum() * 2") + "sum".length),
+        )
+        val rename = Relationship(
+            kinds = java.util.EnumSet.of(RelationshipKind.RENAME),
+            old = listOf(RelationshipEndpoint(oldSubject, oldSum)),
+            new = listOf(RelationshipEndpoint(newSubject, newSum)),
+            confidence = Confidence.HIGH,
+            evidence = listOf(Evidence.Name("total", "sum"), usage, Evidence.Score(0.9)),
+        )
+        val result = ComparisonResult(EngineId("test"), "1", Status.ANALYZED, changes = listOf(sum, twice), relationships = listOf(rename))
+
+        val verdict = RefactoringOnly.verdict(result, old, new)
+
+        assertNotNull(verdict)
+        assertEquals(setOf(RefactoringLabel.RENAME_CANDIDATE, RefactoringLabel.USAGES_RENAMED), verdict!!.labels)
     }
 
     @Test

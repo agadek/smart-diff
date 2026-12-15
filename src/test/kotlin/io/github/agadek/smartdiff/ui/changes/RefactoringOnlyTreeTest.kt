@@ -6,6 +6,7 @@ import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNodeRenderer
 import com.intellij.openapi.vcs.changes.ui.VcsTreeModelData
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import io.github.agadek.smartdiff.ui.ChangeType
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.changes.ReviewTreeFixtures.modified
@@ -124,6 +125,36 @@ class RefactoringOnlyTreeTest : BasePlatformTestCase() {
         // changes-tree/12-refactoring-only-commits R13
         val tree = summarized(listOf(refactored(), modified("Cart.java", ordered, swapped, oldNumber = "3", newNumber = "4")))
         assertNull(marker(tree))
+    }
+
+    fun `test changes-tree 12 R13 a tree with more than 500 files gets no row`() {
+        // changes-tree/12-refactoring-only-commits R13
+        val changes = (0..ChangesSummaryModifier.MAX_FILES).map { refactored("Cart$it.java") }
+        assertNull(marker(summarized(changes)))
+    }
+
+    fun `test changes-tree 12 R7 the row follows the rewrite rules without comparing again`() {
+        // changes-tree/12-refactoring-only-commits R7
+        settings.markRewriteOnly = true
+        val change = modified("Hex.java", "class Hex {\n    int value() { return 0x1F; }\n}\n", "class Hex {\n    int value() { return 31; }\n}\n")
+        val tree = summarized(listOf(change))
+        assertEquals("1 file · rewrite-only", marker(tree)?.row?.detail)
+
+        val revision = settings.treeRevision
+        settings.disabledEquivalenceRules = setOf(EquivalenceRule.JAVA_NUMERIC_LITERALS.name)
+        assertTrue("turning the rule off rebuilds the tree", settings.treeRevision > revision)
+        tree.rebuildTree()
+        assertNull("the rule is off", marker(tree))
+
+        settings.disabledEquivalenceRules = emptySet()
+        settings.markRewriteOnly = false
+        tree.rebuildTree()
+        assertNull("the option is off", marker(tree))
+        settings.markRewriteOnly = true
+        tree.rebuildTree()
+        assertNotNull("both on again", marker(tree))
+        val revisions = listOf(change.beforeRevision, change.afterRevision).map { it as CountingRevision }
+        assertEquals("no comparison runs again", listOf(1, 1), revisions.map { it.reads })
     }
 
     fun `test changes-tree 12 R12 a binary file keeps the commit unmarked`() {

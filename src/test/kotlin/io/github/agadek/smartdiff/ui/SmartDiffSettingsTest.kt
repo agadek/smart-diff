@@ -805,7 +805,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
             settings.rewriteOnlyRules,
         )
         assertEquals("marking does not compare files again", analysis, settings.analysisRevision)
-        assertEquals("marking does not rebuild the Changes tree", tree, settings.treeRevision)
+        assertTrue("the review trees rebuild their refactoring-only row (changes-tree/12 R7)", settings.treeRevision > tree)
 
         settings.loadState(SmartDiffSettings.SettingsState().apply {
             markRewriteOnly = true

@@ -539,8 +539,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             showChangesSummary, showChangesDeclarations, hiddenChangeTypes,
             formattingOnlyInline, maxChars, maxDeclarations, timeoutMillis, useStructureViewFallback, treeSitterLanguages,
             markGeneratedFiles, summarizeGeneratedFiles, hideReviewed, linkCrossFileMoves, showOldSignature,
-            // changes-tree/12 R18: the review trees rebuild the refactoring-only row from the kept verdicts.
-            markRefactoringOnlyCommits,
+            // changes-tree/12 R7, R18: the review trees rebuild the refactoring-only row from the kept verdicts, which also
+            // follow the rewrite-only option and its rules; rebuilding compares nothing again.
+            markRefactoringOnlyCommits, markRewriteOnly, disabledEquivalenceRules,
         )
 
     /** Told after the settings page is applied, so views that show results outside a diff can update. */
