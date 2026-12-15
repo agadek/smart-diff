@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.engine.declarations.psi.python
 
+import com.jetbrains.python.psi.PyImportStatementBase
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import com.intellij.lang.Language
 import com.intellij.openapi.project.Project
@@ -66,6 +67,9 @@ class PythonDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INDENT
     override val equivalenceRules: List<EquivalenceRuleImpl> get() = PythonEquivalenceRules.ALL
 
     override fun topLevel(file: PsiFile): List<PsiElement> = members(file)
+
+    // outline/25 R18: the import and from-import statements of the file, not those inside another statement.
+    override fun importStatements(file: PsiFile): List<PsiElement> = file.children.filterIsInstance<PyImportStatementBase>()
 
     // relationships/08 R22: the statements of a statement list, such as a function's body.
     override val findsStatements: Boolean get() = true

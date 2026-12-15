@@ -18,6 +18,7 @@ import com.jetbrains.php.lang.psi.elements.PhpClass
 import com.jetbrains.php.lang.psi.elements.PhpEnumCase
 import com.jetbrains.php.lang.psi.elements.PhpNamespace
 import com.jetbrains.php.lang.psi.elements.PhpTypeDeclaration
+import com.jetbrains.php.lang.psi.elements.PhpUseList
 import io.github.agadek.smartdiff.engine.api.TextRange
 
 /**
@@ -54,6 +55,25 @@ internal object PhpInterop {
             for (child in children(file)) {
                 if (child is GroupStatement) addAll(statements(child, unnamedNamespaces = true))
             }
+        }
+    }
+
+    /**
+     * The `use` lists of the file's statements and of its unnamed namespaces (outline/25 R18). The lists inside a named
+     * namespace belong to that declaration, not to the file region.
+     */
+    fun importStatements(file: PsiFile): List<PsiElement> = link {
+        buildList {
+            fun collect(group: GroupStatement, unnamedNamespaces: Boolean) {
+                for (statement in children(group)) {
+                    when {
+                        statement is PhpUseList -> add(statement)
+                        statement is PhpNamespace && unnamedNamespaces && namespaceName(statement).isEmpty() ->
+                            statement.statements?.let { collect(it, unnamedNamespaces = false) }
+                    }
+                }
+            }
+            for (child in children(file)) if (child is GroupStatement) collect(child, unnamedNamespaces = true)
         }
     }
 

@@ -1039,13 +1039,14 @@ class OutlineController internal constructor(
         }
         if (settings.labelsInCode) codeLabels.show(CodeLabels.targets(containerTree)) else codeLabels.clear()
         editorButtons.show(containerTree)
-        // outline/25 R5 to R7: the foldable declarations of the container tree without the filter, in both views.
+        // outline/25 R5 to R7, R17 to R21: the foldable declarations of the container tree without the filter, in both views,
+        // and the import blocks of an import-only file region change.
         if (isFoldingQuietDeclarations) {
             val tree = OutlineModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, emptySet(), whitespacePolicy,
                 markCommentOnly, reviewedNodes, false, rewriteOnly,
             )
-            quietFolds.show(QuietFolds.targets(tree))
+            quietFolds.show(QuietFolds.targets(tree) + QuietFolds.importTargets(result.fileRegion))
         } else {
             quietFolds.clear()
         }

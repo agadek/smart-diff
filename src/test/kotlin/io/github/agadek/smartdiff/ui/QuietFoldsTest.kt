@@ -3,6 +3,7 @@ package io.github.agadek.smartdiff.ui
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.RangePair
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import org.junit.Assert.assertEquals
@@ -109,5 +110,51 @@ class QuietFoldsTest {
     fun `test outline 25 R10 the placeholder shows the labels and the hidden lines`() {
         // outline/25-fold-quiet-declarations R10
         assertEquals("… moved, 14 lines", QuietFolds.placeholder("moved", 14))
+    }
+
+    @Test
+    fun `test outline 25 R22 R23 an import block folds below its first line`() {
+        // outline/25-fold-quiet-declarations R22, R23
+        val text = "import a.B;\nimport a.C;\n// helpers\n\nimport a.D;\n\nclass A {}\n"
+        val block = TextRange(0, text.indexOf("\n\nclass") + 1)
+        val span = QuietFolds.importSpan(text, block)!!
+        assertEquals("from the second line", text.indexOf("import a.C;"), span.start)
+        assertEquals("to the end of the last import's line", text.indexOf("import a.D;") + "import a.D;".length, span.end)
+        assertEquals(4, span.lines)
+
+        val two = "import a.B;\nimport a.C;\n\nclass A {}\n"
+        assertNull("one line after the first is not folded", QuietFolds.importSpan(two, TextRange(0, two.indexOf("\n\nclass") + 1)))
+        val three = "import a.B;\nimport a.C;\nimport a.D;\n\nclass A {}\n"
+        assertEquals(2, QuietFolds.importSpan(three, TextRange(0, three.indexOf("\n\nclass") + 1))!!.lines)
+        val single = "import a.B;\n"
+        assertNull(QuietFolds.importSpan(single, TextRange(0, single.length)))
+    }
+
+    @Test
+    fun `test outline 25 R22 the first hidden line keeps its indentation`() {
+        // outline/25-fold-quiet-declarations R22
+        val text = "use a;\n    use b;\n    use c;\n"
+        assertEquals(text.indexOf("use b;"), QuietFolds.importSpan(text, TextRange(0, text.length))!!.start)
+    }
+
+    @Test
+    fun `test outline 25 R24 the placeholder of an import fold`() {
+        // outline/25-fold-quiet-declarations R24
+        assertEquals("… imports only, 6 lines", QuietFolds.placeholder(QuietFolds.IMPORTS_ONLY, 6))
+    }
+
+    @Test
+    fun `test outline 25 R21 R25 the import targets are the blocks of an import-only change`() {
+        // outline/25-fold-quiet-declarations R21, R25
+        val region = ChangeNode(
+            Subject.Region("file region"), TextRange(0, 5), TextRange(0, 9), Presence.MATCHED,
+            importOnlyBlocks = listOf(RangePair(TextRange(0, 5), null), RangePair(null, TextRange(0, 9))),
+        )
+        assertEquals(
+            listOf(TextRange(0, 5) to null, null to TextRange(0, 9)),
+            QuietFolds.importTargets(region).map { it.oldRange to it.newRange },
+        )
+        assertEquals(emptyList<FoldTarget>(), QuietFolds.importTargets(region.copy(importOnlyBlocks = emptyList())))
+        assertEquals(emptyList<FoldTarget>(), QuietFolds.importTargets(null))
     }
 }

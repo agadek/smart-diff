@@ -188,6 +188,12 @@ data class ChangeNode(
      * outline can show what changed (outline/22 R2); null when it is the same or not known.
      */
     val oldSignature: String? = null,
+    /**
+     * Only for the file region: when its change is import-only (outline/25 R17), the import blocks that hold a changed
+     * part, each as a pair with the old block as [RangePair.old] and the new block as [RangePair.new], one pair per
+     * block and side; empty when the change is not import-only or the engine reports no imports (R20, R28).
+     */
+    val importOnlyBlocks: List<RangePair> = emptyList(),
 ) {
     /** Whether this node is a change by itself, not only because of its children. */
     val isChangedItself: Boolean

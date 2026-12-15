@@ -41,6 +41,7 @@ import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameterTyp
 import org.jetbrains.plugins.scala.lang.psi.api.statements.params.ScParameters
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScNamedElement
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.ScPackaging
+import org.jetbrains.plugins.scala.lang.psi.api.toplevel.imports.ScImportStmt
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateBody
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.templates.ScTemplateParents
 import org.jetbrains.plugins.scala.lang.psi.api.toplevel.typedef.ScClass
@@ -112,6 +113,17 @@ class ScalaDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.SCALA2_
 
     // Definitions in package clauses, braced or not, are top-level declarations, like Scala 3 top-level definitions.
     override fun topLevel(file: PsiFile): List<PsiElement> = members(file)
+
+    // outline/25 R18: the import statements of the file and of its package clauses.
+    override fun importStatements(file: PsiFile): List<PsiElement> = imports(file)
+
+    private fun imports(container: PsiElement): List<PsiElement> = container.children.flatMap { child ->
+        when (child) {
+            is ScPackaging -> imports(child)
+            is ScImportStmt -> listOf(child)
+            else -> emptyList()
+        }
+    }
 
     override fun describe(element: PsiElement): DeclarationInfo? = when (element) {
         // Enum cases are classes or objects too; `case A, B` gives one declaration per case.

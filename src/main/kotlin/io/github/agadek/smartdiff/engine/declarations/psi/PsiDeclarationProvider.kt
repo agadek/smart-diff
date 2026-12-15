@@ -105,6 +105,13 @@ abstract class PsiDeclarationProvider(private val whitespacePolicy: WhitespacePo
      */
     protected open fun statementKind(element: PsiElement): String = element.javaClass.simpleName
 
+    /**
+     * The top-level import statements of [file] in source order, such as Java's import list or Python's `import` and
+     * `from … import` statements; empty for a language without them (outline/25 R18, R28). Imports nested in a
+     * declaration or in another statement are not listed.
+     */
+    protected open fun importStatements(file: PsiFile): List<PsiElement> = emptyList()
+
     /** Whether separators between top-level declarations are layout owned by the preceding declaration. */
     protected open fun trailingSeparatorsAreLayout(file: PsiFile): Boolean = false
 
@@ -177,6 +184,7 @@ abstract class PsiDeclarationProvider(private val whitespacePolicy: WhitespacePo
             tokens = tokens.own(whole, covered, significant),
             hasParseError = fileRegionError,
             tokenStarts = tokens.ownStarts(whole, covered),
+            importBlocks = PsiTreeParts.importBlocks(importStatements(file), text, cancellation),
         )
         return DeclarationTree(topLevel.map(::declaration), fileRegion, whitespacePolicy(file))
     }

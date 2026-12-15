@@ -114,7 +114,7 @@ object SettingHelp {
             off = "The editors show only the diff's own colours and markers, as before this feature.",
         ),
         "Fold quiet declarations in the code" to ToggleHelp(
-            on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors. A click on the placeholder opens it. \"Fold Quiet Declarations in Code\" in the outline's filter menu switches it for one window.",
+            on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors, and each block of imports whose change only adds, removes or reorders imports. A click on the placeholder opens it. \"Fold Quiet Declarations in Code\" in the outline's filter menu switches it for one window.",
             off = "A new diff window folds nothing, as before this feature. The outline's filter menu can still switch folding on for one window.",
         ),
         "Show review buttons on changes" to ToggleHelp(

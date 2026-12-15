@@ -29,6 +29,8 @@ class RustDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIF
 
     override fun topLevel(file: PsiFile): List<PsiElement> = RustInterop.topLevel(file)
 
+    override fun importStatements(file: PsiFile): List<PsiElement> = RustInterop.importStatements(file)
+
     override fun describe(element: PsiElement): DeclarationInfo? {
         val d = RustInterop.decl(element) ?: return null
         val kind = kind(d.kind) ?: return null

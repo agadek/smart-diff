@@ -1,7 +1,10 @@
 package io.github.agadek.smartdiff.engine.declarations.psi
 
+import com.intellij.psi.PsiComment
+import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.PsiFile
+import com.intellij.psi.PsiWhiteSpace
 import com.intellij.psi.util.PsiTreeUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.TextRange
@@ -78,6 +81,54 @@ internal object PsiTreeParts {
             return innermost(node.children, offset) ?: node
         }
         return null
+    }
+
+    /**
+     * The runs of [imports], the top-level import statements in source order (outline/25 R18): statements join a run
+     * while only whitespace and comments lie between them. A run starts at its first statement and ends at its last,
+     * and is widened over the whitespace around it, so a changed whitespace token next to an import, such as the line
+     * break after it, lies inside the run. Statements without text are skipped.
+     */
+    fun importBlocks(imports: List<PsiElement>, text: CharSequence, cancellation: Cancellation): List<TextRange> {
+        val runs = mutableListOf<TextRange>()
+        var last: PsiElement? = null
+        for (statement in imports) {
+            cancellation.checkCanceled()
+            val range = statement.textRange
+            if (range.isEmpty) continue
+            val previous = last
+            if (previous != null && onlyBlanksBetween(previous, statement)) {
+                runs[runs.lastIndex] = TextRange(runs.last().start, range.endOffset)
+            } else {
+                runs += TextRange(range.startOffset, range.endOffset)
+            }
+            last = statement
+        }
+        return runs.map { TextRange(whitespaceBefore(text, it.start), whitespaceAfter(text, it.end)) }
+    }
+
+    /** Whether the siblings after [first] up to [second] are only whitespace and comments. */
+    private fun onlyBlanksBetween(first: PsiElement, second: PsiElement): Boolean {
+        var sibling = first.nextSibling
+        while (sibling != null && sibling !== second) {
+            if (sibling !is PsiWhiteSpace && sibling !is PsiComment) return false
+            sibling = sibling.nextSibling
+        }
+        return sibling === second
+    }
+
+    /** [offset] moved back over the whitespace before it. */
+    private fun whitespaceBefore(text: CharSequence, offset: Int): Int {
+        var start = minOf(offset, text.length)
+        while (start > 0 && text[start - 1].isWhitespace()) start--
+        return start
+    }
+
+    /** [offset] moved forward over the whitespace after it. */
+    private fun whitespaceAfter(text: CharSequence, offset: Int): Int {
+        var end = minOf(offset, text.length)
+        while (end < text.length && text[end].isWhitespace()) end++
+        return end
     }
 
     /** The non-empty parts of [range] outside [excluded], which are sorted and inside [range]. */

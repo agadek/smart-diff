@@ -30,6 +30,8 @@ class JavaScriptDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.IN
 
     override fun topLevel(file: PsiFile): List<PsiElement> = JavaScriptInterop.topLevel(file)
 
+    override fun importStatements(file: PsiFile): List<PsiElement> = JavaScriptInterop.importStatements(file)
+
     // R16: the statements of a block, such as a function's body (details §8).
     override val findsStatements: Boolean get() = true
 
