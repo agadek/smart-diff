@@ -206,7 +206,7 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         val buttons = shown.outline.editorButtons
         buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
         val bounds = buttons.shown?.bounds ?: return
-        val area = EditorReviewButtons.areas(bounds).first { it.first == RowButtons.Button.REVIEWED }.second
+        val area = RowButtons.areas(bounds, RowButtons.buttons(false)).first { it.first == RowButtons.Button.REVIEWED }.second
         val x = area.x + area.width / 2
         val y = area.y + area.height / 2
         val component = editor.contentComponent
@@ -235,6 +235,40 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         }
         assertFalse("the unified viewer", EditorReviewButtons(unified, target, testRootDisposable).listening)
         assertTrue("the side-by-side viewer", EditorReviewButtons(shown.viewer, target, testRootDisposable).listening)
+    }
+
+    fun `test outline 26 R4 R10 the comment button shows where the action is enabled and runs it on the declaration`() {
+        // outline/26-review-buttons R4, R10 in the diff editors
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        val commented = mutableListOf<OutlineItem>()
+        val buttons = EditorReviewButtons(shown.viewer, object : EditorReviewButtons.Target {
+            override val enabled = true
+            override fun isMarkable(item: OutlineItem) = outline.reviewed.nodesOf(item).isNotEmpty()
+            override fun allReviewed(item: OutlineItem) = false
+            override fun allLater(item: OutlineItem) = false
+            override fun selectQuietly(item: OutlineItem) = Unit
+            override fun toggleReviewed(item: OutlineItem) = Unit
+            override fun toggleLater(item: OutlineItem) = Unit
+            override fun canComment(item: OutlineItem) = item.title == "method delta()"
+            override fun comment(item: OutlineItem) {
+                commented += item
+            }
+        }, testRootDisposable)
+        buttons.show((outline.state as OutlineState.Shown).items)
+        val editor = shown.viewer.editor2
+
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 2"))
+        assertEquals("beta() has no comment button", RowButtons.buttons(false), (buttons.shown?.renderer as? EditorReviewButtons.ButtonsRenderer)?.buttons)
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
+        val renderer = buttons.shown?.renderer as? EditorReviewButtons.ButtonsRenderer
+        assertEquals(RowButtons.buttons(true), renderer?.buttons)
+        assertEquals(RowButtons.width(3), renderer!!.calcWidthInPixels(buttons.shown!!))
+        val key = com.intellij.openapi.keymap.KeymapUtil.getFirstKeyboardShortcutText(RowButtons.COMMENT_ACTION)
+        assertEquals("the action's name and its shortcut", if (key.isEmpty()) "Comment on This Change" else "Comment on This Change ($key)", buttons.tooltipText(RowButtons.Button.COMMENT, renderer.item))
+
+        buttons.click(RowButtons.Button.COMMENT)
+        assertEquals(listOf("method delta()"), commented.map { it.title })
     }
 
     fun `test outline 26 R43 an edit removes the buttons`() {

@@ -340,6 +340,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         val row = rowOf(tree) { it is DeclarationNode && it.item.title == "method isEmpty()" }
         buttons.hover(tree.getRowBounds(row).y + 1)
         assertTrue(buttons.isVisible)
+        assertEquals("outline/26 R4: no comment button outside a pull or merge request tree", io.github.agadek.smartdiff.ui.RowButtons.buttons(false), buttons.buttons(tree.getPathForRow(row)))
         assertEquals("the right edge of the visible tree", tree.visibleRect.width, buttons.bounds.x + buttons.bounds.width)
         tree.setSelectionRow(0)
         buttons.click(io.github.agadek.smartdiff.ui.RowButtons.Button.REVIEWED)

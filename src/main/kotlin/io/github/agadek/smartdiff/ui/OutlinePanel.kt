@@ -495,6 +495,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             override fun allLater(item: OutlineItem) = !controller.hasUnflagged(item)
             override fun toggleReviewed(item: OutlineItem) = controller.toggleReviewed(item)
             override fun toggleLater(item: OutlineItem) = controller.toggleLater(item)
+            override fun canComment(item: OutlineItem) = controller.canComment(item)
+            override fun comment(item: OutlineItem) = controller.commentOn(item)
         })
         tree.accessibleContext.accessibleName = "Structural outline"
         tree.addTreeSelectionListener {

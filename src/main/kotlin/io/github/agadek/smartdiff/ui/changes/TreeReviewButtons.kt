@@ -5,6 +5,7 @@ import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
+import io.github.agadek.smartdiff.ui.review.CommentOnChangeAction
 import io.github.agadek.smartdiff.ui.RowButtons
 import java.awt.Graphics
 import java.awt.Graphics2D
@@ -102,6 +103,13 @@ internal class TreeReviewButtons private constructor(
         val target = target() ?: return
         val project = tree.project
         when (button) {
+            RowButtons.Button.COMMENT -> {
+                val node = path?.lastPathComponent as? DeclarationNode ?: return
+                val comment = CommentOnChangeAction.treeTargetFor(tree, node) ?: return
+                // outline/26 R10: the action runs on the row, selected as the context menu would have it.
+                tree.selectionPath = path
+                CommentOnChangeAction.open(comment)
+            }
             RowButtons.Button.REVIEWED ->
                 if (ReviewedTreeMarks.allReviewed(target)) ReviewedTreeMarks.unmark(project, listOf(target))
                 else ReviewedTreeMarks.mark(project, listOf(target))
@@ -116,7 +124,7 @@ internal class TreeReviewButtons private constructor(
 
     /** The button under [x], in this component's coordinates. */
     internal fun buttonAt(x: Int): RowButtons.Button? =
-        areas(Rectangle(0, 0, width, height)).firstOrNull { (_, area) -> x >= area.x && x < area.x + area.width }?.first
+        RowButtons.areas(Rectangle(0, 0, width, height), buttons()).firstOrNull { (_, area) -> x >= area.x && x < area.x + area.width }?.first
 
     override fun getToolTipText(event: MouseEvent): String? {
         val target = target() ?: return null
@@ -130,6 +138,7 @@ internal class TreeReviewButtons private constructor(
                 if (ReviewedTreeMarks.allReviewed(target)) "Unmark Reviewed" to UNMARK_ACTION else "Mark as Reviewed" to MARK_ACTION
             RowButtons.Button.LATER ->
                 if (ReviewedTreeMarks.allLater(target)) "Remove Review Later" to REMOVE_LATER_ACTION else "Review Later" to LATER_ACTION
+            RowButtons.Button.COMMENT -> RowButtons.COMMENT_TEXT to RowButtons.COMMENT_ACTION
         }
         val key = shortcut(action)
         return if (key.isEmpty()) text else "$text ($key)"
@@ -143,10 +152,11 @@ internal class TreeReviewButtons private constructor(
             val selected = path?.let { tree.isPathSelected(it) } == true
             g.color = if (selected) UIUtil.getTreeSelectionBackground(tree.hasFocus()) else tree.background
             g.fillRect(0, 0, width, height)
-            for ((button, area) in areas(Rectangle(0, 0, width, height))) {
+            for ((button, area) in RowButtons.areas(Rectangle(0, 0, width, height), buttons())) {
                 val set = when (button) {
                     RowButtons.Button.REVIEWED -> ReviewedTreeMarks.allReviewed(target)
                     RowButtons.Button.LATER -> ReviewedTreeMarks.allLater(target)
+                    RowButtons.Button.COMMENT -> false
                 }
                 if (set) {
                     g.color = JBUI.CurrentTheme.ActionButton.pressedBackground()
@@ -177,9 +187,18 @@ internal class TreeReviewButtons private constructor(
         val bounds = tree.getPathBounds(path) ?: return null
         val visible = tree.visibleRect
         val right = visible.x + visible.width - overlay(visible)
-        val width = width()
+        val width = RowButtons.width(buttons(path).size)
         if (right - visible.x < width + JBUI.scale(RowButtons.MIN_ROOM)) return null
         return Rectangle(right - width, bounds.y, width, bounds.height)
+    }
+
+    /** The buttons of the row they are on. */
+    private fun buttons(): List<RowButtons.Button> = path?.let(::buttons) ?: RowButtons.buttons(false)
+
+    /** The buttons of [path]: "Comment on This Change" only on a row of a pull or merge request tree it applies to (R4). */
+    internal fun buttons(path: TreePath): List<RowButtons.Button> {
+        val node = path.lastPathComponent as? DeclarationNode
+        return RowButtons.buttons(node != null && CommentOnChangeAction.treeTargetFor(tree, node) != null)
     }
 
     /**
@@ -239,20 +258,5 @@ internal class TreeReviewButtons private constructor(
 
         /** The buttons of [tree], if installed. */
         fun of(tree: ChangesTree): TreeReviewButtons? = tree.components.firstNotNullOfOrNull { it as? TreeReviewButtons }
-
-        fun width(): Int {
-            val size = JBUI.scale(RowButtons.ICON_SIZE)
-            val gap = JBUI.scale(RowButtons.GAP)
-            return RowButtons.Button.entries.size * (size + gap) + gap
-        }
-
-        private fun areas(bounds: Rectangle): List<Pair<RowButtons.Button, Rectangle>> {
-            val size = JBUI.scale(RowButtons.ICON_SIZE)
-            val gap = JBUI.scale(RowButtons.GAP)
-            val top = bounds.y + (bounds.height - size) / 2
-            return RowButtons.Button.entries.mapIndexed { index, button ->
-                button to Rectangle(bounds.x + gap + index * (size + gap), top, size, size)
-            }
-        }
     }
 }

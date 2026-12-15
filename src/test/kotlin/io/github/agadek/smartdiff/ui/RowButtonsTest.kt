@@ -20,6 +20,8 @@ class RowButtonsTest : BasePlatformTestCase() {
     private var allReviewed = false
     private var allLater = false
     private var shortcuts = mapOf<String, String>()
+    private var canComment = false
+    private val commented = mutableListOf<OutlineItem>()
 
     private val target = object : RowButtons.Target {
         override val enabled: Boolean get() = this@RowButtonsTest.enabled
@@ -31,6 +33,10 @@ class RowButtonsTest : BasePlatformTestCase() {
         }
         override fun toggleLater(item: OutlineItem) {
             toggledLater += item
+        }
+        override fun canComment(item: OutlineItem) = canComment
+        override fun comment(item: OutlineItem) {
+            commented += item
         }
     }
 
@@ -109,6 +115,34 @@ class RowButtonsTest : BasePlatformTestCase() {
 
         assertFalse("a press on the text is the tree's", buttons.handle(event(MouseEvent.MOUSE_PRESSED, 5, ly)))
         assertFalse(buttons.handle(event(MouseEvent.MOUSE_CLICKED, 5, ly)))
+    }
+
+    // outline/26-review-buttons R3, R4
+    fun `test outline 26 R3 R4 the comment button shows only where the action is enabled, last`() {
+        val two = buttons.strip(0)!!
+        assertNull("without the action, no comment button", buttons.buttonAt(0, centreOf(0, RowButtons.Button.LATER).first + JBUI.scale(RowButtons.ICON_SIZE + RowButtons.GAP)))
+        canComment = true
+        val three = buttons.strip(0)!!
+        assertEquals("one more icon", RowButtons.width(3), three.width)
+        assertEquals(RowButtons.width(2), two.width)
+        assertEquals("still at the visible right edge", tree.visibleRect.x + tree.visibleRect.width, three.x + three.width)
+        assertEquals(RowButtons.Button.REVIEWED, buttons.buttonAt(0, centreOf(0, RowButtons.Button.REVIEWED).first))
+        assertEquals(RowButtons.Button.COMMENT, buttons.buttonAt(0, centreOf(0, RowButtons.Button.COMMENT).first))
+    }
+
+    // outline/26-review-buttons R5, R6, R10
+    fun `test outline 26 R5 R6 R10 the comment button selects the row and runs the action`() {
+        canComment = true
+        assertEquals("Comment on This Change", buttons.tooltip(RowButtons.Button.COMMENT, markable))
+        shortcuts = mapOf(RowButtons.COMMENT_ACTION to "Ctrl+Alt+Shift+;")
+        assertEquals("Comment on This Change (Ctrl+Alt+Shift+;)", buttons.tooltip(RowButtons.Button.COMMENT, markable))
+
+        val (x, y) = centreOf(0, RowButtons.Button.COMMENT)
+        buttons.handle(event(MouseEvent.MOUSE_MOVED, x, y))
+        assertTrue(buttons.handle(event(MouseEvent.MOUSE_PRESSED, x, y)))
+        assertEquals(listOf(markable), commented)
+        assertEquals("the row is selected", 0, tree.minSelectionRow)
+        assertTrue("nothing else is toggled", toggledReviewed.isEmpty() && toggledLater.isEmpty())
     }
 
     // outline/26-review-buttons R12
