@@ -264,7 +264,8 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         val renderer = buttons.shown?.renderer as? EditorReviewButtons.ButtonsRenderer
         assertEquals(RowButtons.buttons(true), renderer?.buttons)
         assertEquals(RowButtons.width(3), renderer!!.calcWidthInPixels(buttons.shown!!))
-        assertEquals("Comment on This Change", buttons.tooltipText(RowButtons.Button.COMMENT, renderer.item))
+        val key = com.intellij.openapi.keymap.KeymapUtil.getFirstKeyboardShortcutText(RowButtons.COMMENT_ACTION)
+        assertEquals("the action's name and its shortcut", if (key.isEmpty()) "Comment on This Change" else "Comment on This Change ($key)", buttons.tooltipText(RowButtons.Button.COMMENT, renderer.item))
 
         buttons.click(RowButtons.Button.COMMENT)
         assertEquals(listOf("method delta()"), commented.map { it.title })
