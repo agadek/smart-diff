@@ -145,13 +145,24 @@ class CrossFileMoveService(private val project: Project) : Disposable {
          * The summaries of a tree's [changes] with the notes of their cross-file moves added to the rows (R13); the
          * summaries themselves are unchanged where no file has a move, or while the setting is off (R24).
          */
-        fun annotate(project: Project, changes: List<Change>, summaries: List<FileSummary?>): List<FileSummary?> {
-            if (!enabled() || summaries.count { it != null && it.candidates.isNotEmpty() } < 2) return summaries
+        fun annotate(project: Project, changes: List<Change>, summaries: List<FileSummary?>): List<FileSummary?> =
+            annotateWithLinks(project, changes, summaries).first
+
+        /**
+         * [annotate], and each file's cross-file links in the order of [changes], or null when none were matched; the
+         * refactoring-only row reads the links (changes-tree/12 R8).
+         */
+        fun annotateWithLinks(
+            project: Project,
+            changes: List<Change>,
+            summaries: List<FileSummary?>,
+        ): kotlin.Pair<List<FileSummary?>, List<Map<CrossFileMoves.End, List<CrossFileLink>>>?> {
+            if (!enabled() || summaries.count { it != null && it.candidates.isNotEmpty() } < 2) return summaries to null
             val files = files(changes, project.basePath)
             val links = CrossFileMoves.links(files, summaries.map { it?.candidates }) { com.intellij.openapi.progress.ProgressManager.checkCanceled() }
             return summaries.mapIndexed { index, summary ->
                 if (summary == null || links[index].isEmpty()) summary else summary.withItems(CrossFileMoves.annotate(summary.items, links[index]))
-            }
+            } to links
         }
 
         /** The index of [change] in [changes], or of the change of the file at [filePath]; -1 when it is not there. */

@@ -291,6 +291,8 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             val retryAt: Long = Long.MAX_VALUE,
             val retried: Boolean = false,
             val retrying: Boolean = false,
+            /** Whether the file is refactoring-only, kept beside the summary so the summary stays as it was (changes-tree/12). */
+            val verdict: RefactoringVerdict? = null,
         ) : Entry
     }
 
@@ -475,6 +477,17 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
     }
 
     /**
+     * The refactoring-only verdict of each of [changes] in [scope], in the same order as [summaries] and read from the
+     * same cache without queuing anything; null where the file is not refactoring-only or not computed yet
+     * (changes-tree/12 R12, R14).
+     */
+    fun verdicts(changes: List<Change>, scope: SummaryScope): List<RefactoringVerdict?> {
+        if (scope.isDisposed) return changes.map { null }
+        val stamp = currentAnalysisStamp()
+        return changes.map { change -> request(change, stamp)?.let { (scope.cache[it.key] as? Entry.Done)?.verdict } }
+    }
+
+    /**
      * Queues [request] in [scope] unless it is computed or pending, and queues the one retry of a timed-out summary that
      * is due. Returns the computed entry, or null while it is pending.
      */
@@ -654,7 +667,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             if (cache.replace(request.key, current, shared)) scope.scheduleRefresh()
             return
         }
-        val summary = try {
+        val (summary, verdict) = try {
             summarize(request)
         } catch (e: ProcessCanceledException) {
             cache.remove(request.key)
@@ -664,7 +677,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             return
         } catch (e: Exception) {
             thisLogger().warn("Cannot summarize ${request.key.newPath}", e)
-            null
+            Summarized(null)
         }
         // Only an entry still requested is stored, so a file that left the tree meanwhile is not kept.
         val current = cache[request.key] ?: return
@@ -673,6 +686,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             summary,
             retryAt = if (retryable) System.currentTimeMillis() + RETRY_DELAY_MILLIS else Long.MAX_VALUE,
             retried = retry || !retryable,
+            verdict = verdict,
         )
         if (cache.replace(request.key, current, next)) scope.scheduleRefresh()
     }
@@ -682,7 +696,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
      * result; a file over a limit or not analyzed gets a reason and no declaration rows. An added or deleted file
      * compares the existing side with an empty missing side (changes-tree/06).
      */
-    private fun summarize(request: Request): FileSummary? {
+    private fun summarize(request: Request): Summarized {
         val settings = SmartDiffSettings.getInstance()
         val engine = request.languageId?.let { EngineRegistry.getInstance(project).findEngine(EngineId(request.key.engineId)) }
         // changes-tree/08 R11, R14: a generated file is decided before any comparison; its header is read only when the
@@ -698,22 +712,22 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             null
         }
         if (generated != null && (!settings.summarizeGeneratedFiles || engine == null)) {
-            return FileSummary(GENERATED, emptyList(), tooltip = generated.label)
+            return Summarized(FileSummary(GENERATED, emptyList(), tooltip = generated.label))
         }
-        if (engine == null) return null
-        val languageId = request.languageId ?: return null
+        if (engine == null) return Summarized(null)
+        val languageId = request.languageId ?: return Summarized(null)
         val (oldText, newText) = when (request.missingSide) {
             MissingSide.NONE -> {
-                val old = oldContent ?: return null
-                val new = newContent ?: return null
+                val old = oldContent ?: return Summarized(null)
+                val new = newContent ?: return Summarized(null)
                 old to new
             }
             MissingSide.OLD -> {
-                val new = newContent ?: return null
+                val new = newContent ?: return Summarized(null)
                 "" to new
             }
             MissingSide.NEW -> {
-                val old = oldContent ?: return null
+                val old = oldContent ?: return Summarized(null)
                 old to ""
             }
         }
@@ -732,11 +746,20 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         } catch (e: CancellationException) {
             timedOut(engine, deadline, limits) ?: throw e
         }
-        val text = summary(result)?.let { if (generated != null) "$GENERATED · $it" else it } ?: return null
+        // changes-tree/12 R12: a generated file is never refactoring-only, whatever "Mark generated files" is set to; with
+        // the setting off it is decided here from the texts already read, and the summary stays as the setting says.
+        val generatedAnyway = generated ?: if (settings.markGeneratedFiles) null else {
+            val existing = request.change.afterRevision ?: request.change.beforeRevision
+            GeneratedFiles.getInstance(project).source(existing?.file?.path, request.fileName) {
+                if (request.change.afterRevision != null) newText else oldText
+            }
+        }
+        val verdict = if (generatedAnyway != null) null else refactoringVerdict(result, oldText, newText, request.missingSide == MissingSide.NONE)
+        val text = summary(result)?.let { if (generated != null) "$GENERATED · $it" else it } ?: return Summarized(null, verdict)
         // An added or deleted file whose analyzed result reports no changes keeps the platform row (changes-tree/06 R10).
         // Decide on the result, not the summary's wording; a failed or too-large file keeps its reason instead.
         val analyzed = result.status == Status.ANALYZED || result.status == Status.PARTIAL
-        if (request.missingSide != MissingSide.NONE && analyzed && !OutlineModel.hasChanges(result)) return null
+        if (request.missingSide != MissingSide.NONE && analyzed && !OutlineModel.hasChanges(result)) return Summarized(null)
         val items = if (analyzed) {
             OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline)
         } else {
@@ -751,7 +774,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         }
         // relationships/09 R2: the removed and added declarations another file's moves are matched against.
         val candidates = if (analyzed) CrossFileMoves.candidates(items, oldText, newText) else emptyList()
-        return FileSummary(
+        val summary = FileSummary(
             text, items,
             retryable = result.status == Status.FAILED && isTimedOut(result),
             tooltip = generated?.label,
@@ -760,7 +783,25 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             analyzed = analyzed && generated == null,
             relationships = if (analyzed) result.relationships else emptyList(),
         )
+        return Summarized(summary, verdict)
     }
+
+    /** A file's summary, as the trees show it, and its refactoring-only verdict (changes-tree/12). */
+    private data class Summarized(val summary: FileSummary?, val verdict: RefactoringVerdict? = null)
+
+    /**
+     * The refactoring-only verdict of one compared file (changes-tree/12 R6 to R12); a failure to decide gives no
+     * verdict, so it never adds a row.
+     */
+    private fun refactoringVerdict(result: ComparisonResult, oldText: CharSequence, newText: CharSequence, bothSides: Boolean): RefactoringVerdict? =
+        try {
+            RefactoringOnly.verdict(result, oldText, newText, sameFile = bothSides)
+        } catch (e: ProcessCanceledException) {
+            throw e
+        } catch (e: Exception) {
+            thisLogger().warn("Cannot decide whether a file is refactoring-only", e)
+            null
+        }
 
     /** A summary of [key] that another scope holds, computed and not waiting for a retry. */
     private fun computedElsewhere(key: Key, scope: SummaryScope): Entry.Done? =

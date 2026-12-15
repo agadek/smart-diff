@@ -85,6 +85,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Mark outline rows with review threads in a pull or merge request diff (outline/28 R1, settings/01 R44). */
         var reviewCommentMarks: Boolean = true
 
+        /** Show a `Refactoring only` row in the Git log's commit details (changes-tree/12 R18, settings/01 R45). */
+        var markRefactoringOnlyCommits: Boolean = true
+
         /** Whether the notice about the label legend was closed or the legend opened; not on the settings page (outline/20 R10). */
         var labelLegendHintShown: Boolean = false
 
@@ -330,6 +333,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.reviewCommentMarks
         set(value) = update { reviewCommentMarks = value }
 
+    /**
+     * Whether the Git log's commit details mark a refactoring-only commit (changes-tree/12 R18). It rebuilds the review
+     * trees from the kept summaries, without comparing again.
+     */
+    var markRefactoringOnlyCommits: Boolean
+        get() = current.markRefactoringOnlyCommits
+        set(value) = update { markRefactoringOnlyCommits = value }
+
     /** Whether declarations moved to another file are linked (relationships/09 R1). Display-only: no new comparison (R25). */
     var linkCrossFileMoves: Boolean
         get() = current.linkCrossFileMoves
@@ -480,6 +491,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.labelsInCode = old.labelsInCode
             it.foldQuietDeclarations = old.foldQuietDeclarations
             it.reviewCommentMarks = old.reviewCommentMarks
+            it.markRefactoringOnlyCommits = old.markRefactoringOnlyCommits
             it.labelLegendHintShown = old.labelLegendHintShown
             it.hideReviewed = old.hideReviewed
             it.onlyReviewLater = old.onlyReviewLater
@@ -527,6 +539,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             showChangesSummary, showChangesDeclarations, hiddenChangeTypes,
             formattingOnlyInline, maxChars, maxDeclarations, timeoutMillis, useStructureViewFallback, treeSitterLanguages,
             markGeneratedFiles, summarizeGeneratedFiles, hideReviewed, linkCrossFileMoves, showOldSignature,
+            // changes-tree/12 R7, R18: the review trees rebuild the refactoring-only row from the kept verdicts, which also
+            // follow the rewrite-only option and its rules; rebuilding compares nothing again.
+            markRefactoringOnlyCommits, markRewriteOnly, disabledEquivalenceRules,
         )
 
     /** Told after the settings page is applied, so views that show results outside a diff can update. */

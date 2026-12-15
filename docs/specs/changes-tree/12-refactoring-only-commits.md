@@ -1,6 +1,6 @@
 # Refactoring-only commits
 
-Status: proposed, 2026-12-15; R10 counts import changes only once [outline/25](../outline/25-fold-quiet-declarations.md) can tell import-only file region changes apart, and until then any file region change keeps the commit unmarked
+Status: implemented, 2026-12-15; R10 counts import changes only once [outline/25](../outline/25-fold-quiet-declarations.md) can tell import-only file region changes apart, and until then any file region change keeps the commit unmarked
 
 **Description:** When every change of the commit shown in the Git log's commit details is a move, a rename candidate, a renamed usage, a formatting-only, comment-only or rewrite-only change or an import change, the commit details tree starts with a `Refactoring only` row, so a reviewer can skip the commit or read it last.
 

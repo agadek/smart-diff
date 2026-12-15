@@ -239,6 +239,31 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test changes-tree 12 R18 the checkbox is in the Interface group`() {
+        // changes-tree/12-refactoring-only-commits R18; settings/01-settings-page R45
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Mark refactoring-only commits in the Git log")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(
+                "after the review comments checkbox",
+                boxes.indexOf("Show review comments in the outline") + 1,
+                boxes.indexOf("Mark refactoring-only commits in the Git log"),
+            )
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.markRefactoringOnlyCommits)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 28 R1 the checkbox is in the Interface group`() {
         // outline/28-comment-marks R1; settings/01-settings-page R44
         val configurable = SmartDiffConfigurable()

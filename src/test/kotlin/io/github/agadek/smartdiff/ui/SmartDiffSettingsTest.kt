@@ -289,6 +289,25 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.labelsInCode)
     }
 
+    // changes-tree/12-refactoring-only-commits R18; settings/01-settings-page R45
+    fun `test changes-tree 12 R18 marking refactoring-only commits is on by default and rebuilds the trees`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.markRefactoringOnlyCommits)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.markRefactoringOnlyCommits = false
+
+        assertFalse(settings.state.markRefactoringOnlyCommits)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertTrue("it rebuilds the trees", settings.treeRevision > tree)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.markRefactoringOnlyCommits)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { markRefactoringOnlyCommits = false })
+        assertFalse("a stored false value is read back", settings.markRefactoringOnlyCommits)
+    }
+
     // outline/28-comment-marks R1, R18; settings/01-settings-page R44
     fun `test outline 28 R1 review comment marks are on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())
@@ -786,7 +805,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
             settings.rewriteOnlyRules,
         )
         assertEquals("marking does not compare files again", analysis, settings.analysisRevision)
-        assertEquals("marking does not rebuild the Changes tree", tree, settings.treeRevision)
+        assertTrue("the review trees rebuild their refactoring-only row (changes-tree/12 R7)", settings.treeRevision > tree)
 
         settings.loadState(SmartDiffSettings.SettingsState().apply {
             markRewriteOnly = true
