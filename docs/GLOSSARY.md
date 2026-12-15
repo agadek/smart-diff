@@ -398,6 +398,11 @@ _Avoid_: inlay, code annotation, editor badge
 A declaration whose outline row has only the labels moved, formatting-only, comment-only, rewrite-only or rename candidate, with no declaration under it with another label. "Fold Quiet Declarations in Code" folds it below its header line in the diff editors.
 _Avoid_: quiet code, hidden declaration, collapsed change
 
+### Refactoring-only
+
+A set of changes, such as a commit, whose every file was analyzed and has only moved, rename candidate, usages renamed, formatting-only, comment-only, rewrite-only, unchanged cross-file move or import changes. The Git log's commit details mark it `Refactoring only`; it claims what those labels claim, never that the code behaves the same.
+_Avoid_: pure refactoring, safe commit, no-op commit
+
 ### Behaviour change
 
 A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, formatting-only, comment-only and rewrite-only changes are not.
