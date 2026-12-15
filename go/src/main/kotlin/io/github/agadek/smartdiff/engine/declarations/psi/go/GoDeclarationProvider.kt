@@ -33,6 +33,8 @@ class GoDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.LINE_BREAK
 
     override fun topLevel(file: PsiFile): List<PsiElement> = GoInterop.topLevel(file)
 
+    override fun importStatements(file: PsiFile): List<PsiElement> = GoInterop.importStatements(file)
+
     override fun describe(element: PsiElement): DeclarationInfo? {
         val d = GoInterop.decl(element) ?: return null
         val kind = kind(d.kind) ?: return null

@@ -5,6 +5,7 @@ import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.FoldRegion
 import com.intellij.openapi.util.Key
+import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 
@@ -15,6 +16,8 @@ data class FoldTarget(
     val labels: String,
     val oldName: String? = null,
     val newName: String? = null,
+    /** Whether this is an import block of an import-only change, folded below its first line (outline/25 R21, R22). */
+    val imports: Boolean = false,
 )
 
 /** The lines a fold hides: from [start], the first hidden line's text after its indentation, to [end], the last line's end (R8). */
@@ -39,8 +42,8 @@ internal class QuietFolds(private val viewer: FrameDiffTool.DiffViewer) {
      */
     fun show(targets: List<FoldTarget>) {
         val two = viewer as? TwosideTextDiffViewer ?: return clear()
-        val old = targets.mapNotNull { target -> target.oldRange?.let { Triple(it, target.oldName, target.labels) } }
-        val new = targets.mapNotNull { target -> target.newRange?.let { Triple(it, target.newName, target.labels) } }
+        val old = targets.mapNotNull { target -> target.oldRange?.let { Wanted(it, target.oldName, target.labels, target.imports) } }
+        val new = targets.mapNotNull { target -> target.newRange?.let { Wanted(it, target.newName, target.labels, target.imports) } }
         regions.removeAll { !it.isValid }
         sync(two.editor1, old)
         sync(two.editor2, new)
@@ -57,11 +60,13 @@ internal class QuietFolds(private val viewer: FrameDiffTool.DiffViewer) {
     /** The folds in place, for tests. */
     internal val shown: List<FoldRegion> get() = regions.filter { it.isValid }
 
-    private fun sync(editor: Editor, folds: List<Triple<TextRange, String?, String>>) {
+    private data class Wanted(val range: TextRange, val name: String?, val labels: String, val imports: Boolean)
+
+    private fun sync(editor: Editor, folds: List<Wanted>) {
         val text = editor.document.immutableCharSequence
         val wanted = LinkedHashMap<Pair<Int, Int>, String>()
-        for ((range, name, labels) in folds) {
-            val span = span(text, range, name) ?: continue
+        for ((range, name, labels, imports) in folds) {
+            val span = (if (imports) importSpan(text, range) else span(text, range, name)) ?: continue
             wanted.putIfAbsent(span.start to span.end, placeholder(labels, span.lines))
         }
         val own = regions.filter { it.editor === editor }
@@ -110,6 +115,16 @@ internal class QuietFolds(private val viewer: FrameDiffTool.DiffViewer) {
             return targets
         }
 
+        /** The labels of an import fold's placeholder (outline/25 R24). */
+        const val IMPORTS_ONLY = "imports only"
+
+        /**
+         * The import blocks of an import-only change of [fileRegion], one target per block and side; none for a change
+         * that is not import-only or a result without a file region (outline/25 R17 to R21).
+         */
+        fun importTargets(fileRegion: ChangeNode?): List<FoldTarget> =
+            fileRegion?.importOnlyBlocks.orEmpty().map { FoldTarget(it.old, it.new, IMPORTS_ONLY, imports = true) }
+
         /** A declaration row with at least one label, all foldable, and nothing under it with another label (R5). */
         fun foldable(item: OutlineItem): Boolean =
             item.kind == ItemKind.CHANGE && item.tags.isNotEmpty() && (item.oldRange != null || item.newRange != null) && quiet(item)
@@ -131,6 +146,26 @@ internal class QuietFolds(private val viewer: FrameDiffTool.DiffViewer) {
             val header = CodeLabels.headerOffset(text, TextRange(start, end), name).coerceIn(start, end)
             val headerEnd = lineEnd(text, header)
             if (headerEnd >= end) return null
+            return hiddenAfter(text, headerEnd, end)
+        }
+
+        /**
+         * The lines of an import block [range] after its first line; null when fewer than two lines follow it
+         * (outline/25 R22, R23). Blank text at either end of the range is not counted.
+         */
+        fun importSpan(text: CharSequence, range: TextRange): FoldSpan? {
+            var start = range.start.coerceIn(0, text.length)
+            while (start < text.length && text[start].isWhitespace()) start++
+            var end = range.end.coerceIn(start, text.length)
+            while (end > start && text[end - 1].isWhitespace()) end--
+            if (end <= start) return null
+            val firstEnd = lineEnd(text, start)
+            if (firstEnd >= end) return null
+            return hiddenAfter(text, firstEnd, end)
+        }
+
+        /** The span from the line after the line that ends at [headerEnd] to the end of the line of [end] - 1. */
+        private fun hiddenAfter(text: CharSequence, headerEnd: Int, end: Int): FoldSpan? {
             val lastEnd = lineEnd(text, end - 1)
             val lines = (headerEnd until lastEnd).count { text[it] == '\n' }
             if (lines < 2) return null

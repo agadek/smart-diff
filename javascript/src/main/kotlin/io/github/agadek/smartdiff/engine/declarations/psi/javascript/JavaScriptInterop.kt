@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.engine.declarations.psi.javascript
 
 import com.intellij.lang.Language
 import com.intellij.lang.ecmascript6.psi.ES6ExportDefaultAssignment
+import com.intellij.lang.ecmascript6.psi.ES6ImportDeclaration
 import com.intellij.lang.javascript.psi.JSBlockStatement
 import com.intellij.lang.javascript.psi.JSExpression
 import com.intellij.lang.javascript.psi.JSExpressionStatement
@@ -90,6 +91,9 @@ internal object JavaScriptInterop {
     fun isTypeScript(file: PsiFile): Boolean = file.language.id == TS || file.language.id == TSX
 
     fun topLevel(file: PsiFile): List<PsiElement> = link { items(file) }
+
+    /** The file's `import` declarations, `import type` included; not `export … from` (outline/25 R18). */
+    fun importStatements(file: PsiFile): List<PsiElement> = link { file.children.filterIsInstance<ES6ImportDeclaration>() }
 
     fun decl(element: PsiElement): Decl? = link {
         when {

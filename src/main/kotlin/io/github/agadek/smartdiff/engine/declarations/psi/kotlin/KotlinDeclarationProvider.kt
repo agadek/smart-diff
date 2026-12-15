@@ -72,6 +72,9 @@ class KotlinDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.KOTLIN
     override fun topLevel(file: PsiFile): List<PsiElement> =
         (file as KtFile).declarations.flatMap { if (it is KtScript) it.declarations else listOf(it) }
 
+    // outline/25 R18: the import list holds every import directive.
+    override fun importStatements(file: PsiFile): List<PsiElement> = listOfNotNull((file as? KtFile)?.importList)
+
     override fun describe(element: PsiElement): DeclarationInfo? = when (element) {
         is KtEnumEntry -> element.name?.let { DeclarationInfo(DeclarationKind.ENUM_CONSTANT, it, signature = null) }
         is KtClass -> element.name?.let { DeclarationInfo(kind(element), it, signature = null, element.declarations) }

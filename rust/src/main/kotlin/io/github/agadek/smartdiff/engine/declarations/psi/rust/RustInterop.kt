@@ -31,6 +31,7 @@ import org.rust.lang.core.psi.RsSelfParameter
 import org.rust.lang.core.psi.RsStructItem
 import org.rust.lang.core.psi.RsTraitItem
 import org.rust.lang.core.psi.RsTypeAlias
+import org.rust.lang.core.psi.RsUseItem
 import org.rust.lang.core.psi.RsValueParameter
 import org.rust.lang.core.psi.ext.RsConstantKind
 import org.rust.lang.core.psi.ext.RsItemElement
@@ -68,6 +69,9 @@ internal object RustInterop {
     fun topLevel(file: PsiFile): List<PsiElement> = link {
         expandItems(PsiTreeUtil.getChildrenOfTypeAsList(file, PsiElement::class.java))
     }
+
+    /** The file's `use` items (outline/25 R18). */
+    fun importStatements(file: PsiFile): List<PsiElement> = link { file.children.filterIsInstance<RsUseItem>() }
 
     fun decl(element: PsiElement): Decl? = link {
         when (element) {

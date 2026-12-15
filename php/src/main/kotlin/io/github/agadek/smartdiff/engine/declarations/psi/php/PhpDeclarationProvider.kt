@@ -30,6 +30,8 @@ class PhpDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIFI
 
     override fun topLevel(file: PsiFile): List<PsiElement> = PhpInterop.topLevel(file)
 
+    override fun importStatements(file: PsiFile): List<PsiElement> = PhpInterop.importStatements(file)
+
     override fun describe(element: PsiElement): DeclarationInfo? {
         val d = PhpInterop.decl(element) ?: return null
         val kind = kind(d.kind) ?: return null

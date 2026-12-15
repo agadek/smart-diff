@@ -34,7 +34,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Labels and folding in the code](#labels-and-folding-in-the-code) | Specified and implemented: [outline/24](specs/outline/24-labels-in-the-code.md), [outline/25](specs/outline/25-fold-quiet-declarations.md); [UI idea 4](UI-IDEAS.md#4-labels-on-the-code-itself) |
 | [Overview by change type across files](#overview-by-change-type-across-files) | Not specified yet; [UI idea 5](UI-IDEAS.md#5-overview-by-change-type-across-files) |
 | [Refactorings in commit messages](#refactorings-in-commit-messages) | Specified and implemented: [changes-tree/11](specs/changes-tree/11-refactorings-for-commit-messages.md) |
-| [Fold changes outside declarations](#fold-changes-outside-declarations) | Not specified yet; extends [outline/25](specs/outline/25-fold-quiet-declarations.md) |
+| [Fold changes outside declarations](#fold-changes-outside-declarations) | Imports specified and implemented: [outline/25](specs/outline/25-fold-quiet-declarations.md) R17 to R28; other file region changes are not specified |
 | [Refactoring-only commits](#refactoring-only-commits) | Specified and implemented: [changes-tree/12](specs/changes-tree/12-refactoring-only-commits.md); import changes count once [Fold changes outside declarations](#fold-changes-outside-declarations) decides them |
 | [Later](#later) | Not specified yet |
 
@@ -113,7 +113,7 @@ In the RAID field study of refactoring-aware diffs (Brito and Valente, 2021), 71
 
 ### Fold changes outside declarations
 
-*(RefactorInsight review)* RefactorInsight's "Hide non-functional changes" also folds changed imports. [outline/25](specs/outline/25-fold-quiet-declarations.md) folds only [foldable declarations](GLOSSARY.md#foldable-declaration), so a [file region](GLOSSARY.md#file-region) change that only adds, removes or reorders imports stays open in both editors. The idea folds such a change with the same switch, with a label such as `imports only` as the placeholder. Size S. Open: which languages can tell import lines apart from other file region code (the PSI providers can; the Tree-sitter and structure-view languages may not), and whether an import that the change's new code uses still counts as foldable.
+*(RefactorInsight review)* RefactorInsight's "Hide non-functional changes" also folds changed imports. [outline/25](specs/outline/25-fold-quiet-declarations.md) folds only [foldable declarations](GLOSSARY.md#foldable-declaration), so a [file region](GLOSSARY.md#file-region) change that only adds, removes or reorders imports stays open in both editors. The idea folds such a change with the same switch, with a label such as `imports only` as the placeholder. Size S. Delivered 2026-12-15 as [outline/25](specs/outline/25-fold-quiet-declarations.md) R17 to R28: the Java, Kotlin, Scala, Python, Go, Rust, PHP and JavaScript and TypeScript providers tell imports apart, the other languages fold nothing, and an import the new code uses folds like any other. Left open: C and C++ `#include`, C# `using` and Swift `import` (they need a token type from the Tree-sitter helper), and folding other file region changes such as package lines and top-level statements.
 
 ### Refactoring-only commits
 

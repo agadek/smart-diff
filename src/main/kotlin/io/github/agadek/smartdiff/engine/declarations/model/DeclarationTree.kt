@@ -117,6 +117,11 @@ class FileRegion(
     val tokenStarts: List<Int> = emptyList(),
     /** As [Declaration.maskedText], for the region's tokens. */
     val maskedText: String = "",
+    /**
+     * The runs of top-level import statements, each from the first line of its first import to the line end of its last
+     * import, in source order (outline/25 R18); empty when the provider reports no import statements.
+     */
+    val importBlocks: List<TextRange> = emptyList(),
 )
 
 /** A lexer token; [type] is the lexer's token type name, compared together with [text]. */

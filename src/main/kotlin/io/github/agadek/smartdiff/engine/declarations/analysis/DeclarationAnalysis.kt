@@ -154,7 +154,31 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
             ) else emptySet(),
             changedRuns = runs.orEmpty(),
             comparedByTokens = runs != null,
+            // outline/25 R17: only a changed file region can be import-only.
+            importOnlyBlocks = if (content == Content.CHANGED) {
+                ImportOnly.blocks(
+                    runs, old.fileRegion.importBlocks, new.fileRegion.importBlocks,
+                    oldBlank = { isBlank(old.fileRegion, it) }, newBlank = { isBlank(new.fileRegion, it) },
+                )
+            } else emptyList(),
         )
+    }
+
+    /** Whether the tokens of [region] that [range] covers are all whitespace; false when the region has no token offsets. */
+    private fun isBlank(region: FileRegion, range: TextRange): Boolean {
+        val starts = region.tokenStarts
+        if (starts.isEmpty() || starts.size != region.tokens.size) return false
+        var index = starts.binarySearch(range.start).let { if (it >= 0) it else -it - 2 }.coerceAtLeast(0)
+        var covered = false
+        while (index < starts.size && starts[index] < range.end) {
+            val token = region.tokens[index]
+            if (starts[index] + token.text.length > range.start) {
+                if (token.kind != TokenKind.WHITESPACE) return false
+                covered = true
+            }
+            index++
+        }
+        return covered
     }
 
     private fun span(region: FileRegion): TextRange =

@@ -124,7 +124,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [22 Old and new signature](outline/22-old-and-new-signature.md) | implemented, 2026-12-08 |
 | [23 Riskiest changes first](outline/23-riskiest-changes-first.md) | implemented, 2026-12-09 |
 | [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13 |
-| [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13; amended with import-only file region changes, accepted 2026-12-15 |
+| [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13; amended with import-only file region changes, implemented 2026-12-15 |
 | [26 Review buttons](outline/26-review-buttons.md) | implemented, 2026-12-15 |
 | [27 Comment on a change](outline/27-comment-on-a-change.md) | implemented, 2026-12-14 |
 | [28 Comment marks in the outline](outline/28-comment-marks.md) | implemented, 2026-12-14 |

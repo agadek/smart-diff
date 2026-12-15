@@ -60,6 +60,9 @@ class JavaDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIF
     override fun topLevel(file: PsiFile): List<PsiElement> =
         (file as PsiJavaFile).classes.flatMap { if (it.nameIdentifier == null) members(it) else listOf(it) }
 
+    // outline/25 R18: the import list holds every import and import static statement.
+    override fun importStatements(file: PsiFile): List<PsiElement> = listOfNotNull((file as? PsiJavaFile)?.importList)
+
     override fun describe(element: PsiElement): DeclarationInfo? = when (element) {
         is PsiAnonymousClass, is PsiTypeParameter -> null
         is PsiClass -> element.nameIdentifier?.let { DeclarationInfo(kind(element), it.text, signature = null, members(element)) }

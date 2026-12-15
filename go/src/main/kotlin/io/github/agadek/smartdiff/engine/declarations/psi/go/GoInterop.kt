@@ -5,6 +5,7 @@ import com.goide.psi.GoConstDeclaration
 import com.goide.psi.GoConstSpec
 import com.goide.psi.GoFieldDeclaration
 import com.goide.psi.GoFunctionDeclaration
+import com.goide.psi.GoImportList
 import com.goide.psi.GoInterfaceType
 import com.goide.psi.GoMethodDeclaration
 import com.goide.psi.GoMethodSpec
@@ -66,6 +67,11 @@ internal object GoInterop {
                 }
             }
         }
+    }
+
+    /** The file's import declarations, single and parenthesized (outline/25 R18). */
+    fun importStatements(file: PsiFile): List<PsiElement> = link {
+        file.children.filterIsInstance<GoImportList>().flatMap { it.importDeclarationList }
     }
 
     fun decl(element: PsiElement): Decl? = link {
