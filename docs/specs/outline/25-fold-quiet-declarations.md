@@ -44,7 +44,7 @@ Status: implemented, 2026-12-13; amended with import-only file region changes (R
 - Folding any other file region change, such as package lines, top-level statements and comments.
 - A label for import-only changes in the outline, and hiding the file region row.
 - Imports through Tree-sitter: C and C++ `#include`, C# `using` and Swift `import`; and imports nested in a declaration or a statement, such as Python's `if TYPE_CHECKING:` block or an import in a function, and PHP `use` lines inside a named namespace, which belong to the namespace declaration.
-- The Changes tree, commit messages and a marker for refactoring-only commits.
+- The Changes tree and commit messages.
 - The unified diff viewer, the merge window and three-sided diffs.
 - Remembering which folds the reviewer opened after the diff window closes.
 

@@ -52,6 +52,27 @@ class JavaScriptImportOnlyEngineTest : BasePlatformTestCase() {
         assertEquals(1, newBlocks.size)
     }
 
+    // outline/25 R19
+    fun `test outline 25 R19 reordered JavaScript and TypeScript imports are import-only`() {
+        val old = "import a from 'a';\nimport b from 'b';\n\nexport function f() { return 1; }\n"
+        val new = "import b from 'b';\nimport a from 'a';\n\nexport function f() { return 1; }\n"
+        val (oldBlocks, newBlocks) = blocks(old, new)
+        assertEquals(1, oldBlocks.size)
+        assertEquals(1, newBlocks.size)
+        val (oldTs, newTs) = blocks(old.replace("return 1", "return 1 as number"), new.replace("return 1", "return 1 as number"), "TypeScript", "a.ts")
+        assertEquals(1, oldTs.size)
+        assertEquals(1, newTs.size)
+    }
+
+    // outline/25 R18
+    fun `test outline 25 R18 a dynamic import call is not a top-level import in JavaScript`() {
+        // An import declaration is legal only at the top level of a module, so a dynamic `import()` call is the only nested case.
+        assertNoBlocks(
+            "import a from 'a';\n\nexport function f() { return import('x'); }\n",
+            "import a from 'a';\n\nexport function f() { return import('y'); }\n",
+        )
+    }
+
     // outline/25 R20
     fun `test outline 25 R20 a changed require call next to an import change is not import-only in JavaScript`() {
         assertNoBlocks(

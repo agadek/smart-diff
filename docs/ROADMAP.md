@@ -35,7 +35,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | [Overview by change type across files](#overview-by-change-type-across-files) | Not specified yet; [UI idea 5](UI-IDEAS.md#5-overview-by-change-type-across-files) |
 | [Refactorings in commit messages](#refactorings-in-commit-messages) | Specified and implemented: [changes-tree/11](specs/changes-tree/11-refactorings-for-commit-messages.md) |
 | [Fold changes outside declarations](#fold-changes-outside-declarations) | Imports specified and implemented: [outline/25](specs/outline/25-fold-quiet-declarations.md) R17 to R28; other file region changes are not specified |
-| [Refactoring-only commits](#refactoring-only-commits) | Specified and implemented: [changes-tree/12](specs/changes-tree/12-refactoring-only-commits.md); import changes count once [Fold changes outside declarations](#fold-changes-outside-declarations) decides them |
+| [Refactoring-only commits](#refactoring-only-commits) | Specified and implemented: [changes-tree/12](specs/changes-tree/12-refactoring-only-commits.md); import-only file region changes count ([outline/25](specs/outline/25-fold-quiet-declarations.md) R17 to R28) |
 | [Later](#later) | Not specified yet |
 
 ### Close the open manual checks

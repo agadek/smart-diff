@@ -79,7 +79,11 @@ object RefactoringOnly {
 
         fun quiet(level: List<OutlineItem>): Boolean {
             for (item in level) {
-                // R10: until outline/25 decides import-only changes, any file region change keeps the commit unmarked.
+                // R10: a file region change counts only when outline/25 says it is import-only; any other keeps the commit unmarked.
+                if (item.kind == ItemKind.FILE_REGION && item.node?.importOnlyBlocks?.isNotEmpty() == true) {
+                    labels += RefactoringLabel.IMPORTS
+                    continue
+                }
                 if (item.kind != ItemKind.CHANGE) return false
                 val tags = item.tags
                 if (tags.size == 1 && (tags[0] == Tag.ADDED || tags[0] == Tag.REMOVED)) {

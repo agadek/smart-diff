@@ -124,6 +124,41 @@ class ImportOnlyEngineTest : ProviderTestCase() {
         assertEquals(listOf("import a.C"), newBlocks)
     }
 
+    // outline/25 R19
+    fun `test outline 25 R19 reordered Kotlin imports are import-only`() {
+        val (oldBlocks, newBlocks) = blocks("import a.B\nimport a.C\n\nfun f() = 1\n", "import a.C\nimport a.B\n\nfun f() = 1\n", "kotlin", "A.kt")
+        assertEquals(1, oldBlocks.size)
+        assertEquals(1, newBlocks.size)
+    }
+
+    // outline/25 R19
+    fun `test outline 25 R19 reordered Scala imports are import-only`() {
+        val (oldBlocks, newBlocks) = blocks("import a.B\nimport a.C\n\nclass A\n", "import a.C\nimport a.B\n\nclass A\n", "Scala", "A.scala")
+        assertEquals(1, oldBlocks.size)
+        assertEquals(1, newBlocks.size)
+    }
+
+    // outline/25 R19
+    fun `test outline 25 R19 reordered Python imports are import-only`() {
+        val (oldBlocks, newBlocks) = blocks("import a\nimport b\n\n\ndef f():\n    return 1\n", "import b\nimport a\n\n\ndef f():\n    return 1\n", "Python", "a.py")
+        assertEquals(1, oldBlocks.size)
+        assertEquals(1, newBlocks.size)
+    }
+
+    // outline/25 R18
+    fun `test outline 25 R18 an import inside a class or a method is not a top-level import in Scala`() {
+        assertNoBlocks(
+            "class A {\n  import a.B\n  def f = 1\n}\n",
+            "class A {\n  import a.C\n  def f = 1\n}\n",
+            "Scala", "A.scala",
+        )
+        assertNoBlocks(
+            "object A {\n  def f = {\n    import a.B\n    1\n  }\n}\n",
+            "object A {\n  def f = {\n    import a.C\n    1\n  }\n}\n",
+            "Scala", "A.scala",
+        )
+    }
+
     // outline/25 R17, R19
     fun `test outline 25 R17 R19 Scala imports are import-only`() {
         val old = "package p\n\nimport a.B\nimport a.{C, D}\n\nclass A\n"

@@ -91,8 +91,6 @@ internal object PsiTreeParts {
      */
     fun importBlocks(imports: List<PsiElement>, text: CharSequence, cancellation: Cancellation): List<TextRange> {
         val runs = mutableListOf<TextRange>()
-        var start = -1
-        var end = -1
         var last: PsiElement? = null
         for (statement in imports) {
             cancellation.checkCanceled()
@@ -100,15 +98,12 @@ internal object PsiTreeParts {
             if (range.isEmpty) continue
             val previous = last
             if (previous != null && onlyBlanksBetween(previous, statement)) {
-                end = range.endOffset
+                runs[runs.lastIndex] = TextRange(runs.last().start, range.endOffset)
             } else {
-                if (start >= 0) runs += TextRange(start, end)
-                start = range.startOffset
-                end = range.endOffset
+                runs += TextRange(range.startOffset, range.endOffset)
             }
             last = statement
         }
-        if (start >= 0) runs += TextRange(start, end)
         return runs.map { TextRange(whitespaceBefore(text, it.start), whitespaceAfter(text, it.end)) }
     }
 

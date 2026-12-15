@@ -146,26 +146,6 @@ internal class QuietFolds(private val viewer: FrameDiffTool.DiffViewer) {
             val header = CodeLabels.headerOffset(text, TextRange(start, end), name).coerceIn(start, end)
             val headerEnd = lineEnd(text, header)
             if (headerEnd >= end) return null
-            return hiddenAfter(text, headerEnd, end)
-        }
-
-        /**
-         * The lines of an import block [range] after its first line; null when fewer than two lines follow it
-         * (outline/25 R22, R23). Blank text at either end of the range is not counted.
-         */
-        fun importSpan(text: CharSequence, range: TextRange): FoldSpan? {
-            var start = range.start.coerceIn(0, text.length)
-            while (start < text.length && text[start].isWhitespace()) start++
-            var end = range.end.coerceIn(start, text.length)
-            while (end > start && text[end - 1].isWhitespace()) end--
-            if (end <= start) return null
-            val firstEnd = lineEnd(text, start)
-            if (firstEnd >= end) return null
-            return hiddenAfter(text, firstEnd, end)
-        }
-
-        /** The span from the line after the line that ends at [headerEnd] to the end of the line of [end] - 1. */
-        private fun hiddenAfter(text: CharSequence, headerEnd: Int, end: Int): FoldSpan? {
             val lastEnd = lineEnd(text, end - 1)
             val lines = (headerEnd until lastEnd).count { text[it] == '\n' }
             if (lines < 2) return null
@@ -174,6 +154,16 @@ internal class QuietFolds(private val viewer: FrameDiffTool.DiffViewer) {
             while (first < firstEnd && (text[first] == ' ' || text[first] == '\t')) first++
             if (first >= lastEnd) return null
             return FoldSpan(first, lastEnd, lines)
+        }
+
+        /**
+         * The lines of an import block [range] after its first line, the line of its first import; null when fewer than
+         * two lines follow it (outline/25 R22, R23). Blank text at either end of the range is not counted.
+         */
+        fun importSpan(text: CharSequence, range: TextRange): FoldSpan? {
+            var start = range.start.coerceIn(0, text.length)
+            while (start < text.length && text[start].isWhitespace()) start++
+            return span(text, TextRange(start, maxOf(start, range.end)), null)
         }
 
         /** The placeholder: the row's labels and the number of hidden lines, such as `… moved, 14 lines` (R10). */

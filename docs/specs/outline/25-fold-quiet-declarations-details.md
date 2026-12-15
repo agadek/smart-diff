@@ -45,9 +45,9 @@ The engine stores the result in `ChangeNode.importOnlyBlocks`, a list of `RangeP
 | Scala | `import` statements of the file or of its package clause | `ScalaDeclarationProvider` |
 | Python | `import` and `from … import` statements, `from __future__` included | `PythonDeclarationProvider` |
 | Go | The `import` declarations, single and parenthesized | `GoDeclarationProvider` |
-| Rust | `use` items | `RustDeclarationProvider` |
+| Rust | `use` items without a visibility modifier; `pub use` and `pub(crate) use` are re-exports (R20) | `RustDeclarationProvider` |
 | PHP | `use` imports of classes, functions and constants | `PhpDeclarationProvider` |
-| JavaScript and TypeScript | `import` declarations, `import type` included; not `export … from` and not `require()` | `JavaScriptDeclarationProvider` |
+| JavaScript and TypeScript | `import` declarations, `import type` included; not `export … from`, not `require()` and not a dynamic `import()` call, the only nested form the languages have | `JavaScriptDeclarationProvider` |
 
 An import inside a declaration, a function or a statement, such as Python's `if TYPE_CHECKING:` block, is not a top-level import and ends a run. The Tree-sitter languages (C#, Swift, C and C++), the structure view fallback, Groovy, SQL, CSS, the data formats and the markup formats report no import statements (R28).
 
@@ -69,5 +69,5 @@ An import inside a declaration, a function or a statement, such as Python's `if 
 | R21, R7, R12 to R16 | `ImportFoldsEditorTest` `test outline 25 R21 …`: an import fold beside a declaration fold, the filter, an opened fold, an overlapping fold, an edit, the document and markers, switching off |
 | R22 to R24 | `QuietFoldsTest` (pure): the span of a block with comments and blank lines, short blocks, the placeholder |
 | R25 | `QuietFoldsTest`: a side without blocks; `ImportOnlyTest` |
-| R26 | `QuietFoldsEditorTest`: an added import that the new code does not use folds as one that it uses |
+| R26 | `ImportFoldsEditorTest` `test outline 25 R21 R22 R24 R25 R26 …`: the new side adds `a.G`, which the new code uses (`G used;` in the class), and `a.H`, which nothing uses, and the fold covers both |
 | R27 | `ImportOnlyOutlineTest` `test outline 25 R27 the file region row of an import-only change keeps its title and labels` |

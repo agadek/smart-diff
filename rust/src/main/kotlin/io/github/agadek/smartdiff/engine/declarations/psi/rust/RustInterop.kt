@@ -70,8 +70,8 @@ internal object RustInterop {
         expandItems(PsiTreeUtil.getChildrenOfTypeAsList(file, PsiElement::class.java))
     }
 
-    /** The file's `use` items (outline/25 R18). */
-    fun importStatements(file: PsiFile): List<PsiElement> = link { file.children.filterIsInstance<RsUseItem>() }
+    /** The file's `use` items without a visibility modifier; `pub use` is a re-export (outline/25 R18, R20). */
+    fun importStatements(file: PsiFile): List<PsiElement> = link { file.children.filterIsInstance<RsUseItem>().filter { it.vis == null } }
 
     fun decl(element: PsiElement): Decl? = link {
         when (element) {

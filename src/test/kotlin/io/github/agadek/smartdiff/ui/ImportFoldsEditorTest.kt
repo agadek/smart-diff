@@ -87,6 +87,20 @@ class ImportFoldsEditorTest : BasePlatformTestCase() {
             assertEquals("a moved declaration folds as before", 1, folds(editor).count { "moved" in it.placeholderText })
             assertTrue("the folds start closed", folds(editor).none { it.isExpanded })
         }
+        assertTrue("the new code uses a.G", NEW.contains("    G used;"))
+        assertFalse("and nothing uses a.H", Regex("\\bH\\b").containsMatchIn(NEW.substringAfter("class Fixture")))
+    }
+
+    fun `test outline 25 R21 R6 the refactorings view folds the same imports and declarations`() {
+        // outline/25-fold-quiet-declarations R21, R6
+        val shown = open(history()).awaitResult()
+        val before = listOf(shown.viewer.editor1, shown.viewer.editor2).map { editor -> folds(editor).map { Triple(it.startOffset, it.endOffset, it.placeholderText) } }
+
+        shown.outline.setOutlineView(OutlineView.REFACTORINGS)
+
+        assertEquals(before, listOf(shown.viewer.editor1, shown.viewer.editor2).map { editor -> folds(editor).map { Triple(it.startOffset, it.endOffset, it.placeholderText) } })
+        assertEquals(4, shown.outline.quietFolds.shown.size)
+        assertTrue(before.all { folds -> folds.any { "imports" in it.third } && folds.any { "moved" in it.third } })
     }
 
     fun `test outline 25 R20 a change that is not import-only adds no import fold`() {
@@ -219,7 +233,7 @@ class ImportFoldsEditorTest : BasePlatformTestCase() {
         private fun filler() = (0 until 6).joinToString("") { "    int filler$it() { return $it; }\n" }
 
         val OLD = "import a.B;\nimport a.C;\nimport a.D;\n\n// kept\nimport a.E;\n\nclass Fixture {\n" + ALPHA + filler() + "}\n"
-        val NEW = "import a.F;\nimport a.G;\nimport a.H;\nimport a.I;\nimport a.J;\n\nclass Fixture {\n" + filler() + ALPHA + "}\n"
+        val NEW = "import a.F;\nimport a.G;\nimport a.H;\nimport a.I;\nimport a.J;\n\nclass Fixture {\n    G used;\n" + filler() + ALPHA + "}\n"
 
         /** The first import to the line end of the last one. */
         private fun block(text: CharSequence): TextRange {

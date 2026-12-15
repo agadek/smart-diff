@@ -1,6 +1,6 @@
 # Refactoring-only commits: details
 
-Status: implemented, 2026-12-15; R10 counts no import change yet (see "Import-only file region changes")
+Status: implemented, 2026-12-15; R10 counts import-only file region changes as outline/25 decides them, 2026-12-15
 
 Feature: [Refactoring-only commits](12-refactoring-only-commits.md)
 
@@ -46,7 +46,7 @@ A binary file, a file with no engine or no language, and a file whose revision c
 
 ### Import-only file region changes (R10)
 
-The implementation does not wait for outline/25 to decide import-only changes. Until outline/25 has that decision, step 4 gives `null` for every file region change, the feature's status line says so, and import changes keep a commit unmarked. When the "Fold changes outside declarations" amendment of outline/25 lands (planned on branch `feat/fold-import-only-changes`) with a pure import-only check over the result, step 4 calls it: an import-only file region row counts and adds `imports` to the labels, and any other gives `null`. That amendment covers Java, Kotlin, Scala, Python, Go, Rust, PHP, JavaScript and TypeScript; in every other language the file region row never counts.
+Step 4 reads the decision of outline/25 ([fold quiet declarations](../outline/25-fold-quiet-declarations.md) R17): a `FILE_REGION` row whose `node.importOnlyBlocks` is not empty counts and adds `imports` to the labels, and any other file region row gives `null`. The engine fills `importOnlyBlocks` for Java, Kotlin, Scala, Python, Go, Rust, PHP, JavaScript and TypeScript; in every other language it stays empty, so the file region row never counts.
 
 ### Tree verdict
 
@@ -82,7 +82,7 @@ The verdict runs inside the tree's `ApiGuard` step: an exception leaves the tree
 | --- | --- |
 | R6, R7, R9, R12 (status) | `RefactoringOnlyTest` (pure, over Java and Kotlin fixtures): moved, rename candidate, usages renamed, formatting-only, comment-only with the outline setting off, rewrite-only with the rule on give a verdict; rewrite-only with the rule off, changed, signature changed, uncertain, unanalyzed, a rename candidate that is also changed, a nested changed declaration under a moved one, and partial and failed results give none |
 | R8, R9 | `RefactoringOnlyTest` over two files' candidates: an unchanged cross-file move counts; a move with 1 edit, a cross-file extraction, and an added declaration with no link do not; with the cross-file setting off no link counts |
-| R10 | `RefactoringOnlyTest`: until outline/25 decides import-only changes, any file region change, imports only included, gives no verdict. Arriving with the outline/25 import-only amendment: an import-only file region change counts and adds `imports`; an import change with a package line change does not; an import change in a language that amendment does not cover does not |
+| R10 | `RefactoringOnlyTest`: a file region change with no import-only blocks gives no verdict (the earlier test, with a clearer comment), and an import-only one counts and adds `imports`; `RefactoringOnlyImportsTest`, with real files: changed Java imports count; an import change with a package line change does not; an import change in Groovy, which outline/25 does not cover, does not |
 | R11 | `RefactoringOnlyTest` and `RefactoringOnlyTreeTest`: a file with the same content on both sides gets an empty verdict, while its summary stays the one it has today, so its row and Copy Structural Summary and Copy and Insert Refactorings give the same text as before |
 | R12 | `RefactoringOnlyTreeTest`: a file with a generated header keeps the commit unmarked with "Mark generated files" on and off, and with the setting off its summary is not the generated one; a binary file keeps the commit unmarked |
 | R1, R2, R3, R5, R7, R13, R14, R17 | `RefactoringOnlyTreeTest` on a Git log tree model built with `GitLogTreeAdapter`: the row first, its text and tooltip, the file count; no row with one pending summary, 501 files, the same path twice; a rewrite-only commit loses its row when its rule or the option is turned off, and gets it back, without reading the files again; the tree's selected changes and file count unchanged |

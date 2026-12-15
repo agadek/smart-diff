@@ -43,6 +43,16 @@ class PhpImportOnlyEngineTest : BasePlatformTestCase() {
         assertEquals(listOf("use App\\Model\\Person as P;\nuse function App\\helper;\nuse const App\\LIMIT;"), newBlocks)
     }
 
+    // outline/25 R19
+    fun `test outline 25 R19 reordered PHP use imports are import-only`() {
+        val (oldBlocks, newBlocks) = blocks(
+            "<?php\nuse A\\B;\nuse C\\D;\n\nfunction f() { return 1; }\n",
+            "<?php\nuse C\\D;\nuse A\\B;\n\nfunction f() { return 1; }\n",
+        )
+        assertEquals(1, oldBlocks.size)
+        assertEquals(1, newBlocks.size)
+    }
+
     // outline/25 R20
     fun `test outline 25 R20 a changed top-level statement next to a use change is not import-only in PHP`() {
         assertNoBlocks(

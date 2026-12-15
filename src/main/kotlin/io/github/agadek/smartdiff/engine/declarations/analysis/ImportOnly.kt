@@ -24,8 +24,8 @@ internal object ImportOnly {
         newBlank: (TextRange) -> Boolean = { false },
     ): List<RangePair> {
         if (runs.isNullOrEmpty()) return emptyList()
-        val oldHit = LinkedHashSet<TextRange>()
-        val newHit = LinkedHashSet<TextRange>()
+        val oldHit = mutableSetOf<TextRange>()
+        val newHit = mutableSetOf<TextRange>()
         for (run in runs) {
             run.old?.takeUnless(oldBlank)?.let { range ->
                 oldBlocks.firstOrNull { it.contains(range) }?.let(oldHit::add) ?: return emptyList()
@@ -34,7 +34,6 @@ internal object ImportOnly {
                 newBlocks.firstOrNull { it.contains(range) }?.let(newHit::add) ?: return emptyList()
             }
         }
-        if (oldHit.isEmpty() && newHit.isEmpty()) return emptyList()
         return oldBlocks.filter { it in oldHit }.map { RangePair(it, null) } +
             newBlocks.filter { it in newHit }.map { RangePair(null, it) }
     }

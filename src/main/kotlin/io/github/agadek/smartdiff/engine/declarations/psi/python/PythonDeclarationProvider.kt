@@ -69,7 +69,7 @@ class PythonDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INDENT
     override fun topLevel(file: PsiFile): List<PsiElement> = members(file)
 
     // outline/25 R18: the import and from-import statements of the file, not those inside another statement.
-    override fun importStatements(file: PsiFile): List<PsiElement> = file.children.filter { it is PyImportStatementBase }
+    override fun importStatements(file: PsiFile): List<PsiElement> = file.children.filterIsInstance<PyImportStatementBase>()
 
     // relationships/08 R22: the statements of a statement list, such as a function's body.
     override val findsStatements: Boolean get() = true

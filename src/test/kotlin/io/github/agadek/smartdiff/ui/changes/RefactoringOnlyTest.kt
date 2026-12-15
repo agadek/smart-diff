@@ -9,6 +9,7 @@ import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import io.github.agadek.smartdiff.engine.api.Evidence
 import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.RangePair
 import io.github.agadek.smartdiff.engine.api.Relationship
 import io.github.agadek.smartdiff.engine.api.RelationshipEndpoint
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
@@ -145,11 +146,26 @@ class RefactoringOnlyTest {
     }
 
     @Test
-    fun `test changes-tree 12 R10 a file region change gives no verdict until outline 25 decides imports`() {
-        // changes-tree/12-refactoring-only-commits R10
+    fun `test changes-tree 12 R10 a file region change that is not import-only gives no verdict`() {
+        // changes-tree/12-refactoring-only-commits R10: a file region change with no import-only blocks
         val region = ChangeNode(Subject.Region("file"), TextRange(0, 10), TextRange(0, 12), Presence.MATCHED, content = Content.CHANGED)
         assertNull(verdict(result(node("a", moved = true, start = 20), fileRegion = region)))
     }
+
+    @Test
+    fun `test changes-tree 12 R10 an import-only file region change counts and adds imports`() {
+        // changes-tree/12-refactoring-only-commits R10, outline/25 R17
+        val region = ChangeNode(
+            Subject.Region("file"), TextRange(0, 10), TextRange(0, 12), Presence.MATCHED, content = Content.CHANGED,
+            importOnlyBlocks = listOf(RangePair(TextRange(0, 10), null), RangePair(null, TextRange(0, 12))),
+        )
+        val verdict = verdict(result(node("a", moved = true, start = 20), fileRegion = region))
+        assertNotNull(verdict)
+        assertEquals(setOf(RefactoringLabel.MOVED, RefactoringLabel.IMPORTS), verdict!!.labels)
+        assertEquals("imports alone count too", setOf(RefactoringLabel.IMPORTS), verdict(result(fileRegion = region))!!.labels)
+    }
+
+
 
     @Test
     fun `test changes-tree 12 R11 a file with no reported change gets an empty verdict`() {

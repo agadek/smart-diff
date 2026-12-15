@@ -66,6 +66,18 @@ class RustImportOnlyEngineTest : BasePlatformTestCase() {
         )
     }
 
+    // outline/25 R20
+    fun `test outline 25 R20 a changed pub use next to a use change is not import-only in Rust`() {
+        assertNoBlocks(
+            "use a::B;\n\npub use a::X;\n\nfn f() {}\n",
+            "use a::C;\n\npub use a::Y;\n\nfn f() {}\n",
+        )
+        assertNoBlocks(
+            "use a::B;\npub(crate) use a::X;\n\nfn f() {}\n",
+            "use a::C;\npub(crate) use a::Y;\n\nfn f() {}\n",
+        )
+    }
+
     // outline/25 R18
     fun `test outline 25 R18 a use inside a function is not a top-level import in Rust`() {
         assertNoBlocks(
