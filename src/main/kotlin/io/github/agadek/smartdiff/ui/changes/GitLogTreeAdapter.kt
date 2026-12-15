@@ -23,6 +23,9 @@ class GitLogTreeAdapter @JvmOverloads constructor(
 
     override val name: String = "Git log"
 
+    /** changes-tree/12 R1: the commit details tree marks a refactoring-only commit. */
+    override val marksRefactoringOnly: Boolean = true
+
     override fun accepts(tree: ChangesTree): Boolean =
         tree !is ChangesListView && ReviewTreeWatcher.hasAncestorOfClass(tree, BROWSER_CLASS)
 

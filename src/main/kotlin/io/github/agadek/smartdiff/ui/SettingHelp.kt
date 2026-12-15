@@ -125,6 +125,10 @@ object SettingHelp {
             on = "In a diff opened from a GitHub pull request or a GitLab merge request, each outline row whose code has review threads ends with a comment icon and the number of commented lines, and the status line counts them. \"Next Commented Change\", \"Previous Commented Change\" and \"Show Review Threads\" are in the outline's context menu.",
             off = "The outline shows no comment marks and no comment actions, as before this feature.",
         ),
+        "Mark refactoring-only commits in the Git log" to ToggleHelp(
+            on = "When every change of the commit selected in the Git log is a move, a rename candidate, a renamed usage, or a formatting-only, comment-only or rewrite-only change, its commit details start with a `Refactoring only` row that counts the files and names the labels found. It is decided from the summaries the commit details already show, only for the selected commit.",
+            off = "The commit details show only the changed files, as before this feature.",
+        ),
         "Group relationship markers in the editor gutter" to ToggleHelp(
             on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",
             off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",

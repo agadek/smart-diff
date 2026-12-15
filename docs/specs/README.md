@@ -144,7 +144,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30 |
 | [10 Copy the structural summary](changes-tree/10-copy-summary.md) | implemented, 2026-11-30 |
 | [11 Refactorings for commit messages](changes-tree/11-refactorings-for-commit-messages.md) | implemented, 2026-12-14 |
-| [12 Refactoring-only commits](changes-tree/12-refactoring-only-commits.md) | proposed, 2026-12-15 |
+| [12 Refactoring-only commits](changes-tree/12-refactoring-only-commits.md) | implemented, 2026-12-15; R10 waits for import-only changes in outline/25 |
 
 ## Settings
 

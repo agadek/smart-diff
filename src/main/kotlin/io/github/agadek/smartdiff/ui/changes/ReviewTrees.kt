@@ -61,6 +61,9 @@ interface ReviewTreeAdapter {
      */
     fun open(tree: ChangesTree, node: ReviewSummaryNode, path: OutlinePath): Boolean
 
+    /** Whether this tree gets the `Refactoring only` row (changes-tree/12 R1); only the Git log's commit details do. */
+    val marksRefactoringOnly: Boolean get() = false
+
     companion object {
         val EP_NAME: ExtensionPointName<ReviewTreeAdapter> = ExtensionPointName.create("io.github.agadek.smartdiff.reviewTreeAdapter")
     }
@@ -101,6 +104,34 @@ class ReviewSummaryNode internal constructor(
     override fun shouldExpandByDefault(): Boolean = false
 
     override fun toString(): String = original.toString()
+}
+
+/**
+ * The `Refactoring only` row above the files of a refactoring-only commit (changes-tree/12 R1 to R3). It is a helper
+ * node, so it is not a change: the tree's selected changes, file count and actions are the same as without it (R17).
+ */
+class RefactoringOnlyNode internal constructor(val row: RefactoringOnlyRow) : ChangesBrowserNode<String>(RefactoringOnly.TEXT) {
+
+    init {
+        markAsHelperNode()
+    }
+
+    override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
+        renderer.append(RefactoringOnly.TEXT, SimpleTextAttributes.REGULAR_ATTRIBUTES)
+        renderer.append(FontUtil.spaceAndThinSpace() + row.detail, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        renderer.toolTipText = RefactoringOnly.TOOLTIP
+    }
+
+    override fun getTooltip(): String = RefactoringOnly.TOOLTIP
+
+    override fun getTextPresentation(): String = RefactoringOnly.TEXT
+
+    override fun isFile(): Boolean = false
+
+    /** First under the root, whatever the tree's grouping sorts by. */
+    override fun getSortWeight(): Int = Int.MIN_VALUE
+
+    override fun toString(): String = RefactoringOnly.TEXT + " " + row.detail
 }
 
 /**
@@ -170,8 +201,8 @@ class ReviewTreeSummaries internal constructor(
         val service = ChangesSummaryService.getInstance(project)
         val changes = nodes.map { it.second }
         // relationships/09 R13: the rows of declarations moved to another file of the tree carry their notes.
-        val summaries = CrossFileMoveService.annotate(project, changes, service.summaries(changes, scope))
-        var changed = false
+        val (summaries, links) = CrossFileMoveService.annotateWithLinks(project, changes, service.summaries(changes, scope))
+        var changed = markRefactoringOnly(root, changes, links, service, settings)
         for ((pair, summary) in nodes.zip(summaries)) {
             if (summary == null) continue
             val (node, change) = pair
@@ -189,13 +220,59 @@ class ReviewTreeSummaries internal constructor(
         return changed
     }
 
+    /**
+     * Puts the `Refactoring only` row first under [root], or removes one left from an earlier pass, for the tree's
+     * [changes] (changes-tree/12 R1, R4, R5, R13 to R18). Returns whether the root's children changed.
+     */
+    private fun markRefactoringOnly(
+        root: ChangesBrowserNode<*>,
+        changes: List<Change>,
+        links: List<Map<io.github.agadek.smartdiff.ui.CrossFileMoves.End, List<io.github.agadek.smartdiff.ui.CrossFileLink>>>?,
+        service: ChangesSummaryService,
+        settings: SmartDiffSettings,
+    ): Boolean {
+        if (!adapter.marksRefactoringOnly) return false
+        val all = allFileChanges(root)
+        // A model whose file rows an earlier pass already replaced keeps the row that pass put there.
+        if (all.size <= ChangesSummaryModifier.MAX_FILES && all != changes) return false
+        val row = if (settings.markRefactoringOnlyCommits && changes.isNotEmpty() && all.size <= ChangesSummaryModifier.MAX_FILES &&
+            changes.map(::pathOf).toSet().size == changes.size
+        ) {
+            RefactoringOnly.of(service.verdicts(changes, scope), links, settings.rewriteOnlyRules)
+        } else {
+            null
+        }
+        val existing = (0 until root.childCount).map(root::getChildAt).filterIsInstance<RefactoringOnlyNode>()
+        existing.forEach { root.remove(it) }
+        if (row != null) root.insert(RefactoringOnlyNode(row), 0)
+        return existing.isNotEmpty() || row != null
+    }
+
+    /**
+     * The changes of every file node under [root] in depth-first order, summarized or not, stopping after one more than
+     * [ChangesSummaryModifier.MAX_FILES] (changes-tree/12 R13).
+     */
+    private fun allFileChanges(root: ChangesBrowserNode<*>): List<Change> {
+        val found = mutableListOf<Change>()
+        val all = root.depthFirstEnumeration()
+        while (all.hasMoreElements() && found.size <= ChangesSummaryModifier.MAX_FILES) {
+            val node = all.nextElement() as? ChangesBrowserNode<*> ?: continue
+            if (node is DeclarationNode || node is RefactoringOnlyNode) continue
+            val change = (node as? ReviewSummaryNode)?.change ?: if (node.isLeaf) adapter.changeOf(tree, node) else null
+            if (change != null) found += change
+        }
+        return found
+    }
+
+    private fun pathOf(change: Change): String? = (change.afterRevision ?: change.beforeRevision)?.file?.path
+
     /** The first [ChangesSummaryModifier.MAX_FILES] file nodes in depth-first order, with their changes (R15). */
     private fun fileNodes(root: ChangesBrowserNode<*>): List<Pair<ChangesBrowserNode<*>, Change>> {
         val nodes = mutableListOf<Pair<ChangesBrowserNode<*>, Change>>()
         val all = root.depthFirstEnumeration()
         while (all.hasMoreElements() && nodes.size < ChangesSummaryModifier.MAX_FILES) {
             val node = all.nextElement() as? ChangesBrowserNode<*> ?: continue
-            if (node is ReviewSummaryNode || node is DeclarationNode || !node.isLeaf) continue
+            if (node is ReviewSummaryNode || node is DeclarationNode || node is RefactoringOnlyNode || !node.isLeaf) continue
             val change = adapter.changeOf(tree, node) ?: continue
             nodes += node to change
         }

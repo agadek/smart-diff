@@ -1,0 +1,164 @@
+package io.github.agadek.smartdiff.ui.changes
+
+import io.github.agadek.smartdiff.engine.api.ChangeNode
+import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Content
+import io.github.agadek.smartdiff.engine.api.DeclarationKind
+import io.github.agadek.smartdiff.engine.api.EngineId
+import io.github.agadek.smartdiff.engine.api.EquivalenceRule
+import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.Status
+import io.github.agadek.smartdiff.engine.api.Subject
+import io.github.agadek.smartdiff.engine.api.TextRange
+import io.github.agadek.smartdiff.ui.CrossFileFile
+import io.github.agadek.smartdiff.ui.CrossFileKind
+import io.github.agadek.smartdiff.ui.CrossFileLink
+import io.github.agadek.smartdiff.ui.CrossFileMoves
+import io.github.agadek.smartdiff.ui.MoveCandidate
+import io.github.agadek.smartdiff.ui.OutlinePath
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** The refactoring-only verdict of changes-tree/12, over comparison results built by hand. */
+class RefactoringOnlyTest {
+
+    private val text = "x".repeat(200)
+
+    private fun method(name: String) = Subject.Declaration(DeclarationKind.METHOD, name, "")
+
+    private fun node(
+        name: String,
+        presence: Presence = Presence.MATCHED,
+        content: Content = Content.UNCHANGED,
+        moved: Boolean = false,
+        renamedFrom: Subject? = null,
+        commentOnly: Boolean = false,
+        rules: Set<EquivalenceRule> = emptySet(),
+        signatureChanged: Boolean = false,
+        start: Int = 0,
+        children: List<ChangeNode> = emptyList(),
+    ) = ChangeNode(
+        method(name),
+        TextRange(start, start + 10).takeIf { presence != Presence.ADDED },
+        TextRange(start + 100, start + 110).takeIf { presence != Presence.REMOVED },
+        presence,
+        moved = moved,
+        signatureChanged = signatureChanged,
+        content = content,
+        children = children,
+        renamedFrom = renamedFrom,
+        commentOnly = commentOnly,
+        rewriteRules = rules,
+    )
+
+    private fun result(vararg changes: ChangeNode, status: Status = Status.ANALYZED, fileRegion: ChangeNode? = null) =
+        ComparisonResult(EngineId("test"), "1", status, fileRegion = fileRegion, changes = changes.toList())
+
+    private fun verdict(result: ComparisonResult, sameFile: Boolean = true) = RefactoringOnly.verdict(result, text, text, sameFile)
+
+    @Test
+    fun `test changes-tree 12 R6 R7 quiet labels give a verdict with their labels`() {
+        // changes-tree/12-refactoring-only-commits R6, R7
+        val verdict = verdict(
+            result(
+                node("moved", moved = true, start = 0),
+                node("formatted", content = Content.FORMATTING_ONLY, start = 10),
+                node("renamed", renamedFrom = method("old"), start = 20),
+                node("comments", content = Content.CHANGED, commentOnly = true, start = 30),
+                node("rewritten", content = Content.CHANGED, rules = setOf(EquivalenceRule.JAVA_NUMERIC_LITERALS), start = 40),
+            ),
+        )
+        assertNotNull(verdict)
+        assertEquals(
+            setOf(
+                RefactoringLabel.MOVED, RefactoringLabel.FORMATTING_ONLY, RefactoringLabel.RENAME_CANDIDATE,
+                RefactoringLabel.COMMENT_ONLY, RefactoringLabel.REWRITE_ONLY,
+            ),
+            verdict!!.labels,
+        )
+        assertEquals("the rules the rewrite-only change needs", setOf(EquivalenceRule.JAVA_NUMERIC_LITERALS), verdict.rewriteRules)
+    }
+
+    @Test
+    fun `test changes-tree 12 R6 R9 behaviour changes give no verdict`() {
+        // changes-tree/12-refactoring-only-commits R6, R9
+        assertNull("changed", verdict(result(node("a", content = Content.CHANGED))))
+        assertNull("signature changed", verdict(result(node("a", signatureChanged = true))))
+        assertNull("uncertain", verdict(result(node("a", presence = Presence.UNCERTAIN))))
+        assertNull("unanalyzed", verdict(result(node("a", content = Content.UNANALYZED))))
+        assertNull("a rewrite without a rule", verdict(result(node("a", content = Content.CHANGED))))
+        assertNull(
+            "a rename candidate that also changed",
+            verdict(result(node("a", renamedFrom = method("b"), content = Content.CHANGED))),
+        )
+        val changedInside = node("inner", content = Content.CHANGED, start = 5)
+        assertNull("a changed declaration under a moved one", verdict(result(node("outer", moved = true, children = listOf(changedInside)))))
+    }
+
+    @Test
+    fun `test changes-tree 12 R12 partial and failed results give no verdict`() {
+        // changes-tree/12-refactoring-only-commits R12
+        assertNull(verdict(result(node("a", moved = true), status = Status.PARTIAL)))
+        assertNull(verdict(result(node("a", moved = true), status = Status.FAILED)))
+        assertNull(verdict(result(node("a", moved = true), status = Status.TOO_LARGE)))
+    }
+
+    @Test
+    fun `test changes-tree 12 R10 a file region change gives no verdict until outline 25 decides imports`() {
+        // changes-tree/12-refactoring-only-commits R10
+        val region = ChangeNode(Subject.Region("file"), TextRange(0, 10), TextRange(0, 12), Presence.MATCHED, content = Content.CHANGED)
+        assertNull(verdict(result(node("a", moved = true, start = 20), fileRegion = region)))
+    }
+
+    @Test
+    fun `test changes-tree 12 R11 a file with no reported change gets an empty verdict`() {
+        // changes-tree/12-refactoring-only-commits R11
+        val same = verdict(result())
+        assertNotNull(same)
+        assertEquals(emptySet<RefactoringLabel>(), same!!.labels)
+        assertNull("an added or deleted file with no change is not one", verdict(result(), sameFile = false))
+    }
+
+    @Test
+    fun `test changes-tree 12 R8 R9 added and removed declarations count only as unchanged cross-file moves`() {
+        // changes-tree/12-refactoring-only-commits R8, R9
+        val removedVerdict = verdict(result(node("find", presence = Presence.REMOVED)))!!
+        val addedVerdict = verdict(result(node("find", presence = Presence.ADDED)))!!
+        val removedEnd = removedVerdict.crossFileEnds.single()
+        val addedEnd = addedVerdict.crossFileEnds.single()
+        val verdicts = listOf(removedVerdict, addedVerdict)
+
+        fun links(edits: Int?, kind: CrossFileKind = CrossFileKind.MOVE): List<Map<CrossFileMoves.End, List<CrossFileLink>>> =
+            listOf(mapOf(removedEnd to listOf(link(true, 1, edits, kind))), mapOf(addedEnd to listOf(link(false, 0, edits, kind))))
+
+        val row = RefactoringOnly.of(verdicts, links(edits = 0), emptySet())
+        assertNotNull("an unchanged move counts", row)
+        assertEquals(listOf(RefactoringLabel.MOVED), row!!.labels)
+        assertEquals("2 files · moved", row.detail)
+        assertNull("a move with edits", RefactoringOnly.of(verdicts, links(edits = 1), emptySet()))
+        assertNull("a move whose edits were not counted", RefactoringOnly.of(verdicts, links(edits = null), emptySet()))
+        assertNull("an extraction", RefactoringOnly.of(verdicts, links(edits = 0, kind = CrossFileKind.EXTRACT), emptySet()))
+        assertNull("no link, as with the cross-file setting off", RefactoringOnly.of(verdicts, null, emptySet()))
+    }
+
+    @Test
+    fun `test changes-tree 12 R5 R7 every file must have a verdict and its rules turned on`() {
+        // changes-tree/12-refactoring-only-commits R5, R7
+        val moved = RefactoringVerdict(setOf(RefactoringLabel.MOVED))
+        val rewritten = RefactoringVerdict(setOf(RefactoringLabel.REWRITE_ONLY), rewriteRules = setOf(EquivalenceRule.JAVA_NUMERIC_LITERALS))
+        assertNull("no files", RefactoringOnly.of(emptyList(), null, emptySet()))
+        assertNull("one file without a verdict", RefactoringOnly.of(listOf(moved, null), null, emptySet()))
+        assertNull("a rule turned off", RefactoringOnly.of(listOf(moved, rewritten), null, emptySet()))
+        val row = RefactoringOnly.of(listOf(rewritten, moved), null, setOf(EquivalenceRule.JAVA_NUMERIC_LITERALS))
+        assertEquals("labels in the fixed order", "2 files · moved, rewrite-only", row!!.detail)
+        assertEquals("1 file", RefactoringOnly.of(listOf(RefactoringVerdict(emptySet())), null, emptySet())!!.detail)
+    }
+
+    private fun link(removed: Boolean, other: Int, edits: Int?, kind: CrossFileKind): CrossFileLink {
+        val files = listOf(CrossFileFile("A.java", "A.java"), CrossFileFile("B.java", "B.java"))
+        val candidate = MoveCandidate(removed, method("find"), TextRange(0, 10), OutlinePath.of(emptyList()), IntArray(0), -1)
+        return CrossFileLink(removed, candidate, 1 - other, candidate, other, files, files[other].name, kind, edits = edits)
+    }
+}

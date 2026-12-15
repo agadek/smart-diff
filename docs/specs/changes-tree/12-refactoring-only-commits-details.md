@@ -1,6 +1,6 @@
 # Refactoring-only commits: details
 
-Status: proposed, 2026-12-15
+Status: implemented, 2026-12-15; R10 counts no import change yet (see "Import-only file region changes")
 
 Feature: [Refactoring-only commits](12-refactoring-only-commits.md)
 
@@ -35,7 +35,7 @@ class RefactoringVerdict(
 `RefactoringOnly.verdict(result, oldText, newText, rewriteOnly)` in `ui/changes/RefactoringOnly.kt`, pure Kotlin over the result, decides it:
 
 1. `null` unless `result.status == Status.ANALYZED`; `PARTIAL`, `FAILED`, `TOO_LARGE` and a time-out give `null` (R12).
-2. The rows are built again with `OutlineModel.build(result, oldText, newText, formattingInline = true, markCommentOnly = true, rewriteOnly = settings.rewriteOnlyRules)`, so comment-only changes count whatever the outline's setting is and rewrite-only ones only for enabled rules (R7). The summary's own rows, built without them for the tree, are not used. Both builds read the same result, so this costs no comparison.
+2. The rows are built again with `OutlineModel.build(result, oldText, newText, formattingInline = true, markCommentOnly = true, rewriteOnly = every rule)`, so comment-only changes count whatever the outline's setting is. The verdict keeps the rules its rewrite-only rows need (`rewriteRules`), and the tree counts the file only while `SmartDiffSettings.rewriteOnlyRules` holds them all (R7), so turning a rule on or off needs no new comparison; the row follows at the tree's next rebuild. The summary's own rows, built without them for the tree, are not used. Both builds read the same result, so this costs no comparison.
 3. Every row of kind `CHANGE`, at every level, is checked. Its labels must all be in `QUIET = {MOVED, RENAME_CANDIDATE, USAGES_RENAMED, FORMATTING_ONLY, COMMENT_ONLY, REWRITE_ONLY}` (R6). A row labelled exactly `added` or `removed`, with no child of another label, is kept as a cross-file end (R8); any other label gives `null` (R9). `UNCERTAIN_GROUP`, `UNANALYZED_GROUP`, `UNANALYZED_RANGE` and `CANDIDATE` rows give `null`.
 4. The `FILE_REGION` row, when there is one, gives `null` (R10, see below).
 5. A file with no reported change, such as a file moved with the same content, gives an empty verdict (R11). `summarize` still returns a `null` summary for it, so its row, Copy Structural Summary ([changes-tree/10](10-copy-summary.md)) and Copy and Insert Refactorings ([changes-tree/11](11-refactorings-for-commit-messages.md)) see it exactly as today; only `verdicts` tells it apart from a file with no engine.

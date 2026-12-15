@@ -237,6 +237,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::reviewCommentMarks)
                         .comment("In a pull or merge request diff, a row whose code has review threads shows a comment icon and the number of commented lines, with actions to go to the next one and show its threads.")
                 }
+                // settings/01 R45, changes-tree/12 R18.
+                row {
+                    toggle("Mark refactoring-only commits in the Git log")
+                        .bindSelected(settings::markRefactoringOnlyCommits)
+                        .comment("The commit details of a commit whose every change is a move, a rename, a formatting, comment or rewrite-only change start with a \"Refactoring only\" row.")
+                }
                 row {
                     // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.
                     toggle("Group relationship markers in the editor gutter")
