@@ -341,7 +341,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         buttons.hover(tree.getRowBounds(row).y + 1)
         assertTrue(buttons.isVisible)
         assertEquals("the right edge of the visible tree", tree.visibleRect.width, buttons.bounds.x + buttons.bounds.width)
-        tree.selectionRow = 0
+        tree.setSelectionRow(0)
         buttons.click(io.github.agadek.smartdiff.ui.RowButtons.Button.REVIEWED)
         assertEquals("only the row's change is marked", 1, marks.marksFor(fileKey).size)
         assertEquals("the selection stays", 0, tree.minSelectionRow)
