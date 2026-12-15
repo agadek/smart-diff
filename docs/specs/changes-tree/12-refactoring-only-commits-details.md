@@ -19,7 +19,7 @@ The roadmap left three places open: the commit details panel, a column of the lo
 
 ### Per-file verdict
 
-`FileSummary` gains `refactoring: RefactoringVerdict?`, computed in `ChangesSummaryService.summarize` next to `candidates`:
+The verdict is kept next to each file's summary in `ChangesSummaryService`'s cache, not inside `FileSummary`, so what the service returns to every other caller is unchanged:
 
 ```kotlin
 class RefactoringVerdict(
@@ -30,31 +30,35 @@ class RefactoringVerdict(
 )
 ```
 
-`null` means the file is not refactoring-only. `RefactoringOnly.verdict(result, oldText, newText, rewriteOnly)` in `ui/changes/RefactoringOnly.kt`, pure Kotlin over the result, decides it:
+`summarize` returns a pair of the summary, exactly as today, and the verdict. The cache entry `Entry.Done` gains `verdict: RefactoringVerdict?`, and a new `ChangesSummaryService.verdicts(changes, scope)` reads it in the same order as `summaries(changes, scope)`, which keeps its signature and its results. A verdict of `null` means the file is not refactoring-only, or not known to be.
 
-1. `null` unless `result.status == Status.ANALYZED`; `PARTIAL`, `FAILED`, `TOO_LARGE` and a time-out give `null` (R12). A generated file gives `null` before any comparison, whatever "Summarize generated files" is set to (R12).
+`RefactoringOnly.verdict(result, oldText, newText, rewriteOnly)` in `ui/changes/RefactoringOnly.kt`, pure Kotlin over the result, decides it:
+
+1. `null` unless `result.status == Status.ANALYZED`; `PARTIAL`, `FAILED`, `TOO_LARGE` and a time-out give `null` (R12).
 2. The rows are built again with `OutlineModel.build(result, oldText, newText, formattingInline = true, markCommentOnly = true, rewriteOnly = settings.rewriteOnlyRules)`, so comment-only changes count whatever the outline's setting is and rewrite-only ones only for enabled rules (R7). The summary's own rows, built without them for the tree, are not used. Both builds read the same result, so this costs no comparison.
 3. Every row of kind `CHANGE`, at every level, is checked. Its labels must all be in `QUIET = {MOVED, RENAME_CANDIDATE, USAGES_RENAMED, FORMATTING_ONLY, COMMENT_ONLY, REWRITE_ONLY}` (R6). A row labelled exactly `added` or `removed`, with no child of another label, is kept as a cross-file end (R8); any other label gives `null` (R9). `UNCERTAIN_GROUP`, `UNANALYZED_GROUP`, `UNANALYZED_RANGE` and `CANDIDATE` rows give `null`.
-4. The `FILE_REGION` row, when there is one, counts only when the import-only check of outline/25 says its change is import-only, and adds `imports` to the labels (R10). Any other file region change gives `null`.
-5. A file with no reported change, such as a file moved with the same content, gives an empty verdict (R11). Its summary is `null` today (the platform row stays); `summarize` returns a `FileSummary` with no text instead, so the tree tells it apart from a file with no engine. A review tree keeps the platform row for a summary with no text and no rows, as it does now.
+4. The `FILE_REGION` row, when there is one, gives `null` (R10, see below).
+5. A file with no reported change, such as a file moved with the same content, gives an empty verdict (R11). `summarize` still returns a `null` summary for it, so its row, Copy Structural Summary ([changes-tree/10](10-copy-summary.md)) and Copy and Insert Refactorings ([changes-tree/11](11-refactorings-for-commit-messages.md)) see it exactly as today; only `verdicts` tells it apart from a file with no engine.
 
-A binary file, a file with no engine or no language, and a file whose revision cannot be read have no summary and keep the verdict `null` at tree level (R12).
+Generated files (R12): `summarize` decides a generated file only while "Mark generated files" is on. The verdict does not depend on that setting: with the setting off, `summarize` still asks `GeneratedFiles.source` for the file, from the texts it has already read, and a generated file gets the verdict `null`. The summary, its text and its rows stay as the setting says, so the check changes nothing else.
 
-### Dependency on import-only changes
+A binary file, a file with no engine or no language, and a file whose revision cannot be read have no verdict, so the tree gets no row (R12).
 
-R10 reuses the import-only check that the "Fold changes outside declarations" work adds to outline/25 (branch `feat/fold-import-only-changes`), a pure function over the result. The implementation of this feature waits for that work to merge and calls the same function. If it has not merged, step 4 treats every file region change as not import-only, R10 is marked partly implemented in the status line, and the gap is listed in the pull request.
+### Import-only file region changes (R10)
+
+The implementation does not wait for outline/25 to decide import-only changes. Until outline/25 has that decision, step 4 gives `null` for every file region change, the feature's status line says so, and import changes keep a commit unmarked. When the "Fold changes outside declarations" amendment of outline/25 lands (planned on branch `feat/fold-import-only-changes`) with a pure import-only check over the result, step 4 calls it: an import-only file region row counts and adds `imports` to the labels, and any other gives `null`. That amendment covers Java, Kotlin, Scala, Python, Go, Rust, PHP, JavaScript and TypeScript; in every other language the file region row never counts.
 
 ### Tree verdict
 
-`ReviewTreeSummaries.applyTo` already has every file's summary and runs `CrossFileMoveService.annotate`. After placing the file rows it calls `RefactoringOnly.of(summaries, links)`:
+`ReviewTreeSummaries.applyTo` already has every file's summary and runs `CrossFileMoveService.annotate`. After placing the file rows it reads `verdicts(changes, scope)` and calls `RefactoringOnly.of(verdicts, links)`:
 
 1. No row when the adapter is not `GitLogTreeAdapter`, when the setting is off (R18), or when summaries are not computed because both summary settings are off (R19).
-2. No row when the tree has more than `ChangesSummaryModifier.MAX_FILES`, 500, file nodes, when two file nodes hold changes for the same path (a merge commit, R13), or when any file node's summary is still unknown (R14).
+2. No row when the tree has more than `ChangesSummaryModifier.MAX_FILES`, 500, file nodes, when two file nodes hold changes for the same path (a merge commit, R13), or when any file node's summary and verdict are still being computed (R14).
 3. No row when any file's verdict is `null`.
 4. For each cross-file end of each verdict, the file's links from `CrossFileMoves.links` over the tree's files must hold a link of kind `MOVE` with `edits == 0` at that end; otherwise no row (R8, R9). With "Link code moved or extracted to another file" off there are no links, so a file with such an end gets no row.
 5. Otherwise the row is inserted at index 0 of the root, with the file count and the union of the labels, `moved` added for cross-file moves (R2).
 
-The verdict reads only summaries and their `candidates`; the change type filter, the reviewed marks and the "Show declarations" setting are applied to the rows afterwards and never reach it (R16).
+The verdict reads only the verdicts and the summaries' `candidates`; the change type filter, the reviewed marks and the "Show declarations" setting are applied to the rows afterwards and never reach it (R16).
 
 ### The row
 
@@ -76,10 +80,11 @@ The verdict runs inside the tree's `ApiGuard` step: an exception leaves the tree
 
 | Requirement | Check |
 | --- | --- |
-| R6, R7, R9, R12 | `RefactoringOnlyTest` (pure, over Java and Kotlin fixtures): moved, rename candidate, usages renamed, formatting-only, comment-only with the outline setting off, rewrite-only with the rule on give a verdict; rewrite-only with the rule off, changed, signature changed, uncertain, unanalyzed, a rename candidate that is also changed, a nested changed declaration under a moved one, and partial and failed results give none |
+| R6, R7, R9, R12 (status) | `RefactoringOnlyTest` (pure, over Java and Kotlin fixtures): moved, rename candidate, usages renamed, formatting-only, comment-only with the outline setting off, rewrite-only with the rule on give a verdict; rewrite-only with the rule off, changed, signature changed, uncertain, unanalyzed, a rename candidate that is also changed, a nested changed declaration under a moved one, and partial and failed results give none |
 | R8, R9 | `RefactoringOnlyTest` over two files' candidates: an unchanged cross-file move counts; a move with 1 edit, a cross-file extraction, and an added declaration with no link do not; with the cross-file setting off no link counts |
-| R10 | `RefactoringOnlyTest`: an import-only file region change counts and adds `imports`; an import change with a package line change does not |
-| R11 | `RefactoringOnlyTest` and `ChangesSummaryServiceTest`: a file with the same content on both sides counts and keeps the platform row |
+| R10 | `RefactoringOnlyTest`: until outline/25 decides import-only changes, any file region change, imports only included, gives no verdict. Arriving with the outline/25 import-only amendment: an import-only file region change counts and adds `imports`; an import change with a package line change does not; an import change in a language that amendment does not cover does not |
+| R11 | `RefactoringOnlyTest` and `ChangesSummaryServiceTest`: a file with the same content on both sides gets an empty verdict, while `summaries` still returns `null` for it, so the Local Changes tree keeps the platform row and Copy Structural Summary and Copy and Insert Refactorings give the same text as before |
+| R12 | `ChangesSummaryServiceTest`: a lock file and a file with a generated header get no verdict with "Mark generated files" on and off, and with the setting off their summary is the same as without this feature |
 | R1, R2, R3, R5, R13, R14, R17 | `RefactoringOnlyTreeTest` on a Git log tree model built with `GitLogTreeAdapter`: the row first, its text and tooltip, the file count; no row with one pending summary, 501 files, the same path twice; the tree's selected changes and file count unchanged |
 | R4, R16, R18, R19 | `RefactoringOnlyTreeTest`: no row for a commit with one changed declaration; the same row with a hidden change type, reviewed marks and declarations off; no row with the setting off or both summary settings off |
 | R15 | `RefactoringOnlyTreeTest`: the engine is called once per file, as without the feature |

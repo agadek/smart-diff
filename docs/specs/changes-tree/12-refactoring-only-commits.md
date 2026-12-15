@@ -1,6 +1,6 @@
 # Refactoring-only commits
 
-Status: proposed, 2026-12-15
+Status: proposed, 2026-12-15; R10 counts import changes only once [outline/25](../outline/25-fold-quiet-declarations.md) can tell import-only file region changes apart, and until then any file region change keeps the commit unmarked
 
 **Description:** When every change of the commit shown in the Git log's commit details is a move, a rename candidate, a renamed usage, a formatting-only, comment-only or rewrite-only change or an import change, the commit details tree starts with a `Refactoring only` row, so a reviewer can skip the commit or read it last.
 
@@ -17,9 +17,9 @@ Status: proposed, 2026-12-15
 - **R7** Comment-only changes count whatever "Mark comment-only changes" is set to; rewrite-only changes count only for the equivalence rules the user turned on.
 - **R8** A removed or added declaration counts when it is an end of a [cross-file move](../../GLOSSARY.md#cross-file-move) whose other end is in the same tree and whose code came over unchanged.
 - **R9** A cross-file move with edits, a [cross-file extraction](../../GLOSSARY.md#cross-file-extraction), and any other added or removed declaration keep the changes from being refactoring-only.
-- **R10** A [file region](../../GLOSSARY.md#file-region) change counts when it only adds, removes, reorders or changes import statements, as [outline/25](../outline/25-fold-quiet-declarations.md) decides for folding them; any other file region change does not.
+- **R10** A [file region](../../GLOSSARY.md#file-region) change counts when it only adds, removes, reorders or changes import statements, as [outline/25](../outline/25-fold-quiet-declarations.md) decides for folding them; any other file region change does not, nor does any file region change until outline/25 makes that decision.
 - **R11** A file whose content is the same on both sides, such as a file only moved or renamed, counts.
-- **R12** A [generated file](../../GLOSSARY.md#generated-file), a binary file, a file with no comparison engine, and a file that is too large, failed, timed out or was analyzed only in part keep the changes from being refactoring-only.
+- **R12** A [generated file](../../GLOSSARY.md#generated-file), whatever "Mark generated files" is set to, a binary file, a file with no comparison engine, and a file that is too large, failed, timed out or was analyzed only in part keep the changes from being refactoring-only.
 - **R13** A tree with more than 500 files, and a tree that shows a file more than once, such as a merge commit with a change per parent, gets no row.
 - **R14** The row appears only once the summary of every file of the tree is known, and the reviewer sees no row while summaries are still being computed.
 - **R15** The row needs no comparison beyond the file summaries that [changes-tree/07](07-review-tree-summaries.md) already computes for the tree, and no commit is analyzed that the user has not selected.
@@ -35,6 +35,7 @@ Status: proposed, 2026-12-15
 - Calling a commit with an extraction, an inlining, a kind change or a signature change refactoring-only: the code left behind or changed is not checked.
 - Usages in another file of a declaration renamed in this commit, which show as changed declarations ([relationships/04](../relationships/04-rename-grouping.md) R13).
 - A package or namespace line changed because its file moved.
+- Import changes in languages whose providers do not report import statements to outline/25, which covers Java, Kotlin, Scala, Python, Go, Rust, PHP, JavaScript and TypeScript; in the Tree-sitter languages, Groovy, SQL, CSS, the data and markup formats and the structure-view fallback, an import change keeps the commit unmarked.
 - Proving that a refactoring-only commit behaves the same; the row repeats what the labels claim, no more.
 
 ## References
