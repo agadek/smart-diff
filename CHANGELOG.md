@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.0-rc.3] - 2026-12-15
+
 ### Added
 
 - Refactoring-only commits: when every change of the commit selected in the Git log is a move, a rename candidate, a renamed usage, a formatting-only, comment-only or rewrite-only change, or a declaration moved unchanged to another file of the commit, the commit details start with a `Refactoring only` row that counts the files and names the labels found, such as `3 files · moved, rename candidate`, so the commit can be skipped or read last. It comes from the summaries the commit details already show, so nothing is analyzed for commits that are not selected. A commit with a generated, binary or unanalyzed file, or with any other change, including a change to imports for now, gets no row. "Mark refactoring-only commits in the Git log", in the "Interface" group, is on by default.
@@ -13,12 +15,14 @@
 - Fold quiet declarations: "Fold Quiet Declarations in Code", at the end of the outline's filter menu, folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule below its header line in both editors, with a placeholder such as `… moved, 14 lines`, so the diff shows the code that needs reading. It applies to one diff window and the files it shows next; "Fold quiet declarations in the code", in the "Interface" group, is off by default and gives each new window's starting value. A click on a placeholder opens the declaration.
 - Fold import-only changes: with "Fold Quiet Declarations in Code" on, a file's changed imports fold in both editors into the first import line and a placeholder such as `… imports only, 6 lines`, when the only changes outside declarations are imports added, removed, reordered or changed. A change to the package line, a top-level statement or a comment outside the imports keeps them open. It covers Java, Kotlin, Scala, Python, Go, Rust, PHP (imports outside a named namespace) and JavaScript and TypeScript.
 - Labels in the code: a declaration that was moved, reformatted, rewritten, renamed or had its code extracted shows the outline's label, such as `moved`, `formatting-only` or `extracted from summary`, in grey at the end of its header line in each editor of the diff, so the reviewer knows what they are reading while scrolling the code. Changed, added and removed declarations get none, since the diff colours show them. "Show change labels in the code", in the "Interface" group, is on by default.
+- Moves across files: a declaration removed from one file of a commit, pull request or change list and added to another shows `moved to OrderRepository.java` on the removed row and `moved from OrderService.java` on the added row, in the outline, the Changes tree and the review trees. Every file of the tree the diff was opened from is compared, not only the open ones. "Go to Moved Declaration" in the row's context menu and in its gutter marker opens the other file's diff with the declaration selected, and "Compare with Original" shows the old and the new code side by side in a popup, with "Open in Diff Window". "Link declarations moved to another file", in the "Interface" group, is on by default.
 - Extractions across files: a method or function added to one file of a commit, pull request or change list whose code was removed from a method in another file shows `extracted from summary in OrderService.java`, and the method it came from shows `code extracted to costFor in PriceCalculator.java`, in the outline, the Changes tree and the review trees. "Go to Original Declaration" and "Go to Extracted Declaration" open the other file's diff with the declaration selected, and "Compare with Original" shows the extracted lines beside the new method. The setting is renamed "Link code moved or extracted to another file".
 - Old and new signature: a method whose parameters changed shows what changed in its row, such as `applyDiscount(Order, double → BigDecimal)`, with `+int` for an added parameter and `−String` for a removed one, in the outline, the Changes tree, the review trees, find in the outline and "Copy Structural Summary". "Show old and new signature", in the "Interface" group, is on by default, and turning it off shows the new signature alone, as before.
 
 ### Fixed
 
 - Selecting the "File region" row, or placing the caret on unchanged code, no longer frames the whole file and highlights every comment in it. In YAML, JSON and other files whose comments sit between top-level keys, the row frames and highlights only the comments or other text outside the keys that changed, and the caret selects it only there.
+- A double-click in the empty part of a declaration row in Local Changes, the Commit tool window or a review tree, right of its label, opens the declaration, as it does on the label.
 
 ## [0.6.0-rc.2] - 2026-12-07
 
@@ -28,7 +32,6 @@
 - More generated files: minified files such as `app.min.js`, source maps such as `app.js.map`, and the output of common code generators by file name, such as protobuf and gRPC stubs (`orders.pb.go`, `orders_pb2.py`), Dart build_runner files (`user.g.dart`, `user.freezed.dart`) and .NET designer files (`Form1.Designer.cs`), show `generated` in the Changes tree and the review trees without a `.gitattributes` line. Their tooltip says `generated: file name`. Files whose header says protoc, Thrift, ANTLR or Cython generated them show `generated` too. A `.gitattributes` line that unsets `linguist-generated` still wins, and "Mark generated files" off turns all of it off.
 - "Mark rewrite-only changes" has rules for PHP: strings with other quotes or escapes, numeric literals in another base or format, `array(…)` written as `[…]`, trailing commas, keywords and `true`, `false` and `null` in another letter case, redundant parentheses, and the order of `use` imports. A function or a `use` block that PHP-CS-Fixer or PHP_CodeSniffer touched can show as `rewrite-only` instead of `changed`. Nothing inside an interpolated string, a heredoc or a nowdoc counts as a rewrite. Each rule has its own checkbox in a new "PHP" group on the settings page, on by default.
 - Review across files from the keyboard: in a diff window, editor tab or pull request diff that shows several files, "Mark Reviewed and Go to Next Unreviewed" at the end of a file says "Press again to go to the next file", and the second press opens the next file that still has unreviewed changes and selects its first one, passing files whose changes are all reviewed. "Next Change" and "Previous Change" go on into the next and previous file the same way. "Continue review navigation in the next file", under "Review navigation in the outline" on the settings page, is on by default, and turning it off keeps the actions inside one file.
-- Moves across files: a declaration removed from one file of a commit, pull request or change list and added to another shows `moved to OrderRepository.java` on the removed row and `moved from OrderService.java` on the added row, in the outline, the Changes tree and the review trees. Every file of the tree the diff was opened from is compared, not only the open ones. "Go to Moved Declaration" in the row's context menu and in its gutter marker opens the other file's diff with the declaration selected, and "Compare with Original" shows the old and the new code side by side in a popup, with "Open in Diff Window". "Link declarations moved to another file", in the "Interface" group, is on by default.
 
 ## [0.6.0-rc.1] - 2026-12-02
 
@@ -168,7 +171,8 @@
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.2...HEAD
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.3...HEAD
+[0.6.0-rc.3]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.2...v0.6.0-rc.3
 [0.6.0-rc.2]: https://github.com/agadek/smart-diff/compare/v0.6.0-rc.1...v0.6.0-rc.2
 [0.6.0-rc.1]: https://github.com/agadek/smart-diff/compare/v0.5.0...v0.6.0-rc.1
 [0.5.0]: https://github.com/agadek/smart-diff/compare/v0.4.0...v0.5.0
