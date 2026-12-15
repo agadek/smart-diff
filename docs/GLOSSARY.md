@@ -403,6 +403,11 @@ _Avoid_: quiet code, hidden declaration, collapsed change
 A set of changes, such as a commit, whose every file was analyzed and has only moved, rename candidate, usages renamed, formatting-only, comment-only, rewrite-only, unchanged cross-file move or import changes. The Git log's commit details mark it `Refactoring only`; it claims what those labels claim, never that the code behaves the same.
 _Avoid_: pure refactoring, safe commit, no-op commit
 
+### Import-only change
+
+A change of the file region in which every changed part lies inside a run of top-level import statements: imports added, removed, reordered or changed, and nothing else. "Fold Quiet Declarations in Code" folds the run with the placeholder `… imports only, N lines`.
+_Avoid_: import noise, import diff
+
 ### Behaviour change
 
 A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, formatting-only, comment-only and rewrite-only changes are not.

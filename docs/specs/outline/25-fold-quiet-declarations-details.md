@@ -1,6 +1,6 @@
 # Fold quiet declarations: details
 
-Status: implemented, 2026-12-13
+Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), accepted 2026-12-15
 
 **Feature:** [Fold quiet declarations](25-fold-quiet-declarations.md)
 
@@ -26,6 +26,31 @@ The controller does not clear the folds on a document change or while a new comp
 
 Platform APIs used (`FoldingModel.addFoldRegion`, `removeFoldRegion`, `runBatchFoldingOperation`, `FoldRegion.isExpanded`, `DiffContext` user data) are public.
 
+### Import-only file region changes (R17 to R28)
+
+**Import blocks.** A provider that can tell import statements apart reports, in `FileRegion.importBlocks`, one range per run of top-level import statements (R18). `PsiDeclarationProvider.importBlocks` groups the file's direct children that `isImport` accepts: statements join one run while only whitespace and comments lie between them, and any other child, such as a package line or a top-level statement, ends the run. A block starts at its first import and ends at the line end of its last import, so a trailing line break token belongs to the block. Providers whose language has no import statements, and the Tree-sitter, structure view and data format providers, keep the default empty list (R28).
+
+**The check.** `ImportOnly.blocks(changedRuns, oldBlocks, newBlocks, comparedByTokens)` (pure, in `engine/declarations/analysis`) returns the blocks that hold a changed part, or an empty list when the change is not import-only (R17). The change is not import-only when the token comparison did not run for the file region, when it found no changed run, or when a changed run lies on a side outside every block of that side (R20). A run lies inside a block when it starts at or after the block's start and ends at or before the block's end. A run that spans an import and the code next to it is not inside any block, so the case is not import-only; this follows the rule that an unclear case does not fold. The comparison skips whitespace, so a blank line or a comment between imports is part of a run only when the comparison reports it, and then it lies inside the block (R19).
+
+The engine stores the result in `ChangeNode.importOnlyBlocks`, a list of `RangePair` with the old block as `old` and the new block as `new`, one entry per block and side (R25). The field is empty for every node but a file region node, so every other result is the same as before, and the golden fixtures do not change: they do not print the field. `DeclarationAnalysis.fileRegion` fills it.
+
+**Folding.** `QuietFolds.importTargets(result.fileRegion)` turns `importOnlyBlocks` into `FoldTarget`s with the placeholder labels `imports only` and `importSpan`, which keeps the block's first line and hides the lines after it (R22, R23); the placeholder is `… imports only, N lines` (R24). The controller builds them from the unfiltered result, not from the rows, so the change type filter and "Hide Reviewed" do not change them (R21, R7), and it shows them with the declaration targets in the same `show` call, so a fold that overlaps another is dropped by the same rule (R13) and switching off clears both kinds (R15). The file region row is built as before (R27). An added import is folded whether the new code uses it or not (R26): the check reads no declaration.
+
+**Languages.** What counts as an import statement, in each provider:
+
+| Language | Import statements (top level only) | Provider |
+| --- | --- | --- |
+| Java | The import list: `import` and `import static` | `JavaDeclarationProvider` |
+| Kotlin | The import list: `import` directives | `KotlinDeclarationProvider` |
+| Scala | `import` statements of the file or of its package clause | `ScalaDeclarationProvider` |
+| Python | `import` and `from … import` statements, `from __future__` included | `PythonDeclarationProvider` |
+| Go | The `import` declarations, single and parenthesized | `GoDeclarationProvider` |
+| Rust | `use` items | `RustDeclarationProvider` |
+| PHP | `use` imports of classes, functions and constants | `PhpDeclarationProvider` |
+| JavaScript and TypeScript | `import` declarations, `import type` included; not `export … from` and not `require()` | `JavaScriptDeclarationProvider` |
+
+An import inside a declaration, a function or a statement, such as Python's `if TYPE_CHECKING:` block, is not a top-level import and ends a run. The Tree-sitter languages (C#, Swift, C and C++), the structure view fallback, Groovy, SQL, CSS, the data formats and the markup formats report no import statements (R28).
+
 ## Tests
 
 | Requirement | Check |
@@ -39,3 +64,10 @@ Platform APIs used (`FoldingModel.addFoldRegion`, `removeFoldRegion`, `runBatchF
 | R13, R15 | `QuietFoldsEditorTest` `test outline 25 R13 R15 another fold that overlaps is left alone`; R15 also in the R2 R3 test |
 | R14 | `QuietFoldsEditorTest` `test outline 25 R14 an edit keeps the folds` |
 | R16 | `QuietFoldsEditorTest` `test outline 25 R16 the documents and markers are the same with folding on and off` |
+| R17, R20 | `ImportOnlyTest` (pure): runs inside blocks, a run outside every block, a run that spans an import and other code, no runs, no token comparison |
+| R18, R19, R25, R28 | per provider: `JavaDeclarationProviderTest`, `KotlinDeclarationProviderTest`, `ScalaDeclarationProviderTest`, `PythonDeclarationProviderTest`, `GoDeclarationProviderTest`, `RustDeclarationProviderTest`, `PhpDeclarationProviderTest`, `JavaScriptDeclarationProviderTest` `outline 25 R18 …`: import blocks, and their engine results for added, removed, reordered and changed imports and for imports together with another file region change; a provider without imports reports none |
+| R21, R7, R12 to R16 | `QuietFoldsEditorTest` `test outline 25 R21 …`: an import fold beside a declaration fold, the filter, an opened fold, an overlapping fold, an edit, the document and markers, switching off |
+| R22 to R24 | `QuietFoldsTest` (pure): the span of a block with comments and blank lines, short blocks, the placeholder |
+| R25 | `QuietFoldsTest`: a side without blocks; `ImportOnlyTest` |
+| R26 | `QuietFoldsEditorTest`: an added import that the new code does not use folds as one that it uses |
+| R27 | `OutlineModelTest` `test outline 25 R27 the file region row of an import-only change has no label` |
