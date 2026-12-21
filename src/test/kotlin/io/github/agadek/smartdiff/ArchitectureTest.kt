@@ -1,9 +1,13 @@
 package io.github.agadek.smartdiff
 
+import com.tngtech.archunit.base.DescribedPredicate
 import com.tngtech.archunit.core.domain.JavaClasses
+import com.tngtech.archunit.core.domain.JavaMethodCall
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.platform.PlatformApiInventory
+import io.github.agadek.smartdiff.ui.review.github.GitHubThreadInlays
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,10 +55,13 @@ class ArchitectureTest {
     private fun fixture(packageName: String): JavaClasses = ClassFileImporter().importPackages(packageName)
 
     private fun mainClasses(): JavaClasses {
-        val classFile = ComparisonEngine::class.java.name.replace('.', '/') + ".class"
-        val mainClasses = ComparisonEngine::class.java.classLoader.getResource(classFile)!!.toURI().toString().removeSuffix(classFile)
+        // The Kotlin and the Java main classes may be in two output roots (outline/29's Java accessors).
+        val roots = listOf(ComparisonEngine::class.java, GitHubThreadInlays::class.java).map { type ->
+            val classFile = type.name.replace('.', '/') + ".class"
+            type.classLoader.getResource(classFile)!!.toURI().toString().removeSuffix(classFile)
+        }.distinct()
         return ClassFileImporter()
-            .withImportOption { it.asURI().toString().startsWith(mainClasses) }
+            .withImportOption { location -> roots.any { location.asURI().toString().startsWith(it) } }
             .importPackages("io.github.agadek.smartdiff")
     }
 
@@ -100,6 +107,32 @@ class ArchitectureTest {
     @Test
     fun `platform 01 R7 only the diff window file list uses ActionUtil`() =
         checkPlatformRule("com.intellij.openapi.actionSystem.ex.ActionUtil")
+
+    // platform/01-platform-api-stability R7, outline/29-review-thread-details R21, R24
+    @Test
+    fun `outline 29 R21 only the thread sources use the GitHub and GitLab plugins' classes`() {
+        checkPlatformRule("org.jetbrains.plugins.github..")
+        checkPlatformRule("org.jetbrains.plugins.gitlab..")
+    }
+
+    // outline/29-review-thread-details R21
+    @Test
+    fun `outline 29 R21 the thread sources call no method that resolves, replies, edits or posts`() {
+        val writing = setOf(
+            "changeResolvedState", "startWritingReply", "stopWritingReply", "editBody", "delete", "setHidden", "getExpand",
+            "submit", "requestNewComment", "toggleComments", "getNewReplyVm", "getReplyVm", "getEditVm", "applySuggestionLocally",
+            "commitSuggestion", "cancel",
+        )
+        val target = DescribedPredicate.describe<JavaMethodCall>("a writing method of the GitHub, GitLab or collaboration tools plugins") { call ->
+            call.target.name in writing && call.target.owner.packageName.let {
+                it.startsWith("org.jetbrains.plugins.github") || it.startsWith("org.jetbrains.plugins.gitlab") || it.startsWith("com.intellij.collaboration")
+            }
+        }
+        noClasses().that().resideInAnyPackage("io.github.agadek.smartdiff.ui.review.github..", "io.github.agadek.smartdiff.ui.review.gitlab..")
+            .should().callMethodWhere(target)
+            .because("thread details never resolve, reply to or post a thread (outline/29 R21)")
+            .check(mainClasses())
+    }
 
     // platform/01-platform-api-stability R7
     @Test

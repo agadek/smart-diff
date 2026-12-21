@@ -5,6 +5,9 @@ import io.github.agadek.smartdiff.ui.changes.GitHubTreeAdapter
 import io.github.agadek.smartdiff.ui.changes.GitLabTreeAdapter
 import io.github.agadek.smartdiff.ui.changes.GitLogTreeAdapter
 import io.github.agadek.smartdiff.ui.changes.ReviewTreeAdapter
+import io.github.agadek.smartdiff.ui.review.ReviewThreadSource
+import io.github.agadek.smartdiff.ui.review.github.GitHubReviewThreads
+import io.github.agadek.smartdiff.ui.review.gitlab.GitLabReviewThreads
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
@@ -25,8 +28,8 @@ class OptionalDescriptorTest : BasePlatformTestCase() {
             .associate { it.getAttribute("config-file") to it.textContent.trim() }
     }
 
-    private fun adapters(file: String): List<String> {
-        val elements = descriptor(file).getElementsByTagName("reviewTreeAdapter")
+    private fun adapters(file: String, tag: String = "reviewTreeAdapter"): List<String> {
+        val elements = descriptor(file).getElementsByTagName(tag)
         return (0 until elements.length).map { (elements.item(it) as org.w3c.dom.Element).getAttribute("implementation") }
     }
 
@@ -54,5 +57,15 @@ class OptionalDescriptorTest : BasePlatformTestCase() {
         assertTrue(GitLogTreeAdapter::class.java in loaded)
         assertTrue(GitHubTreeAdapter::class.java in loaded)
         assertTrue(GitLabTreeAdapter::class.java in loaded)
+    }
+
+    fun `test outline 29 R24 each review thread source has its plugin's optional descriptor`() {
+        // outline/29-review-thread-details R24: the GitHub and GitLab classes load only with their plugin.
+        assertEquals(listOf(GitHubReviewThreads::class.java.name), adapters("smartdiff-github.xml", "reviewThreadSource"))
+        assertEquals(listOf(GitLabReviewThreads::class.java.name), adapters("smartdiff-gitlab.xml", "reviewThreadSource"))
+        val others = optionalDependencies().keys - setOf("smartdiff-github.xml", "smartdiff-gitlab.xml")
+        for (file in others + "plugin.xml") assertEquals(file, emptyList<String>(), adapters(file, "reviewThreadSource"))
+        val loaded: List<Class<*>> = ReviewThreadSource.EP_NAME.extensionList.map { it.javaClass }
+        assertEquals("the test IDE bundles GitHub and GitLab", listOf(GitHubReviewThreads::class.java, GitLabReviewThreads::class.java), loaded.sortedBy { it.name })
     }
 }

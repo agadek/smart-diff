@@ -1,6 +1,6 @@
 # Review thread details in the outline: details
 
-Status: proposed, 2026-12-21
+Status: implemented, 2026-12-21
 
 **Feature:** [Review thread details in the outline](29-review-thread-details.md)
 
@@ -47,7 +47,7 @@ The thread inlay classes are Kotlin `internal`, so Kotlin code of another plugin
 
 Each source runs inside `ApiGuard.run` with its own feature, `GuardedFeature.REVIEW_THREADS_GITHUB` and `REVIEW_THREADS_GITLAB`, so a changed class turns off the details of that plugin only (R22). The text is read inside a nested guard, `REVIEW_THREAD_TEXT`, so a changed body class leaves `firstLine` null and keeps the counts and the resolved state; the preview then shows the author, `resolved` and `+N replies` only.
 
-Every class used gets a row in [PLATFORM-API.md](../../PLATFORM-API.md) with its feature. The Plugin Verifier reports the Java classes' use of the Kotlin `internal` inlay classes as internal API usages, which do not fail the build; the rows say so, so each release's verifier report is read for them.
+Every class used gets a row in [PLATFORM-API.md](../../PLATFORM-API.md) with its feature. The Plugin Verifier of 2026-12-21 (1.411) does not report the Java classes' use of the Kotlin `internal` inlay classes: it treats only `@ApiStatus.Internal` declarations as internal API, so the rows name those classes, and each release's verifier report is still read for the plugins' packages. The editor model's `inlays` and each inlay's `line` are read in `ReviewCommentsAdapter` under the plugin's own guard, `REVIEW_THREADS_GITHUB` or `REVIEW_THREADS_GITLAB`, not under `REVIEW_COMMENTS`, so a change to them turns off only the thread details and keeps the line marks of outline/28. The text guard also catches runtime exceptions while reading the text and then leaves `firstLine` null.
 
 ### 3. Reading (R3 to R5, R9, R10)
 
@@ -75,7 +75,7 @@ Two `DumbAwareAction`s with `ActionUpdateThread.EDT` in `CommentMarkActions.kt`,
 
 ### 8. Show Only Unresolved Comments (R15 to R18)
 
-A per-window flag on `OutlineController`, `onlyUnresolvedComments`, off when the controller is created and never written to `SmartDiffSettings`, so the shared filter and the Changes tree do not see it (R17). The toggle is in the change type filter menu after "Show Only Review Later", visible only while the outline has thread details (R15). While it is on, `OutlineModel.isHidden` treats a change node whose row has no unresolved thread as hidden, with the container rules of a hidden type and counted in `N hidden`, as Show Only Review Later does ([outline/26 details](26-review-buttons-details.md)) (R16). The set of rows with unresolved threads is passed to the model, so a change of it rebuilds the tree from the kept result without comparing again. With no row left, the empty outline says "No unresolved comments" instead of "All changes are hidden by the filter" (R18). Show Only Review Later and Show Only Unresolved Comments are two separate hiding rules, so with both on a node is shown only when it passes both, and the empty message is still "No unresolved comments", which takes precedence over every other empty message while the flag is on and hides something (R25). When thread details go away, as when the plugin reloads the request or a guard turns off, the flag stays but hides nothing until they come back.
+A flag kept per diff window, `onlyUnresolvedComments`, as "Fold Quiet Declarations in Code" is (outline/25), so it stays on for the next files shown in the same window; it is off in every new window and never written to `SmartDiffSettings`, so the shared filter and the Changes tree do not see it (R17). The toggle is in the change type filter menu after "Show Only Review Later", visible only while the outline has thread details (R15). While it is on, `OutlineModel.isHidden` treats a change node whose row has no unresolved thread as hidden, with the container rules of a hidden type and counted in `N hidden`, as Show Only Review Later does ([outline/26 details](26-review-buttons-details.md)) (R16). The set of rows with unresolved threads is passed to the model, so a change of it rebuilds the tree from the kept result without comparing again. With no row left, the empty outline says "No unresolved comments" instead of "All changes are hidden by the filter" (R18). Show Only Review Later and Show Only Unresolved Comments are two separate hiding rules, so with both on a node is shown only when it passes both, and the empty message is still "No unresolved comments", which takes precedence over every other empty message while the flag is on and hides something (R25). When thread details go away, as when the plugin reloads the request or a guard turns off, the flag stays but hides nothing until they come back.
 
 ### 9. Setting (R1, R2, R23)
 
@@ -100,4 +100,4 @@ Manual check, with the pull and merge request of [outline/27](27-comment-on-a-ch
 ## Open questions
 
 1. **GitLab's content module:** on the current main branch the GitLab plugin's editor classes are in the content module `intellij.vcs.gitlab.shared`. Whether another plugin's class loader still sees them through the GitLab plugin dependency, or `smartdiff-gitlab.xml` must depend on that module, is checked once a release has the layout; until then the guard turns GitLab details off if the classes are not found.
-2. **Marketplace:** whether the Marketplace's verification flags the internal API usages more strictly than the Plugin Verifier does. If it does, the options are to keep the feature for GitHub and GitLab with the warning, or to read the inlays' `vm` getter by reflection, which the verifier then cannot check.
+2. **Marketplace:** whether the Marketplace's verification flags the use of the plugins' Kotlin `internal` classes, which the Plugin Verifier does not report. If it does, the options are to keep the feature for GitHub and GitLab with the warning, or to read the inlays' `vm` getter by reflection, which the verifier then cannot check.
