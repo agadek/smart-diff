@@ -1264,15 +1264,32 @@ class OutlineController internal constructor(
     fun compareMovedCode(link: CrossFileLink?) {
         val chain = movedCodeChain()
         if (chain.isEmpty()) return
-        val request = shownRequest ?: return
+        val texts = movedCodeTexts() ?: return
+        chainOpener(chain, MovedCodeChain.indexOf(chain, link), texts)
+    }
+
+    /** Test seam: opens the chain's diff window; the platform's diff chain by default (relationships/12 R12). */
+    internal var chainOpener: (List<CrossFileLink>, Int, CompareWithOriginal.Texts) -> Unit = { chain, index, texts ->
+        CompareWithOriginal.showChain(project, chain, index, texts)
+    }
+
+    /**
+     * The texts of the chain's ends: this file's from the shown comparison, so the ranges found in its documents are
+     * cut from the same texts, and the other files' from their changes; null while no comparison is shown.
+     */
+    internal fun movedCodeTexts(): CompareWithOriginal.Texts? {
+        val request = shownRequest ?: return null
         val thisFile = crossFileOwn
-        val texts = CompareWithOriginal.Texts { entry, own ->
+        return CompareWithOriginal.Texts { entry, own ->
             val index = if (own) entry.ownFile else entry.otherFile
             val removedEnd = if (own) entry.removed else !entry.removed
             if (index == thisFile) (if (removedEnd) request.oldText else request.newText) else CrossFileMoveService.sideText(entry, own)
         }
-        CompareWithOriginal.showChain(project, chain, MovedCodeChain.indexOf(chain, link), texts)
     }
+
+    /** What "Open in Diff Window" does for [link]'s popup: open the chain when it holds the link, else null (relationships/12 R8, R16). */
+    internal fun openInWindowFor(link: CrossFileLink): (() -> Unit)? =
+        if (MovedCodeChain.contains(movedCodeChain(), link)) ({ compareMovedCode(link) }) else null
 
     /** Opens the other file's diff of [link] with its declaration selected (relationships/09 R14, R19). */
     fun goToCrossFileMove(link: CrossFileLink) {
@@ -1302,9 +1319,7 @@ class OutlineController internal constructor(
                     return@invokeLater
                 }
                 // relationships/12 R8: "Open in Diff Window" opens the chain of the change set at this move or extraction.
-                val chain = movedCodeChain()
-                val openInWindow = if (MovedCodeChain.contains(chain, link)) ({ compareMovedCode(link) }) else null
-                CompareWithOriginal.show(project, link, ownText, otherText, viewer.component, openInWindow)
+                CompareWithOriginal.show(project, link, ownText, otherText, viewer.component, openInWindowFor(link))
             }, modality)
         }
     }

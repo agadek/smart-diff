@@ -19,16 +19,16 @@ The feature adds no detection. It reads the `CrossFileLink`s that [moves across 
 
 ### The comparisons (R11, R13, R14)
 
-`MovedCodeChainView.show(project, entries, index, texts)` makes one `DiffRequestProducer` per entry:
+`CompareWithOriginal.showChain(project, entries, index, texts)` makes one `DiffRequestProducer` per entry. `texts` is a `CompareWithOriginal.Texts`, whose `of(link, own)` reads the text of the link's own end when `own` is true and of its other end otherwise, or null when it cannot be read:
 
 - `getName()` is `CompareWithOriginal.title(link)`, such as `findByCustomer: OrderService.java → OrderRepository.java` (R11, R12).
-- `process` runs on the diff window's background thread (R13). It asks `texts(link)` for the text of the link's own end and of its other end, builds `CompareWithOriginal.sides`, and returns the same `SimpleDiffRequest` that the popup's "Open in Diff Window" built before (R11). When either text is null it throws `DiffRequestProducerException("Cannot read <file>")`, which the diff window shows in place of that comparison only (R14).
+- `process` runs on the diff window's background thread (R13). It asks `texts.of(link, true)` and `texts.of(link, false)` for the texts of the link's own end and of its other end, builds `CompareWithOriginal.sides`, and returns the same `SimpleDiffRequest` that the popup's "Open in Diff Window" built before (R11). When either text is null it throws `DiffRequestProducerException("Cannot read <file>")`, which the diff window shows in place of that comparison only (R14).
 
-`texts` reads each end's side from the file's `Change`: the old side, `beforeRevision`, of the removed end, and the new side, `afterRevision`, of the added end, through `CrossFileMoveService.sideText`. The outline passes a `texts` that answers its own file's ends from the comparison it shows, so the ranges it found in its documents are cut from the same texts, as in "Compare with Original".
+The trees' `texts` read each end's side from the file's `Change` through `CrossFileMoveService.sideText(link, own)`: the old side, `beforeRevision`, of the removed end, and the new side, `afterRevision`, of the added end. The outline passes a `texts` that answers its own file's ends from the comparison it shows, so the ranges it found in its documents are cut from the same texts, as in "Compare with Original".
 
 ### The outline (R1 to R3, R8)
 
-`CrossFileMoveService.linksOf` returns, with the file's own links, the chain of the change set: `CrossFileMoves.chainLinks` gives one link per pair and extraction from its removed end, counted once for its edits, and `MovedCodeChain.entries` orders them. `OutlineController` keeps it with the links, `crossFileChain`, for the same result, and empties it with them.
+`CrossFileMoveService.matchedOf(set, own, scope)` returns `Matched(links, chain, own)`: the file's own links, which `linksOf` still returns alone, the chain of the change set, and the index of the diff's own file in it. `CrossFileMoves.chainLinks` gives one link per pair and extraction from its removed end, with a move's edits counted once, and `MovedCodeChain.entries` orders them. `OutlineController` keeps the chain, `crossFileChain`, and the own index with the links for the same result; `movedCodeChain()` gives the chain only while the setting is on and the result is the one it was matched for. Its `texts` answer the ends in the own file from the shown request's texts and the others through `CrossFileMoveService.sideText`.
 
 - `OutlinePanel.compareMovedCodeAction`, "Compare Moved Code", follows "Compare with Original" in the outline row's context menu. It is shown while `crossFileChain` is not empty (R2) and opens the chain at the selected row's first link, or at 0 (R3).
 - `CompareWithOriginal.show` takes an optional `openInWindow`. The outline passes one that opens the chain at the popup's link when the chain holds it (R8); without it, or with an empty chain, the button opens the single comparison as before.
@@ -57,5 +57,6 @@ A comparison that cannot be read shows its message in the diff window (R14). A f
 | R9, R10 | `MovedCodeChainTest`: both ends of a move give one entry; a move and an extraction of the same declarations are two; the order follows the removed end's file and place; `indexOf` finds the entry of either end and 0 for a link outside |
 | R1, R2, R8 | `MovedCodeChainTest` over `CrossFileMoves.chainLinks`: every pair and extraction of a change set from its removed end, with the edits the notes count |
 | R11 | `MovedCodeChainTest`: each entry's title and sides are those of `CompareWithOriginal` for the link |
+| R2, R8, R16 | `OutlineIntegrationTest` through the `crossFileMatcher` seam: no chain with the setting off or for a stale result; this file's ends are read from the shown request's texts; "Open in Diff Window" opens the chain only when it holds the popup's link |
 | R5 to R7 | `MovedCodeSelectionTest`: links from a file row, a declaration row and a directory row; one selected declaration row gives the start index |
 | R3, R4, R12 to R16 | Manual check: in a project with a commit that moves two methods from `OrderService.java` to `OrderRepository.java` and extracts one into `PriceCalculator.java`, run "Compare Moved Code" from the outline, from the Git log's changes tree and from "Open in Diff Window", step with "Compare Next File" and "Compare Previous File", and turn the setting off |

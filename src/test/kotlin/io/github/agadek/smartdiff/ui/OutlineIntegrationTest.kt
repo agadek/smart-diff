@@ -57,6 +57,7 @@ import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
+import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
 import io.github.agadek.smartdiff.ui.changes.StructuralSummaryCopy
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
@@ -3601,6 +3602,58 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             panel.setRequest(next)
             return Shown(panel, disposable, next, awaitViewer(next) as TwosideTextDiffViewer)
         }
+    }
+
+    /** A chain of two moves out of file 0 of [MovedCodeFixture], with this outline's file as file 0. */
+    private fun movedCodeMatch(fixture: MovedCodeFixture): CrossFileMoveService.Matched {
+        val pairs = CrossFileMoves.match(fixture.candidates)
+        return CrossFileMoveService.Matched(emptyMap(), CrossFileMoves.chainLinks(fixture.files, fixture.candidates, pairs, emptyList()), own = 0)
+    }
+
+    fun `test relationships 12 R2 R16 the chain is kept for the matched result only and while the setting is on`() {
+        // relationships/12 R2, R16
+        val fixture = MovedCodeFixture()
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        outline.crossFileMatcher = { _, _ -> movedCodeMatch(fixture) }
+        outline.refresh()
+        PlatformTestUtil.waitWithEventsDispatching("the chain is matched", { outline.movedCodeChain().size == 2 }, 10)
+
+        val release = CountDownLatch(1)
+        outline.crossFileMatcher = { _, _ -> release.await(10, java.util.concurrent.TimeUnit.SECONDS); movedCodeMatch(fixture) }
+        val before = (outline.state as OutlineState.Shown).result
+        outline.refresh()
+        awaitResult(outline) { it.result !== before }
+        assertTrue("a result the chain was not matched for has none", outline.movedCodeChain().isEmpty())
+        release.countDown()
+        PlatformTestUtil.waitWithEventsDispatching("the new result is matched", { outline.movedCodeChain().size == 2 }, 10)
+
+        settings.linkCrossFileMoves = false
+        assertTrue("no chain with the setting off", outline.movedCodeChain().isEmpty())
+        assertNull("no chain to open in the diff window", outline.openInWindowFor(fixture.links[1].values.flatten().single()))
+    }
+
+    fun `test relationships 12 R8 this file's ends come from the shown texts and the popup opens the chain at its link`() {
+        // relationships/12 R8, and the details' texts of this file's ends
+        val fixture = MovedCodeFixture()
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        outline.crossFileMatcher = { _, _ -> movedCodeMatch(fixture) }
+        outline.refresh()
+        PlatformTestUtil.waitWithEventsDispatching("the chain is matched", { outline.movedCodeChain().size == 2 }, 10)
+        val chain = outline.movedCodeChain()
+
+        val texts = outline.movedCodeTexts()!!
+        assertEquals("the removed end in this file is the shown old text", JAVA_OLD, texts.of(chain[0], true).toString())
+        assertNull("another file's end comes from its change, which this fixture has none of", texts.of(chain[0], false))
+
+        var opened: Pair<List<CrossFileLink>, Int>? = null
+        outline.chainOpener = { entries, index, _ -> opened = entries to index }
+        val countAdded = fixture.links[1].values.flatten().single()
+        outline.openInWindowFor(countAdded)!!.invoke()
+        assertEquals(1, opened!!.second)
+        assertEquals(2, opened!!.first.size)
+
+        val other = MovedCodeFixture().let { f -> CrossFileLink(true, f.service.candidates[0], 0, f.finder.candidates[0], 2, listOf(CrossFileFile("X.java", "X.java"), f.files[1], f.files[2]), "OrderFinder.java") }
+        assertNull("a link the chain does not hold opens only the popup's comparison", outline.openInWindowFor(other))
     }
 
     private fun open(request: SimpleDiffRequest): Shown {
