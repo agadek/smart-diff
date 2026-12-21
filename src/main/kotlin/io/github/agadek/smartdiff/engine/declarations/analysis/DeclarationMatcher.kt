@@ -257,12 +257,16 @@ object DeclarationMatcher {
             cancellation.checkCanceled()
             val oldChildren = oldContainer?.children ?: old.topLevel
             val newChildren = newContainer?.children ?: new.topLevel
+            // The unpaired declarations of the container by kind, worked out once and kept up to date after each swap.
+            val removedByKind = oldChildren.filter { it !in pairs && it !in uncertainOld }.groupBy { it.kind }
+            val addedByKind = newChildren.filter { it !in newMatched && it !in uncertainNew }
+                .groupByTo(HashMap()) { it.kind }
             for (o in oldChildren) {
                 val (n, rule) = pairs[o] ?: continue
                 if (rule != MatchRule.IDENTITY || o.children.isNotEmpty() || n.children.isNotEmpty()) continue
                 if (content(o) == content(n)) continue
-                val removed = oldChildren.filter { it.kind == o.kind && it !in pairs && it !in uncertainOld }
-                val added = newChildren.filter { it.kind == o.kind && it !in newMatched && it !in uncertainNew }
+                val removed = removedByKind[o.kind].orEmpty()
+                val added = addedByKind[o.kind] ?: continue
                 val reuse = similarity.reusedName(o, n, removed, added, beforeReuse) ?: continue
                 // A new declaration of the old name that calls the target, or a target of the same name (an overload),
                 // is an extraction or a delegation, not a reused name: extraction detection links it instead.
@@ -272,6 +276,9 @@ object DeclarationMatcher {
                 renameScores[o] = reuse.second
                 newMatched -= n
                 newMatched += reuse.first
+                // The target is paired now; the new declaration of the old name is added and joins M5's pool.
+                added -= target
+                added += n
             }
         }
 
@@ -279,7 +286,7 @@ object DeclarationMatcher {
         // similar content. Containers come before their children, so the members of a renamed class are paired too.
         // The context feature reads only the pairs of M1, M2, M3 and M4b, so it never depends on M5's own output.
         val earlierMatches = IdentityHashMap<Declaration, Declaration>().apply {
-            for ((o, pair) in pairs) if (pair.second != MatchRule.RENAME_CANDIDATE) put(o, pair.first)
+            for ((o, pair) in pairs) if (o !in renameScores) put(o, pair.first)
         }
         val lowTies = mutableListOf<LowTie>()
         val containers = matchedContainers()
@@ -534,20 +541,7 @@ object DeclarationMatcher {
             val scores = Array(olds.size) { i ->
                 DoubleArray(news.size) { j ->
                     cancellation.checkCanceled()
-                    val content = content(olds[i], news[j])
-                    val name = name(olds[i], news[j])
-                    val parameters = dice(parameters(olds[i].signature), parameters(news[j].signature))
-                    val context = if (sameNeighbour(olds[i], news[j], earlier)) 1.0 else 0.0
-                    val order = order(olds[i], news[j])
-                    if (duplicateOld[i] || duplicateNew[j]) {
-                        // The same body on this side makes content unable to identify this declaration (R7): the
-                        // other features are renormalised to sum to 1.
-                        val other = WEIGHTS[1] + WEIGHTS[2] + WEIGHTS[3] + WEIGHTS[4]
-                        (WEIGHTS[1] * name + WEIGHTS[2] * parameters + WEIGHTS[3] * context + WEIGHTS[4] * order) / other
-                    } else {
-                        WEIGHTS[0] * content + WEIGHTS[1] * name + WEIGHTS[2] * parameters +
-                            WEIGHTS[3] * context + WEIGHTS[4] * order
-                    }
+                    renameScore(olds[i], news[j], earlier, duplicate = duplicateOld[i] || duplicateNew[j])
                 }
             }
             val names = Array(olds.size) { i -> DoubleArray(news.size) { j -> name(olds[i], news[j]) } }
@@ -626,16 +620,34 @@ object DeclarationMatcher {
             if (score < RENAME_THRESHOLD || score < renameScore(o, n, earlier) + ASSIGNMENT_MARGIN) return null
             if (scores.indices.any { it != best && scores[it] > score - ASSIGNMENT_MARGIN }) return null
             if (removed.any { renameScore(it, target, earlier) > score - ASSIGNMENT_MARGIN }) return null
-            val bag = bigrams(target).bag
-            if ((added - target).any { bigrams(it).bag == bag } || removed.any { bigrams(it).bag == bigrams(o).bag }) return null
+            val targetBag = bigrams(target).bag
+            val oldBag = bigrams(o).bag
+            if ((added - target).any { bigrams(it).bag == targetBag } || removed.any { bigrams(it).bag == oldBag }) return null
             return target to score
         }
 
-        /** The rename score of one edge with the normal weights (relationships/03, `Score for rename candidates`). */
-        private fun renameScore(o: Declaration, n: Declaration, earlier: Map<Declaration, Declaration>): Double =
-            WEIGHTS[0] * content(o, n) + WEIGHTS[1] * name(o, n) +
-                WEIGHTS[2] * dice(parameters(o.signature), parameters(n.signature)) +
-                WEIGHTS[3] * (if (sameNeighbour(o, n, earlier)) 1.0 else 0.0) + WEIGHTS[4] * order(o, n)
+        /**
+         * The rename score of one edge (relationships/03, `Score for rename candidates`). With [duplicate], the same body
+         * on one side makes content unable to identify the declaration (R7), so the other features are renormalised to
+         * sum to 1.
+         */
+        private fun renameScore(
+            o: Declaration,
+            n: Declaration,
+            earlier: Map<Declaration, Declaration>,
+            duplicate: Boolean = false,
+        ): Double {
+            val name = name(o, n)
+            val parameters = dice(parameters(o.signature), parameters(n.signature))
+            val context = if (sameNeighbour(o, n, earlier)) 1.0 else 0.0
+            val order = order(o, n)
+            if (duplicate) {
+                val other = WEIGHTS[1] + WEIGHTS[2] + WEIGHTS[3] + WEIGHTS[4]
+                return (WEIGHTS[1] * name + WEIGHTS[2] * parameters + WEIGHTS[3] * context + WEIGHTS[4] * order) / other
+            }
+            return WEIGHTS[0] * content(o, n) + WEIGHTS[1] * name + WEIGHTS[2] * parameters +
+                WEIGHTS[3] * context + WEIGHTS[4] * order
+        }
 
         /** Overloads: the parameter types (as a bag) and the content weigh the same, as before this feature (R8). */
         fun overload(o: Declaration, n: Declaration): Double =
