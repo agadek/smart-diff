@@ -342,6 +342,13 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
         outline.toggleLater(row(outline, "count()"))
         assertEquals(emptyList<String>(), titles(outline))
         assertEquals(OutlinePanel.NO_UNRESOLVED_COMMENTS, outline.panel.tree.emptyText.text)
+        outline.setOnlyReviewLater(false)
+        outline.setOnlyUnresolvedComments(false)
+        outline.toggleLater(row(outline, "bye()"))
+        outline.setOnlyReviewLater(true)
+        outline.setOnlyUnresolvedComments(true)
+        assertEquals("no row flagged", emptyList<String>(), titles(outline))
+        assertEquals("no flagged row still says it", OutlinePanel.NO_UNRESOLVED_COMMENTS, outline.panel.tree.emptyText.text)
     }
 
     fun `test outline 29 R22 a turned off guard falls back to line counts`() {

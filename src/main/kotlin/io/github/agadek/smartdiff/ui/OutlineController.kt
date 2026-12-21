@@ -183,8 +183,9 @@ class OutlineController internal constructor(
     }
 
     /**
-     * Whether the shown rows are filtered by "Show Only Unresolved Comments": it is on, the outline has thread details and
-     * the filter hides at least one change, so an empty outline says "No unresolved comments" (outline/29 R18, R25).
+     * Whether an empty outline says "No unresolved comments": "Show Only Unresolved Comments" is on, the outline has thread
+     * details and at least one change is hidden, by that filter or by any other, such as Show Only Review Later with no
+     * row flagged (outline/29 R18, R25).
      */
     internal var hidesWithoutUnresolved: Boolean = false
         private set
@@ -1079,8 +1080,7 @@ class OutlineController internal constructor(
             null
         }
         hidesWithoutUnresolved = unresolved != null &&
-            OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved) >
-            OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater)
+            OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved) > 0
         val rows = if (view == OutlineView.REFACTORINGS) {
             RefactoringsModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, hidden,
