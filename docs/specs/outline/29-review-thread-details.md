@@ -8,18 +8,18 @@ Status: proposed, 2026-12-21
 
 ## Requirements
 
-- **R1** "Show review thread details in the outline", in the "Interface" group of the settings page after "Show review comments in the outline", is on by default.
+- **R1** "Show review thread details in the outline", in the "Interface" group of the settings page right after "Show review comments in the outline" and indented under it, is on by default.
 - **R2** It can be changed only while "Show review comments in the outline" is on.
 - **R3** While both settings are on and the GitHub or GitLab plugin gives thread details, a comment mark shows the number of review threads on the row's lines instead of the number of lines.
 - **R4** A resolved thread counts, whether or not the plugin shows it in the editor.
-- **R5** A draft comment that is not yet published, and a new comment still being written, do not count.
+- **R5** A draft comment that is not yet published, and a new comment still being written, do not count, and a reply that is not yet published is left out of `+N replies` (R9).
 - **R6** A comment mark with at least one unresolved thread shows the number of unresolved threads in the outline's accent colour, followed by `/` and the number of threads when some are resolved.
 - **R7** A comment mark whose threads are all resolved shows its count in the grey style of the row's other labels, as before this feature.
-- **R8** The mark's tooltip and the row's accessible name say `N review threads, K unresolved`, or `1 review thread, unresolved` or `1 review thread, resolved`.
+- **R8** The mark's tooltip and the row's accessible name say `N review threads, K unresolved`, or `N review threads, all resolved`, or `1 review thread, unresolved` or `1 review thread, resolved`.
 - **R9** Below that line, the mark's tooltip lists each thread, unresolved ones first and then in line order: the author, the first line of its first comment shortened to 80 characters, and `resolved` and `+N replies` when they apply.
 - **R10** The tooltip lists at most 5 threads, then `+N more`.
 - **R11** A comment mark's count, colour and tooltip change within 1 s after a thread is added, resolved, reopened or answered, without comparing again.
-- **R12** While at least one review thread in the file is unresolved, the status line of [review navigation](16-review-navigation.md) shows `K unresolved` after the `Comments on N lines` part of [outline/28](28-comment-marks.md) R8.
+- **R12** While at least one review thread in the file is unresolved, the status line of [review navigation](16-review-navigation.md) shows `, K unresolved` right after the `Comments on N lines` part of [outline/28](28-comment-marks.md) R8 and before its `, M outside the outline` part, where K counts every unresolved thread in the file, on a shown change row or not.
 - **R13** "Next Unresolved Comment" and "Previous Unresolved Comment" select the next or previous change row with an unresolved thread, the same way "Next Commented Change" does, and leave the selection as it is at the last or first one.
 - **R14** After selecting a row they bring the row's first line with an unresolved thread into view in its editor.
 - **R15** The outline's change type filter menu has "Show Only Unresolved Comments" after "Show Only Review Later" ([outline/26](26-review-buttons.md) R24), shown only in a review diff with thread details.
@@ -32,6 +32,7 @@ Status: proposed, 2026-12-21
 - **R22** With either setting off, or when the plugin's thread classes are missing or changed, comment marks, their actions and the status line are those of [outline/28](28-comment-marks.md).
 - **R23** Changing the setting updates open outlines without comparing again.
 - **R24** The plugin loads, and every other feature is unchanged, when the GitHub and GitLab plugins are missing or disabled, or when their thread classes change.
+- **R25** While "Show Only Unresolved Comments" and "Show Only Review Later" are both on, the outline shows only change rows that are flagged for later and have an unresolved thread, and with none left it says "No unresolved comments" (R18).
 
 ## Out of scope
 
