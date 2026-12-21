@@ -264,6 +264,10 @@ object DeclarationMatcher {
                 val removed = oldChildren.filter { it.kind == o.kind && it !in pairs && it !in uncertainOld }
                 val added = newChildren.filter { it.kind == o.kind && it !in newMatched && it !in uncertainNew }
                 val reuse = similarity.reusedName(o, n, removed, added, beforeReuse) ?: continue
+                // A new declaration of the old name that calls the target, or a target of the same name (an overload),
+                // is an extraction or a delegation, not a reused name: extraction detection links it instead.
+                val target = reuse.first
+                if (target.name == o.name || n.ownTokens.any { it.kind == TokenKind.OTHER && it.text == target.name }) continue
                 pairs[o] = reuse.first to MatchRule.RENAME_CANDIDATE
                 renameScores[o] = reuse.second
                 newMatched -= n

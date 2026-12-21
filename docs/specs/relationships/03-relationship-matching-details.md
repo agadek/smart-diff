@@ -57,7 +57,8 @@ Each edge gets a score from 0 to 1:
 1. its score reaches the floor `RENAME_THRESHOLD` (0.7);
 2. it beats the score of the same-name pair `(o, n)`, scored as a rename edge, name 1 included, by `MARGIN` (0.1);
 3. it beats every other added option of `o` by `MARGIN`, and every removed declaration of the same kind in the old container scores no closer than `MARGIN` to `t`;
-4. no other added option has `t`'s bigram bag, and no removed declaration has `o`'s (R7).
+4. no other added option has `t`'s bigram bag, and no removed declaration has `o`'s (R7);
+5. `t`'s name is not `o`'s, and no own token of `n` writes `t`'s name. A new `n` that calls `t` is an extraction or a delegation, such as `render` calling an extracted `renderLines` or an overload forwarding to its replacement; extraction detection links those, and pairing `o` with `t` would be a wrong rename.
 
 `n` is then added and goes into M5's pool with the other added declarations, so it can still pair with a removed one. The pair's confidence comes from its score, as for any rename. The context feature reads the M1 to M4b pairs as they stood before this step, and M5's context reads them without the reused-name pairs, so neither step depends on its own output. Only containers' leaves are re-paired: a class that took another's name keeps its members' pairs. The mirror case, a renamed declaration taking a removed declaration's name, is not handled; it was not seen in the corpus.
 
@@ -165,5 +166,5 @@ The host's cancellation stops the match at the next cancellation check, so a com
 | R19 | `RelationshipMatchingTest`: the same pair set under a raised and a lowered `medium`, and under a raised `high`; a low container pair's members keep their pairs and get `MOVE` |
 | R20 | `RelationshipTuningTest`: the tuning run over the tuning split only; the held-out run uses the fixed value; a failed held-out check leaves the value unchanged |
 | R21 | `RelationshipMatchingTest` `R21 a field whose short value is the same on both sides pairs as a rename` and `R21 a short value that differs, or a short method body, does not pair`; `PythonRecallTest` `R21 a renamed class variable with a short value is a rename`; the Python `field-rename-*` benchmark cases and the Kotlin `Exposed-865749f-ReplaceExamples` commit |
-| R22 | `RecallMissesTest` `R22 a renamed test whose old name a new test took is a rename` and `R22 a same-name pair stays when no added declaration is clearly closer`; the Kotlin `okhttp-7ef4fb4-CallTest` commit |
+| R22 | `RecallMissesTest` `R22 a renamed test whose old name a new test took is a rename` and `R22 a same-name pair stays when no added declaration is clearly closer` and `R22 a method that calls the added one is an extraction, not a reused name`; the Kotlin `okhttp-7ef4fb4-CallTest` commit |
 | R23 | `RecallMissesTest` `R23 a method renamed and rewritten pairs by its replaced call`, `R23 a removed name still used, or used beside another new name, does not pair` and `R23 a raised medium threshold makes a call-site rename low`; the Java `moshi-5a46cd6-JsonUtf8Reader` commit |

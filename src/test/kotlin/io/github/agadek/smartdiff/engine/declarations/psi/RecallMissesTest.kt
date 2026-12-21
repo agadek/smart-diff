@@ -72,6 +72,37 @@ class RecallMissesTest : BasePlatformTestCase() {
         assertTrue(result.single(), result.single().startsWith("httpWithExcessiveHeaders -> httpWithExcessiveStatusLine "))
     }
 
+    fun `test R22 a method that calls the added one is an extraction, not a reused name`() {
+        // relationships/03-relationship-matching R22, condition 5
+        val old = """
+            class Order {
+                String render(List<String> lines) {
+                    StringBuilder out = new StringBuilder();
+                    for (String line : lines) {
+                        out.append(line).append('\n');
+                    }
+                    return out.toString();
+                }
+            }
+        """.trimIndent()
+        val new = """
+            class Order {
+                String render(List<String> lines) {
+                    return renderLines(lines);
+                }
+                private String renderLines(List<String> lines) {
+                    StringBuilder out = new StringBuilder();
+                    for (String line : lines) {
+                        out.append(line).append('\n');
+                    }
+                    return out.toString();
+                }
+            }
+        """.trimIndent()
+
+        assertEquals(emptyList<String>(), renames("JAVA", "Order.java", old, new))
+    }
+
     fun `test R22 a same-name pair stays when no added declaration is clearly closer`() {
         // relationships/03-relationship-matching R22
         val old = """
