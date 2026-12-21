@@ -426,6 +426,35 @@ object CrossFileMoves {
         return links
     }
 
+    /**
+     * One link for each pair and extraction, from its removed end, with a move's edits counted once: the comparisons of
+     * "Compare Moved Code" (relationships/12 R1, R9), in the order [MovedCodeChain.entries] gives.
+     */
+    fun chainLinks(
+        files: List<CrossFileFile>,
+        candidates: List<List<MoveCandidate>?>,
+        pairs: List<Pair>,
+        extractions: List<Extraction>,
+        cancellation: Cancellation = Cancellation.NONE,
+    ): List<CrossFileLink> {
+        val links = mutableListOf<CrossFileLink>()
+        for (pair in pairs) {
+            val old = candidates[pair.removedFile]!![pair.removedIndex]
+            val new = candidates[pair.addedFile]!![pair.addedIndex]
+            val edits = edits(old.order, new.order, cancellation)
+            links += CrossFileLink(true, old, pair.removedFile, new, pair.addedFile, files, nameOf(pair.addedFile, files), edits = edits)
+        }
+        for (extraction in extractions) {
+            val source = candidates[extraction.sourceFile]!![extraction.sourceIndex]
+            val target = candidates[extraction.targetFile]!![extraction.targetIndex]
+            links += CrossFileLink(
+                true, source, extraction.sourceFile, target, extraction.targetFile, files, nameOf(extraction.targetFile, files),
+                CrossFileKind.EXTRACT, extraction.origin,
+            )
+        }
+        return MovedCodeChain.entries(links)
+    }
+
     /** The links of every file of the set, matched once. */
     fun links(
         files: List<CrossFileFile>,

@@ -53,6 +53,11 @@
                     class="io.github.agadek.smartdiff.ui.changes.CopyRefactoringsAction"
                     text="Copy Refactorings"
                     description="Copy the refactorings of the selected files as a Markdown list"/>
+            <!-- relationships/12 R4: right after Copy Refactorings, in the same menus. -->
+            <action id="SmartDiff.ChangesTree.CompareMovedCode"
+                    class="io.github.agadek.smartdiff.ui.changes.CompareMovedCodeAction"
+                    text="Compare Moved Code"
+                    description="Step through the declarations of the selected files moved or extracted to another file"/>
         </group>
         <!-- changes-tree/11 R3: the commit message toolbar of the Commit tool window and the commit dialog. -->
         <action id="SmartDiff.Commit.InsertRefactorings"

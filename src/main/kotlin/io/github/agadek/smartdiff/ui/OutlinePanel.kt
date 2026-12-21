@@ -201,6 +201,22 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
+    /**
+     * Opens one diff window over every move and extraction of the outline's change set, at the selected row's when it
+     * has one (relationships/12 R1 to R3).
+     */
+    internal val compareMovedCodeAction = object : DumbAwareAction(
+        CompareWithOriginal.COMPARE_MOVED_CODE, "Step through every declaration moved or extracted to another file of the change set", null,
+    ) {
+        override fun actionPerformed(e: AnActionEvent) {
+            controller.compareMovedCode(selectedItem()?.crossFileLinks?.firstOrNull())
+        }
+        override fun update(e: AnActionEvent) {
+            e.presentation.isEnabledAndVisible = controller.movedCodeChain().isNotEmpty()
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
     /** Runs [action] on the selected row's only link, or on the one chosen from its notes (relationships/10 R15). */
     private fun chooseCrossFileLink(e: AnActionEvent, action: (CrossFileLink) -> Unit) {
         val links = selectedItem()?.crossFileLinks.orEmpty()
@@ -261,7 +277,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      * and review navigation (outline/12 R17, outline/14 R1, changes-tree/10 R3).
      */
     internal val reviewedActionGroup = DefaultActionGroup(
-        expandDeclarationAction, goToCrossFileMoveAction, compareCrossFileMoveAction, copySummaryAction, Separator.getInstance(),
+        expandDeclarationAction, goToCrossFileMoveAction, compareCrossFileMoveAction, compareMovedCodeAction, copySummaryAction,
+        Separator.getInstance(),
         markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_LATER_ACTION),
         ActionManager.getInstance().getAction(REMOVE_REVIEW_LATER_ACTION), ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
         ActionManager.getInstance().getAction(REVIEW_COMMENTS_GROUP), Separator.getInstance(), clearReviewedAction,

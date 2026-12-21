@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Step through moved code: "Compare Moved Code", in the outline's context menu and in the context menus of Local Changes, the Commit tool window, the Git log and the GitHub and GitLab pull request trees, opens one diff window with a comparison for each declaration moved or extracted to another file of the change set, or of the selected files, so "Compare Next File" and "Compare Previous File" step through them. "Open in Diff Window" in the "Compare with Original" popup opens the same diff window at that move.
+
 ## [0.6.0] - 2026-12-15
 
 ### Added
