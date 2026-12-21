@@ -9,16 +9,15 @@ object MovedCodeChain {
     /** What makes two links the two ends of one move or extraction (R9). */
     private data class Key(val kind: CrossFileKind, val removedPath: String, val removedStart: Int, val addedPath: String, val addedStart: Int)
 
-    private fun removedFile(link: CrossFileLink) = if (link.removed) link.ownFile else link.otherFile
-    private fun addedFile(link: CrossFileLink) = if (link.removed) link.otherFile else link.ownFile
-    private fun removedEnd(link: CrossFileLink) = if (link.removed) link.own else link.other
-    private fun addedEnd(link: CrossFileLink) = if (link.removed) link.other else link.own
-
     private fun key(link: CrossFileLink) = Key(
         link.kind,
-        link.files[removedFile(link)].path, removedEnd(link).range.start,
-        link.files[addedFile(link)].path, addedEnd(link).range.start,
+        link.files[link.removedFile].path, link.removedEnd.range.start,
+        link.files[link.addedFile].path, link.addedEnd.range.start,
     )
+
+    /** The removed end's file in the change set, then its place in that file, then the added end's file and place (R10). */
+    val ORDER: Comparator<CrossFileLink> =
+        compareBy<CrossFileLink>({ it.removedFile }, { it.removedEnd.range.start }, { it.addedFile }, { it.addedEnd.range.start })
 
     /**
      * One link per move or extraction among [links], the first found of its two ends (R9), ordered by the removed end's
@@ -26,22 +25,19 @@ object MovedCodeChain {
      */
     fun entries(links: Iterable<CrossFileLink>): List<CrossFileLink> {
         val seen = HashSet<Key>()
-        return links.filter { seen.add(key(it)) }.sortedWith(
-            compareBy<CrossFileLink>({ removedFile(it) }, { removedEnd(it).range.start }, { addedFile(it) }, { addedEnd(it).range.start }),
-        )
+        return links.filter { seen.add(key(it)) }.sortedWith(ORDER)
     }
 
     /** The index of the move or extraction of [link], from either end, in [entries]; 0 when it is not there (R3, R7, R8). */
-    fun indexOf(entries: List<CrossFileLink>, link: CrossFileLink?): Int {
-        if (link == null) return 0
-        val key = key(link)
-        return entries.indexOfFirst { key(it) == key }.coerceAtLeast(0)
-    }
+    fun indexOf(entries: List<CrossFileLink>, link: CrossFileLink?): Int = link?.let { find(entries, it) }?.coerceAtLeast(0) ?: 0
 
     /** Whether [entries] holds the move or extraction of [link]. */
-    fun contains(entries: List<CrossFileLink>, link: CrossFileLink): Boolean {
+    fun contains(entries: List<CrossFileLink>, link: CrossFileLink): Boolean = find(entries, link) >= 0
+
+    /** The index of [link]'s move or extraction in [entries], or -1. */
+    private fun find(entries: List<CrossFileLink>, link: CrossFileLink): Int {
         val key = key(link)
-        return entries.any { key(it) == key }
+        return entries.indexOfFirst { key(it) == key }
     }
 
     /** The links of [items] and of every row under them, in row order (R4 to R6). */

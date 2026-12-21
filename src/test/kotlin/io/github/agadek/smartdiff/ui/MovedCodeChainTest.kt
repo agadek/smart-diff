@@ -26,13 +26,13 @@ class MovedCodeChainTest {
     }
 
     @Test
-    fun `test relationships 12 R1 R9 the change set's chain holds every move once, from its removed end, with its edits`() {
+    fun `test relationships 12 R1 R9 the change set's chain holds every move once, from its removed end`() {
         // relationships/12 R1, R9: the outline's chain, matched once for the whole change set.
         val pairs = CrossFileMoves.match(fixture.candidates)
         val chain = CrossFileMoves.chainLinks(fixture.files, fixture.candidates, pairs, emptyList())
         assertEquals(MovedCodeChain.entries(allLinks()).map(::describe), chain.map(::describe))
         assertTrue("every entry is its removed end", chain.all { it.removed })
-        assertEquals(listOf("moved unchanged to OrderFinder.java", "moved with 1 edit to OrderRepository.java"), chain.map { it.note })
+        assertTrue("the chain counts no edits, as it shows no notes", chain.all { it.edits == null })
     }
 
     @Test

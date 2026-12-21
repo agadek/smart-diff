@@ -8,6 +8,7 @@ import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
 import io.github.agadek.smartdiff.ui.CompareWithOriginal
 import io.github.agadek.smartdiff.ui.CrossFileLink
 import io.github.agadek.smartdiff.ui.MovedCodeChain
+import io.github.agadek.smartdiff.ui.OutlineItem
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import javax.swing.JTree
 
@@ -24,22 +25,21 @@ internal object MovedCodeSelection {
     fun selectedNodes(tree: JTree?): List<ChangesBrowserNode<*>> =
         tree?.selectionPaths.orEmpty().mapNotNull { it.lastPathComponent as? ChangesBrowserNode<*> }
 
-    /** The links of [node]: of its declaration row and the rows under it, of its file's rows, or of the files under it (R5). */
-    private fun linksOf(node: ChangesBrowserNode<*>, found: MutableList<CrossFileLink>) {
-        when (node) {
-            is DeclarationNode -> found += MovedCodeChain.linksOf(listOf(node.item))
-            is SummaryChangeNode -> node.fileSummary?.let { found += MovedCodeChain.linksOf(it.items) }
-            is ReviewSummaryNode -> node.fileSummary?.let { found += MovedCodeChain.linksOf(it.items) }
-            else -> node.children().asSequence().filterIsInstance<ChangesBrowserNode<*>>().forEach { linksOf(it, found) }
-        }
+    /**
+     * The outline rows of [node]: its declaration row, its file's rows, or those of the rows under it (R5). Rows under
+     * the returned ones are left to the caller.
+     */
+    private fun itemsOf(node: ChangesBrowserNode<*>): Sequence<OutlineItem> = when (node) {
+        is DeclarationNode -> sequenceOf(node.item)
+        is SummaryChangeNode -> node.fileSummary?.items.orEmpty().asSequence()
+        is ReviewSummaryNode -> node.fileSummary?.items.orEmpty().asSequence()
+        else -> node.children().asSequence().filterIsInstance<ChangesBrowserNode<*>>().flatMap(::itemsOf)
     }
 
     /** The chain of [nodes] (R4, R9, R10), opened at the one selected declaration row's move or extraction (R7). */
     fun of(nodes: List<ChangesBrowserNode<*>>): Selection {
         if (!SmartDiffSettings.getInstance().linkCrossFileMoves) return Selection(emptyList(), 0)
-        val found = mutableListOf<CrossFileLink>()
-        nodes.forEach { linksOf(it, found) }
-        val entries = MovedCodeChain.entries(found)
+        val entries = MovedCodeChain.entries(MovedCodeChain.linksOf(nodes.flatMap { itemsOf(it).toList() }))
         val start = (nodes.singleOrNull() as? DeclarationNode)?.item?.crossFileLinks?.firstOrNull()
         return Selection(entries, MovedCodeChain.indexOf(entries, start))
     }
@@ -47,13 +47,7 @@ internal object MovedCodeSelection {
     /** Whether [nodes] have a move or extraction, stopping at the first (R6, R16). */
     fun hasLinks(nodes: List<ChangesBrowserNode<*>>): Boolean {
         if (!SmartDiffSettings.getInstance().linkCrossFileMoves) return false
-        fun has(node: ChangesBrowserNode<*>): Boolean = when (node) {
-            is DeclarationNode -> MovedCodeChain.hasLinks(listOf(node.item))
-            is SummaryChangeNode -> node.fileSummary?.let { MovedCodeChain.hasLinks(it.items) } == true
-            is ReviewSummaryNode -> node.fileSummary?.let { MovedCodeChain.hasLinks(it.items) } == true
-            else -> node.children().asSequence().filterIsInstance<ChangesBrowserNode<*>>().any(::has)
-        }
-        return nodes.any(::has)
+        return nodes.any { node -> itemsOf(node).any { MovedCodeChain.hasLinks(listOf(it)) } }
     }
 }
 

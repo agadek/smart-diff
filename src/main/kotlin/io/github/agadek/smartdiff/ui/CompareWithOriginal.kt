@@ -48,13 +48,13 @@ internal object CompareWithOriginal {
         val own = CrossFileMoves.code(ownText, link.ownRange) to "$ownName, ${CrossFileMoves.lines(ownText, link.ownRange)}"
         val other = CrossFileMoves.code(otherText, link.otherRange) to "$otherName, ${CrossFileMoves.lines(otherText, link.otherRange)}"
         val (old, new) = if (link.removed) own to other else other to own
-        return Sides(old.first, old.second, new.first, new.second, if (link.removed) otherName else ownName)
+        return Sides(old.first, old.second, new.first, new.second, link.files[link.addedFile].name)
     }
 
     /** The popup's title, such as `findByCustomer: OrderService.java → OrderRepository.java`. */
     fun title(link: CrossFileLink): String {
-        val from = link.files[if (link.removed) link.ownFile else link.otherFile].name
-        val to = link.files[if (link.removed) link.otherFile else link.ownFile].name
+        val from = link.files[link.removedFile].name
+        val to = link.files[link.addedFile].name
         return "${link.addedName}: $from → $to"
     }
 
@@ -142,7 +142,7 @@ internal object CompareWithOriginal {
         override fun getName(): String = title(link)
 
         override fun getContentType(): FileType? =
-            FileTypeManager.getInstance().getFileTypeByFileName(link.files[if (link.removed) link.otherFile else link.ownFile].name)
+            FileTypeManager.getInstance().getFileTypeByFileName(link.files[link.addedFile].name)
 
         override fun process(context: UserDataHolder, indicator: ProgressIndicator): DiffRequest {
             indicator.checkCanceled()

@@ -28,7 +28,7 @@ The trees' `texts` read each end's side from the file's `Change` through `CrossF
 
 ### The outline (R1 to R3, R8)
 
-`CrossFileMoveService.matchedOf(set, own, scope)` returns `Matched(links, chain, own)`: the file's own links, which `linksOf` still returns alone, the chain of the change set, and the index of the diff's own file in it. `CrossFileMoves.chainLinks` gives one link per pair and extraction from its removed end, with a move's edits counted once, and `MovedCodeChain.entries` orders them. `OutlineController` keeps the chain, `crossFileChain`, and the own index with the links for the same result; `movedCodeChain()` gives the chain only while the setting is on and the result is the one it was matched for. Its `texts` answer the ends in the own file from the shown request's texts and the others through `CrossFileMoveService.sideText`.
+`CrossFileMoveService.matchedOf(set, own, scope)` returns `Matched(links, chain, own)`: the file's own links, which `linksOf` still returns alone, the chain of the change set, and the index of the diff's own file in it. `CrossFileMoves.chainLinks` gives one link per pair and extraction from its removed end, sorted by `MovedCodeChain.ORDER`, the order of R10; their links are unique already, and their edits are not counted, since the chain shows no notes. `OutlineController` keeps the chain, `crossFileChain`, and the own index with the links for the same result; `movedCodeChain()` gives the chain only while the setting is on and the result is the one it was matched for. Its `texts` answer the ends in the own file from the shown request's texts and the others through `CrossFileMoveService.sideText`.
 
 - `OutlinePanel.compareMovedCodeAction`, "Compare Moved Code", follows "Compare with Original" in the outline row's context menu. It is shown while `crossFileChain` is not empty (R2) and opens the chain at the selected row's first link, or at 0 (R3).
 - `CompareWithOriginal.show` takes an optional `openInWindow`. The outline passes one that opens the chain at the popup's link when the chain holds it (R8); without it, or with an empty chain, the button opens the single comparison as before.
@@ -37,14 +37,14 @@ The trees' `texts` read each end's side from the file's `Change` through `CrossF
 
 `CompareMovedCodeAction` is in the `SmartDiff.ChangesTree.CopySummary` group after "Copy Refactorings", which `CopySummaryMenus` adds to the trees' context menus (R4, changes-tree/10 R1).
 
-- `MovedCodeSelection.links(tree)` walks the selected rows: a `DeclarationNode` gives the links of its item and of the items under it; a `SummaryChangeNode` or `ReviewSummaryNode` gives the links of every item of its `fileSummary`; any other row is walked down to the file rows under it (R5). These are the annotated summaries that the rows show, so the action reads only what is computed already and starts no comparison (R6, R15).
+- `MovedCodeSelection.selectedNodes(tree)` gives the selected rows, and `MovedCodeSelection.of(nodes)` their chain. `itemsOf(node)` gives each row's outline rows: a `DeclarationNode` its item, a `SummaryChangeNode` or `ReviewSummaryNode` the items of its `fileSummary`, and any other row those of the rows under it (R5). `MovedCodeChain.linksOf` collects the links of those rows and of the rows under them, and `MovedCodeChain.entries` makes the chain. These are the annotated summaries that the rows show, so the action reads only what is computed already and starts no comparison (R6, R15).
 - With exactly one selected row, a `DeclarationNode` whose item has links, the chain opens at its first link (R7).
-- `update` runs on the event dispatch thread and stops at the first link it finds.
+- `update` runs on the event dispatch thread and calls `MovedCodeSelection.hasLinks(nodes)`, which walks the same rows and stops at the first link it finds.
 - Each tree's links share one `files` list, the tree's change set, so their file indices order the chain.
 
 ### Settings (R16)
 
-With the setting off the outline has no links and no chain, and the trees' summaries carry no links, so both actions are hidden and the popup is not shown. No setting is added.
+With the setting off the outline has no links and no chain, and the trees' summaries carry no links, so both actions are hidden. `movedCodeChain()` is empty then, so `openInWindowFor` gives no chain to open, and a "Compare with Original" popup that is still open opens only its own comparison from "Open in Diff Window". No setting is added.
 
 ### Failure behaviour
 
@@ -55,7 +55,7 @@ A comparison that cannot be read shows its message in the diff window (R14). A f
 | Requirement | Check |
 | --- | --- |
 | R9, R10 | `MovedCodeChainTest`: both ends of a move give one entry; a move and an extraction of the same declarations are two; the order follows the removed end's file and place; `indexOf` finds the entry of either end and 0 for a link outside |
-| R1, R2, R8 | `MovedCodeChainTest` over `CrossFileMoves.chainLinks`: every pair and extraction of a change set from its removed end, with the edits the notes count |
+| R1, R2, R8 | `MovedCodeChainTest` over `CrossFileMoves.chainLinks`: every pair and extraction of a change set from its removed end, with no edits counted |
 | R11 | `MovedCodeChainTest`: each entry's title and sides are those of `CompareWithOriginal` for the link |
 | R2, R8, R16 | `OutlineIntegrationTest` through the `crossFileMatcher` seam: no chain with the setting off or for a stale result; this file's ends are read from the shown request's texts; "Open in Diff Window" opens the chain only when it holds the popup's link |
 | R5 to R7 | `MovedCodeSelectionTest`: links from a file row, a declaration row and a directory row; one selected declaration row gives the start index |

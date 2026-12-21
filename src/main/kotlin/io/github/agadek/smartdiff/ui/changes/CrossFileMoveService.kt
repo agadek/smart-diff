@@ -89,7 +89,7 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         val extractions = CrossFileMoves.matchExtractions(candidates, pairs, cancellation = cancellation)
         return Matched(
             CrossFileMoves.linksOf(set.own, set.files, candidates, pairs, extractions, cancellation),
-            CrossFileMoves.chainLinks(set.files, candidates, pairs, extractions, cancellation),
+            CrossFileMoves.chainLinks(set.files, candidates, pairs, extractions),
             set.own,
         )
     }
@@ -210,9 +210,8 @@ class CrossFileMoveService(private val project: Project) : Disposable {
          * side of the added one, of its own declaration when [own] is true (relationships/12 R13); null when it cannot be read.
          */
         fun sideText(link: CrossFileLink, own: Boolean): String? {
-            val change = link.files[if (own) link.ownFile else link.otherFile].change as? Change ?: return null
-            val removedEnd = if (own) link.removed else !link.removed
-            return content(if (removedEnd) change.beforeRevision else change.afterRevision)
+            val change = link.files[link.fileOf(own)].change as? Change ?: return null
+            return content(if (link.isRemovedEnd(own)) change.beforeRevision else change.afterRevision)
         }
 
         private fun content(revision: ContentRevision?): String? = try {

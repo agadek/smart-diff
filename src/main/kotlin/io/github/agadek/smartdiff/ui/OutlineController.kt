@@ -1281,9 +1281,8 @@ class OutlineController internal constructor(
         val request = shownRequest ?: return null
         val thisFile = crossFileOwn
         return CompareWithOriginal.Texts { entry, own ->
-            val index = if (own) entry.ownFile else entry.otherFile
-            val removedEnd = if (own) entry.removed else !entry.removed
-            if (index == thisFile) (if (removedEnd) request.oldText else request.newText) else CrossFileMoveService.sideText(entry, own)
+            if (entry.fileOf(own) != thisFile) CrossFileMoveService.sideText(entry, own)
+            else if (entry.isRemovedEnd(own)) request.oldText else request.newText
         }
     }
 
