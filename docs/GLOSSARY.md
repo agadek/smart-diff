@@ -497,3 +497,8 @@ _Avoid_: comment, discussion, conversation, note
 
 The comment icon and count at the end of an outline row whose code has review threads in a review diff ([outline/28](specs/outline/28-comment-marks.md)).
 _Avoid_: comment badge, comment counter, bubble
+
+### Unresolved thread
+
+A [review thread](#review-thread) that nobody has resolved yet in the pull or merge request ([outline/29](specs/outline/29-review-thread-details.md)).
+_Avoid_: open comment, active discussion, pending thread

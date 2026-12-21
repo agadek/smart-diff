@@ -52,7 +52,8 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R42** "Fold quiet declarations in the code", in the "Interface" group after "Show change labels in the code", is off by default; it gives the starting value of each diff window's "Fold Quiet Declarations in Code" ([outline/25](../outline/25-fold-quiet-declarations.md)).
 - **R43** "Show review buttons on changes", in the "Interface" group after "Fold quiet declarations in the code", is on by default ([outline/26](../outline/26-review-buttons.md)).
 - **R44** "Show review comments in the outline", in the "Interface" group after "Show review buttons on changes" (R43), or after "Fold quiet declarations in the code" while that setting does not exist yet, is on by default ([outline/28](../outline/28-comment-marks.md)).
-- **R45** "Mark refactoring-only commits in the Git log", in the "Interface" group after "Show review comments in the outline" (R44), is on by default ([changes-tree/12](../changes-tree/12-refactoring-only-commits.md)).
+- **R45** "Mark refactoring-only commits in the Git log", in the "Interface" group after "Show review thread details in the outline" (R46), or after "Show review comments in the outline" (R44) while R46 does not exist yet, is on by default ([changes-tree/12](../changes-tree/12-refactoring-only-commits.md)).
+- **R46** "Show review thread details in the outline", in the "Interface" group right after "Show review comments in the outline" (R44) and indented under it, is on by default and can be changed only while R44 is on ([outline/29](../outline/29-review-thread-details.md)).
 
 ## References
 
@@ -77,6 +78,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [Review buttons](../outline/26-review-buttons.md) (R43)
 - [Comment marks in the outline](../outline/28-comment-marks.md) (R44)
 - [Refactoring-only commits](../changes-tree/12-refactoring-only-commits.md) (R45)
+- [Review thread details in the outline](../outline/29-review-thread-details.md) (R46)
 - [Extractions across files](../relationships/10-extractions-across-files.md) (R38)
 - [Setting help](02-setting-help.md): the help icon of each checkbox
 - [Setting help examples](03-setting-help-examples.md): On and Off pictures in the help of the checkboxes whose effect can be seen
