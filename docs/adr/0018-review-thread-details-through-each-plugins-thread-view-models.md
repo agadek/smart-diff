@@ -21,11 +21,11 @@ SMART Diff reads thread details from the editor model's inlays and reaches each 
 
 - **The inlays' thread view models (chosen):** the plugins' own live data, the same that their inline threads show, updated when a thread is resolved or answered; two sources on internal classes, each with its verifier rows and guard.
 - **The diff context's review view models (rejected):** `GHPRDiffViewModel` and the GitLab diff view models are reachable from the diff context, but their shape changed between 2025.1 and 2026.2 in both plugins, and they would still have to be mapped from the plugins' locations to editor lines, which the inlays already are.
-- **Reflection on the inlays' `getVm` (rejected for now):** names no internal class, but the Plugin Verifier cannot check it, so a change would show only at run time. It stays the fallback if the Marketplace refuses the internal API usages.
+- **Reflection on the inlays' `getVm` (rejected for now):** names no internal class, but the Plugin Verifier cannot check it, so a change would show only at run time. It stays the fallback if the Marketplace refuses the use of the `internal` classes.
 - **The GitHub and GitLab web APIs (rejected):** as in ADR 0017, against product rule P1.
 
 ## Consequences
 
-- The Plugin Verifier reports the accessors' use of the `internal` inlay classes as internal API usages. They do not fail the build; [PLATFORM-API.md](../PLATFORM-API.md) lists them, and each release's verifier report is read for them.
+- The Plugin Verifier (1.411, 2026-12-21) does not report the accessors' use of the Kotlin `internal` inlay classes, since it treats only `@ApiStatus.Internal` declarations as internal API. [PLATFORM-API.md](../PLATFORM-API.md) names them in the plugins' package rows, and each release's verifier report is still read for those packages.
 - Each IDE release can change these classes. The guards keep the plugin loading and fall back to outline/28; the tests run against the bundled plugins of the build target, and the manual check runs on the oldest and the newest release.
 - Product rule P1 is unchanged: the comment text is shown from the plugins' memory and never stored or sent.
