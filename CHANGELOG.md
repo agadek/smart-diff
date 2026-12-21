@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- More renames and extractions are recognised: a field or property that took over an expression and is used in its place shows `extracted from <method>`; a method renamed while a new method takes its old name shows as the rename; a method renamed and rewritten whose callers now call the new name shows as a rename candidate.
+
 ## [0.6.0] - 2026-12-15
 
 ### Added

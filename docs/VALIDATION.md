@@ -37,6 +37,44 @@ The Tree-sitter languages have their own run, with the same list format and the 
 
 Its report is written to `build/reports/smartdiff-treesitter-validation/`.
 
+## 2026-12-21: the last three relationship recall misses
+
+The [roadmap's relationship recall item](ROADMAP.md#relationship-recall) recovers the three misses left by the [2026-11-28 run](#2026-11-28-short-extraction-helpers-and-label-fixes). The engine is `smartdiff.declarations` **29**, with three rules:
+
+- [declarations/05](specs/declarations/05-extraction-detection.md) R19: an added field or property is a target of the rule for short helpers, with its type, initializer and getter as its body, when the source's new version uses its name in place of the removed code ([extraction detection §4.4a](EXTRACTION-DETECTION.md#44a-short-helpers-that-replace-their-code)).
+- [relationships/03](specs/relationships/03-relationship-matching.md) R22: a declaration whose name a new declaration took is paired with the added declaration that has its old code. The target must have another name and must not be called or named by the new declaration of the old name. That guard was found on the benchmark: without it the first run gave 44 wrong pairs, on the extraction cases (a helper extracted from the method and called by it) and on cats `f394412` and okhttp `f131fae` (an overload the old method now forwards to).
+- relationships/03 R23: a removed and an added declaration pair as a medium-confidence rename when every use of the old name in the matched declarations became a use of the new name, and of no other.
+
+`RelationshipBenchmarkTest` on `relationships-corpus-full.txt` (666 cases, corpus revision `ce456d70c6dd` after the label fix below; main ran on `f7da2d9ce0c3`, before it) with `no-new-wrong-pairs` against the checked-in baseline: the gate **passes**, with no wrong pair, no wrong usage and 0 forced pairs. Main was run on the same machine at `af4669a`.
+
+| | Main (engine 28) | Engine 29 |
+| --- | --- | --- |
+| Precision | 1.000 | 1.000 |
+| Recall | 0.967 (383 of 396) | 0.980 (389 of 397) |
+| Held-out precision | 1.000 | 1.000 |
+| Held-out recall | 0.934 | 0.960 |
+| Usages | 79 matched, 0 wrong | 79 matched, 0 wrong |
+
+**Recovered.**
+
+- Exposed `deb65b9` `H2.kt`: the condition extracted into the property `isH2Oracle` links to `update` (R19).
+- okhttp `7ef4fb4` `CallTest.kt`: `httpWithExcessiveHeaders` renamed to `httpWithExcessiveStatusLine` while a new test takes the old name (R22).
+- moshi `5a46cd6` `JsonUtf8Reader.java`: `skipTo(String)` renamed to `skipToEndOfBlockComment()` with a new body, known from its one call site (R23).
+- cats `2fd530b` `Eval.scala`: `raise` renamed to `raiseError`.
+- scala3 `5fcc152` `AbstractFileClassLoaderTest.scala`: `NoClassLoader` renamed to `noResourcesParent`.
+
+**Label fix.** cats `41d24a8` `set.scala`: the new private `val alleycatsStdInstancesForSet_` of `object SetInstances` holds the old `val`'s initializer, and the old member, now a `def`, uses its name in that place. That is an extraction under R19, so the label gains an `EXTRACT` from the old `alleycatsStdInstancesForSet` to `alleycatsStdInstancesForSet_`; the engine was right. A second review of this label is asked for in the pull request ([relationship benchmark §8](RELATIONSHIP-BENCHMARK.md#8-labelling-protocol)).
+
+**Still missed (8 pairs in 5 cases).** All five are held-out cases labelled after the 2026-11-28 run, and none was changed:
+
+- cats `9e71472` `Chain.scala`: `ChainMonoid.singleton` moves into `ChainInstances` as `theMonoid` while its object is removed (a rename and a move).
+- commons-lang `13e38e1` `CharRange.java`: `isEmpty()` is found as extracted from the `CharacterIterator` constructor but not from `contains(CharRange)`.
+- okhttp `59b1dc7` `ExchangeFinder.kt`: of the three helpers split out of `findConnection`, `routeNewConnection` and `findPooledConnection` are not linked.
+- okhttp `6846f1f` `DnsOverHttps.kt`: the Builder property `includeHttps` renamed to `includeServiceMetadata`, whose default also changes; the function of the same rename is found.
+- scala3 `3b8e20e` `Space.scala`: `resolveCaseDef`, unified from code of `projectCaseDef` and `checkReachability`, is linked to neither.
+
+**Limits.** `LimitsBenchmarkTest` on the six large files of the 0.5.0 run, main and engine 29 one after the other on the same machine: the same statuses and declaration counts as main, medians at most 11.3% slower than main's per file and variant (the slowest change was the formatting variant of `ZManaged.scala`, from 71 to 79 ms; the largest median is 246 ms for `ZIO.scala`, main 225 ms for that variant), well inside the 20% bound.
+
 ## 2026-12-08: Changes tree clicks and the single-click preview (#111, #144)
 
 This run re-checked the Changes tree's open behavior on `main` at `3dea507` (the content of `d3a013b`) in running IDEs,

@@ -13,6 +13,9 @@ expected:
     - kinds: [KIND_CHANGE]
       old: { path: "trait SetInstances", kind: PROPERTY, name: "alleycatsStdInstancesForSet", signature: null }
       new: { path: "trait SetInstances", kind: FUNCTION, name: "alleycatsStdInstancesForSet", signature: null }
+    - kinds: [EXTRACT]
+      old: { path: "trait SetInstances", kind: PROPERTY, name: "alleycatsStdInstancesForSet", signature: null }
+      new: { path: "object SetInstances", kind: PROPERTY, name: "alleycatsStdInstancesForSet_", signature: null }
   changes:
     - subject: { path: "", kind: TRAIT, name: "SetInstances", signature: null }
       presence: MATCHED
@@ -38,4 +41,4 @@ expected:
       presence: ADDED
       content: UNCHANGED
   ambiguous: []
-notes: "Hand-checked against the commit's first parent."
+notes: "Hand-checked against the commit's first parent. Relabelled for declarations/05 R19: the new private val alleycatsStdInstancesForSet_ holds the old val's initializer and the old member now uses its name in that place, so it is an extraction."
