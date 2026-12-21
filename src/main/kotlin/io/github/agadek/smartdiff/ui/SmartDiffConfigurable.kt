@@ -232,10 +232,19 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .comment("While the pointer is over a change in the outline, buttons mark it as reviewed or flag it to review later.")
                 }
                 // settings/01 R44, outline/28 R1.
+                lateinit var reviewCommentMarks: Cell<JBCheckBox>
                 row {
-                    toggle("Show review comments in the outline")
+                    reviewCommentMarks = toggle("Show review comments in the outline")
                         .bindSelected(settings::reviewCommentMarks)
                         .comment("In a pull or merge request diff, a row whose code has review threads shows a comment icon and the number of commented lines, with actions to go to the next one and show its threads.")
+                }
+                // settings/01 R46, outline/29 R1, R2.
+                indent {
+                    row {
+                        toggle("Show review thread details in the outline")
+                            .bindSelected(settings::reviewThreadDetails)
+                            .comment("The comment icon counts the review threads, shows the unresolved ones in the accent colour and previews them in its tooltip, with actions to go to the next unresolved one and a filter that shows only them.")
+                    }.enabledIf(reviewCommentMarks.selected)
                 }
                 // settings/01 R45, changes-tree/12 R18.
                 row {

@@ -29,6 +29,9 @@ enum class GuardedFeature(val displayName: String, val api: String) {
     REVIEW_TREE_HOOK("the Git log and pull request tree summaries", "the changes tree, Git or collaboration tools API"),
     REVIEW_ACROSS_FILES("review navigation into the next file", "the diff window's file navigation actions"),
     REVIEW_COMMENTS("pull request comments in the outline", "the collaboration tools' editor review model"),
+    REVIEW_THREADS_GITHUB("pull request thread details in the outline", "the GitHub plugin's review thread view models"),
+    REVIEW_THREADS_GITLAB("merge request thread details in the outline", "the GitLab plugin's discussion view models"),
+    REVIEW_THREAD_TEXT("the review thread previews' comment text", "the GitHub or GitLab plugin's comment body view models"),
 }
 
 /**

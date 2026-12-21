@@ -1,6 +1,8 @@
-<!-- Loaded when the GitLab plugin is installed. Adds summaries to the changes of a merge request (changes-tree/07, ADR 0013). -->
+<!-- Loaded when the GitLab plugin is installed. Adds summaries to the changes of a merge request (changes-tree/07, ADR 0013) and review thread details to the outline (outline/29, ADR 0018). -->
 <idea-plugin>
     <extensions defaultExtensionNs="io.github.agadek.smartdiff">
         <reviewTreeAdapter implementation="io.github.agadek.smartdiff.ui.changes.GitLabTreeAdapter"/>
+        <!-- Review thread details in the outline (outline/29, ADR 0018). -->
+        <reviewThreadSource implementation="io.github.agadek.smartdiff.ui.review.gitlab.GitLabReviewThreads"/>
     </extensions>
 </idea-plugin>

@@ -25,6 +25,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.OnePixelSplitter
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.Cancellation
+import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import io.github.agadek.smartdiff.engine.api.ComparisonRequest
@@ -44,6 +45,8 @@ import io.github.agadek.smartdiff.generated.GeneratedFiles
 import io.github.agadek.smartdiff.ui.review.CommentMarks
 import io.github.agadek.smartdiff.ui.review.CommentOnChangeAction
 import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
+import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
+import io.github.agadek.smartdiff.ui.review.ReviewThreadsAdapter
 import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
 import io.github.agadek.smartdiff.ui.changes.SummaryMarkdown
 import com.intellij.openapi.diagnostic.thisLogger
@@ -162,6 +165,30 @@ class OutlineController internal constructor(
         context.putUserData(QuietFoldsChoice.FOLD, fold)
         rebuild()
     }
+
+    /**
+     * Whether this diff window shows only the rows with an unresolved review thread: off in every new diff window, kept
+     * for the next files of the same window, and never written to the settings, so the shared change type filter and the
+     * Changes tree do not see it (outline/29 R15 to R17; details §8).
+     */
+    val onlyUnresolvedComments: Boolean
+        get() = context.getUserData(ONLY_UNRESOLVED_COMMENTS) ?: false
+
+    /** Switches "Show Only Unresolved Comments" for this diff window, rebuilding the rows without comparing again (R16, R17). */
+    fun setOnlyUnresolvedComments(only: Boolean) {
+        if (disposed) return
+        context.putUserData(ONLY_UNRESOLVED_COMMENTS, only)
+        rebuild()
+        panel.updateStatusLine()
+    }
+
+    /**
+     * Whether an empty outline says "No unresolved comments": "Show Only Unresolved Comments" is on, the outline has thread
+     * details and at least one change is hidden, by that filter or by any other, such as Show Only Review Later with no
+     * row flagged (outline/29 R18, R25).
+     */
+    internal var hidesWithoutUnresolved: Boolean = false
+        private set
 
     var state: OutlineState = OutlineState.Hidden
         private set
@@ -302,6 +329,17 @@ class OutlineController internal constructor(
     val showsCommentMarks: Boolean
         get() = commentedLines != null
 
+    /**
+     * The review threads of the old and the new editor, or null without thread details: outside a review diff, with
+     * either setting off, or when the plugin's thread classes are missing or changed (outline/29 R3, R22; details §6).
+     */
+    internal var reviewThreads: Pair<List<ReviewThreadInfo>, List<ReviewThreadInfo>>? = null
+        private set
+
+    /** Whether the comment marks show thread details, which shows the unresolved actions and filter (outline/29 R15, R19). */
+    val showsThreadDetails: Boolean
+        get() = commentedLines != null && reviewThreads != null
+
     /** Follows the review threads of the editors; a change redraws the marks without comparing again (outline/28 R7, R18). */
     internal fun pollComments() {
         if (disposed) return
@@ -312,24 +350,72 @@ class OutlineController internal constructor(
         } else {
             null
         }
-        if (lines == commentedLines) return
+        // outline/29 R3, R11, R22, R23: the threads, while both settings are on and a plugin gives them.
+        val threads = if (lines != null && SmartDiffSettings.getInstance().reviewThreadDetails) {
+            val old = oldEditor?.let(ReviewThreadsAdapter::threads)
+            val new = newEditor?.let(ReviewThreadsAdapter::threads)
+            if (old == null && new == null) null else old.orEmpty() to new.orEmpty()
+        } else {
+            null
+        }
+        if (lines == commentedLines && threads == reviewThreads) return
+        val filterChanges = onlyUnresolvedComments && (threads != reviewThreads)
         commentedLines = lines
+        reviewThreads = threads
+        // outline/29 R16: the rows with unresolved threads changed, so the filtered rows are built again from the kept result.
+        if (filterChanges) rebuild()
         panel.commentMarksChanged()
+    }
+
+    /**
+     * The 0-based line range of [item] on [side], in the editor's document, or null when the row is not on that side; the
+     * comment marks give each review thread to the row whose range holds its line (outline/28 R3).
+     */
+    internal fun lineRange(item: OutlineItem, side: CommentMarks.Side): IntRange? {
+        val (range, document) = when (side) {
+            CommentMarks.Side.OLD -> item.oldRange to (oldEditor?.document ?: oldDocument)
+            CommentMarks.Side.NEW -> item.newRange to (newEditor?.document ?: newDocument)
+        }
+        return range?.let {
+            val length = document.textLength
+            val start = it.start.coerceIn(0, length)
+            val end = maxOf(start, minOf(it.end, length) - 1)
+            document.getLineNumber(start)..document.getLineNumber(end)
+        }
+    }
+
+    /**
+     * The change nodes whose rows have an unresolved review thread in [rows], the rows the outline shows without "Show
+     * Only Unresolved Comments", or null without thread details, when the filter hides nothing (outline/29 R16; details §8).
+     */
+    private fun unresolvedNodes(rows: List<OutlineItem>): Set<ChangeNode>? {
+        val lines = commentedLines ?: return null
+        val threads = reviewThreads ?: return null
+        fun node(item: OutlineItem): CommentMarks.Node = CommentMarks.Node(item, item.children.map(::node))
+        val marks = CommentMarks.count(rows.map(::node), lines.first, lines.second, threads.first, threads.second, ::lineRange)
+        return identitySetOf(marks.rows.filter { it.value.unresolved > 0 }.keys.mapNotNull { it.node })
     }
 
     /**
      * Selects the next or previous shown change row with a comment mark as "Next Change" does, staying at the last or
      * first one, and brings the row's first commented line into view (outline/28 R9 to R11).
      */
-    fun goToCommentedChange(forward: Boolean) {
+    fun goToCommentedChange(forward: Boolean) = goToCommentedChange(forward, unresolvedOnly = false)
+
+    /**
+     * As [goToCommentedChange], but with [unresolvedOnly] it stops only at rows with an unresolved review thread and
+     * brings the row's first line with one into view (outline/29 R13, R14; details §7).
+     */
+    fun goToCommentedChange(forward: Boolean, unresolvedOnly: Boolean) {
         val marks = panel.commentMarks()
         val rows = panel.changeRows()
         val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
-        val marked = { item: OutlineItem -> marks.count(item) > 0 }
+        val marked = { item: OutlineItem -> if (unresolvedOnly) marks.unresolved(item) > 0 else marks.count(item) > 0 }
         val to = (if (forward) ReviewNavigation.next(rows, from, marked) else ReviewNavigation.previous(rows, from, marked)) ?: return
         val item = rows[to].item
         panel.selectRow(item)
-        val (side, line) = marks.rows[item]?.first ?: return
+        val lines = marks.rows[item] ?: return
+        val (side, line) = (if (unresolvedOnly) lines.firstUnresolved else lines.first) ?: return
         val editor = (if (side == CommentMarks.Side.NEW) newEditor else oldEditor) ?: return
         withSuppressedCaretFollow { navigator.withSyncDisabled { DiffUtil.scrollEditor(editor, line, false) } }
     }
@@ -981,16 +1067,30 @@ class OutlineController internal constructor(
         }
         val reviewedNodes = reviewed.reviewed
         val laterNodes = reviewed.later
+        // outline/29 R16, R25: with "Show Only Unresolved Comments", the nodes whose rows have unresolved threads in the
+        // container tree as it is without that rule; null while it is off or the outline has no thread details.
+        val unresolved = if (onlyUnresolvedComments && reviewThreads != null) {
+            unresolvedNodes(
+                OutlineModel.build(
+                    result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
+                    markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater,
+                ),
+            )
+        } else {
+            null
+        }
+        hidesWithoutUnresolved = unresolved != null &&
+            OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved) > 0
         val rows = if (view == OutlineView.REFACTORINGS) {
             RefactoringsModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, hidden,
                 settings.hiddenRelationshipKinds, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly,
-                evidenceInTooltip = quietRows, later = laterNodes, onlyLater = onlyLater,
+                evidenceInTooltip = quietRows, later = laterNodes, onlyLater = onlyLater, unresolved = unresolved,
             )
         } else {
             OutlineModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
-                markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater,
+                markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved,
             )
         }
         // relationships/09 R10, R11, R24: the notes of this file's cross-file moves, once they are matched for this result.
@@ -1003,10 +1103,10 @@ class OutlineController internal constructor(
         show(
             OutlineState.Shown(
                 result,
-                OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater) +
+                OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved) +
                     listOfNotNull(generatedPart(request, settings)),
                 items,
-                OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater),
+                OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved),
                 note,
                 whitespacePolicy,
             ),
@@ -1029,7 +1129,7 @@ class OutlineController internal constructor(
             CrossFileMoves.annotate(
                 OutlineModel.build(
                     result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
-                    markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater,
+                    markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved,
                 ),
                 crossFile,
             )
@@ -1410,6 +1510,9 @@ class OutlineController internal constructor(
 
         /** How often the editors' review models are read; within outline/28 R7's 1 s (details §2). */
         const val COMMENT_POLL_MILLIS = 500
+
+        /** A diff window's "Show Only Unresolved Comments", in its context (outline/29 R17). */
+        private val ONLY_UNRESOLVED_COMMENTS: Key<Boolean> = Key.create("smartdiff.only.unresolved.comments")
 
         /** Debounce for caret-follow selection (outline/07 R5). */
         const val CARET_DEBOUNCE_MILLIS = 100

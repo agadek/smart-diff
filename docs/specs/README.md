@@ -128,6 +128,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [26 Review buttons](outline/26-review-buttons.md) | implemented, 2026-12-15 |
 | [27 Comment on a change](outline/27-comment-on-a-change.md) | implemented, 2026-12-14 |
 | [28 Comment marks in the outline](outline/28-comment-marks.md) | implemented, 2026-12-14 |
+| [29 Review thread details in the outline](outline/29-review-thread-details.md) | implemented, 2026-12-21 |
 
 ## Changes tree
 

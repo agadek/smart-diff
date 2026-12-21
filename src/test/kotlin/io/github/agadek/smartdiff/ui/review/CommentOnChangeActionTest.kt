@@ -76,9 +76,12 @@ class CommentOnChangeActionTest : BasePlatformTestCase() {
     fun `test outline 27 R1 R2 the action is registered and its shortcut does not clash`() {
         // outline/27-comment-on-a-change R1, R2
         val group = ActionManager.getInstance().getAction(OutlinePanel.REVIEW_COMMENTS_GROUP) as DefaultActionGroup
-        // outline/28 R14: the comment mark actions follow it in the same group.
+        // outline/28 R14: the comment mark actions follow it in the same group, and outline/29 R19 the unresolved ones after them.
         assertEquals(
-            listOf(CommentOnChangeAction.ID, "SmartDiff.NextCommentedChange", "SmartDiff.PreviousCommentedChange", "SmartDiff.ShowReviewThreads"),
+            listOf(
+                CommentOnChangeAction.ID, "SmartDiff.NextCommentedChange", "SmartDiff.PreviousCommentedChange", "SmartDiff.ShowReviewThreads",
+                "SmartDiff.NextUnresolvedComment", "SmartDiff.PreviousUnresolvedComment",
+            ),
             group.childActionsOrStubs.map { ActionManager.getInstance().getId(it) },
         )
         val manager = KeymapManager.getInstance() as com.intellij.openapi.keymap.ex.KeymapManagerEx

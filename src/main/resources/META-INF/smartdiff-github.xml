@@ -1,6 +1,8 @@
-<!-- Loaded when the GitHub plugin is installed. Adds summaries to the changes of a pull request (changes-tree/07, ADR 0013). -->
+<!-- Loaded when the GitHub plugin is installed. Adds summaries to the changes of a pull request (changes-tree/07, ADR 0013) and review thread details to the outline (outline/29, ADR 0018). -->
 <idea-plugin>
     <extensions defaultExtensionNs="io.github.agadek.smartdiff">
         <reviewTreeAdapter implementation="io.github.agadek.smartdiff.ui.changes.GitHubTreeAdapter"/>
+        <!-- Review thread details in the outline (outline/29, ADR 0018). -->
+        <reviewThreadSource implementation="io.github.agadek.smartdiff.ui.review.github.GitHubReviewThreads"/>
     </extensions>
 </idea-plugin>
