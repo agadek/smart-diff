@@ -68,14 +68,30 @@ class CrossFileMoveService(private val project: Project) : Disposable {
      * The links of the diff's own file, matched with [own], its declarations as the outline found them, against the
      * summaries of the other files of [set]. A file whose summary is not known yet takes no part until it arrives (R22).
      */
-    fun linksOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope): Map<CrossFileMoves.End, List<CrossFileLink>> {
+    fun linksOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope): Map<CrossFileMoves.End, List<CrossFileLink>> =
+        matchedOf(set, own, scope).links
+
+    /** The links of the diff's own file and the "Compare Moved Code" chain of its whole change set (relationships/12 R1). */
+    class Matched(
+        val links: Map<CrossFileMoves.End, List<CrossFileLink>>,
+        val chain: List<CrossFileLink>,
+        /** The index of the diff's own file in the change set, or -1. */
+        val own: Int = -1,
+    )
+
+    /** [linksOf], and the chain of every move and extraction of [set] (relationships/12 R1, R9, R10). */
+    fun matchedOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope): Matched {
         val summaries = ChangesSummaryService.getInstance(project).summaries(set.changes, scope)
         val candidates = summaries.mapIndexed { index, summary -> if (index == set.own) own else summary?.candidates }
         val pairs = CrossFileMoves.match(candidates)
         // relationships/10 R2: extractions are found in the same change set as moves.
         val cancellation = Cancellation { com.intellij.openapi.progress.ProgressManager.checkCanceled() }
         val extractions = CrossFileMoves.matchExtractions(candidates, pairs, cancellation = cancellation)
-        return CrossFileMoves.linksOf(set.own, set.files, candidates, pairs, extractions, cancellation)
+        return Matched(
+            CrossFileMoves.linksOf(set.own, set.files, candidates, pairs, extractions, cancellation),
+            CrossFileMoves.chainLinks(set.files, candidates, pairs, extractions),
+            set.own,
+        )
     }
 
     /**
@@ -187,6 +203,15 @@ class CrossFileMoveService(private val project: Project) : Disposable {
             val change = link.files[link.otherFile].change as? Change ?: return null
             // The other end is removed when this end is added, so its text is the other file's old side.
             return content(if (link.removed) change.afterRevision else change.beforeRevision)
+        }
+
+        /**
+         * The text of the side of one end of [link] where its declaration is: the old side of the removed end and the new
+         * side of the added one, of its own declaration when [own] is true (relationships/12 R13); null when it cannot be read.
+         */
+        fun sideText(link: CrossFileLink, own: Boolean): String? {
+            val change = link.files[link.fileOf(own)].change as? Change ?: return null
+            return content(if (link.isRemovedEnd(own)) change.beforeRevision else change.afterRevision)
         }
 
         private fun content(revision: ContentRevision?): String? = try {

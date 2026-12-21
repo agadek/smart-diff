@@ -1176,6 +1176,10 @@ class OutlineController internal constructor(
 
     /** The links of this file's cross-file moves, matched for [crossFileFor] (relationships/09). */
     private var crossFileLinks: Map<CrossFileMoves.End, List<CrossFileLink>> = emptyMap()
+
+    /** Every move and extraction of this file's change set, for "Compare Moved Code" (relationships/12 R1, R2). */
+    private var crossFileChain: List<CrossFileLink> = emptyList()
+    private var crossFileOwn = -1
     private var crossFileFor: ComparisonResult? = null
     private var crossFileRequested: ComparisonResult? = null
     private var crossFileJob = 0L
@@ -1191,7 +1195,7 @@ class OutlineController internal constructor(
     }
 
     /** Test seam: finds the links of [result] off the event dispatch thread; null uses the project's change sets. */
-    internal var crossFileMatcher: ((ComparisonRequest, ComparisonResult) -> Map<CrossFileMoves.End, List<CrossFileLink>>)? = null
+    internal var crossFileMatcher: ((ComparisonRequest, ComparisonResult) -> CrossFileMoveService.Matched)? = null
 
     private fun crossFileSummariesArrived() {
         if (disposed || !SmartDiffSettings.getInstance().linkCrossFileMoves) return
@@ -1209,23 +1213,26 @@ class OutlineController internal constructor(
         if (result.status != Status.ANALYZED && result.status != Status.PARTIAL) return
         val job = ++crossFileJob
         val formattingInline = SmartDiffSettings.getInstance().formattingOnlyInline
-        val matcher: (ComparisonRequest, ComparisonResult) -> Map<CrossFileMoves.End, List<CrossFileLink>> =
+        val matcher: (ComparisonRequest, ComparisonResult) -> CrossFileMoveService.Matched =
             crossFileMatcher ?: { req, res -> crossFileLinksOf(req, res, formattingInline) }
         ApplicationManager.getApplication().executeOnPooledThread {
-            val links = try {
+            val matched = try {
                 matcher(request, result)
             } catch (e: ProcessCanceledException) {
                 return@executeOnPooledThread
             } catch (e: Exception) {
                 thisLogger().warn("Cannot match moves across files", e)
-                emptyMap()
+                NO_CROSS_FILE
             }
+            val links = matched.links
             ApplicationManager.getApplication().invokeLater({
                 if (disposed || job != crossFileJob) return@invokeLater
                 val shown = state as? OutlineState.Shown ?: return@invokeLater
                 if (shown.result !== result) return@invokeLater
                 val before = if (crossFileFor === result) crossFileLinks else emptyMap()
                 crossFileLinks = links
+                crossFileChain = matched.chain
+                crossFileOwn = matched.own
                 crossFileFor = result
                 if (notes(before) != notes(links)) rebuild()
             }, ModalityState.any())
@@ -1235,13 +1242,53 @@ class OutlineController internal constructor(
     private fun notes(links: Map<CrossFileMoves.End, List<CrossFileLink>>): Map<CrossFileMoves.End, String> =
         links.mapValues { (_, list) -> list.joinToString("|") { link -> link.note + "@" + link.otherRange } }
 
-    private fun crossFileLinksOf(request: ComparisonRequest, result: ComparisonResult, formattingInline: Boolean): Map<CrossFileMoves.End, List<CrossFileLink>> {
-        if (project.isDefault || disposed) return emptyMap()
+    private fun crossFileLinksOf(request: ComparisonRequest, result: ComparisonResult, formattingInline: Boolean): CrossFileMoveService.Matched {
+        if (project.isDefault || disposed) return NO_CROSS_FILE
         val service = CrossFileMoveService.getInstance(project)
-        val set = service.changeSetOf(change, file?.path) ?: return emptyMap()
+        val set = service.changeSetOf(change, file?.path) ?: return NO_CROSS_FILE
         val items = OutlineModel.build(result, request.oldText, request.newText, formattingInline)
-        return service.linksOf(set, CrossFileMoves.candidates(items, request.oldText, request.newText), crossFileScope)
+        return service.matchedOf(set, CrossFileMoves.candidates(items, request.oldText, request.newText), crossFileScope)
     }
+
+    /** The "Compare Moved Code" chain of the shown result, or nothing while the setting is off (relationships/12 R2, R16). */
+    internal fun movedCodeChain(): List<CrossFileLink> {
+        val shown = state as? OutlineState.Shown ?: return emptyList()
+        if (!SmartDiffSettings.getInstance().linkCrossFileMoves || crossFileFor !== shown.result) return emptyList()
+        return crossFileChain
+    }
+
+    /**
+     * Opens the diff window of every move and extraction of the change set at [link]'s (relationships/12 R1, R3, R8).
+     * This file's ends are read from the shown comparison, so the ranges found in its documents are cut from the same texts.
+     */
+    fun compareMovedCode(link: CrossFileLink?) {
+        val chain = movedCodeChain()
+        if (chain.isEmpty()) return
+        val texts = movedCodeTexts() ?: return
+        chainOpener(chain, MovedCodeChain.indexOf(chain, link), texts)
+    }
+
+    /** Test seam: opens the chain's diff window; the platform's diff chain by default (relationships/12 R12). */
+    internal var chainOpener: (List<CrossFileLink>, Int, CompareWithOriginal.Texts) -> Unit = { chain, index, texts ->
+        CompareWithOriginal.showChain(project, chain, index, texts)
+    }
+
+    /**
+     * The texts of the chain's ends: this file's from the shown comparison, so the ranges found in its documents are
+     * cut from the same texts, and the other files' from their changes; null while no comparison is shown.
+     */
+    internal fun movedCodeTexts(): CompareWithOriginal.Texts? {
+        val request = shownRequest ?: return null
+        val thisFile = crossFileOwn
+        return CompareWithOriginal.Texts { entry, own ->
+            if (entry.fileOf(own) != thisFile) CrossFileMoveService.sideText(entry, own)
+            else if (entry.isRemovedEnd(own)) request.oldText else request.newText
+        }
+    }
+
+    /** What "Open in Diff Window" does for [link]'s popup: open the chain when it holds the link, else null (relationships/12 R8, R16). */
+    internal fun openInWindowFor(link: CrossFileLink): (() -> Unit)? =
+        if (MovedCodeChain.contains(movedCodeChain(), link)) ({ compareMovedCode(link) }) else null
 
     /** Opens the other file's diff of [link] with its declaration selected (relationships/09 R14, R19). */
     fun goToCrossFileMove(link: CrossFileLink) {
@@ -1270,7 +1317,8 @@ class OutlineController internal constructor(
                     panel.showMessageBalloon("Cannot read ${link.otherName}")
                     return@invokeLater
                 }
-                CompareWithOriginal.show(project, link, ownText, otherText, viewer.component)
+                // relationships/12 R8: "Open in Diff Window" opens the chain of the change set at this move or extraction.
+                CompareWithOriginal.show(project, link, ownText, otherText, viewer.component, openInWindowFor(link))
             }, modality)
         }
     }
@@ -1506,6 +1554,9 @@ class OutlineController internal constructor(
     }
 
     companion object {
+        /** No links and no chain: a diff in no change set, or a failed match. */
+        private val NO_CROSS_FILE = CrossFileMoveService.Matched(emptyMap(), emptyList())
+
         const val DEBOUNCE_MILLIS = 300
 
         /** How often the editors' review models are read; within outline/28 R7's 1 s (details §2). */

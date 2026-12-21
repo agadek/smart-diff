@@ -187,3 +187,4 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [09 Moves across files](relationships/09-moves-across-files.md) | implemented, 2026-12-04 |
 | [10 Extractions across files](relationships/10-extractions-across-files.md) | implemented, 2026-12-08 |
 | [11 Edits in moved code](relationships/11-edits-in-moved-code.md) | implemented, 2026-12-14 |
+| [12 Step through moved code](relationships/12-step-through-moved-code.md) | implemented, 2026-12-21 |

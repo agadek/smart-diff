@@ -86,7 +86,21 @@ class CrossFileLink(
     val otherRange: TextRange get() = if (kind == CrossFileKind.EXTRACT && !removed) origin ?: other.range else other.range
 
     /** The declaration that was added, which names the comparison. */
-    val addedName: String get() = if (removed) other.subject.name else own.subject.name
+    val addedName: String get() = addedEnd.subject.name
+
+    /** The file of the removed declaration or extraction source, and the file of the added declaration. */
+    val removedFile: Int get() = if (removed) ownFile else otherFile
+    val addedFile: Int get() = if (removed) otherFile else ownFile
+
+    /** The removed declaration or extraction source, and the added declaration. */
+    val removedEnd: MoveCandidate get() = if (removed) own else other
+    val addedEnd: MoveCandidate get() = if (removed) other else own
+
+    /** The file of this link's own end when [own] is true, else of its other end. */
+    fun fileOf(own: Boolean): Int = if (own) ownFile else otherFile
+
+    /** Whether this link's own end, when [own] is true, or else its other end, is the removed one: its code is on the old side. */
+    fun isRemovedEnd(own: Boolean): Boolean = if (own) removed else !removed
 }
 
 /**
@@ -424,6 +438,34 @@ object CrossFileMoves {
             }
         }
         return links
+    }
+
+    /**
+     * One link for each pair and extraction, from its removed end, without edits counted: the comparisons of
+     * "Compare Moved Code" (relationships/12 R1, R9), in the chain's order (R10).
+     */
+    fun chainLinks(
+        files: List<CrossFileFile>,
+        candidates: List<List<MoveCandidate>?>,
+        pairs: List<Pair>,
+        extractions: List<Extraction>,
+    ): List<CrossFileLink> {
+        val links = mutableListOf<CrossFileLink>()
+        for (pair in pairs) {
+            val old = candidates[pair.removedFile]!![pair.removedIndex]
+            val new = candidates[pair.addedFile]!![pair.addedIndex]
+            // The chain shows no notes, so a move's edits are not counted here.
+            links += CrossFileLink(true, old, pair.removedFile, new, pair.addedFile, files, nameOf(pair.addedFile, files))
+        }
+        for (extraction in extractions) {
+            val source = candidates[extraction.sourceFile]!![extraction.sourceIndex]
+            val target = candidates[extraction.targetFile]!![extraction.targetIndex]
+            links += CrossFileLink(
+                true, source, extraction.sourceFile, target, extraction.targetFile, files, nameOf(extraction.targetFile, files),
+                CrossFileKind.EXTRACT, extraction.origin,
+            )
+        }
+        return links.sortedWith(MovedCodeChain.ORDER)
     }
 
     /** The links of every file of the set, matched once. */

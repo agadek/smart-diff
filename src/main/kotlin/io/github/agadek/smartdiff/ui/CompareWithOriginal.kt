@@ -1,14 +1,24 @@
 package io.github.agadek.smartdiff.ui
 
 import com.intellij.diff.DiffContentFactory
+import com.intellij.diff.DiffDialogHints
 import com.intellij.diff.DiffManager
+import com.intellij.diff.chains.DiffRequestProducer
+import com.intellij.diff.chains.DiffRequestProducerException
+import com.intellij.diff.chains.SimpleDiffRequestChain
+import com.intellij.diff.requests.DiffRequest
 import com.intellij.diff.requests.SimpleDiffRequest
+import com.intellij.openapi.diagnostic.thisLogger
+import com.intellij.openapi.fileTypes.FileType
 import com.intellij.openapi.fileTypes.FileTypeManager
+import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.Key
+import com.intellij.openapi.util.UserDataHolder
 import com.intellij.util.ui.JBUI
 import java.awt.BorderLayout
 import java.awt.FlowLayout
@@ -38,13 +48,13 @@ internal object CompareWithOriginal {
         val own = CrossFileMoves.code(ownText, link.ownRange) to "$ownName, ${CrossFileMoves.lines(ownText, link.ownRange)}"
         val other = CrossFileMoves.code(otherText, link.otherRange) to "$otherName, ${CrossFileMoves.lines(otherText, link.otherRange)}"
         val (old, new) = if (link.removed) own to other else other to own
-        return Sides(old.first, old.second, new.first, new.second, if (link.removed) otherName else ownName)
+        return Sides(old.first, old.second, new.first, new.second, link.files[link.addedFile].name)
     }
 
     /** The popup's title, such as `findByCustomer: OrderService.java → OrderRepository.java`. */
     fun title(link: CrossFileLink): String {
-        val from = link.files[if (link.removed) link.ownFile else link.otherFile].name
-        val to = link.files[if (link.removed) link.otherFile else link.ownFile].name
+        val from = link.files[link.removedFile].name
+        val to = link.files[link.addedFile].name
         return "${link.addedName}: $from → $to"
     }
 
@@ -60,8 +70,18 @@ internal object CompareWithOriginal {
         )
     }
 
-    /** Shows the popup over [anchor] (R15 to R18). */
-    fun show(project: Project, link: CrossFileLink, ownText: CharSequence, otherText: CharSequence, anchor: JComponent): JBPopup {
+    /**
+     * Shows the popup over [anchor] (R15 to R18). [openInWindow], when given, is what "Open in Diff Window" does instead of
+     * showing the popup's own comparison: the outline opens its "Compare Moved Code" chain there (relationships/12 R8).
+     */
+    fun show(
+        project: Project,
+        link: CrossFileLink,
+        ownText: CharSequence,
+        otherText: CharSequence,
+        anchor: JComponent,
+        openInWindow: (() -> Unit)? = null,
+    ): JBPopup {
         val sides = sides(link, ownText, otherText)
         val disposable = Disposer.newDisposable("SMART Diff Compare with Original")
         val diffPanel = DiffManager.getInstance().createRequestPanel(project, disposable, null)
@@ -70,7 +90,7 @@ internal object CompareWithOriginal {
         val open = JButton(OPEN_IN_DIFF_WINDOW).apply {
             addActionListener {
                 popup.cancel()
-                DiffManager.getInstance().showDiff(project, request(project, link, sides))
+                if (openInWindow != null) openInWindow() else DiffManager.getInstance().showDiff(project, request(project, link, sides))
             }
         }
         val content = JPanel(BorderLayout()).apply {
@@ -91,5 +111,48 @@ internal object CompareWithOriginal {
         return popup
     }
 
+    /**
+     * Reads the text of one end of a link, on a background thread: of its own declaration when `own` is true, else of
+     * the other one; null when it cannot be read (relationships/12 R14).
+     */
+    fun interface Texts {
+        fun of(link: CrossFileLink, own: Boolean): CharSequence?
+    }
+
+    /**
+     * Opens one diff window with a comparison for each of [entries], at [index], as the platform's diff chain, whose
+     * "Compare Next File" and "Compare Previous File" step through them (relationships/12 R11 to R14).
+     */
+    fun showChain(project: Project, entries: List<CrossFileLink>, index: Int, texts: Texts) {
+        if (entries.isEmpty()) return
+        try {
+            val producers = entries.map { ChainProducer(project, it, texts) }
+            val chain = SimpleDiffRequestChain.fromProducers(producers, index.coerceIn(0, entries.lastIndex))
+            DiffManager.getInstance().showDiff(project, chain, DiffDialogHints.DEFAULT)
+        } catch (e: ProcessCanceledException) {
+            throw e
+        } catch (e: Exception) {
+            thisLogger().warn("Cannot open the moved code", e)
+        }
+    }
+
+    /** One comparison of the chain; its code is read when the diff window shows it, off the event dispatch thread (R13). */
+    private class ChainProducer(private val project: Project, private val link: CrossFileLink, private val texts: Texts) : DiffRequestProducer {
+
+        override fun getName(): String = title(link)
+
+        override fun getContentType(): FileType? =
+            FileTypeManager.getInstance().getFileTypeByFileName(link.files[link.addedFile].name)
+
+        override fun process(context: UserDataHolder, indicator: ProgressIndicator): DiffRequest {
+            indicator.checkCanceled()
+            val own = texts.of(link, true) ?: throw DiffRequestProducerException("Cannot read ${link.files[link.ownFile].name}")
+            indicator.checkCanceled()
+            val other = texts.of(link, false) ?: throw DiffRequestProducerException("Cannot read ${link.otherName}")
+            return request(project, link, sides(link, own, other))
+        }
+    }
+
     const val OPEN_IN_DIFF_WINDOW = "Open in Diff Window"
+    const val COMPARE_MOVED_CODE = "Compare Moved Code"
 }
