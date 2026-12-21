@@ -32,10 +32,13 @@ abstract class CommentMarkAction internal constructor() : DumbAwareAction() {
 
     internal abstract fun perform(e: AnActionEvent, controller: OutlineController)
 
+    /** Whether the action needs thread details, so it is shown only while the outline has them (outline/29 R19). */
+    internal open val needsThreadDetails: Boolean get() = false
+
     internal fun controller(e: AnActionEvent): OutlineController? {
         val controller = e.getData(CommonDataKeys.EDITOR)?.getUserData(OutlineController.EDITOR_KEY)
             ?: OutlineController.of(e.getData(DiffDataKeys.DIFF_VIEWER))
-        return controller?.takeIf { it.showsCommentMarks }
+        return controller?.takeIf { if (needsThreadDetails) it.showsThreadDetails else it.showsCommentMarks }
     }
 }
 
@@ -49,6 +52,20 @@ class NextCommentedChangeAction : CommentMarkAction() {
 class PreviousCommentedChangeAction : CommentMarkAction() {
     override fun isEnabled(e: AnActionEvent, controller: OutlineController) = controller.panel.commentMarks().rows.isNotEmpty()
     override fun perform(e: AnActionEvent, controller: OutlineController) = controller.goToCommentedChange(forward = false)
+}
+
+/** "Next Unresolved Comment" (outline/29 R13, R14, R19, R20; details §7). */
+class NextUnresolvedCommentAction : CommentMarkAction() {
+    override val needsThreadDetails: Boolean get() = true
+    override fun isEnabled(e: AnActionEvent, controller: OutlineController) = controller.panel.commentMarks().hasUnresolved
+    override fun perform(e: AnActionEvent, controller: OutlineController) = controller.goToCommentedChange(forward = true, unresolvedOnly = true)
+}
+
+/** "Previous Unresolved Comment" (outline/29 R13, R14, R19, R20; details §7). */
+class PreviousUnresolvedCommentAction : CommentMarkAction() {
+    override val needsThreadDetails: Boolean get() = true
+    override fun isEnabled(e: AnActionEvent, controller: OutlineController) = controller.panel.commentMarks().hasUnresolved
+    override fun perform(e: AnActionEvent, controller: OutlineController) = controller.goToCommentedChange(forward = false, unresolvedOnly = true)
 }
 
 /** "Show Review Threads" on the selected row, or on the row at the caret of the editor it is used in (outline/28 R12, R15). */

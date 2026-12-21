@@ -1,6 +1,6 @@
 # Review thread details in the outline
 
-Status: proposed, 2026-12-21
+Status: implemented, 2026-12-21
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff), each [comment mark](../../GLOSSARY.md#comment-mark) counts the row's [review threads](../../GLOSSARY.md#review-thread), stands out while any of them is an [unresolved thread](../../GLOSSARY.md#unresolved-thread), and previews the threads in its tooltip. "Next Unresolved Comment" and "Previous Unresolved Comment" step through the rows with unresolved threads, and "Show Only Unresolved Comments" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu hides every other row.
 

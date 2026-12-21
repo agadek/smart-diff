@@ -1,6 +1,6 @@
 # Review thread details in the outline: details
 
-Status: proposed, 2026-12-21
+Status: implemented, 2026-12-21
 
 **Feature:** [Review thread details in the outline](29-review-thread-details.md)
 

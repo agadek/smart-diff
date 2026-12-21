@@ -46,6 +46,7 @@ object RefactoringsModel {
         evidenceInTooltip: Boolean = false,
         later: Set<ChangeNode> = emptySet(),
         onlyLater: Boolean = false,
+        unresolved: Set<ChangeNode>? = null,
     ): List<OutlineItem> {
         val relationships = visibleRelationships(result, hiddenKinds)
         val colours = renameColours(result, hiddenKinds)
@@ -59,7 +60,7 @@ object RefactoringsModel {
         val lowLinks = lowLinks(relationships)
         val containerTree = OutlineModel.build(
             result, oldText, newText, formattingInline, hidden, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly,
-            later, onlyLater,
+            later, onlyLater, unresolved,
         )
         val other = containerTree.mapNotNull { otherChanges(it, coverage, lowLinks) }
         val refactorings = rows.ifEmpty { listOf(OutlineItem(ItemKind.EVIDENCE, NO_REFACTORINGS)) }

@@ -262,7 +262,8 @@ object OutlineModel {
      * children has no change label. Formatting-only changes are collected in a group per container unless [formattingInline].
      * A change whose every label is of a [hidden] type is left out, or shown only as a container of its other changes.
      * [reviewed] nodes make their rows grey with a `reviewed` label; with [hideReviewed] they are hidden as a change type
-     * is. [later] nodes get a `review later` label; with [onlyLater] every other change is hidden (outline/26 R18, R24). [oldText] and [newText] are read only to name the lines of unanalyzed ranges and to know grouped usages.
+     * is. [later] nodes get a `review later` label; with [onlyLater] every other change is hidden (outline/26 R18, R24), and
+     * with [unresolved] every change not in it (Show Only Unresolved Comments, outline/29 R16, R25). [oldText] and [newText] are read only to name the lines of unanalyzed ranges and to know grouped usages.
      */
     fun build(
         result: ComparisonResult,
@@ -277,6 +278,7 @@ object OutlineModel {
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
         later: Set<ChangeNode> = emptySet(),
         onlyLater: Boolean = false,
+        unresolved: Set<ChangeNode>? = null,
     ): List<OutlineItem> {
         val uncertain = mutableListOf<OutlineItem>()
         val usages = Usages(result, oldText, newText, whitespacePolicy)
@@ -284,7 +286,7 @@ object OutlineModel {
         val laterSet = identitySetOf(later)
         val markable = markableNodes(result, oldText, newText, whitespacePolicy)
         val reviewedState = Reviewed(reviewedSet, markable, emptyMap(), emptyMap(), later = laterSet)
-        val filter = ReviewFilter(hideReviewed, reviewedSet, onlyLater, laterSet)
+        val filter = ReviewFilter(hideReviewed, reviewedSet, onlyLater, laterSet, unresolved?.let { identitySetOf(it) })
         val builder = Builder(
             formattingInline, hidden, uncertain, Links(result), usages, markCommentOnly, reviewedState, filter, rewriteOnly,
             oldText, newText,
@@ -329,8 +331,9 @@ object OutlineModel {
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
         later: Set<ChangeNode> = emptySet(),
         onlyLater: Boolean = false,
+        unresolved: Set<ChangeNode>? = null,
     ): String = summaryText(
-        summaryParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly, later, onlyLater),
+        summaryParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly, later, onlyLater, unresolved),
     )
 
     /** The summary line of [parts] (outline/15 R4). */
@@ -352,8 +355,9 @@ object OutlineModel {
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
         later: Set<ChangeNode> = emptySet(),
         onlyLater: Boolean = false,
+        unresolved: Set<ChangeNode>? = null,
     ): List<SummaryPart> =
-        countedParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly, later, onlyLater)
+        countedParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly, later, onlyLater, unresolved)
             .ifEmpty { listOf(SummaryPart("No structural changes")) }
 
     /**
@@ -381,6 +385,7 @@ object OutlineModel {
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
         later: Set<ChangeNode> = emptySet(),
         onlyLater: Boolean = false,
+        unresolved: Set<ChangeNode>? = null,
     ): List<SummaryPart> {
         val usages = Usages(result, oldText, newText, whitespacePolicy)
         val counts = LinkedHashMap<String, Int>()
@@ -408,7 +413,7 @@ object OutlineModel {
         val reviewedPart = reviewParts(reviewedCount, markable.size, markable.count { it in laterSet })
         val note = if (result.status == Status.ANALYZED || result.status == Status.PARTIAL) listOfNotNull(result.analysisNote) else emptyList()
         val uncolored = listOfNotNull(
-            hiddenCount(result, hidden, markCommentOnly, reviewedSet, hideReviewed, rewriteOnly, laterSet, onlyLater).takeIf { it > 0 }?.let { "$it hidden" },
+            hiddenCount(result, hidden, markCommentOnly, reviewedSet, hideReviewed, rewriteOnly, laterSet, onlyLater, unresolved).takeIf { it > 0 }?.let { "$it hidden" },
         ) + reviewedPart + note
         return counts.filterValues { it > 0 }.map { (label, n) -> SummaryPart("$n $label", COLORED_TAGS.firstOrNull { it.text == label }) } +
             uncolored.map { SummaryPart(it) }
@@ -433,10 +438,11 @@ object OutlineModel {
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
         later: Set<ChangeNode> = emptySet(),
         onlyLater: Boolean = false,
+        unresolved: Set<ChangeNode>? = null,
     ): Int {
-        if (hidden.isEmpty() && !hideReviewed && !onlyLater) return 0
+        if (hidden.isEmpty() && !hideReviewed && !onlyLater && unresolved == null) return 0
         val usages = Usages(result, "", "", WhitespacePolicy.INSIGNIFICANT)
-        val filter = ReviewFilter(hideReviewed, identitySetOf(reviewed), onlyLater, identitySetOf(later))
+        val filter = ReviewFilter(hideReviewed, identitySetOf(reviewed), onlyLater, identitySetOf(later), unresolved?.let { identitySetOf(it) })
         fun count(node: ChangeNode): Int =
             (if (node.isReported && isHidden(node, hidden, usages.hasUsages(node), markCommentOnly, rewriteOnly = rewriteOnly, filter = filter)) 1 else 0) +
                 node.children.sumOf(::count)

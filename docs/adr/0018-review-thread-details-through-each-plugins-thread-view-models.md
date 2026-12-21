@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Review thread details go through each plugin's thread view models

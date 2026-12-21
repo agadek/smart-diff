@@ -250,8 +250,8 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
             assertEquals(
-                "after the review comments checkbox",
-                boxes.indexOf("Show review comments in the outline") + 1,
+                "after the review thread details checkbox (settings/01 R45, R46)",
+                boxes.indexOf("Show review thread details in the outline") + 1,
                 boxes.indexOf("Mark refactoring-only commits in the Git log"),
             )
 
@@ -284,6 +284,37 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("isModified follows the checkbox", configurable.isModified)
             configurable.apply()
             assertFalse("applying stores the setting", settings.reviewCommentMarks)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 29 R1 R2 the checkbox follows the comment marks checkbox`() {
+        // outline/29-review-thread-details R1, R2; settings/01-settings-page R46
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Show review thread details in the outline")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(
+                "right after the review comments checkbox",
+                boxes.indexOf("Show review comments in the outline") + 1,
+                boxes.indexOf("Show review thread details in the outline"),
+            )
+            val comments = findBox(panel, "Show review comments in the outline")
+            assertTrue(box.isEnabled)
+            comments.isSelected = false
+            assertFalse("enabled only with review comments", box.isEnabled)
+            comments.isSelected = true
+            assertTrue(box.isEnabled)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.reviewThreadDetails)
         } finally {
             configurable.disposeUIResources()
         }
