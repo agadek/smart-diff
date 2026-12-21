@@ -1,6 +1,6 @@
 # Relationship matching
 
-Status: implemented, 2026-11-04; R21 implemented, 2026-11-23
+Status: implemented, 2026-11-04; R21 implemented, 2026-11-23; R22 and R23 implemented, 2026-12-21
 
 **Description:** Improves how the declaration engine pairs renamed, reordered and kind-changed declarations, by scoring every option over the whole candidate graph and keeping ambiguous cases unpaired.
 
@@ -29,10 +29,13 @@ Status: implemented, 2026-11-04; R21 implemented, 2026-11-23
 - **R19** Changing a confidence threshold never changes which declarations are paired.
 - **R20** The default high threshold is chosen on the tuning split only, and a failed held-out check does not change it.
 - **R21** A field, property, variable or constant too short for the content score still pairs by content when it has an initializer and is otherwise the same on both sides.
+- **R22** A declaration whose name a new declaration took is paired with the added declaration that has its old code, when that rename scores clearly better than the same-name pair and has no close rival.
+- **R23** A removed and an added declaration pair as a medium-confidence rename when every use of the old name in the matched declarations became a use of the new name, and of no other.
 
 ## Out of scope
 
-- Grouping a rename with its usages.
+- Grouping a rename with its usages; R23 reads uses only as the evidence for a pair.
+- A declaration that took a removed declaration's name while the old declaration of that name was renamed the other way round, the mirror of R22.
 - Inlining.
 - Changes to the outline.
 - A label for a high-confidence rename other than rename candidate.

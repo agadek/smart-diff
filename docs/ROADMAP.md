@@ -24,7 +24,7 @@ Items marked *(gap review)* came from a comparison with [SemanticDiff](RESEARCH.
 | --- | --- |
 | [Close the open manual checks](#close-the-open-manual-checks) | Each feature's details file |
 | [Usability study sessions](#usability-validation) | [outline/06](specs/outline/06-usability-validation.md) (accepted) |
-| [Relationship recall](#relationship-recall) | [relationships/03](specs/relationships/03-relationship-matching.md), [relationships/05](specs/relationships/05-inlining-detection.md) |
+| [Relationship recall](#relationship-recall) | [relationships/03](specs/relationships/03-relationship-matching.md), [relationships/05](specs/relationships/05-inlining-detection.md), [declarations/05](specs/declarations/05-extraction-detection.md) R19 |
 | [Interface improvements](#interface-improvements) | [outline/15](specs/outline/15-compact-outline-header.md) to [outline/20](specs/outline/20-label-legend.md) (implemented) |
 | [Ruby](#ruby) | [Format coverage plan](FORMAT-COVERAGE.md) phase B5; not specified yet |
 | [Changes tree opening bugs](#changes-tree-opening-bugs) | Issues #111 and #144 |
@@ -62,7 +62,7 @@ Decided 2026-11-01 as the check that the outline meets its main goal. A small, r
 
 ### Relationship recall
 
-*(weak-point review)* The 0.5.0 benchmark run reported precision 1.000 and recall 0.966 (0.924 held-out), with 12 labelled relationships missed. The [2026-11-28 run](VALIDATION.md#2026-11-28-short-extraction-helpers-and-label-fixes) links short helpers that replaced their code with a call ([declarations/05](specs/declarations/05-extraction-detection.md) R18) and fixes three labels, for recall 0.992 (0.981 held-out) with no wrong pair. The 3 misses left need evidence the engine does not use: a condition extracted into a Kotlin property, a rename known only from its call site, and a new declaration that takes the old one's name. Each would be its own change, under the benchmark's `no-new-wrong-pairs` gate.
+*(weak-point review)* The 0.5.0 benchmark run reported precision 1.000 and recall 0.966 (0.924 held-out), with 12 labelled relationships missed. The [2026-11-28 run](VALIDATION.md#2026-11-28-short-extraction-helpers-and-label-fixes) links short helpers that replaced their code with a call ([declarations/05](specs/declarations/05-extraction-detection.md) R18) and fixes three labels, for recall 0.992 (0.981 held-out) with no wrong pair. The [2026-12-21 run](VALIDATION.md#2026-12-21-the-last-three-relationship-recall-misses) recovers those 3 (a condition extracted into a property, declarations/05 R19; a rename whose old name a new declaration took, relationships/03 R22; a rename known from its uses, R23) and fixes one label, for recall 0.980 (389 of 397, 0.960 held-out) on the 666-case list with no wrong pair. Still missed are 8 pairs in 5 held-out cases labelled since: a value moved and renamed out of a removed object, two helpers split out of one function, an extraction found from only one of its two sources, a helper unified from two functions, and a Builder property renamed with its default changed.
 
 ### Interface improvements
 

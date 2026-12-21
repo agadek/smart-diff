@@ -111,6 +111,12 @@ object ExtractionDetector {
 
     private val TARGET_KINDS = setOf(DeclarationKind.METHOD, DeclarationKind.FUNCTION)
 
+    /**
+     * Fields and properties, targets only under the rule for short helpers, by their initializer or getter
+     * (declarations/05 R19): without the use that replaced the code, a value matches by chance.
+     */
+    private val VALUE_TARGET_KINDS = setOf(DeclarationKind.FIELD, DeclarationKind.PROPERTY)
+
     /** The declarations that own code and can therefore lose or gain it. */
     private val CODE_OWNER_KINDS = setOf(
         DeclarationKind.METHOD, DeclarationKind.FUNCTION, DeclarationKind.CONSTRUCTOR,
@@ -168,7 +174,12 @@ object ExtractionDetector {
         }
         val targets = bodies.filter { it.tokens.size >= MIN_TOKENS }
         // declarations/05 R18: a short helper links only where a call to it replaced its code (§4.4a).
-        val short = bodies.filter { it.tokens.size in MIN_TILE until MIN_TOKENS }
+        // declarations/05 R19: a field or property links only that way too, by the code after its name, whatever its length.
+        val values = matching.added.filter { it.kind in VALUE_TARGET_KINDS && it.children.isEmpty() }.mapNotNull { declaration ->
+            val after = afterName(declaration) ?: return@mapNotNull null
+            keys.significant(declaration) { it >= after }?.takeIf { it.size >= MIN_TILE }?.let { Target(declaration, it) }
+        }
+        val short = bodies.filter { it.tokens.size in MIN_TILE until MIN_TOKENS } + values
         if (targets.isEmpty() && short.isEmpty()) return emptyList()
         val candidates = matching.matches.filter { it.old.kind in CODE_OWNER_KINDS && changed(it) }
         if (candidates.isEmpty()) return emptyList()
@@ -258,6 +269,14 @@ object ExtractionDetector {
         val addedPairs: Map<Long, Int> by lazy { pairs(tokens.keys, tokens.keys.indices.filter { added[it] }.toIntArray()) }
     }
 
+    /** Where the code after [declaration]'s name starts: the end of its first own token that writes the name. */
+    private fun afterName(declaration: Declaration): Int? {
+        if (declaration.name.isEmpty() || declaration.ownTokenStarts.size != declaration.ownTokens.size) return null
+        val index = declaration.ownTokens.indexOfFirst { it.kind == TokenKind.OTHER && it.text == declaration.name }
+        if (index < 0) return null
+        return declaration.ownTokenStarts[index] + declaration.ownTokens[index].text.length
+    }
+
     /** §4.6: whether the source's removed tokens have enough of the target's adjacent token pairs to be worth tiling. */
     private fun overlaps(target: Target, source: Source): Boolean = sharesPairs(target.pairs, source.removedPairs)
 
@@ -295,9 +314,10 @@ object ExtractionDetector {
     }
 
     /**
-     * §4.4a: the links of short helpers (declarations/05 R18). A helper links to a source when one run of its body, at
-     * least [MIN_TILE] tokens, is removed code of the source, and the source's new version has the helper's name in the
-     * gap that run left. A run of [MIN_TILE] tokens is always more than half of a body under [MIN_TOKENS].
+     * §4.4a: the links of short helpers (declarations/05 R18) and of fields and properties (R19). A helper links to a
+     * source when one run of its body, at least [MIN_TILE] tokens, is removed code of the source, and the source's new
+     * version has the helper's name in the gap that run left. A run of [MIN_TILE] tokens is always more than half of a
+     * body under [MIN_TOKENS]; a field's or property's tokens are the code after its name.
      */
     private fun shortLinks(short: List<Target>, sources: List<Source>, keys: Keys, budget: Budget): List<Extraction> {
         val found = mutableListOf<Extraction>()
@@ -458,6 +478,18 @@ object ExtractionDetector {
      * first, then split at a point on an optimal path and align both halves.
      */
     internal fun removed(old: IntArray, new: IntArray, budget: Budget): BooleanArray = alignment(old, new, budget).first
+
+    /**
+     * For each of [old], the index of the [new] token the plain alignment of §4.3 keeps it as, or -1 for a deleted one;
+     * null when the alignment would take [budget] over its limit. The matcher reads renames from their uses with it
+     * (relationships/03 R23).
+     */
+    internal fun alignedNew(old: IntArray, new: IntArray, budget: Budget): IntArray? =
+        try {
+            alignment(old, new, budget).second
+        } catch (e: OverBudget) {
+            null
+        }
 
     /** The alignment's deleted tokens and, for each kept old token, the new index it is aligned to (or -1). */
     private fun alignment(old: IntArray, new: IntArray, budget: Budget): Pair<BooleanArray, IntArray> {

@@ -246,13 +246,48 @@ object DeclarationMatcher {
             }
         }
 
+        // M5, a reused name (relationships/03 R22): an M1 pair of one name whose new body is another declaration's,
+        // while an added sibling of the same kind has the old body, is a rename to that sibling, and the new
+        // declaration of the old name is added. The context feature reads the pairs of M1 to M4b as they were.
+        val renameScores = IdentityHashMap<Declaration, Double>()
+        val beforeReuse = IdentityHashMap<Declaration, Declaration>().apply {
+            for ((o, pair) in pairs) put(o, pair.first)
+        }
+        for ((oldContainer, newContainer) in matchedContainers()) {
+            cancellation.checkCanceled()
+            val oldChildren = oldContainer?.children ?: old.topLevel
+            val newChildren = newContainer?.children ?: new.topLevel
+            // The unpaired declarations of the container by kind, worked out once and kept up to date after each swap.
+            val removedByKind = oldChildren.filter { it !in pairs && it !in uncertainOld }.groupBy { it.kind }
+            val addedByKind = newChildren.filter { it !in newMatched && it !in uncertainNew }
+                .groupByTo(HashMap()) { it.kind }
+            for (o in oldChildren) {
+                val (n, rule) = pairs[o] ?: continue
+                if (rule != MatchRule.IDENTITY || o.children.isNotEmpty() || n.children.isNotEmpty()) continue
+                if (content(o) == content(n)) continue
+                val removed = removedByKind[o.kind].orEmpty()
+                val added = addedByKind[o.kind] ?: continue
+                val reuse = similarity.reusedName(o, n, removed, added, beforeReuse) ?: continue
+                // A new declaration of the old name that calls the target, or a target of the same name (an overload),
+                // is an extraction or a delegation, not a reused name: extraction detection links it instead.
+                val target = reuse.first
+                if (target.name == o.name || n.ownTokens.any { it.kind == TokenKind.OTHER && it.text == target.name }) continue
+                pairs[o] = reuse.first to MatchRule.RENAME_CANDIDATE
+                renameScores[o] = reuse.second
+                newMatched -= n
+                newMatched += reuse.first
+                // The target is paired now; the new declaration of the old name is added and joins M5's pool.
+                added -= target
+                added += n
+            }
+        }
+
         // M5: in each pair of matched containers and at the top level, removed and added declarations of one kind with
         // similar content. Containers come before their children, so the members of a renamed class are paired too.
         // The context feature reads only the pairs of M1, M2, M3 and M4b, so it never depends on M5's own output.
         val earlierMatches = IdentityHashMap<Declaration, Declaration>().apply {
-            for ((o, pair) in pairs) put(o, pair.first)
+            for ((o, pair) in pairs) if (o !in renameScores) put(o, pair.first)
         }
-        val renameScores = IdentityHashMap<Declaration, Double>()
         val lowTies = mutableListOf<LowTie>()
         val containers = matchedContainers()
         while (containers.isNotEmpty()) {
@@ -280,6 +315,16 @@ object DeclarationMatcher {
                 }
             }
         }
+
+        // M5, a rename known from its uses (relationships/03 R23): a removed and an added declaration that the
+        // content score left apart pair when every use of the old name in the matched declarations became a use of the
+        // new name, and of no other.
+        for ((o, n) in CallSiteRenames.find(oldSide, newSide, pairs, newMatched, uncertainOld.keys, uncertainNew.keys, cancellation)) {
+            pairs[o] = n to MatchRule.RENAME_CANDIDATE
+            renameScores[o] = CALL_SITE_SCORE
+            newMatched += n
+        }
+        lowTies.removeAll { it.old in pairs || it.new in newMatched }
 
         // A pair the policy calls low is shown as added and removed (relationships/02 R13). For its members it is an
         // unmatched container: they keep the pair M1 to M5 found and get a MOVE when their container differs, instead of
@@ -496,20 +541,7 @@ object DeclarationMatcher {
             val scores = Array(olds.size) { i ->
                 DoubleArray(news.size) { j ->
                     cancellation.checkCanceled()
-                    val content = content(olds[i], news[j])
-                    val name = name(olds[i], news[j])
-                    val parameters = dice(parameters(olds[i].signature), parameters(news[j].signature))
-                    val context = if (sameNeighbour(olds[i], news[j], earlier)) 1.0 else 0.0
-                    val order = order(olds[i], news[j])
-                    if (duplicateOld[i] || duplicateNew[j]) {
-                        // The same body on this side makes content unable to identify this declaration (R7): the
-                        // other features are renormalised to sum to 1.
-                        val other = WEIGHTS[1] + WEIGHTS[2] + WEIGHTS[3] + WEIGHTS[4]
-                        (WEIGHTS[1] * name + WEIGHTS[2] * parameters + WEIGHTS[3] * context + WEIGHTS[4] * order) / other
-                    } else {
-                        WEIGHTS[0] * content + WEIGHTS[1] * name + WEIGHTS[2] * parameters +
-                            WEIGHTS[3] * context + WEIGHTS[4] * order
-                    }
+                    renameScore(olds[i], news[j], earlier, duplicate = duplicateOld[i] || duplicateNew[j])
                 }
             }
             val names = Array(olds.size) { i -> DoubleArray(news.size) { j -> name(olds[i], news[j]) } }
@@ -566,6 +598,56 @@ object DeclarationMatcher {
 
         private fun transpose(scores: Array<DoubleArray>): Array<DoubleArray> =
             Array(scores[0].size) { j -> DoubleArray(scores.size) { i -> scores[i][j] } }
+
+        /**
+         * R22: the added declaration that [o], paired by M1 with [n] of its own name, is renamed to, with its rename
+         * score; null unless one of [added] scores at least [RENAME_THRESHOLD], beats the same-name pair's score by
+         * [ASSIGNMENT_MARGIN], and beats by the same margin every other of [added] for [o] and every one of [removed] for
+         * itself. A body that another declaration of [added] or [removed] repeats never decides (R7).
+         */
+        fun reusedName(
+            o: Declaration,
+            n: Declaration,
+            removed: List<Declaration>,
+            added: List<Declaration>,
+            earlier: Map<Declaration, Declaration>,
+        ): Pair<Declaration, Double>? {
+            if (added.isEmpty() || added.size.toLong() * (removed.size + 1) > MAX_SIMILARITY_PAIRS) return null
+            val scores = added.map { renameScore(o, it, earlier) }
+            val best = scores.indices.maxByOrNull { scores[it] } ?: return null
+            val target = added[best]
+            val score = scores[best]
+            if (score < RENAME_THRESHOLD || score < renameScore(o, n, earlier) + ASSIGNMENT_MARGIN) return null
+            if (scores.indices.any { it != best && scores[it] > score - ASSIGNMENT_MARGIN }) return null
+            if (removed.any { renameScore(it, target, earlier) > score - ASSIGNMENT_MARGIN }) return null
+            val targetBag = bigrams(target).bag
+            val oldBag = bigrams(o).bag
+            if ((added - target).any { bigrams(it).bag == targetBag } || removed.any { bigrams(it).bag == oldBag }) return null
+            return target to score
+        }
+
+        /**
+         * The rename score of one edge (relationships/03, `Score for rename candidates`). With [duplicate], the same body
+         * on one side makes content unable to identify the declaration (R7), so the other features are renormalised to
+         * sum to 1.
+         */
+        private fun renameScore(
+            o: Declaration,
+            n: Declaration,
+            earlier: Map<Declaration, Declaration>,
+            duplicate: Boolean = false,
+        ): Double {
+            val name = name(o, n)
+            val parameters = dice(parameters(o.signature), parameters(n.signature))
+            val context = if (sameNeighbour(o, n, earlier)) 1.0 else 0.0
+            val order = order(o, n)
+            if (duplicate) {
+                val other = WEIGHTS[1] + WEIGHTS[2] + WEIGHTS[3] + WEIGHTS[4]
+                return (WEIGHTS[1] * name + WEIGHTS[2] * parameters + WEIGHTS[3] * context + WEIGHTS[4] * order) / other
+            }
+            return WEIGHTS[0] * content(o, n) + WEIGHTS[1] * name + WEIGHTS[2] * parameters +
+                WEIGHTS[3] * context + WEIGHTS[4] * order
+        }
 
         /** Overloads: the parameter types (as a bag) and the content weigh the same, as before this feature (R8). */
         fun overload(o: Declaration, n: Declaration): Double =
@@ -784,6 +866,81 @@ object DeclarationMatcher {
         }
     }
 
+    /**
+     * Renames known from their uses (relationships/03 R23). The old name of a removed declaration is declared once on
+     * the old side and nowhere on the new side; the new name of an added one is declared once on the new side and
+     * nowhere on the old side. They pair when the two have the same kind and matched containers, at least one use of
+     * the old name in a matched declaration was replaced, and every such use is deleted by the token alignment and has
+     * the new name, and no other new name, in the gap it left. Each declaration pairs at most once; one with two
+     * possible partners stays unpaired. Containers are not paired this way.
+     */
+    private object CallSiteRenames {
+        fun find(
+            oldSide: Side,
+            newSide: Side,
+            pairs: Map<Declaration, Pair<Declaration, MatchRule>>,
+            newMatched: Set<Declaration>,
+            uncertainOld: Set<Declaration>,
+            uncertainNew: Set<Declaration>,
+            cancellation: Cancellation,
+        ): List<Pair<Declaration, Declaration>> {
+            val oldNames = oldSide.tree.all.groupingBy { it.name }.eachCount()
+            val newNames = newSide.tree.all.groupingBy { it.name }.eachCount()
+            val removedByName = oldSide.tree.all
+                .filter { it !in pairs && it !in uncertainOld && it.children.isEmpty() && it.name.isNotEmpty() }
+                .filter { oldNames[it.name] == 1 && it.name !in newNames }
+                .associateBy { it.name }
+            if (removedByName.isEmpty()) return emptyList()
+            val addedByName = newSide.tree.all
+                .filter { it !in newMatched && it !in uncertainNew && it.children.isEmpty() && it.name.isNotEmpty() }
+                .filter { newNames[it.name] == 1 && it.name !in oldNames }
+                .associateBy { it.name }
+            if (addedByName.isEmpty()) return emptyList()
+
+            val ids = HashMap<String, Int>()
+            fun texts(d: Declaration): List<String> =
+                d.ownTokens.filter { it.kind == TokenKind.OTHER && it.text.isNotEmpty() }.map { it.text }
+            fun keys(texts: List<String>): IntArray = IntArray(texts.size) { ids.getOrPut(texts[it]) { ids.size } }
+
+            val budget = ExtractionDetector.Budget(ExtractionDetector.MAX_WORK, cancellation)
+            val partner = IdentityHashMap<Declaration, Declaration>()
+            val refused = identitySet()
+            for (o in oldSide.tree.all) {
+                val n = pairs[o]?.first ?: continue
+                cancellation.checkCanceled()
+                val oldTexts = texts(o)
+                if (oldTexts.none { it in removedByName }) continue
+                val newTexts = texts(n)
+                val aligned = ExtractionDetector.alignedNew(keys(oldTexts), keys(newTexts), budget) ?: return emptyList()
+                for ((i, text) in oldTexts.withIndex()) {
+                    val r = removedByName[text] ?: continue
+                    if (aligned[i] >= 0) {
+                        refused += r
+                        continue
+                    }
+                    var before = -1
+                    for (k in i - 1 downTo 0) if (aligned[k] >= 0) { before = aligned[k]; break }
+                    var after = newTexts.size
+                    for (k in i + 1 until aligned.size) if (aligned[k] >= 0) { after = aligned[k]; break }
+                    val inGap = (before + 1 until after).mapNotNull { addedByName[newTexts[it]] }.distinct()
+                    val a = inGap.singleOrNull()
+                    if (a == null || (partner[r] ?: a) !== a) refused += r else partner[r] = a
+                }
+            }
+            val found = partner.filterKeys { it !in refused }
+            val claims = IdentityHashMap<Declaration, Int>().apply { found.values.forEach { merge(it, 1, Int::plus) } }
+            return oldSide.tree.all.mapNotNull { r ->
+                val a = found[r] ?: return@mapNotNull null
+                if (claims[a] != 1 || r.kind != a.kind) return@mapNotNull null
+                val oldParent = oldSide.parent(r)
+                val newParent = newSide.parent(a)
+                val sameContainer = if (oldParent == null || newParent == null) oldParent == null && newParent == null
+                else pairs[oldParent]?.first === newParent
+                if (sameContainer) r to a else null
+            }
+        }
+    }
+
     private fun identitySet(): MutableSet<Declaration> = java.util.Collections.newSetFromMap(IdentityHashMap())
 
     /** Overloads pair from this similarity of parameter types and content up. */
@@ -791,6 +948,12 @@ object DeclarationMatcher {
 
     /** Removed and added declarations pair as rename candidates from this content similarity up. */
     private const val RENAME_THRESHOLD = 0.7
+
+    /**
+     * The score of a rename known from its uses (R23): the rename floor, so the default policy calls it medium and the
+     * reference pass, which groups only high renames, leaves it alone.
+     */
+    internal const val CALL_SITE_SCORE = RENAME_THRESHOLD
 
     /** Groups with more possible pairs than this are not compared, to keep matching fast. */
     private const val MAX_SIMILARITY_PAIRS = 10_000L

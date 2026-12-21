@@ -1,6 +1,6 @@
 # Relationship matching: details
 
-Status: implemented, 2026-11-04; R21 implemented, 2026-11-23
+Status: implemented, 2026-11-04; R21 implemented, 2026-11-23; R22 and R23 implemented, 2026-12-21
 
 Feature: [Relationship matching](03-relationship-matching.md)
 
@@ -51,6 +51,25 @@ Each edge gets a score from 0 to 1:
 **Short initialized values (R21).** The content feature is 0 when either side has fewer than `MIN_CONTENT` (6) tokens, names masked, so an empty method cannot pair by its braces. That floor also hides short fields: Python's `max_size = 7` has two tokens, `=` and `7`, and Kotlin's `const val LIMIT = 3` has four, so a renamed class variable or constant shows as removed and added, while Java's `static final int LIMIT = 3;` has six and pairs. For a declaration of kind `FIELD`, `PROPERTY`, `VARIABLE` or `CONSTANT` on both sides, under the floor, content is 1 when the two bigram bags are equal and contain a pair that starts with `=` (an initializer with a value), and 0 otherwise. A partly similar short value never counts, and a field without an initializer, such as `private int count;` or Python's `name: str`, stays unpaired by content, because a field replaced by another of the same type is common. Same-body groups (R7) still apply: when two removed or two added fields in a group share the value, content is not used for them.
 
 **Same-body groups (R7).** When a declaration in a group has at least one other declaration on its own side with the same bigram bag — the same multiset of adjacent token pairs, names masked, that the content feature uses — content cannot tell the candidates apart. A single old and a single new declaration with the same body is not a duplicate: content does identify that one pair. For an edge that touches such a declaration the content weight becomes 0 and the other weights are renormalised to sum to 1: name 0.18, parameter types 0.29, context 0.18, order 0.35. Edges that touch no duplicated body keep the normal weights. Without the renormalisation the remaining evidence could reach only 0.17 and a duplicate body could never be paired, which contradicts today's behaviour and R7's "not by content alone". With it, a duplicate body pairs only when name, signature or position is clear.
+
+**A reused name (R22).** M1 pairs two declarations of one key whatever their bodies, so a test renamed to `httpWithExcessiveStatusLine` while a new test takes its old name `httpWithExcessiveHeaders` pairs the two `httpWithExcessiveHeaders` and leaves the renamed test added (okhttp `7ef4fb4`). After M4b and before M5, in each pair of matched containers and at the top level, every M1 pair `(o, n)` of declarations without children whose content differs is scored as a rename edge, with the weights above, against each added declaration of the same kind in the new container that is unmatched and not uncertain. The best of them, `t`, takes `o` as a rename candidate when:
+
+1. its score reaches the floor `RENAME_THRESHOLD` (0.7);
+2. it beats the score of the same-name pair `(o, n)`, scored as a rename edge, name 1 included, by `MARGIN` (0.1);
+3. it beats every other added option of `o` by `MARGIN`, and every removed declaration of the same kind in the old container scores no closer than `MARGIN` to `t`;
+4. no other added option has `t`'s bigram bag, and no removed declaration has `o`'s (R7);
+5. `t`'s name is not `o`'s, and no own token of `n` writes `t`'s name. A new `n` that calls `t` is an extraction or a delegation, such as `render` calling an extracted `renderLines` or an overload forwarding to its replacement; extraction detection links those, and pairing `o` with `t` would be a wrong rename.
+
+`n` is then added and goes into M5's pool with the other added declarations, so it can still pair with a removed one. The pair's confidence comes from its score, as for any rename. The context feature reads the M1 to M4b pairs as they stood before this step, and M5's context reads them without the reused-name pairs, so neither step depends on its own output. Only containers' leaves are re-paired: a class that took another's name keeps its members' pairs. The mirror case, a renamed declaration taking a removed declaration's name, is not handled; it was not seen in the corpus.
+
+**A rename known from its uses (R23).** A method renamed and rewritten, such as moshi's `skipTo(String)` becoming `skipToEndOfBlockComment()` (`5a46cd6`), shares too little content to pair. Its one call site does link the two: `!skipTo("*/")` became `!skipToEndOfBlockComment()`. After M5, the matcher pairs a removed declaration `r` with an added declaration `a` when:
+
+1. neither has children, both have the same kind, and their containers are matched to each other (or both are top level);
+2. `r`'s name is the name of no other old declaration and of no new declaration; `a`'s name is the name of no other new declaration and of no old declaration;
+3. at least one own token of a matched declaration's old version writes `r`'s name, and for every such token the plain alignment of extraction detection §4.3, on the texts of the tokens that are neither whitespace, comments nor separators, deletes it and the gap it leaves in the new version (after the new token aligned to the last kept old token before it, and before the one aligned to the first kept old token after it) holds `a`'s name and no other qualifying added name;
+4. `a` is claimed by no other removed declaration.
+
+The pair's score is `RENAME_THRESHOLD` (0.7), with `Name` and `Score` evidence, so the default policy calls it medium: the content score that would make it high does not exist, and the reference pass, which groups only high renames, adds no usages (relationships/04). Raising `medium` makes it low, shown as removed and added, without changing which declarations pair (R19). A low-confidence tie of either declaration from M5 is dropped once they pair. The alignment shares one work budget per file, `MAX_WORK` of extraction detection (§4.5); when it runs out, no rename is found this way. Uses in removed or uncertain declarations are not read.
 
 ### Score for overloads (M3)
 
@@ -123,7 +142,7 @@ The host's cancellation stops the match at the next cancellation check, so a com
 
 ### Engine version
 
-`DeclarationEngine.VERSION` goes from 8 to 9, because the assignment's work limit and a low container pair's members change the result (R18). R21 raises it from 24 to 25.
+`DeclarationEngine.VERSION` goes from 8 to 9, because the assignment's work limit and a low container pair's members change the result (R18). R21 raises it from 24 to 25. R22 and R23, with extraction detection's R19, raise it from 28 to 29.
 
 ## Tests
 
@@ -147,3 +166,5 @@ The host's cancellation stops the match at the next cancellation check, so a com
 | R19 | `RelationshipMatchingTest`: the same pair set under a raised and a lowered `medium`, and under a raised `high`; a low container pair's members keep their pairs and get `MOVE` |
 | R20 | `RelationshipTuningTest`: the tuning run over the tuning split only; the held-out run uses the fixed value; a failed held-out check leaves the value unchanged |
 | R21 | `RelationshipMatchingTest` `R21 a field whose short value is the same on both sides pairs as a rename` and `R21 a short value that differs, or a short method body, does not pair`; `PythonRecallTest` `R21 a renamed class variable with a short value is a rename`; the Python `field-rename-*` benchmark cases and the Kotlin `Exposed-865749f-ReplaceExamples` commit |
+| R22 | `RecallMissesTest` `R22 a renamed test whose old name a new test took is a rename` and `R22 a same-name pair stays when no added declaration is clearly closer` and `R22 a method that calls the added one is an extraction, not a reused name`; the Kotlin `okhttp-7ef4fb4-CallTest` commit |
+| R23 | `RecallMissesTest` `R23 a method renamed and rewritten pairs by its replaced call`, `R23 a removed name still used, or used beside another new name, does not pair` and `R23 a raised medium threshold makes a call-site rename low`; the Java `moshi-5a46cd6-JsonUtf8Reader` commit |

@@ -115,4 +115,49 @@ class ShortExtractionTest : BasePlatformTestCase() {
 
         assertEquals(listOf("summary -> isEmpty"), extractions("kotlin", "Cart.kt", old, new))
     }
+
+    fun `test R19 a Kotlin extension property whose getter replaced a condition links to it`() {
+        // declarations/05-extraction-detection R19
+        val old = """
+            object Provider {
+                fun update(where: Boolean?, dialect: Dialect) {
+                    if (where != null && (dialect as H2Dialect).h2Mode != H2Dialect.Mode.Oracle) {
+                        throw IllegalStateException()
+                    }
+                }
+            }
+        """.trimIndent()
+        val new = """
+            object Provider {
+                private val Dialect.isH2Oracle: Boolean
+                    get() = h2Mode == H2Dialect.Mode.Oracle
+
+                fun update(where: Boolean?, dialect: Dialect) {
+                    if (where != null && !dialect.isH2Oracle) {
+                        throw IllegalStateException()
+                    }
+                }
+            }
+        """.trimIndent()
+
+        assertEquals(listOf("update -> isH2Oracle"), extractions("kotlin", "Provider.kt", old, new))
+    }
+
+    fun `test R19 a Java constant that replaced a call links to it`() {
+        // declarations/05-extraction-detection R19
+        val old = "class Reader {\n    boolean skip(Source source) {\n        return source.indexOf(ByteString.encodeUtf8(\"*/\")) != -1;\n    }\n}\n"
+        val new = "class Reader {\n    private static final ByteString CLOSE = ByteString.encodeUtf8(\"*/\");\n" +
+            "    boolean skip(Source source) {\n        return source.indexOf(CLOSE) != -1;\n    }\n}\n"
+
+        assertEquals(listOf("skip -> CLOSE"), extractions("JAVA", "Reader.java", old, new))
+    }
+
+    fun `test R19 a property whose code was removed but which is not used in its place stays added`() {
+        // declarations/05-extraction-detection R19
+        val old = "class Cart(val items: List<Int>) {\n    fun summary(): String =\n        if (items.size == 0) \"none\" else \"some\"\n}\n"
+        val new = "class Cart(val items: List<Int>) {\n    fun summary(): String = \"some\"\n\n" +
+            "    private val isEmpty: Boolean get() = items.size == 0\n}\n"
+
+        assertEquals(emptyList<String>(), extractions("kotlin", "Cart.kt", old, new))
+    }
 }
