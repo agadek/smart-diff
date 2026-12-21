@@ -60,7 +60,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [02 Change classification](declarations/02-change-classification.md) | implemented, 2026-10-21 |
 | [03 Rename candidates](declarations/03-rename-candidates.md) | implemented, 2026-10-22 |
 | [04 Kind changes](declarations/04-kind-changes.md) | implemented, 2026-10-23 |
-| [05 Extraction detection](declarations/05-extraction-detection.md) | implemented, 2026-10-23 |
+| [05 Extraction detection](declarations/05-extraction-detection.md) | implemented, 2026-10-23; R19 2026-12-21 |
 | [06 Change labels](declarations/06-change-labels.md) | implemented, 2026-11-04 (`usages renamed` with 04) |
 | [07 Kotlin and Scala formatting](declarations/07-kotlin-scala-formatting.md) | implemented, 2026-11-16 |
 | [08 Opt-in equivalence rules](declarations/08-equivalence-rules.md) | implemented, 2026-11-17 |
@@ -177,7 +177,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | --- | --- |
 | [01 Relationship benchmark](relationships/01-relationship-benchmark.md) | implemented, 2026-11-02 (usage labels and R44 with 04) |
 | [02 Relationship model](relationships/02-relationship-model.md) | implemented, 2026-11-04 (reference evidence with 04) |
-| [03 Relationship matching](relationships/03-relationship-matching.md) | implemented, 2026-11-04; R21 2026-11-23 |
+| [03 Relationship matching](relationships/03-relationship-matching.md) | implemented, 2026-11-04; R21 2026-11-23; R22, R23 2026-12-21 |
 | [04 Rename grouping](relationships/04-rename-grouping.md) | implemented, 2026-11-28 |
 | [05 Inlining detection](relationships/05-inlining-detection.md) | implemented, 2026-11-08; R21 2026-11-23 |
 | [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09 |

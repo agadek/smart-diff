@@ -1,6 +1,6 @@
 # Extraction detection
 
-Status: implemented, 2026-10-23; R17 added 2026-11-13; R18 added 2026-11-28
+Status: implemented, 2026-10-23; R17 added 2026-11-13; R18 added 2026-11-28; R19 added 2026-12-21
 
 **Description:** Links an [added](../../GLOSSARY.md#added) method or function to the code it was extracted from, when that code was removed from a [changed](../../GLOSSARY.md#changed) declaration in the same file.
 
@@ -26,11 +26,13 @@ Status: implemented, 2026-10-23; R17 added 2026-11-13; R18 added 2026-11-28
 - **R16** A file that would take too much work is not checked for extractions.
 - **R17** Code still counts as removed when the source's new version keeps only scattered tokens of it, such as the call that replaced it; a run of at least 5 tokens the new version still has stays kept.
 - **R18** A body with 5 to 9 tokens is an extraction from a source when a run of at least 5 of its tokens is code removed from the source, and the source's new version calls it in that place.
+- **R19** An added field or property is an extraction from a source when a run of at least 5 tokens of the code after its name is code removed from the source, and the source's new version uses its name in that place.
 
 ## Out of scope
 
 - Code extracted to another file.
-- Code extracted into a lambda, a local function or a variable.
+- Code extracted into a lambda, a local function or a local variable.
+- A field or property linked by the share of its code alone, without the use that replaced the code.
 - Inline Method, the reverse refactoring.
 
 ## References
