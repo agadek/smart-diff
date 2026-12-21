@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui.review
 
 import com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel
 import com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsModel
+import com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorInlaysModel
 import com.intellij.diff.util.LineRange
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.editor.Editor
@@ -52,6 +53,18 @@ internal object ReviewCommentsAdapter {
      */
     fun commentedLines(editor: Editor): Set<Int>? = guarded(null) { Models.commentedLines(editor) }
 
+    /**
+     * The inlays the plugin's editor model holds for [editor], one per thread it knows there, shown or hidden, plus its
+     * drafts and new-comment editors; null when [editor] is not a review editor or its model has no inlays (outline/29
+     * details §1). Each keeps the plugin's own inlay object, which only that plugin's [ReviewThreadSource] reads. It runs
+     * under the source's own [feature], so a missing or changed inlay class turns off only that plugin's thread details
+     * and leaves the comment marks of outline/28 (outline/29 R22).
+     */
+    fun inlays(editor: Editor, feature: GuardedFeature): List<ReviewInlay>? {
+        if (!reviewPluginEnabled()) return null
+        return ApiGuard.run(feature, fallback = { null }) { Models.inlays(editor) }
+    }
+
     /** Shows the review threads on [line] of [editor] when they are hidden and hides them otherwise, as their gutter icon does (outline/28 R12). */
     fun toggleThreads(editor: Editor, line: Int) = guarded(Unit) { Models.toggle(editor, line) }
 
@@ -72,6 +85,11 @@ internal object ReviewCommentsAdapter {
         fun commentedLines(editor: Editor): Set<Int>? {
             val model = model(editor) ?: return null
             return (model as? CodeReviewEditorGutterControlsModel)?.gutterControlsState?.value?.linesWithComments.orEmpty()
+        }
+
+        fun inlays(editor: Editor): List<ReviewInlay>? {
+            val model = model(editor) as? CodeReviewEditorInlaysModel<*> ?: return null
+            return model.inlays.value.map { ReviewInlay(it, it.line.value) }
         }
 
         fun toggle(editor: Editor, line: Int) {
@@ -103,3 +121,6 @@ internal object ReviewCommentsAdapter {
         private fun lineRange(lines: IntRange): LineRange = LineRange(lines.first, lines.last + 1)
     }
 }
+
+/** One inlay of a review editor: the plugin's own inlay [model], and its 0-based [line], null while it is not mapped to the editor. */
+class ReviewInlay(val model: Any, val line: Int?)

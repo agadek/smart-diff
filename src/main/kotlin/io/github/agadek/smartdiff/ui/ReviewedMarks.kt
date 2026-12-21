@@ -107,15 +107,18 @@ class Reviewed(
 
 /**
  * Which changes the review filters hide: with [hideReviewed] the [reviewed] ones, with [onlyLater] every one that is not
- * in [later] (outline/12 R12, outline/26 R24).
+ * in [later] (outline/12 R12, outline/26 R24), and while [unresolved] is given every one that is not in it (Show Only
+ * Unresolved Comments, outline/29 R16, R25). Each rule hides on its own, so a change is shown only when it passes all.
  */
 class ReviewFilter(
     val hideReviewed: Boolean,
     val reviewed: Set<ChangeNode>,
     val onlyLater: Boolean = false,
     val later: Set<ChangeNode> = emptySet(),
+    val unresolved: Set<ChangeNode>? = null,
 ) {
-    fun hides(node: ChangeNode): Boolean = (hideReviewed && node in reviewed) || (onlyLater && node !in later)
+    fun hides(node: ChangeNode): Boolean =
+        (hideReviewed && node in reviewed) || (onlyLater && node !in later) || (unresolved != null && node !in unresolved)
 }
 
 /**

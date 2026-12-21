@@ -125,6 +125,10 @@ object SettingHelp {
             on = "In a diff opened from a GitHub pull request or a GitLab merge request, each outline row whose code has review threads ends with a comment icon and the number of commented lines, and the status line counts them. \"Next Commented Change\", \"Previous Commented Change\" and \"Show Review Threads\" are in the outline's context menu.",
             off = "The outline shows no comment marks and no comment actions, as before this feature.",
         ),
+        "Show review thread details in the outline" to ToggleHelp(
+            on = "A comment mark counts the review threads on the row's code, resolved ones included, and shows the number of unresolved threads in the accent colour; its tooltip lists each thread's author and first line. The status line counts the unresolved threads, \"Next Unresolved Comment\" and \"Previous Unresolved Comment\" step through them, and the filter menu's \"Show Only Unresolved Comments\" hides every other row. Enabled only while \"Show review comments in the outline\" is on.",
+            off = "Comment marks count the commented lines in grey, as before this feature.",
+        ),
         "Mark refactoring-only commits in the Git log" to ToggleHelp(
             on = "When every change of the commit selected in the Git log is a move, a rename candidate, a renamed usage, or a formatting-only, comment-only or rewrite-only change, its commit details start with a `Refactoring only` row that counts the files and names the labels found. It is decided from the summaries the commit details already show, only for the selected commit.",
             off = "The commit details show only the changed files, as before this feature.",

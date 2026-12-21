@@ -30,8 +30,8 @@ Status: implemented, 2026-12-14
 
 ## Out of scope
 
-- Resolved or unresolved state, the number of threads or comments, the authors and the comment text: the plugins share none of them through a public or plugin-neutral API ([ADR 0017](../../adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)).
-- A "with comments" option in the change type filter.
+- Resolved or unresolved state, the number of threads or comments, the authors and the comment text: the plugins share none of them through a public or plugin-neutral API ([ADR 0017](../../adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)); [outline/29](29-review-thread-details.md) adds them through each plugin's own classes.
+- A "with comments" option in the change type filter; [outline/29](29-review-thread-details.md) R15 adds "Show Only Unresolved Comments".
 - Comment marks in the Changes tree and the review trees, and on the other file of a [cross-file move](../../GLOSSARY.md#cross-file-move).
 - SMART Diff's own comment popup for reading, replying and resolving.
 - The unified diff viewer, the merge window and three-sided diffs.
@@ -41,5 +41,6 @@ Status: implemented, 2026-12-14
 - [Details: design and tests](28-comment-marks-details.md)
 - [Comment on a change](27-comment-on-a-change.md), [ADR 0017](../../adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)
 - [UI idea 7](../../UI-IDEAS.md#7-pr-comments-in-smart-diff), step 2
+- [Review thread details in the outline](29-review-thread-details.md), which builds on these marks
 - [Review navigation](16-review-navigation.md), [find in the outline](18-find-in-outline.md), [reviewed marks](12-reviewed-marks.md)
 - [Settings page](../settings/01-settings-page.md) R44

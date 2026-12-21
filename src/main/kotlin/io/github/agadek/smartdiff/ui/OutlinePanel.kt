@@ -34,6 +34,8 @@ import com.intellij.ui.SearchTextField
 import com.intellij.ui.SimpleColoredComponent
 import io.github.agadek.smartdiff.ui.review.CommentMarks
 import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
+import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
+import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.awt.RelativePoint
@@ -415,7 +417,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         // ends the menu (R2). "Hide Reviewed" comes after a separator (outline/12 R12), and the window's folding choice
         // ends the menu after another (outline/25 R2).
         val filterActions = ChangeType.entries.map(::HideAction) + Separator.getInstance() + MarkCommentOnlyAction() + MarkRewriteOnlyAction() +
-            Separator.getInstance() + HideReviewedAction() + OnlyReviewLaterAction() + Separator.getInstance() + FoldQuietDeclarationsAction()
+            Separator.getInstance() + HideReviewedAction() + OnlyReviewLaterAction() + OnlyUnresolvedCommentsAction() + Separator.getInstance() + FoldQuietDeclarationsAction()
         val filter = DefaultActionGroup("Hide Change Types", filterActions).apply {
             templatePresentation.description = "Hide types of changes from the outline"
             templatePresentation.icon = AllIcons.General.Filter
@@ -623,33 +625,28 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     private var commentMarksModel: Any? = null
     private var commentMarksLines: Pair<Set<Int>, Set<Int>>? = null
+    private var commentMarksThreads: Any? = null
     private var commentMarksResult: CommentMarks.Result = CommentMarks.Result.EMPTY
 
-    /** The comment marks of the rows the tree shows, worked out again only when the rows or the commented lines change (outline/28 R2 to R4). */
+    /**
+     * The comment marks of the rows the tree shows, worked out again only when the rows, the commented lines or the
+     * review threads change (outline/28 R2 to R4, outline/29 R3, R4).
+     */
     internal fun commentMarks(): CommentMarks.Result {
         val lines = controller.commentedLines ?: return CommentMarks.Result.EMPTY
+        val threads = controller.reviewThreads
         val model = tree.model
-        if (model === commentMarksModel && lines === commentMarksLines) return commentMarksResult
+        if (model === commentMarksModel && lines === commentMarksLines && threads === commentMarksThreads) return commentMarksResult
         fun node(tree: DefaultMutableTreeNode): CommentMarks.Node = CommentMarks.Node(
             tree.userObject as OutlineItem,
             tree.children().toList().map { it as DefaultMutableTreeNode }.filter { it.userObject is OutlineItem }.map(::node),
         )
         val root = model.root as DefaultMutableTreeNode
         val roots = root.children().toList().map { it as DefaultMutableTreeNode }.filter { it.userObject is OutlineItem }.map(::node)
-        commentMarksResult = CommentMarks.count(roots, lines.first, lines.second) { item, side ->
-            val (range, document) = when (side) {
-                CommentMarks.Side.OLD -> item.oldRange to (controller.oldEditor?.document ?: controller.oldDocument)
-                CommentMarks.Side.NEW -> item.newRange to (controller.newEditor?.document ?: controller.newDocument)
-            }
-            range?.let {
-                val length = document.textLength
-                val start = it.start.coerceIn(0, length)
-                val end = maxOf(start, minOf(it.end, length) - 1)
-                document.getLineNumber(start)..document.getLineNumber(end)
-            }
-        }
+        commentMarksResult = CommentMarks.count(roots, lines.first, lines.second, threads?.first, threads?.second, controller::lineRange)
         commentMarksModel = model
         commentMarksLines = lines
+        commentMarksThreads = threads
         return commentMarksResult
     }
 
@@ -891,7 +888,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                     setTree(state.items)
                     if (state.items.isNotEmpty()) hasShownRows = true
                     updateLegend()
-                    emptyText = structureViewEmptyText(state.result, state.hiddenCount)
+                    // outline/29 R18, R25: "No unresolved comments" wins while that filter hides something.
+                    emptyText = if (controller.hidesWithoutUnresolved) NO_UNRESOLVED_COMMENTS else structureViewEmptyText(state.result, state.hiddenCount)
                     updateEmptyText()
                     tree.toolTipText = structureViewTooltip(state.result)
                     updateRowTooltips()
@@ -1249,6 +1247,20 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
+    /**
+     * The filter menu's "Show Only Unresolved Comments" checkbox, after "Show Only Review Later", for this diff window
+     * only and shown only while the outline has thread details (outline/29 R15 to R17).
+     */
+    private inner class OnlyUnresolvedCommentsAction : DumbAwareToggleAction(ONLY_UNRESOLVED_COMMENTS) {
+        override fun isSelected(e: AnActionEvent): Boolean = controller.onlyUnresolvedComments
+        override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setOnlyUnresolvedComments(state)
+        override fun update(e: AnActionEvent) {
+            super.update(e)
+            e.presentation.isEnabledAndVisible = controller.showsThreadDetails
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
     /** The filter menu's "Fold Quiet Declarations in Code" checkbox, for this diff window only (outline/25 R2, R3). */
     private inner class FoldQuietDeclarationsAction : DumbAwareToggleAction(FOLD_QUIET_DECLARATIONS) {
         override fun isSelected(e: AnActionEvent): Boolean = controller.isFoldingQuietDeclarations
@@ -1272,8 +1284,17 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** Whether the row's indent is being looked up, which may draw the same row to measure it. */
         private var lookingUpIndent = false
 
-        /** The number of commented lines of the drawn row, 0 without a comment mark (outline/28 R2). */
+        /** The number of commented lines, or with thread details of threads, of the drawn row, 0 without a comment mark (outline/28 R2, outline/29 R3). */
         private var markCount = 0
+
+        /** The drawn row's unresolved threads, 0 without thread details (outline/29 R6). */
+        private var markUnresolved = 0
+
+        /** What the drawn row's mark says, for its tooltip and the accessible name (outline/28 R5, outline/29 R8). */
+        private var markText = ""
+
+        /** The drawn row's threads, for the tooltip's preview; empty without thread details (outline/29 R9). */
+        private var markThreads: List<ReviewThreadInfo> = emptyList()
 
         /** The row's text without its comment mark, for the accessible name (outline/28 R5). */
         private var unmarkedText: String? = null
@@ -1281,7 +1302,11 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun customizeCellRenderer(tree: JTree, value: Any?, selected: Boolean, expanded: Boolean, leaf: Boolean, row: Int, hasFocus: Boolean) {
             val node = value as? DefaultMutableTreeNode
             val item = node?.userObject as? OutlineItem
-            markCount = item?.let { commentMarks().count(it) } ?: 0
+            val marks = commentMarks()
+            markCount = item?.let { marks.count(it) } ?: 0
+            markUnresolved = item?.let { marks.unresolved(it) } ?: 0
+            markText = if (item != null && markCount > 0) CommentMarks.text(marks, item) else ""
+            markThreads = if (item != null && marks.details) marks.rows[item]?.threads.orEmpty() else emptyList()
             icon = null
             try {
                 customizeRow(node, item)
@@ -1325,7 +1350,13 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             if (markCount == 0) return
             unmarkedText = getCharSequence(false).toString()
             append("  ")
-            append(markCount.toString(), SimpleTextAttributes.GRAYED_ATTRIBUTES, COMMENT_MARK_TAG)
+            // outline/29 R6, R7: the unresolved threads in the accent colour, then `/N` in grey while some are resolved.
+            if (markUnresolved > 0) {
+                append(markUnresolved.toString(), SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, JBUI.CurrentTheme.Link.Foreground.ENABLED), COMMENT_MARK_TAG)
+                if (markUnresolved < markCount) append("/$markCount", SimpleTextAttributes.GRAYED_ATTRIBUTES, COMMENT_MARK_TAG)
+            } else {
+                append(markCount.toString(), SimpleTextAttributes.GRAYED_ATTRIBUTES, COMMENT_MARK_TAG)
+            }
             ReviewCommentsAdapter.commentIcon()?.let {
                 icon = it
                 isIconOnTheRight = true
@@ -1336,7 +1367,14 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         private fun markWidth(): Int {
             if (markCount == 0) return 0
             val icon = ReviewCommentsAdapter.commentIcon()
-            return getFontMetrics(font).stringWidth("  $markCount") + (icon?.let { it.iconWidth + iconTextGap } ?: 0)
+            return getFontMetrics(font).stringWidth("  " + markLabel()) + (icon?.let { it.iconWidth + iconTextGap } ?: 0)
+        }
+
+        /** The mark's number as drawn: `N`, `K` or `K/N` (outline/29 R6, R7). */
+        private fun markLabel(): String = when {
+            markUnresolved in 1 until markCount -> "$markUnresolved/$markCount"
+            markUnresolved > 0 -> markUnresolved.toString()
+            else -> markCount.toString()
         }
 
         /** Whether [x], from the row's left edge, is on the drawn row's comment mark (outline/28 R13). */
@@ -1346,9 +1384,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             return index == SimpleColoredComponent.FRAGMENT_ICON || (index >= 0 && getFragmentTag(index) === COMMENT_MARK_TAG)
         }
 
-        /** Over the comment mark, says what it counts (outline/28 R5). */
-        override fun getToolTipText(event: MouseEvent): String? =
-            if (isOnMark(event.x)) CommentMarks.text(markCount) else super.getToolTipText(event)
+        /** Over the comment mark, says what it counts (outline/28 R5), and with thread details previews the threads (outline/29 R8 to R10). */
+        override fun getToolTipText(event: MouseEvent): String? = when {
+            !isOnMark(event.x) -> super.getToolTipText(event)
+            markThreads.isNotEmpty() -> ReviewThreadPreview.html(markThreads, ColorUtil.toHex(UIUtil.getContextHelpForeground()))
+            else -> markText
+        }
 
         /** Where the row starts, in the tree. Only a row whose size is not cached is drawn again for it. */
         private fun indent(node: DefaultMutableTreeNode): Int {
@@ -1364,7 +1405,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             val context = accessibleContext ?: object : AccessibleColoredTreeCellRenderer() {
                 override fun getAccessibleName(): String {
                     val name = fullText ?: unmarkedText ?: super.getAccessibleName()
-                    return if (markCount == 0) name else "$name, ${CommentMarks.text(markCount)}"
+                    return if (markCount == 0) name else "$name, $markText"
                 }
             }
             accessibleContext = context
@@ -1411,6 +1452,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** The filter menu checkbox for outline/12 R12. */
         const val HIDE_REVIEWED = "Hide Reviewed"
         const val ONLY_REVIEW_LATER = "Show Only Review Later"
+
+        /** The filter menu checkbox and the empty outline's message for outline/29 R15, R18. */
+        const val ONLY_UNRESOLVED_COMMENTS = "Show Only Unresolved Comments"
+        const val NO_UNRESOLVED_COMMENTS = "No unresolved comments"
         const val FOLD_QUIET_DECLARATIONS = "Fold Quiet Declarations in Code"
 
         /**

@@ -327,6 +327,25 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.reviewCommentMarks)
     }
 
+    // outline/29-review-thread-details R1, R23; settings/01-settings-page R46
+    fun `test outline 29 R1 review thread details are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.reviewThreadDetails)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.reviewThreadDetails = false
+
+        assertFalse(settings.state.reviewThreadDetails)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.reviewThreadDetails)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { reviewThreadDetails = false })
+        assertFalse("a stored false value is read back", settings.reviewThreadDetails)
+    }
+
     // outline/26-review-buttons R1, R15, R24; settings/01-settings-page R43
     fun `test outline 26 R1 R24 review buttons are on and Show Only Review Later is off by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

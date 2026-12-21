@@ -85,6 +85,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Mark outline rows with review threads in a pull or merge request diff (outline/28 R1, settings/01 R44). */
         var reviewCommentMarks: Boolean = true
 
+        /** Count review threads, mark unresolved ones and preview them on the comment marks (outline/29 R1, settings/01 R46). */
+        var reviewThreadDetails: Boolean = true
+
         /** Show a `Refactoring only` row in the Git log's commit details (changes-tree/12 R18, settings/01 R45). */
         var markRefactoringOnlyCommits: Boolean = true
 
@@ -334,6 +337,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         set(value) = update { reviewCommentMarks = value }
 
     /**
+     * Whether comment marks count and preview review threads, while [reviewCommentMarks] is on (outline/29 R1, R2).
+     * Display-only: no new comparison (R23).
+     */
+    var reviewThreadDetails: Boolean
+        get() = current.reviewThreadDetails
+        set(value) = update { reviewThreadDetails = value }
+
+    /**
      * Whether the Git log's commit details mark a refactoring-only commit (changes-tree/12 R18). It rebuilds the review
      * trees from the kept summaries, without comparing again.
      */
@@ -491,6 +502,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.labelsInCode = old.labelsInCode
             it.foldQuietDeclarations = old.foldQuietDeclarations
             it.reviewCommentMarks = old.reviewCommentMarks
+            it.reviewThreadDetails = old.reviewThreadDetails
             it.markRefactoringOnlyCommits = old.markRefactoringOnlyCommits
             it.labelLegendHintShown = old.labelLegendHintShown
             it.hideReviewed = old.hideReviewed

@@ -69,6 +69,10 @@
         <extensionPoint name="referenceResolver"
                         interface="io.github.agadek.smartdiff.references.ReferenceResolver"
                         dynamic="true"/>
+        <!-- Internal: one review thread source each in smartdiff-github.xml and smartdiff-gitlab.xml (outline/29, ADR 0018). -->
+        <extensionPoint name="reviewThreadSource"
+                        interface="io.github.agadek.smartdiff.ui.review.ReviewThreadSource"
+                        dynamic="true"/>
     </extensionPoints>
 
     <!-- The Kotlin plugin reads this from the main descriptor only; without it, K2 mode skips smartdiff-kotlin.xml.
@@ -181,6 +185,15 @@
                     class="io.github.agadek.smartdiff.ui.review.ShowReviewThreadsAction"
                     text="Show Review Threads"
                     description="Show or hide the review threads on the selected change's lines"/>
+            <!-- Review thread details (outline/29 R19): no default shortcuts; shown only while the outline has thread details. -->
+            <action id="SmartDiff.NextUnresolvedComment"
+                    class="io.github.agadek.smartdiff.ui.review.NextUnresolvedCommentAction"
+                    text="Next Unresolved Comment"
+                    description="Show the next change of the structural outline that has an unresolved review thread"/>
+            <action id="SmartDiff.PreviousUnresolvedComment"
+                    class="io.github.agadek.smartdiff.ui.review.PreviousUnresolvedCommentAction"
+                    text="Previous Unresolved Comment"
+                    description="Show the previous change of the structural outline that has an unresolved review thread"/>
         </group>
     </actions>
 
