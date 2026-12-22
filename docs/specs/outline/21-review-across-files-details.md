@@ -23,9 +23,9 @@ A diff opened through `DiffManager.createRequestPanel`, or any component with no
 
 1. With the setting off (R14) or no `Steps` that `canGo` that way (R12), does what outline/16 says and leaves `armed` null.
 2. When `armed` is this action's step, clears it and goes to the other file (R3, R9).
-3. Otherwise shows the message and sets `armed` to the step. The message is outline/16 R4's or R20's text, then ". Press again to go to the next file", for "Mark Reviewed and Go to Next Unreviewed"; for "Next Change" and "Previous Change" it is "Press again to go to the next file" or "… the previous file" (R2, R8). It is shown as outline/16 R4 shows its message: in the status line for 3 s, or in a balloon when the status line is hidden.
+3. Otherwise shows the message and sets `armed` to the step. The message is outline/16 R4's or R20's text, then ". Press again to go to the next file", for "Mark Reviewed and Next"; for "Next Change" and "Previous Change" it is "Press again to go to the next file" or "… the previous file" (R2, R8). It is shown as outline/16 R4 shows its message: in the status line for 3 s, or in a balloon when the status line is hidden.
 
-A selection change in the outline tree that the second press did not make clears `armed` (R11). The first press of "Mark Reviewed and Go to Next Unreviewed" keeps the selection (outline/16 R4), so it does not clear it.
+A selection change in the outline tree that the second press did not make clears `armed` (R11). The first press of "Mark Reviewed and Next" keeps the selection (outline/16 R4), so it does not clear it.
 
 ### Going to the other file (R3 to R7, R9, R13)
 
@@ -46,7 +46,7 @@ Passing re-uses `go`, so each passed file is loaded and shown for a moment befor
 
 ### Without change rows (R10)
 
-`ReviewNavigationAction.target` today needs a controller whose outline shows a change row. With the setting on, an action without such a target looks for `Steps` from the focused diff (`DiffDataKeys.DIFF_VIEWER`, else `PlatformCoreDataKeys.CONTEXT_COMPONENT`): it is enabled when `canGo` in its direction (forward for "Mark Reviewed and Go to Next Unreviewed" and "Next Change", back for "Previous Change"), and goes at once, with `passed` 0 and its step pending. Such a file has no row to step through, so there is nothing to confirm. With the setting off they stay hidden (outline/16 R14).
+`ReviewNavigationAction.target` today needs a controller whose outline shows a change row. With the setting on, an action without such a target looks for `Steps` from the focused diff (`DiffDataKeys.DIFF_VIEWER`, else `PlatformCoreDataKeys.CONTEXT_COMPONENT`): it is enabled when `canGo` in its direction (forward for "Mark Reviewed and Next" and "Next Change", back for "Previous Change"), and goes at once, with `passed` 0 and its step pending. Such a file has no row to step through, so there is nothing to confirm. With the setting off they stay hidden (outline/16 R14).
 
 ### Setting (R1, R14, R15)
 
@@ -55,7 +55,7 @@ Passing re-uses `go`, so each passed file is loaded and shown for a moment befor
 ### Open questions of the idea, decided
 
 - **How to switch file:** through the processor's own "Compare Next File" and "Compare Previous File", which every diff window, editor-tab diff and review diff of the IDE has, so the pull request diff needs no special case.
-- **Files without an outline:** "Mark Reviewed and Go to Next Unreviewed" stops at them (R5), since a change no mark can be put on cannot be known to be reviewed; a further press goes on (R10).
+- **Files without an outline:** "Mark Reviewed and Next" stops at them (R5), since a change no mark can be put on cannot be known to be reviewed; a further press goes on (R10).
 - **Confirmation:** a second press, as the platform's "Next Difference" asks for at the end of a file before it goes to the next file.
 
 ## Tests
@@ -71,4 +71,4 @@ Passing re-uses `go`, so each passed file is loaded and shown for a moment befor
 | R4, R6 (the pending step) | `ReviewAcrossFilesTest` `test outline 21 a step is never taken by the file it started from`: a fully reviewed file compared again while a step it started is pending neither passes itself nor says "Passed"; `test outline 21 a pending step is taken only by another viewer`; `test outline 21 a pending step older than 60 s is dropped`: taken at 60 s, dropped after |
 | R14, R15 | `ReviewAcrossFilesTest` `test outline 21 R14 with the setting off the actions stop at the end of the file`, then turned on in the open window; the outline/16 tests of `OutlineIntegrationTest`, whose one-file diffs have no file list, are unchanged |
 
-Manual check (R16): with the setting on, review a commit of four files from Local Changes, the Git log and a GitHub pull request with "Mark Reviewed and Go to Next Unreviewed" only, one file fully marked beforehand; the reviewed file is passed and the status line says so. Repeat "Next Change" and "Previous Change" across a file boundary in the Local Changes editor-tab preview.
+Manual check (R16): with the setting on, review a commit of four files from Local Changes, the Git log and a GitHub pull request with "Mark Reviewed and Next" only, one file fully marked beforehand; the reviewed file is passed and the status line says so. Repeat "Next Change" and "Previous Change" across a file boundary in the Local Changes editor-tab preview.

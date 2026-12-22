@@ -24,7 +24,7 @@ The renderer gets the match fragments per row and draws them with `SpeedSearchUt
 
 ### Keys (R8 to R10)
 
-In the field: Up and Down move the tree selection among matching rows (rows with a match, not ancestors kept only for shape) and select with `scrollEditorsOnSelection = true`, as a click does, stopping at the first and last one (R8); Enter moves focus to the tree and keeps the selection (R9); Esc clears the text, hides the field, shows the full model again, re-selects the selected row in it and focuses the tree (R10). A row the text hides is remembered and selected again when it is back, so closing the field keeps the selection. Closing the field also happens when the outline is hidden or minimised (R17). Caret follow skips a row the tree does not show, and a moved marker's click closes the field when its row is hidden (R18).
+In the field: Up and Down move the tree selection among matching rows (rows with a match, not ancestors kept only for shape) and select with `scrollEditorsOnSelection = true`, as a click does, stopping at the first and last one (R8); Enter moves focus to the tree and keeps the selection (R9); Esc clears the text, hides the field, shows the full model again, re-selects the selected row in it and focuses the tree (R10). A row the text hides is remembered and selected again when it is back, so closing the field keeps the selection. Closing the field also happens when the outline is hidden or minimized (R17). Caret follow skips a row the tree does not show, and a moved marker's click closes the field when its row is hidden (R18).
 
 ### Setting (R1, R14, R15)
 

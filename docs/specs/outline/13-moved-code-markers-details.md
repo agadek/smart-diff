@@ -49,7 +49,7 @@ The ranges are offsets into the compared texts, which are the editors' documents
 - `dispose()` clears them.
 - `setMinimised(true)` keeps them, because the result is still shown (R8).
 
-`revealFromMarker(path)` runs on the EDT. It does nothing when the controller is disposed or the state is not `Shown`. Otherwise it calls `setMinimised(false)` when the outline is minimised (R8), then `panel.reveal(path)`, which selects the row and lets the navigator frame both sides and scroll the other editor, the same path a row click takes (R7). A path that no longer resolves selects nothing.
+`revealFromMarker(path)` runs on the EDT. It does nothing when the controller is disposed or the state is not `Shown`. Otherwise it calls `setMinimised(false)` when the outline is minimized (R8), then `panel.reveal(path)`, which selects the row and lets the navigator frame both sides and scroll the other editor, the same path a row click takes (R7). A path that no longer resolves selects nothing.
 
 ### The setting
 
@@ -78,7 +78,7 @@ Adding highlighters cannot fail on valid ranges; ranges are clamped first. If a 
 | R5 | `MovedCodeMarkersTest` `test outline 13 R5 the tooltip names the other side's line`: the new side reads `applyDiscount: Moved from line 42`, the old side `applyDiscount: Moved to line 17` for the fixture's positions |
 | R6 | `MovedCodeMarkersTest` `test outline 13 R6 each marker has a thin scrollbar mark`: every highlighter has `errorStripeMarkColor == MOVED_MARK` and a thin mark |
 | R7 | `OutlineIntegrationTest` `test outline 13 R7 clicking a marker selects the row`: performing the click action selects the moved row and the navigator frames both ranges |
-| R8 | `OutlineIntegrationTest` `test outline 13 R8 clicking a marker while minimised shows the panel`: with the outline minimised, the click shows the full panel and selects the row |
+| R8 | `OutlineIntegrationTest` `test outline 13 R8 clicking a marker while minimised shows the panel`: with the outline minimized, the click shows the full panel and selects the row |
 | R9 | `OutlineIntegrationTest` `test outline 13 R9 hiding the outline removes the markers`: hiding removes every moved-code highlighter, and showing adds them back |
 | R10 | `OutlineIntegrationTest` `test outline 13 R10 an edit replaces the markers`: an edit to the new side removes the markers at once, and the next result adds markers at the new positions |
 | R11 | `OutlineIntegrationTest` `test outline 13 R11 fallback states show no markers`: `Comparing…`, `TOO_LARGE` and `NoEngine` leave no moved-code highlighters |

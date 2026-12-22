@@ -47,7 +47,7 @@ After expanding, each editor that has a range scrolls to the first line of its f
 ### Edge cases
 
 - **Stale result:** while a comparison is pending after an edit, the shown result's ranges can be off by a few lines. The action still runs on them, clamped; at worst it expands one fragment too many, which hides nothing.
-- **Outline minimised or hidden:** the outline's menu is not reachable, and the editor action still works while a result is kept, since the controller keeps its state while minimised. When the outline was never shown there is no result and the action is hidden.
+- **Outline minimized or hidden:** the outline's menu is not reachable, and the editor action still works while a result is kept, since the controller keeps its state while minimized. When the outline was never shown there is no result and the action is hidden.
 - **Formatting-only rows inside a group:** each row inside a `Formatting-only (3)` group is a change row and has the action; the group row itself does not (R8).
 - **Ignore whitespace policies:** the platform's fragments already follow the diff's whitespace policy, so the action needs no special case.
 

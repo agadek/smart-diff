@@ -2,14 +2,14 @@
 
 Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01
 
-**Description:** Keyboard actions step through the [structural outline](../../GLOSSARY.md#structural-outline) like a review queue: "Mark Reviewed and Go to Next Unreviewed", "Next Change" and "Previous Change", each with a default shortcut. A status line at the bottom of the outline shows the progress and the shortcuts. A setting turns it off.
+**Description:** Keyboard actions step through the [structural outline](../../GLOSSARY.md#structural-outline) like a review queue: "Mark Reviewed and Next", "Next Change" and "Previous Change", each with a default shortcut. A status line at the bottom of the outline shows the progress and the shortcuts. A setting turns it off.
 
 **Use case:** A reviewer works through a file with twelve changed methods. After reading each one they press one shortcut: the method gets its [reviewed mark](../../GLOSSARY.md#reviewed-mark) and the editors jump to the next method they haven't reviewed, without the mouse and without passing the ones already done.
 
 ## Requirements
 
 - **R1** "Review navigation in the outline" on the settings page is on by default.
-- **R2** "Mark Reviewed and Go to Next Unreviewed" marks the selected change row reviewed and selects the next unreviewed change row below it.
+- **R2** "Mark Reviewed and Next" marks the selected change row reviewed and selects the next unreviewed change row below it.
 - **R3** When no unreviewed change row is below the selected row, it continues from the top of the outline.
 - **R4** When no unreviewed change row is left, it marks the row, keeps the selection and shows "All changes reviewed".
 - **R5** "Next Change" and "Previous Change" select the next or previous change row, skipping group rows and rows shown only because of changes under them.
@@ -24,9 +24,9 @@ Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01
 - **R14** With the setting off, the actions are hidden and do nothing, no status line shows, and the outline is the same as before this feature.
 - **R15** Changing the setting updates open outlines without reopening the diff and without comparing again.
 - **R16** While the [find field](18-find-in-outline.md) has text, the three actions step through the rows the field leaves shown.
-- **R17** With Hide Reviewed on, "Mark Reviewed and Go to Next Unreviewed" moves to the next unreviewed change row after the marked row's place in the outline as it was before marking.
+- **R17** With Hide Reviewed on, "Mark Reviewed and Next" moves to the next unreviewed change row after the marked row's place in the outline as it was before marking.
 - **R18** "Next Change" on the last change row and "Previous Change" on the first one leave the selection as it is.
-- **R19** "Mark Reviewed and Go to Next Unreviewed" passes a row that no reviewed mark can be put on, so such a row does not keep "All changes reviewed" from showing.
+- **R19** "Mark Reviewed and Next" passes a row that no reviewed mark can be put on, so such a row does not keep "All changes reviewed" from showing.
 - **R20** When no unreviewed change row is left but the change type filter, Hide Reviewed or the find field hides unreviewed changes, the message of R4 is "All shown changes reviewed (N hidden)", where N is the number of unreviewed changes that are hidden.
 - **R21** "Mention hidden unreviewed changes when all shown ones are reviewed" on the settings page is on by default and is enabled only while "Review navigation in the outline" is on; while it is off, the message is always "All changes reviewed".
 

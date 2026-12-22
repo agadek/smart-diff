@@ -50,7 +50,7 @@ abstract class ReviewNavigationAction internal constructor(private val step: Rev
     }
 }
 
-/** "Mark Reviewed and Go to Next Unreviewed" (outline/16 R2 to R4). */
+/** "Mark Reviewed and Next" (outline/16 R2 to R4). */
 class MarkReviewedAndNextAction : ReviewNavigationAction(ReviewStep.MARK_AND_NEXT) {
     override fun perform(controller: OutlineController) = controller.markAndNext()
 }

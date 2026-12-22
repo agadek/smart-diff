@@ -24,7 +24,7 @@ Status: implemented, 2026-11-30
 - **R14** With the setting off, the Find shortcut in the outline does what it did before this feature and no field exists.
 - **R15** Changing the setting updates open outlines without reopening the diff and without comparing again.
 - **R16** Review navigation's actions step through the rows the field leaves shown ([outline/16](16-review-navigation.md) R16).
-- **R17** Hiding or minimising the outline closes the field.
+- **R17** Hiding or minimizing the outline closes the field.
 - **R18** Following the caret never selects a row the field hides, and a click on a marker of a hidden row closes the field and selects the row.
 
 ## Out of scope

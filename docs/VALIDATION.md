@@ -562,7 +562,7 @@ The physical checks on **IC 2025.1.3** and **IU 2026.3** — one rename with usa
 
 ## 2026-11-16: moved-code markers manual check
 
-[outline/13](specs/outline/13-moved-code-markers.md) adds a gutter icon and a thin scrollbar mark for each moved declaration on both sides. `MovedCodeMarkersTest`, the outline/13 rows of `OutlineIntegrationTest` and the settings-page row of `SmartDiffSettingsTest` cover the behaviour automatically. **Manual check: outstanding.** Open a reordered Java file and a reordered Kotlin file in IntelliJ IDEA Community 2025.1 and the latest release: confirm the icons sit in the gutter on both sides in light and dark themes, the scrollbar marks are visible beside the diff's own change marks, the tooltip reads `<declaration>: Moved from line N` on the new side and `<declaration>: Moved to line N` on the old side with N counted from 1, and a click selects the declaration's row and frames both positions. Repeat with the outline minimised, with moved changes hidden by the change type filter and by the relationship kind filter, and with *Mark moved code in the editors* off.
+[outline/13](specs/outline/13-moved-code-markers.md) adds a gutter icon and a thin scrollbar mark for each moved declaration on both sides. `MovedCodeMarkersTest`, the outline/13 rows of `OutlineIntegrationTest` and the settings-page row of `SmartDiffSettingsTest` cover the behaviour automatically. **Manual check: outstanding.** Open a reordered Java file and a reordered Kotlin file in IntelliJ IDEA Community 2025.1 and the latest release: confirm the icons sit in the gutter on both sides in light and dark themes, the scrollbar marks are visible beside the diff's own change marks, the tooltip reads `<declaration>: Moved from line N` on the new side and `<declaration>: Moved to line N` on the old side with N counted from 1, and a click selects the declaration's row and frames both positions. Repeat with the outline minimized, with moved changes hidden by the change type filter and by the relationship kind filter, and with *Mark moved code in the editors* off.
 
 ## 2026-11-16: Kotlin and Scala formatting-only line breaks
 
@@ -815,8 +815,8 @@ exclusion. `Cart2.scala` and `Cart3.scala` then opened with a structural outline
 - **Scala 2 selection/Enter, partial.** Selecting `function total()  changed` put both carets at offset 58; Enter moved
   the focused right caret to 60. The frame overlay could not be observed (screen capture is blocked), so framing is
   inconclusive.
-- **Scala 2 Hide/Minimise, pass.** Hide left both editors at 478 px; the shortcut restored the outline at 540 px.
-  Minimise left the 24x775 strip `Structural outline, minimised: 4 changed · 1 added · 1 removed · 1 moved · 1
+- **Scala 2 Hide/Minimize, pass.** Hide left both editors at 478 px; the shortcut restored the outline at 540 px.
+  Minimize left the 24x775 strip `Structural outline, minimised: 4 changed · 1 added · 1 removed · 1 moved · 1
   formatting-only · 1 rename candidate. ...` and both editors at 466 px.
 - **Scala 3 outline, partial.** `Cart3.scala` showed 9 rows: `class Cart3`, `function total()  changed`,
   `function add(String)  changed`, `function label → name()  rename candidate`, `function price()  changed`,
@@ -827,9 +827,9 @@ exclusion. `Cart2.scala` and `Cart3.scala` then opened with a structural outline
   The rename candidate stayed in every case.
 - **Scala 3 selection/Enter, partial.** Selecting `function total()  changed` put both carets at offset 170; Enter
   moved the focused right caret to 172. Framing again could not be observed.
-- **Scala 3 Hide/Minimise, pass.** Hide left both editors at 478 px; the shortcut restored the outline at 424 px.
-  Minimise left the same 24x775 strip with the Scala 3 summary; opening `Cart2.scala` afterwards kept the 24 px strip
-  and 466 px panes, and opening `Cart3.scala` again did the same. The minimised state and width are remembered.
+- **Scala 3 Hide/Minimize, pass.** Hide left both editors at 478 px; the shortcut restored the outline at 424 px.
+  Minimize left the same 24x775 strip with the Scala 3 summary; opening `Cart2.scala` afterwards kept the 24 px strip
+  and 466 px panes, and opening `Cart3.scala` again did the same. The minimized state and width are remembered.
 
 No product code was changed.
 
@@ -858,17 +858,17 @@ Changes tree View Options).
   caret jumps; the frame overlay was not observable, so the framing half is inconclusive.
 - **Scala 2 before the plugin install, inconclusive.** `Cart2.scala` showed no structural outline and the IU 2026.3
   log recorded `plugin org.intellij.scala is not resolved` and excluded `smartdiff-scala.xml`. Scala 2
-  selection/Enter and Hide/Minimise were not run in that step; the later 2026-11-10 Scala 2/3 record installs Scala
+  selection/Enter and Hide/Minimize were not run in that step; the later 2026-11-10 Scala 2/3 record installs Scala
   2026.3.26 and covers them.
-- **Kotlin Hide/Minimise and remembered state, pass.** Hide removed the outline and left both editors at 478 px each.
-  The `⌥⇧⌘O` shortcut restored it at 540 px. Minimise left the 24 px strip
+- **Kotlin Hide/Minimize and remembered state, pass.** Hide removed the outline and left both editors at 478 px each.
+  The `⌥⇧⌘O` shortcut restored it at 540 px. Minimize left the 24 px strip
   `Structural outline, minimised: 1 changed. Click or press Enter to restore.` and both editors at 466 px. Opening a new
-  `OnlyChanged.java` diff showed the same 24 px minimised strip without a new comparison, so the minimised state and
+  `OnlyChanged.java` diff showed the same 24 px minimized strip without a new comparison, so the minimized state and
   its width were remembered. A manual width resize was not driven; only the default 540/24 widths were observed.
 - **Structural Outline toolbar/shortcut, partial.** Find Action listed `Structural Outline ⌥⇧⌘O`, and the physical
   shortcut hid and showed the panel on `Cart.java`. The action is registered first in `Diff.ViewerToolbar`
   (`plugin.xml` anchor `first`), but IU 2026.3's Commit diff exposed no diff-toolbar button in the accessibility tree and
-  no overflow entry; only Find Action and the minimised strip were reachable. The runtime "first in the toolbar"
+  no overflow entry; only Find Action and the minimized strip were reachable. The runtime "first in the toolbar"
   placement is **inconclusive**, not a pass.
 
 No product code was changed.
@@ -880,13 +880,13 @@ Physical two-sided outline check on IC 2025.1.3 (`IC-251.26927.53`) with SMART D
 
 | Language | Result |
 | --- | --- |
-| Java `Cart.java` | Outline opened with summary `2 changed · 1 added · 1 removed · 1 moved · 2 formatting-only · 1 rename candidate`. Rows: `class Cart`, `method total() changed`, `method add(String) changed`, `method label → name() rename candidate`, `method legacy() removed`, `method isEmpty() added`, `Formatting-only (1)`, `class CartHelper`, `method compute(int,int) moved, formatting-only`. No signature-changed, uncertain or unanalyzed row is provided by the fixture. Selecting a row and Enter moved the sniffed carets in both diff editors (old offset 142, new 84 for `method total()`). Hide removed the outline and left both editors; Minimise left the strip `Structural outline, minimised: 2 changed …`; clicking the strip restored the outline. Minimising Cart and then opening Cart.kt showed the new diff already minimised, so the minimised state is remembered; the width was not measured. Opening the Hide Change Types menu showed Changed/Added/Removed/Moved/Formatting-only, but toggling them did not change the outline rows in this run; the filter row is **inconclusive**, not a pass. The moved-alignment row was not driven. The toolbar action is present but AX reports it in overflow, not visibly first; the `⌥⇧⌘O` shortcut did not toggle it in this run, so toolbar/shortcut is **inconclusive**. |
+| Java `Cart.java` | Outline opened with summary `2 changed · 1 added · 1 removed · 1 moved · 2 formatting-only · 1 rename candidate`. Rows: `class Cart`, `method total() changed`, `method add(String) changed`, `method label → name() rename candidate`, `method legacy() removed`, `method isEmpty() added`, `Formatting-only (1)`, `class CartHelper`, `method compute(int,int) moved, formatting-only`. No signature-changed, uncertain or unanalyzed row is provided by the fixture. Selecting a row and Enter moved the sniffed carets in both diff editors (old offset 142, new 84 for `method total()`). Hide removed the outline and left both editors; Minimize left the strip `Structural outline, minimised: 2 changed …`; clicking the strip restored the outline. Minimizing Cart and then opening Cart.kt showed the new diff already minimized, so the minimized state is remembered; the width was not measured. Opening the Hide Change Types menu showed Changed/Added/Removed/Moved/Formatting-only, but toggling them did not change the outline rows in this run; the filter row is **inconclusive**, not a pass. The moved-alignment row was not driven. The toolbar action is present but AX reports it in overflow, not visibly first; the `⌥⇧⌘O` shortcut did not toggle it in this run, so toolbar/shortcut is **inconclusive**. |
 | Kotlin `Cart.kt` | Outline opened with summary `4 changed · 1 added · 1 removed · 1 moved · 1 formatting-only · 1 rename candidate`. Rows include `function total() changed`, `add(String) changed`, `label → name() rename candidate`, `price() changed`, `legacy() removed`, `isEmpty() added`, `compute(Int,Int) moved, formatting-only`. The intended formatting-only change to `price()` was labelled **changed**, not formatting-only, so the row is partial. The benchmark's formatting-only recall is below 1, so this is not claimed as a pass. No signature/uncertain/unanalyzed rows. Framing, filter and toolbar rows were not driven. |
 | Scala 2 `Cart2.scala` | Same shape and labels as Kotlin: summary `4 changed · 1 added · 1 removed · 1 moved · 1 formatting-only · 1 rename candidate`; `price()` is changed rather than formatting-only, so partial. The benchmark's formatting-only recall is below 1. The file parses without a parse-error row. |
 | Scala 3 `Cart3.scala` | The Scala 3 enum/`given`/indentation file parsed without a parse-error row. Summary `3 changed · 1 added · 1 removed · 1 moved · 1 rename candidate`; `price()` is changed and `compute` is moved without the formatting-only tag, so the Scala 3 row is **partial**; no formatting-only row is present. |
 | `notes.txt` | Double-click opened the native diff and no structural outline. No engine-reason strip was shown; plain text is left alone by the plugin's design, so this row is partial rather than a pass for the "reason" part. |
 
-**Not run / inconclusive for section A (2026-11-09; superseded for Java/Kotlin by the 2026-11-10 record):** per-language selection framing/Enter on Kotlin/Scala, moved-frame alignment, the change-type filter, Hide/Minimise on Kotlin/Scala, the width persistence, and the shortcut/toolbar-order check. Section B was not run. No product code was changed.
+**Not run / inconclusive for section A (2026-11-09; superseded for Java/Kotlin by the 2026-11-10 record):** per-language selection framing/Enter on Kotlin/Scala, moved-frame alignment, the change-type filter, Hide/Minimize on Kotlin/Scala, the width persistence, and the shortcut/toolbar-order check. Section B was not run. No product code was changed.
 
 ## 2026-11-09: 0.3.0 section B merge outline (`f912d8c`)
 

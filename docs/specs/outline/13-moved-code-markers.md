@@ -15,7 +15,7 @@ Status: implemented, 2026-11-16; R14 implemented with the [relationship gutter m
 - **R5** The icon's tooltip names the declaration and the line on the other side, as `Moved from line N` on the [new side](../../GLOSSARY.md#new-side) and `Moved to line N` on the [old side](../../GLOSSARY.md#old-side), with N counted from 1.
 - **R6** Each marker also adds a mark on that editor's scrollbar at the declaration's lines, in one colour for all moved-code markers.
 - **R7** Clicking a marker's icon selects the declaration's row in the outline, which frames it on both sides and scrolls the other editor to it as selecting the row does.
-- **R8** Clicking a marker while the outline is minimised shows the full panel and selects the row.
+- **R8** Clicking a marker while the outline is minimized shows the full panel and selects the row.
 - **R9** Hiding the outline removes every marker, and showing it again adds them back with the result.
 - **R10** An edit to either side removes the markers until the new result is shown, and the new result's markers replace them.
 - **R11** A fallback state, `Comparing…` and an engine without a result show no markers.

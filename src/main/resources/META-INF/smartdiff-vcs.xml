@@ -64,7 +64,7 @@
                 class="io.github.agadek.smartdiff.ui.changes.InsertRefactoringsAction"
                 text="Insert Refactorings"
                 description="Add the refactorings of the changes included for commit to the end of the commit message"
-                icon="AllIcons.Actions.ListFiles">
+                icon="/icons/insertRefactorings.svg">
             <add-to-group group-id="Vcs.MessageActionGroup" anchor="last"/>
         </action>
         <group id="SmartDiff.ChangesTree.Reviewed" text="Reviewed Marks" popup="false">

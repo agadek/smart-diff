@@ -823,13 +823,13 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
             val next = shown.show(history(KOTLIN_OLD, KOTLIN_NEW, "Greeter.kt"))
             next.awaitResult()
-            assertTrue("the next file in the window starts minimised", next.outline.isMinimised)
+            assertTrue("the next file in the window starts minimized", next.outline.isMinimised)
             assertTrue(UIUtil.isAncestor(next.viewer.component, next.outline.strip))
             assertEquals("the next diff keeps the width", 0.6f, next.outline.splitter.proportion, 0.01f)
 
             val another = open(history(JAVA_OLD, JAVA_NEW, "Other.java"))
             another.awaitResult()
-            assertTrue("a new diff window starts minimised", another.outline.isMinimised)
+            assertTrue("a new diff window starts minimized", another.outline.isMinimised)
             assertEquals("a new diff window keeps the width", 0.6f, another.outline.splitter.proportion, 0.01f)
         } finally {
             settings.outlineMinimised = false
@@ -902,7 +902,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val overflow = panel.overflowAction.childActionsOrStubs.toList()
         // changes-tree/10 R3 adds Copy Structural Summary before the existing actions.
         assertEquals(
-            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", null, "Minimise", "Hide"),
+            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", null, "Minimize", "Hide"),
             overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } },
         )
         assertTrue(overflow[1] is Separator)
@@ -927,7 +927,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
         perform("Refresh")
         awaitCallCount(engine, 2, outline)
-        perform("Minimise")
+        perform("Minimize")
         assertTrue(outline.isMinimised)
         outline.setMinimised(false)
         perform("Hide")
@@ -1062,7 +1062,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse(panel.compactHeader.isVisible)
 
         assertEquals(
-            listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "Refresh", "SMART Diff Settings", "Minimise", "Hide"),
+            listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "Refresh", "SMART Diff Settings", "Minimize", "Hide"),
             actionsOf(panel.classicToolbar).filter { it !== panel.legendAction || isShown(it) }.map { it.templatePresentation.text },
         )
         assertEquals("1 changed · 1 added", panel.summary.text)
@@ -1467,7 +1467,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(line.isVisible)
         fun text(id: String) = KeymapUtil.getFirstKeyboardShortcutText(id)
         fun expected() = listOf(
-            "Mark Reviewed and Go to Next Unreviewed " + text("SmartDiff.MarkReviewedAndNext"),
+            "Mark Reviewed and Next " + text("SmartDiff.MarkReviewedAndNext"),
             "Next Change " + text("SmartDiff.NextChange"),
             "Previous Change " + text("SmartDiff.PreviousChange"),
         )
@@ -1838,7 +1838,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         find(outline, "tls")
         outline.setMinimised(true)
-        assertFalse("minimising closes the field", panel.findPanel.isVisible)
+        assertFalse("minimizing closes the field", panel.findPanel.isVisible)
         outline.setMinimised(false)
         find(outline, "tls")
         outline.setOutlineVisible(false)
@@ -3402,7 +3402,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val outline = shown.awaitResult()
         outline.panel.minimiseAction.actionPerformed(TestActionEvent.createTestEvent(outline.panel.minimiseAction))
         assertTrue(outline.isMinimised)
-        assertEquals("the markers stay while minimised", 2, outline.movedMarkers.shown.size)
+        assertEquals("the markers stay while minimized", 2, outline.movedMarkers.shown.size)
 
         clickMovedMarker(outline)
 

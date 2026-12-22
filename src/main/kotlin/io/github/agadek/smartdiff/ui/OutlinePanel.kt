@@ -136,8 +136,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     /** Minimises the outline to its strip without stopping the comparison (outline/02 R8). */
     internal val minimiseAction = object : DumbAwareAction(
-        "Minimise",
-        "Minimise the outline to a strip at the right edge",
+        "Minimize",
+        "Minimize the outline to a strip at the right edge",
         AllIcons.General.CollapseComponent,
     ) {
         override fun actionPerformed(e: AnActionEvent) = controller.setMinimised(true)

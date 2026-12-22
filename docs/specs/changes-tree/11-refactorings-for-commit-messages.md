@@ -10,7 +10,7 @@ Status: implemented, 2026-12-14
 
 - **R1** "Copy Refactorings" is in every context menu that has "Copy Structural Summary" ([changes-tree/10](10-copy-summary.md) R1), right after it.
 - **R2** "Copy Refactorings" is enabled under the same condition as "Copy Structural Summary" (changes-tree/10 R2).
-- **R3** "Insert Refactorings" is in the toolbar of the commit message, in the Commit tool window and in the commit dialog.
+- **R3** "Insert Refactorings" is in the toolbar of the commit message, in the Commit tool window and in the commit dialog, with the icon of [outline/34](../outline/34-consistent-action-names.md) R4.
 - **R4** "Insert Refactorings" is enabled while at least one change is included for commit.
 - **R5** The listed files are the selected files for "Copy Refactorings" and the files of the changes included for commit for "Insert Refactorings", at most 500 files.
 - **R6** The list has one bullet for each relationship of a listed file whose kinds are rename, move, kind change, extraction or inlining.

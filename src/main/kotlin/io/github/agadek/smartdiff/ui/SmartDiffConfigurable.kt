@@ -173,7 +173,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                 row {
                     toggle("Compact outline header")
                         .bindSelected(settings::compactOutlineHeader)
-                        .comment("Show the outline's summary on its own line, and keep Refresh, Settings, Minimise and Hide in one menu.")
+                        .comment("Show the outline's summary on its own line, and keep Refresh, Settings, Minimize and Hide in one menu.")
                 }
                 row {
                     toggle("Quieter outline rows")
@@ -184,7 +184,7 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                 row {
                     reviewNavigation = toggle("Review navigation in the outline")
                         .bindSelected(settings::reviewNavigation)
-                        .comment("Step through the changes with \"Mark Reviewed and Go to Next Unreviewed\", \"Next Change\" and \"Previous Change\", with the progress and the shortcuts at the bottom of the outline.")
+                        .comment("Step through the changes with \"Mark Reviewed and Next\", \"Next Change\" and \"Previous Change\", with the progress and the shortcuts at the bottom of the outline.")
                 }
                 indent {
                     row {

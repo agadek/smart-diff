@@ -13,6 +13,7 @@
 
 - The Changes tree and the review trees group renamed usages as the diff does: in a file with a rename, a method whose only change is a call to the renamed method shows `usages renamed` instead of `changed`, and the file's summary counts it the same way, so the tree and the outline agree. Only files that contain a rename are resolved, within the usual 1 s per file.
 - A removed declaration's label is red in the outline, its summary line, the label legend and the merge outline, instead of the grey of the IDE's deleted-lines colour, so a removal no longer looks like a quiet change such as `formatting-only`.
+- Consistent names: "Minimise" is now "Minimize", "Mark Reviewed and Go to Next Unreviewed" is now "Mark Reviewed and Next" (same shortcut), and Insert Refactorings in the commit message toolbar has the plugin's own icon.
 - More renames and extractions are recognised: a field or property that took over an expression and is used in its place shows `extracted from <method>`; a method renamed while a new method takes its old name shows as the rename; a method renamed and rewritten whose callers now call the new name shows as a rename candidate.
 
 ### Fixed

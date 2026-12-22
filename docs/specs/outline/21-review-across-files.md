@@ -2,14 +2,14 @@
 
 Status: implemented, 2026-12-03
 
-**Description:** In a diff window that shows several files, the [review navigation](16-review-navigation.md) actions go on into the next or previous file of the window's [file list](../../GLOSSARY.md#file-list) at the end of a file, after a second press. "Mark Reviewed and Go to Next Unreviewed" passes files whose changes are all reviewed. A setting turns it off.
+**Description:** In a diff window that shows several files, the [review navigation](16-review-navigation.md) actions go on into the next or previous file of the window's [file list](../../GLOSSARY.md#file-list) at the end of a file, after a second press. "Mark Reviewed and Next" passes files whose changes are all reviewed. A setting turns it off.
 
-**Use case:** A reviewer opens a pull request with nine changed files and presses "Mark Reviewed and Go to Next Unreviewed" after reading each method. At the last change of a file the outline says to press again; the second press opens the next file that still has unreviewed changes and selects its first one, so the whole pull request is reviewed from the keyboard without going back to the Changes tree.
+**Use case:** A reviewer opens a pull request with nine changed files and presses "Mark Reviewed and Next" after reading each method. At the last change of a file the outline says to press again; the second press opens the next file that still has unreviewed changes and selects its first one, so the whole pull request is reviewed from the keyboard without going back to the Changes tree.
 
 ## Requirements
 
 - **R1** "Continue review navigation in the next file", indented under "Review navigation in the outline" on the settings page, is on by default and is enabled only while that setting is on.
-- **R2** When "Mark Reviewed and Go to Next Unreviewed" finds no unreviewed change row left in the file ([outline/16](16-review-navigation.md) R4) and the file list has a file after this one, the message of outline/16 R4 or R20 is followed by "Press again to go to the next file".
+- **R2** When "Mark Reviewed and Next" finds no unreviewed change row left in the file ([outline/16](16-review-navigation.md) R4) and the file list has a file after this one, the message of outline/16 R4 or R20 is followed by "Press again to go to the next file".
 - **R3** Pressing the action again, with no other row selected in between, shows the next file of the file list and selects its first unreviewed change row as a click does.
 - **R4** A file whose outline has at least one change a [reviewed mark](../../GLOSSARY.md#reviewed-mark) can be put on and shows no unreviewed change row is passed, and the action goes on to the file after it.
 - **R5** The action stops at a file without an outline, with the outline hidden, with an outline that shows no analyzed result, or whose outline has no change a reviewed mark can be put on, and selects no row there.

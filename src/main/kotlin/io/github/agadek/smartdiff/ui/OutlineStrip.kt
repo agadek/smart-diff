@@ -66,7 +66,7 @@ internal class OutlineStrip(private val restore: () -> Unit) : JPanel(BorderLayo
 
     /** Shows [detail] in the tooltip and accessible name; null before any result or fallback message. */
     internal fun show(detail: String?) {
-        val text = if (detail.isNullOrBlank()) "Structural outline, minimised" else "Structural outline, minimised: $detail"
+        val text = if (detail.isNullOrBlank()) "Structural outline, minimized" else "Structural outline, minimized: $detail"
         toolTipText = text
         accessibleContext?.accessibleName = text
         restoreButton.toolTipText = text

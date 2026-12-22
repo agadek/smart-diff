@@ -78,7 +78,7 @@ object SettingHelp {
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",
         ),
         "Compact outline header" to ToggleHelp(
-            on = "The outline's summary has its own line under the buttons, and Refresh, Settings, Minimise and Hide are in one \"More\" menu.",
+            on = "The outline's summary has its own line under the buttons, and Refresh, Settings, Minimize and Hide are in one \"More\" menu.",
             off = "The outline header is one row with every button and the summary, as before this feature.",
         ),
         "Quieter outline rows" to ToggleHelp(
@@ -86,7 +86,7 @@ object SettingHelp {
             off = "Evidence and confidence show as rows under each relationship, and long rows scroll sideways, as before this feature.",
         ),
         "Review navigation in the outline" to ToggleHelp(
-            on = "\"Mark Reviewed and Go to Next Unreviewed\", \"Next Change\" and \"Previous Change\" step through the changes, with the progress and the shortcuts at the bottom of the outline.",
+            on = "\"Mark Reviewed and Next\", \"Next Change\" and \"Previous Change\" step through the changes, with the progress and the shortcuts at the bottom of the outline.",
             off = "The outline has no review actions, progress line or shortcut hints, as before this feature.",
         ),
         "Mention hidden unreviewed changes when all shown ones are reviewed" to ToggleHelp(
@@ -94,7 +94,7 @@ object SettingHelp {
             off = "The outline always says \"All changes reviewed\" then. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
         "Continue review navigation in the next file" to ToggleHelp(
-            on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Go to Next Unreviewed\" passes files whose changes are all reviewed and selects the first unreviewed change.",
+            on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Next\" passes files whose changes are all reviewed and selects the first unreviewed change.",
             off = "The review actions stop at the end of each file. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
         "Find in the outline" to ToggleHelp(

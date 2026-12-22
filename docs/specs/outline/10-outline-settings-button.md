@@ -22,7 +22,7 @@ Status: implemented, 2026-11-15; R10 implemented with the [compact outline heade
 
 ## Out of scope
 
-- A settings button in the Changes tree or on the minimised outline strip.
+- A settings button in the Changes tree or on the minimized outline strip.
 - A keyboard shortcut for the button.
 - Editing settings in a popup inside the outline.
 - New settings.
