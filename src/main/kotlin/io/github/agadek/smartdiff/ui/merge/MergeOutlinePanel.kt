@@ -9,6 +9,7 @@ import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.ui.ComboBox
+import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.ScrollPaneFactory
@@ -20,9 +21,11 @@ import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
+import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import io.github.agadek.smartdiff.ui.ChangeType
 import io.github.agadek.smartdiff.ui.OpenSmartDiffSettingsAction
+import io.github.agadek.smartdiff.ui.REMOVED_COLOR
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.Tag
 import io.github.agadek.smartdiff.ui.outlineMinimumWidth
@@ -57,6 +60,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
 
     private val body = JPanel(CardLayout())
     private var updatingEngines = false
+    private var restoring = false
 
     init {
         name = "smartdiff.merge.outline"
@@ -111,7 +115,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         tree.selectionModel.selectionMode = TreeSelectionModel.SINGLE_TREE_SELECTION
         tree.cellRenderer = Renderer()
         tree.accessibleContext.accessibleName = "Merge outline"
-        tree.addTreeSelectionListener { select(selectedItem()) }
+        tree.addTreeSelectionListener { if (!restoring) select(selectedItem()) }
         tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
                 if (e.keyCode == KeyEvent.VK_ENTER) selectedItem()?.let { controller.selection.navigate(it); e.consume() }
@@ -150,7 +154,11 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
     }
 
     internal fun show(state: MergeOutlineState) {
-        controller.selection.clear()
+        // A rebuild after an edit keeps the selected row (merge/07-conflict-marks R16).
+        val reselect = selectedItem()?.takeIf { state is MergeOutlineState.Shown }?.let(::selectionKey)
+        // While the same row is selected again, the panes keep their frames and scroll position.
+        restoring = reselect != null
+        if (!restoring) controller.selection.clear()
         absence.text = ""
         banner.isVisible = false
         when (state) {
@@ -162,14 +170,20 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
             is MergeOutlineState.NoEngine -> showMessage("No comparison engine supports ${state.languageName} files. The native diff shows every change.")
             is MergeOutlineState.Failed -> showMessage("${state.reason}. The native diff shows every change.")
             is MergeOutlineState.Shown -> {
-                summary.text = state.summary
+                summary.text = summaryText(state)
+                summary.accessibleContext.accessibleName = state.summary
                 banner.text = state.banner.orEmpty()
                 banner.isVisible = state.banner != null
                 banner.accessibleContext.accessibleName = state.banner.orEmpty()
                 setTree(state.items)
                 tree.emptyText.text = if (state.hiddenCount > 0) "All changes are hidden by the filter" else "No structural changes"
                 (body.layout as CardLayout).show(body, TREE)
+                if (reselect != null && !reselect(reselect)) controller.selection.clear()
             }
+        }
+        if (restoring) {
+            restoring = false
+            refreshAbsence()
         }
         revalidate()
         repaint()
@@ -203,6 +217,32 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
             tree.expandPath(TreePath(child.path))
             expand(child)
         }
+    }
+
+    /** What identifies a row across rebuilds: its kind, title and base range, which a conflict mark never changes. */
+    private fun selectionKey(item: MergeOutlineItem) = SelectionKey(item.kind, item.title, item.baseRange)
+
+    private data class SelectionKey(val kind: MergeOutlineItem.Kind, val title: String, val baseRange: TextRange?)
+
+    private fun reselect(key: SelectionKey): Boolean {
+        val root = tree.model.root as DefaultMutableTreeNode
+        val node = root.depthFirstEnumeration().asSequence()
+            .map { it as DefaultMutableTreeNode }
+            .firstOrNull { (it.userObject as? MergeOutlineItem)?.let(::selectionKey) == key }
+            ?: return false
+        tree.selectionPath = TreePath(node.path)
+        tree.scrollPathToVisible(tree.selectionPath)
+        return true
+    }
+
+    /** The summary line, with the conflict count in the conflict colour (merge/07-conflict-marks R7). */
+    private fun summaryText(state: MergeOutlineState.Shown): String {
+        val count = state.unresolvedConflicts ?: return state.summary
+        val first = MergeOutlineModel.conflictCount(count)
+        if (!state.summary.startsWith(first)) return state.summary
+        val rest = state.summary.removePrefix(first)
+        val color = (if (count > 0) TextDiffType.CONFLICT.getMarkerColor(null) else null) ?: UIUtil.getContextHelpForeground()
+        return "<html><font color='${ColorUtil.toHtmlColor(color)}'>${escape(first)}</font>${escape(rest)}</html>"
     }
 
     internal fun selectedItem(): MergeOutlineItem? =
@@ -265,6 +305,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         override fun customizeCellRenderer(tree: JTree, value: Any?, selected: Boolean, expanded: Boolean, leaf: Boolean, row: Int, hasFocus: Boolean) {
             val item = (value as? DefaultMutableTreeNode)?.userObject as? MergeOutlineItem ?: return
             appendMergeItem(this, item)
+            icon = if (item.conflict?.resolved == true) AllIcons.Actions.Checked else null
             toolTipText = item.tooltip
             accessibleContext?.let { it.accessibleName = item.accessibleName }
         }
@@ -280,24 +321,40 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
 
 /** Draws a merge row: its title, then each side's name and labels, with the same text colors as the two-sided outline. */
 internal fun appendMergeItem(component: SimpleColoredComponent, item: MergeOutlineItem) {
-    component.append(item.title, if (item.isGroup) SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES else SimpleTextAttributes.REGULAR_ATTRIBUTES)
-    item.left?.let { appendSide(component, it) }
-    item.right?.let { appendSide(component, it) }
+    // A resolved conflict greys out the whole row, like a reviewed mark (merge/07-conflict-marks R13).
+    val grey = item.conflict?.resolved == true
+    val titleAttributes = when {
+        item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
+        grey -> SimpleTextAttributes.GRAYED_ATTRIBUTES
+        else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
+    }
+    component.append(item.title, titleAttributes)
+    item.conflict?.let { mark ->
+        component.append("  ")
+        val attributes = if (mark.resolved) {
+            SimpleTextAttributes.GRAYED_ATTRIBUTES
+        } else {
+            SimpleTextAttributes(SimpleTextAttributes.STYLE_BOLD, TextDiffType.CONFLICT.getMarkerColor(null))
+        }
+        component.append(mark.text, attributes)
+    }
+    item.left?.let { appendSide(component, it, grey) }
+    item.right?.let { appendSide(component, it, grey) }
     item.note?.let {
         component.append("  ")
         component.append(it, SimpleTextAttributes.GRAYED_ATTRIBUTES)
     }
 }
 
-private fun appendSide(component: SimpleColoredComponent, label: MergeSideLabel) {
+private fun appendSide(component: SimpleColoredComponent, label: MergeSideLabel, grey: Boolean) {
     component.append("  ")
     component.append("${label.name}: ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
-    component.append(label.value, attributes(label.tags))
+    component.append(label.value, if (grey) SimpleTextAttributes.GRAYED_ATTRIBUTES else attributes(label.tags))
 }
 
 private fun attributes(tags: List<Tag>): SimpleTextAttributes = when {
     Tag.ADDED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.INSERTED.getMarkerColor(null))
-    Tag.REMOVED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.DELETED.getMarkerColor(null))
+    Tag.REMOVED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, REMOVED_COLOR)
     tags.any { it == Tag.CHANGED || it == Tag.SIGNATURE_CHANGED } ->
         SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.MODIFIED.getMarkerColor(null))
     else -> SimpleTextAttributes.GRAYED_ATTRIBUTES

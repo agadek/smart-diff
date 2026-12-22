@@ -197,6 +197,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                             .bindSelected(settings::reviewAcrossFiles)
                     }.enabledIf(reviewNavigation.selected)
                 }
+                // settings/01 R48, outline/31 R1.
+                row {
+                    toggle("Single-key review shortcuts in the outline")
+                        .bindSelected(settings::singleKeyReview)
+                        .comment("While the outline has the focus, Shift+Space, J, K, L, C, N and E run the review actions; ? lists them.")
+                }
                 row {
                     toggle("Find in the outline")
                         .bindSelected(settings::findInOutline)
@@ -269,6 +275,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                     toggle("Show old and new signature")
                         .bindSelected(settings::showOldSignature)
                         .comment("A changed signature shows what changed, such as applyDiscount(Order, double → BigDecimal), in the outline, the Changes tree and copied summaries.")
+                }
+                // settings/01 R47, outline/30 R1.
+                row {
+                    toggle("Show changes inside quiet declarations")
+                        .bindSelected(settings::showChangesInside)
+                        .comment("A class that was only reformatted, moved or renamed but holds changed, added or removed members says so, such as formatting-only, 7 changes inside, in the outline and the trees.")
                 }
             }
             group("Default Comparison Engine") {

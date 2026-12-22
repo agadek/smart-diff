@@ -33,7 +33,7 @@ internal class MergeResultPane(
     private val leftDocument: Document,
     private val baseDocument: Document,
     private val rightDocument: Document,
-    private val resultDocument: Document,
+    internal val resultDocument: Document,
 ) : MergeOutlineSelection, Disposable {
 
     private val markers = LinkedHashMap<TextRange, RangeMarker>()

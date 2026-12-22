@@ -230,6 +230,9 @@ object OutlineModel {
     private const val SUMMARY_SEPARATOR = " · "
     private const val FILE_REGION_TITLE = "File region"
 
+    /** The title of the file region row when its change is import-only (outline/25 R29). */
+    internal const val IMPORTS_TITLE = "imports"
+
     /** The change labels the rows draw in a diff color; every other label is grey (outline/15 R5). */
     internal val COLORED_TAGS: List<Tag> = listOf(Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.ADDED, Tag.REMOVED)
 
@@ -248,16 +251,24 @@ object OutlineModel {
         newText: CharSequence,
         lines: Boolean = false,
     ): OutlineItem {
+        val title = fileRegionTitle(region)
         val parts = (if (lines) null else FileRegionParts.changed(region, oldText, newText))
-            ?: return OutlineItem(ItemKind.FILE_REGION, FILE_REGION_TITLE, tags, region.oldRange, region.newRange, region.details, node = region)
+            ?: return OutlineItem(ItemKind.FILE_REGION, title, tags, region.oldRange, region.newRange, region.details, node = region)
         val spans = parts.old.map { RangePair(it, null) } + parts.new.map { RangePair(null, it) }
         val details = if (region.comparedByTokens && region.changedRuns.isNotEmpty()) emptyList() else spans
         val frames = parts.old.drop(1).map { RangePair(it, null) } + parts.new.drop(1).map { RangePair(null, it) }
         return OutlineItem(
-            ItemKind.FILE_REGION, FILE_REGION_TITLE, tags, parts.old.firstOrNull(), parts.new.firstOrNull(), details,
+            ItemKind.FILE_REGION, title, tags, parts.old.firstOrNull(), parts.new.firstOrNull(), details,
             frames = frames, node = region,
         )
     }
+
+    /**
+     * The file region row's title: `imports` when outline/25 R17 says its change is import-only, so the row says what
+     * changed (outline/25 R29), and "File region" for any other change (outline/01 R15).
+     */
+    internal fun fileRegionTitle(region: ChangeNode): String =
+        if (region.importOnlyBlocks.isNotEmpty()) IMPORTS_TITLE else FILE_REGION_TITLE
 
     /**
      * The outline's top-level rows: the file region, the reported changes in the result's order, then the Uncertain and

@@ -1,6 +1,6 @@
 # Fold quiet declarations: details
 
-Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15
+Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15; amended with the `imports` title (R29), implemented 2026-12-22
 
 **Feature:** [Fold quiet declarations](25-fold-quiet-declarations.md)
 
@@ -34,7 +34,7 @@ Platform APIs used (`FoldingModel.addFoldRegion`, `removeFoldRegion`, `runBatchF
 
 The engine stores the result in `ChangeNode.importOnlyBlocks`, a list of `RangePair` with the old block as `old` and the new block as `new`, one entry per block and side (R25). The field is empty for every node but a file region node, so every other result is the same as before, and the golden fixtures do not change: they do not print the field. `DeclarationAnalysis.fileRegion` fills it.
 
-**Folding.** `QuietFolds.importTargets(result.fileRegion)` turns `importOnlyBlocks` into `FoldTarget`s with the placeholder labels `imports only` and `importSpan`, which keeps the block's first line and hides the lines after it (R22, R23); the placeholder is `… imports only, N lines` (R24). The controller builds them from the unfiltered result, not from the rows, so the change type filter and "Hide Reviewed" do not change them (R21, R7), and it shows them with the declaration targets in the same `show` call, so a fold that overlaps another is dropped by the same rule (R13) and switching off clears both kinds (R15). The file region row is built as before (R27). An added import is folded whether the new code uses it or not (R26): the check reads no declaration.
+**Folding.** `QuietFolds.importTargets(result.fileRegion)` turns `importOnlyBlocks` into `FoldTarget`s with the placeholder labels `imports only` and `importSpan`, which keeps the block's first line and hides the lines after it (R22, R23); the placeholder is `… imports only, N lines` (R24). The controller builds them from the unfiltered result, not from the rows, so the change type filter and "Hide Reviewed" do not change them (R21, R7), and it shows them with the declaration targets in the same `show` call, so a fold that overlaps another is dropped by the same rule (R13) and switching off clears both kinds (R15). The file region row keeps its labels (R27); `OutlineModel.fileRegionTitle` titles it `imports` when `importOnlyBlocks` is not empty and "File region" otherwise (R29). The Changes tree and the review trees build their rows with `OutlineModel.build`, so they take the same title; the merge outline keeps "File region", since its rows come from the merge result, which has no import-only blocks. An added import is folded whether the new code uses it or not (R26): the check reads no declaration.
 
 **Languages.** What counts as an import statement, in each provider:
 
@@ -70,4 +70,4 @@ An import inside a declaration, a function or a statement, such as Python's `if 
 | R22 to R24 | `QuietFoldsTest` (pure): the span of a block with comments and blank lines, short blocks, the placeholder |
 | R25 | `QuietFoldsTest`: a side without blocks; `ImportOnlyTest` |
 | R26 | `ImportFoldsEditorTest` `test outline 25 R21 R22 R24 R25 R26 …`: the new side adds `a.G`, which the new code uses (`G used;` in the class), and `a.H`, which nothing uses, and the fold covers both |
-| R27 | `ImportOnlyOutlineTest` `test outline 25 R27 the file region row of an import-only change keeps its title and labels` |
+| R27, R29 | `ImportOnlyOutlineTest` `test outline 25 R27 R29 the file region row of an import-only change is titled imports and keeps its labels` |
