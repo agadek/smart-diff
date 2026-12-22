@@ -36,6 +36,7 @@ Status: implemented, 2026-10-31
 - **R26** The frames are right even when the merge window fills the result pane after the outline is computed.
 - **R27** Selecting a row scrolls the result pane to the declaration.
 - **R28** The side panes follow the result pane through the window's synchronized scrolling.
+- **R29** The outline finishes comparing when the merge window opens over another dialog, such as the Conflicts dialog.
 
 ## Out of scope
 
