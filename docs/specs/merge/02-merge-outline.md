@@ -51,3 +51,4 @@ Status: implemented, 2026-10-31
 
 - [Three-way merge plan §4 and §10](../../THREE-WAY-MERGE.md#4-behaviour)
 - [ADR 0003](../../adr/0003-conservative-classification.md)
+- [Settings pages](../settings/04-settings-pages.md) R8 to R10: the layout and the "changed on both sides" entry are also on Settings | Tools | SMART Diff | Merge
