@@ -326,11 +326,11 @@ internal object SettingExamples {
         val id = OutlinePanel.REVIEW_NAVIGATION_ACTIONS.first()
         val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: "Mark Reviewed and Next"
         val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id)
-        return "1 of 2 reviewed · " + if (shortcut.isEmpty()) name else "$name $shortcut"
+        return "1/2 reviewed · " + if (shortcut.isEmpty()) name else "$name $shortcut"
     }
 
     private fun reviewedRow() = ExampleLine(
-        listOf(grey("place(Order)"), grey("  "), RowLabel(Tag.CHANGED.text, tagAttributes(Tag.CHANGED)), grey(", $REVIEWED_LABEL")),
+        listOf(grey("$REVIEWED_MARK "), grey("place(Order)"), grey("  "), RowLabel(Tag.CHANGED.text, tagAttributes(Tag.CHANGED))),
         AllIcons.Nodes.Method,
     )
 

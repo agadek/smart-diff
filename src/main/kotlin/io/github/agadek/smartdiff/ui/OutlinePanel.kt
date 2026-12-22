@@ -1375,7 +1375,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             }
         }
 
+        /** Whether the drawn row is reviewed, for its accessible name (outline/12 R4). */
+        private var drawnReviewed = false
+
+        /** [drawn] as a screen reader reads it: a reviewed row says `reviewed` in words, not with its check mark (outline/12 R4). */
+        private fun reviewedName(drawn: String): String =
+            if (drawnReviewed) drawn.removePrefix("$REVIEWED_MARK ").let { if (it.contains("  ")) "$it, $REVIEWED_LABEL" else "$it  $REVIEWED_LABEL" } else drawn
+
         private fun customizeRow(node: DefaultMutableTreeNode?, item: OutlineItem?) {
+            drawnReviewed = item?.reviewed == true
             if (node == null || item == null || !quietRows) {
                 fullText = null
                 toolTipText = null
@@ -1464,7 +1472,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getAccessibleContext(): AccessibleContext {
             val context = accessibleContext ?: object : AccessibleColoredTreeCellRenderer() {
                 override fun getAccessibleName(): String {
-                    val name = fullText ?: unmarkedText ?: super.getAccessibleName()
+                    val name = fullText ?: reviewedName(unmarkedText ?: super.getAccessibleName())
                     return if (markCount == 0) name else "$name, $markText"
                 }
             }
@@ -1568,8 +1576,11 @@ internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem, qu
     appendRow(component, item, RowShortener.Row(SignatureTitles.shown(item), labels.map { it.text }), labels, query)
 }
 
-/** The label of a reviewed row. */
+/** What a reviewed row means, in its accessible name, its full text and the label legend (outline/12 R4). */
 internal const val REVIEWED_LABEL = "reviewed"
+
+/** The check mark a reviewed row starts with, in place of a `reviewed` label (outline/12 R4). */
+internal const val REVIEWED_MARK = "✓"
 
 /** The label of a row flagged for later (outline/26 R18). */
 internal const val REVIEW_LATER_LABEL = "review later"
@@ -1594,14 +1605,15 @@ internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> =
 
 private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
     val confidence = item.confidence?.takeUnless { quiet && it == Confidence.HIGH }
-    return listOfNotNull(item.note, confidence?.name?.lowercase(), if (item.reviewed) REVIEWED_LABEL else null)
+    return listOfNotNull(item.note, confidence?.name?.lowercase())
 }
 
 /** The text of a quiet [item] in full (outline/17 R8). */
 private fun quietText(item: OutlineItem): String {
     val labels = rowLabels(item, quiet = true)
     val title = SignatureTitles.shown(item)
-    return if (labels.isEmpty()) title else title + "  " + labels.joinToString(", ") { it.text }
+    val texts = labels.map { it.text } + listOfNotNull(if (item.reviewed) REVIEWED_LABEL else null)
+    return if (texts.isEmpty()) title else title + "  " + texts.joinToString(", ")
 }
 
 /** The accessible name of a shortened or a relationship row: its full text, its evidence and its confidence (outline/17 R3, R8). */
@@ -1648,6 +1660,8 @@ private fun appendRow(
         item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
         else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
     }
+    // outline/12 R4: a reviewed row starts with a check mark instead of ending with a `reviewed` label.
+    if (item.reviewed) component.append("$REVIEWED_MARK ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
     append(SignatureTitles.shown(item), row.title, titleAttributes)
     if (row.labels.isEmpty()) return
     component.append("  ")
