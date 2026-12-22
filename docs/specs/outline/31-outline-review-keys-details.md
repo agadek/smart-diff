@@ -12,7 +12,7 @@ The outline's tree has no speed search (outline/18 R3), so its existing `KeyAdap
 
 ### Running a key
 
-- Shift+Space, J, K, C, N and Shift+N run the registered actions `SmartDiff.MarkReviewedAndNext`, `SmartDiff.NextChange`, `SmartDiff.PreviousChange`, `SmartDiff.CommentOnChange`, `SmartDiff.NextUnresolvedComment` and `SmartDiff.PreviousUnresolvedComment` through `ActionManager.tryToExecute` with the tree as the context component. `tryToExecute` updates the action first and runs it only while it is enabled, so a key does nothing where the action is hidden (R3): review navigation off, no comment marks, no pull request. Running the registered action keeps review across files (outline/21) working from the keys.
+- Shift+Space, J, K, C, N and Shift+N call the outline controller's methods behind `SmartDiff.MarkReviewedAndNext`, `SmartDiff.NextChange`, `SmartDiff.PreviousChange`, `SmartDiff.CommentOnChange`, `SmartDiff.NextUnresolvedComment` and `SmartDiff.PreviousUnresolvedComment`, after the same checks as each action's update, so a key does nothing where the action is hidden (R3): review navigation off, no comment marks, no pull request. The controller's review navigation continues into the next file (outline/21) as the action does. `ActionManager.tryToExecute` is not used because it runs the action only once the focus has settled, after the key event.
 - E runs the panel's own `expandDeclarationAction` the same way.
 - L calls `OutlineController.toggleLater` on the selected row while the row has a change a flag can be put on, the same call the review button makes, so it flags or unflags (R2).
 

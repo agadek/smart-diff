@@ -540,7 +540,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                 // outline/31 R2: single keys, Shift+Space among them, while the setting is on.
                 val key = if (OutlineKeys.enabled()) OutlineKeys.of(e) else null
                 if (key != null) {
-                    runKey(key, e)
+                    runKey(key)
                     e.consume()
                     return
                 }
@@ -988,12 +988,26 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal var keysShower: (JBPopup, JComponent) -> Unit = { popup, over -> popup.showInCenterOf(over) }
 
     /** Runs one single key of outline/31 R2 as its action runs from the context menu (R3). */
-    private fun runKey(key: OutlineKeys.Key, event: KeyEvent) {
-        val manager = ActionManager.getInstance()
+    /**
+     * Does what the key's action does, on the selected row, the way the action would find this outline (outline/31 R2 to
+     * R5): each branch checks what the action's update checks, so a key does nothing where its action is hidden.
+     * The controller is called directly because the platform's action runner waits for the focus to settle first.
+     */
+    private fun runKey(key: OutlineKeys.Key) {
+        val settings = SmartDiffSettings.getInstance()
+        val item = selectedItem()
         when (key) {
-            OutlineKeys.Key.LATER -> selectedItem()?.takeIf { controller.reviewed.nodesOf(it).isNotEmpty() }?.let(controller::toggleLater)
-            OutlineKeys.Key.EXPAND -> manager.tryToExecute(expandDeclarationAction, event, tree, KEYS_PLACE, true)
-            else -> key.actionId?.let(manager::getAction)?.let { manager.tryToExecute(it, event, tree, KEYS_PLACE, true) }
+            OutlineKeys.Key.MARK_AND_NEXT -> if (settings.reviewNavigation && hasChangeRows()) controller.markAndNext()
+            OutlineKeys.Key.NEXT -> if (settings.reviewNavigation && hasChangeRows()) controller.goToChange(forward = true)
+            OutlineKeys.Key.PREVIOUS -> if (settings.reviewNavigation && hasChangeRows()) controller.goToChange(forward = false)
+            OutlineKeys.Key.LATER -> item?.takeIf { controller.reviewed.nodesOf(it).isNotEmpty() }?.let(controller::toggleLater)
+            OutlineKeys.Key.COMMENT -> item?.takeIf(controller::canComment)?.let(controller::commentOn)
+            OutlineKeys.Key.NEXT_UNRESOLVED, OutlineKeys.Key.PREVIOUS_UNRESOLVED ->
+                if (controller.showsThreadDetails && commentMarks().hasUnresolved) {
+                    controller.goToCommentedChange(forward = key == OutlineKeys.Key.NEXT_UNRESOLVED, unresolvedOnly = true)
+                }
+            OutlineKeys.Key.EXPAND ->
+                item?.takeIf { ExpandDeclaration.wouldExpand(controller.oldEditor, controller.newEditor, it) }?.let(controller::expandDeclaration)
         }
     }
 
@@ -1480,8 +1494,6 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val RELATIONSHIP_KIND_FILTER_ICON_PATH = "/icons/relationshipKindFilter.svg"
 
         /** The review navigation actions, their group in the context menu, and how long the last message stays (outline/16). */
-        /** The action place of the single keys (outline/31). */
-        const val KEYS_PLACE = "SmartDiffOutlineKeys"
         const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"
 
         /** The review-later actions, after "Unmark Reviewed" in the context menu (outline/26 R21). */
