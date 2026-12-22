@@ -133,6 +133,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [30 Changes inside quiet declarations](outline/30-changes-inside-quiet-declarations.md) | implemented, 2026-12-22 |
 | [31 Review keys in the outline](outline/31-outline-review-keys.md) | implemented, 2026-12-22 |
 | [32 One filter button and a view switcher](outline/32-outline-filter-and-view-switcher.md) | implemented, 2026-12-22 |
+| [33 A shorter outline context menu](outline/33-shorter-outline-context-menu.md) | implemented, 2026-12-22 |
 | [34 Consistent action names](outline/34-consistent-action-names.md) | implemented, 2026-12-22 |
 
 ## Changes tree
@@ -151,6 +152,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [10 Copy the structural summary](changes-tree/10-copy-summary.md) | implemented, 2026-11-30 |
 | [11 Refactorings for commit messages](changes-tree/11-refactorings-for-commit-messages.md) | implemented, 2026-12-14 |
 | [12 Refactoring-only commits](changes-tree/12-refactoring-only-commits.md) | implemented, 2026-12-15; R10 waits for import-only changes in outline/25 |
+| [13 A SMART Diff submenu in the trees' context menus](changes-tree/13-smart-diff-submenu.md) | implemented, 2026-12-22 |
 
 ## Settings
 

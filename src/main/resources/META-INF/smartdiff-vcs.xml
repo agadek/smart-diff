@@ -37,11 +37,14 @@
         <!-- Added to the public ChangesView.ViewOptions group at runtime, or to ChangesViewToolbar when the build has
              no such group. See changes-tree/04 R1. -->
         <group id="SmartDiff.ChangesTree" text="SMART Diff" popup="false">
+            <!-- changes-tree/13 R4: a header names the plugin's view options. -->
+            <separator text="SMART Diff"/>
             <reference ref="SmartDiff.ChangesTree.StructuralSummary"/>
             <reference ref="SmartDiff.ChangesTree.Declarations"/>
             <reference ref="SmartDiff.ChangesTree.HideChangeTypes"/>
         </group>
-        <!-- changes-tree/09 R6, R8: added at runtime to the context menus of the trees the IDE has. No shortcut (R11). -->
+        <!-- changes-tree/10 R1: defines the copy and compare actions, without shortcuts. No menu holds this group: the trees'
+             menus get the actions through SmartDiff.ChangesTree.Submenu (changes-tree/13 R2). -->
         <group id="SmartDiff.ChangesTree.CopySummary" text="Copy Structural Summary" popup="false">
             <separator/>
             <action id="SmartDiff.ChangesTree.CopyStructuralSummary"
@@ -67,6 +70,8 @@
                 icon="/icons/insertRefactorings.svg">
             <add-to-group group-id="Vcs.MessageActionGroup" anchor="last"/>
         </action>
+        <!-- changes-tree/09 R6, R8: defines the reviewed mark actions, without shortcuts (R11). No menu holds this group: the
+             trees' menus get them through SmartDiff.ChangesTree.Menu and its submenu (changes-tree/13 R1, R2). -->
         <group id="SmartDiff.ChangesTree.Reviewed" text="Reviewed Marks" popup="false">
             <separator/>
             <action id="SmartDiff.ChangesTree.MarkReviewed"
@@ -89,6 +94,25 @@
                     class="io.github.agadek.smartdiff.ui.changes.ClearReviewedInTreeAction"
                     text="Clear Reviewed Marks"
                     description="Unmark every change of the selected files"/>
+        </group>
+        <!-- changes-tree/13 R1 to R3: what the trees' context menus get. Mark as Reviewed and Unmark Reviewed stay at the top
+             level; the plugin's other actions are in one "SMART Diff" submenu. -->
+        <group id="SmartDiff.ChangesTree.Submenu" text="SMART Diff" popup="true">
+            <reference ref="SmartDiff.ChangesTree.ReviewLater"/>
+            <reference ref="SmartDiff.ChangesTree.RemoveReviewLater"/>
+            <reference ref="SmartDiff.ChangesTree.ClearReviewed"/>
+            <separator/>
+            <reference ref="SmartDiff.ChangesTree.CopyStructuralSummary"/>
+            <reference ref="SmartDiff.ChangesTree.CopyRefactorings"/>
+            <reference ref="SmartDiff.ChangesTree.CompareMovedCode"/>
+            <separator/>
+            <reference ref="SmartDiff.ReviewComments"/>
+        </group>
+        <group id="SmartDiff.ChangesTree.Menu" text="SMART Diff Actions" popup="false">
+            <separator/>
+            <reference ref="SmartDiff.ChangesTree.MarkReviewed"/>
+            <reference ref="SmartDiff.ChangesTree.UnmarkReviewed"/>
+            <reference ref="SmartDiff.ChangesTree.Submenu"/>
         </group>
     </actions>
 </idea-plugin>
