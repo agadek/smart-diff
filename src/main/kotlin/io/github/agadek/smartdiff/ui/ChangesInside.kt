@@ -19,7 +19,7 @@ internal object ChangesInside {
 
     /** Whether "Show changes inside quiet declarations" is on; without an application, as in plain unit tests, it is. */
     fun enabled(): Boolean =
-        if (ApplicationManager.getApplication() == null) true else SmartDiffSettings.getInstance().showChangesInside
+        ApplicationManager.getApplication() == null || SmartDiffSettings.getInstance().showChangesInside
 
     /** The rows under [item], at any depth, that have a behaviour label; 0 unless [item] is a quiet declaration (R2, R3). */
     fun count(item: OutlineItem): Int {

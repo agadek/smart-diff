@@ -21,6 +21,7 @@ import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
+import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import io.github.agadek.smartdiff.ui.ChangeType
 import io.github.agadek.smartdiff.ui.OpenSmartDiffSettingsAction
@@ -219,9 +220,11 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
     }
 
     /** What identifies a row across rebuilds: its kind, title and base range, which a conflict mark never changes. */
-    private fun selectionKey(item: MergeOutlineItem) = Triple(item.kind, item.title, item.baseRange)
+    private fun selectionKey(item: MergeOutlineItem) = SelectionKey(item.kind, item.title, item.baseRange)
 
-    private fun reselect(key: Triple<MergeOutlineItem.Kind, String, io.github.agadek.smartdiff.engine.api.TextRange?>): Boolean {
+    private data class SelectionKey(val kind: MergeOutlineItem.Kind, val title: String, val baseRange: TextRange?)
+
+    private fun reselect(key: SelectionKey): Boolean {
         val root = tree.model.root as DefaultMutableTreeNode
         val node = root.depthFirstEnumeration().asSequence()
             .map { it as DefaultMutableTreeNode }
