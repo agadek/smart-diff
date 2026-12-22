@@ -5,7 +5,6 @@ import io.github.agadek.smartdiff.ui.ItemKind
 import io.github.agadek.smartdiff.ui.OutlineItem
 import io.github.agadek.smartdiff.ui.Tag
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** The commit checkbox of declaration rows (changes-tree/02 R23). */
@@ -14,10 +13,10 @@ class DeclarationCheckboxTest {
     @Test
     fun `test changes-tree 02 R23 without the platform's key declaration rows are drawn as before`() {
         // changes-tree/02-changes-tree-declarations R23: 2025.1 and 2025.2 have no such key, and nothing fails.
-        DeclarationCheckbox.resetForTests()
+        DeclarationCheckbox.resetForTests { null }
         val node = DeclarationNode(item())
-        assertNull(DeclarationCheckbox.lookup())
         assertEquals(1, node.childCount)
+        DeclarationCheckbox.resetForTests()
     }
 
     @Test
