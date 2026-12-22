@@ -127,12 +127,13 @@ object MergeOutlineModel {
         // Ranges are independent of the filter and layout: hidden and candidate rows need markers too.
         val baseRanges = (rows.mapNotNull(::baseRange) + candidateBaseRanges(joined.nodes)).distinct()
         val marked = rows.filter { it in ctx.marks }
+        val unresolved = marked.count { !ctx.marks.getValue(it).resolved }
         return MergeOutlineResult(
-            summary(rows, ctx, hiddenCount),
+            summary(rows, ctx, hiddenCount, marked.size, unresolved),
             items,
             hiddenCount,
             baseRanges = baseRanges,
-            unresolvedConflicts = marked.count { ctx.marks.getValue(it).resolved.not() },
+            unresolvedConflicts = unresolved,
             countsConflicts = marked.isNotEmpty(),
         )
     }
@@ -157,6 +158,10 @@ object MergeOutlineModel {
             val sides = listOfNotNull(node.left, node.right).filter { it.isChangedItself }
             return sides.isNotEmpty() && sides.all { OutlineModel.isHidden(it, hidden) }
         }
+
+        /** Candidates of an uncertain declaration, on the side where they live and with that side named. */
+        fun candidates(node: MergeNode): List<MergeOutlineItem> =
+            candidates(node.left, MergeSide.LEFT, leftName) + candidates(node.right, MergeSide.RIGHT, rightName)
     }
 
     /**
@@ -182,8 +187,8 @@ object MergeOutlineModel {
                 else -> emptyList()
             }
         }
+        val roots = joined.nodes + listOfNotNull(joined.fileRegion)
         for (conflict in conflicts) {
-            val roots = joined.nodes + listOfNotNull(joined.fileRegion)
             innermost(roots, conflict).forEach { byNode.getOrPut(it) { mutableListOf() } += conflict }
         }
         val marks = java.util.IdentityHashMap<MergeNode, ConflictMark>()
@@ -215,19 +220,16 @@ object MergeOutlineModel {
         val shown = rows.filter { it.group != MergeGroup.UNCHANGED && !ctx.isHidden(it) }
         // Rows that hold a conflict come first in their own group, unresolved before resolved (merge/07 R3, R4).
         val conflicting = rows.filter { it in ctx.marks }
-            .sortedWith(compareBy<MergeNode> { ctx.marks.getValue(it).resolved }.thenBy { rows.indexOf(it) })
-            .map { row(it, candidates(it, ctx.leftName, ctx.rightName), ctx, hidden = false) }
+            .sortedBy { ctx.marks.getValue(it).resolved }
+            .map { row(it, ctx.candidates(it), ctx, hidden = false) }
         val byGroup = shown.filter { it !in ctx.marks }.groupBy { it.group }
         val groups = listOf(MergeGroup.CHANGED_ON_BOTH_SIDES, MergeGroup.LEFT_ONLY, MergeGroup.RIGHT_ONLY, MergeGroup.UNCERTAIN)
         val sideGroups = groups.mapNotNull { group ->
             val children = byGroup[group].orEmpty()
                 // Merged-without-conflict rows come after rows with conflicts (merge window spec R13).
-                .sortedWith(
-                    compareBy<MergeNode> { mergedWithoutConflict(it, ctx.conflictRanges) }
-                        .thenBy { it.sameChange }
-                        .thenBy { rows.indexOf(it) },
-                )
-                .map { row(it, candidates(it, ctx.leftName, ctx.rightName), ctx, hidden = false) }
+                // The sort is stable, so rows of the same rank keep their order.
+                .sortedWith(compareBy<MergeNode> { mergedWithoutConflict(it, ctx.conflictRanges) }.thenBy { it.sameChange })
+                .map { row(it, ctx.candidates(it), ctx, hidden = false) }
             if (children.isEmpty()) null else MergeOutlineItem(
                 MergeOutlineItem.Kind.GROUP,
                 groupTitle(group, ctx.leftName, ctx.rightName, ctx.joined.isAnalyzed(MergeSide.LEFT), ctx.joined.isAnalyzed(MergeSide.RIGHT)),
@@ -246,12 +248,12 @@ object MergeOutlineModel {
         val rows = mutableListOf<MergeOutlineItem>()
         joined.fileRegion?.let { row ->
             if (!ctx.isHidden(row)) {
-                rows += row(row, candidates(row, ctx.leftName, ctx.rightName), ctx, hidden = false)
+                rows += row(row, ctx.candidates(row), ctx, hidden = false)
             }
         }
         fun visit(nodes: List<MergeNode>): List<MergeOutlineItem> = nodes.mapNotNull { node ->
             val children = visit(node.children)
-            val candidates = candidates(node, ctx.leftName, ctx.rightName)
+            val candidates = ctx.candidates(node)
             val hiddenNode = ctx.isHidden(node)
             if (node.group == MergeGroup.UNCHANGED && children.isEmpty() && node !in ctx.marks) return@mapNotNull null
             if (hiddenNode && candidates.isEmpty() && children.isEmpty()) return@mapNotNull null
@@ -267,19 +269,13 @@ object MergeOutlineModel {
         ctx: Context,
         hidden: Boolean,
     ): MergeOutlineItem {
-        val leftName = ctx.leftName
-        val rightName = ctx.rightName
-        val leftResult = ctx.joined.left
-        val rightResult = ctx.joined.right
-        val hiddenTypes = ctx.hidden
-        val conflictRanges = ctx.conflictRanges
         val changed = node.group != MergeGroup.UNCHANGED
-        val left = node.left?.takeIf { changed && !hidden }?.let { sideLabel(it, leftName, leftResult, hiddenTypes) }
-        val right = node.right?.takeIf { changed && !hidden }?.let { sideLabel(it, rightName, rightResult, hiddenTypes) }
+        val left = node.left?.takeIf { changed && !hidden }?.let { sideLabel(it, ctx.leftName, ctx.joined.left, ctx.hidden) }
+        val right = node.right?.takeIf { changed && !hidden }?.let { sideLabel(it, ctx.rightName, ctx.joined.right, ctx.hidden) }
         val baseRange = baseRange(node)
         val notes = buildList {
             if (!hidden && node.sameChange && changed) add("same change on both sides")
-            if (!hidden && mergedWithoutConflict(node, conflictRanges)) add("merged without conflict")
+            if (!hidden && mergedWithoutConflict(node, ctx.conflictRanges)) add("merged without conflict")
         }
         return MergeOutlineItem(
             kind = if (node.subject is Subject.Region) {
@@ -296,7 +292,7 @@ object MergeOutlineModel {
             leftRange = node.left?.newRange,
             rightRange = node.right?.newRange,
             children = candidates,
-            tooltip = "${leftName.fullTitle} | ${rightName.fullTitle}",
+            tooltip = "${ctx.leftName.fullTitle} | ${ctx.rightName.fullTitle}",
             conflict = ctx.marks[node],
         )
     }
@@ -349,10 +345,6 @@ object MergeOutlineModel {
         return MergeSideLabel(name.display, value, tags, name.fullTitle)
     }
 
-    /** Candidates of an uncertain declaration, on the side where they live and with that side named. */
-    private fun candidates(node: MergeNode, leftName: MergeSideName, rightName: MergeSideName): List<MergeOutlineItem> =
-        candidates(node.left, MergeSide.LEFT, leftName) + candidates(node.right, MergeSide.RIGHT, rightName)
-
     private fun candidates(node: ChangeNode?, side: MergeSide, name: MergeSideName): List<MergeOutlineItem> {
         if (node?.presence != Presence.UNCERTAIN) return emptyList()
         val onBase = node.oldRange == null
@@ -382,16 +374,14 @@ object MergeOutlineModel {
         MergeGroup.UNCHANGED -> "Unchanged"
     }
 
-    private fun summary(rows: List<MergeNode>, ctx: Context, hiddenCount: Int): String {
+    private fun summary(rows: List<MergeNode>, ctx: Context, hiddenCount: Int, marked: Int, unresolved: Int): String {
         val leftAnalyzed = ctx.joined.isAnalyzed(MergeSide.LEFT)
         val rightAnalyzed = ctx.joined.isAnalyzed(MergeSide.RIGHT)
-        val marked = rows.filter { it in ctx.marks }
-        val unresolved = marked.count { !ctx.marks.getValue(it).resolved }
-        val resolved = marked.size - unresolved
+        val resolved = marked - unresolved
         // The other counts leave out rows that hold a conflict (merge/07-conflict-marks R9).
         val counts = rows.filter { it.group != MergeGroup.UNCHANGED && it !in ctx.marks }.groupingBy { it.group }.eachCount()
         val parts = listOfNotNull(
-            marked.takeIf { it.isNotEmpty() }?.let { conflictCount(unresolved) },
+            conflictCount(unresolved).takeIf { marked > 0 },
             resolved.takeIf { it > 0 }?.let { "$it resolved" },
             counts[MergeGroup.CHANGED_ON_BOTH_SIDES]?.let { "$it changed on both sides" },
             counts[MergeGroup.LEFT_ONLY]?.let { "$it in ${ctx.leftName.display}" + if (rightAnalyzed) " only" else "" },

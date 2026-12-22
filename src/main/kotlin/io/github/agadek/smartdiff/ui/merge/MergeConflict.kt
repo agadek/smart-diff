@@ -56,8 +56,7 @@ object ConflictResolutions {
         val start = s + before
         val end = e + before + inside
         if (start < 0 || end < start || end > resultLines.size) return null
-        val lines = resultLines.subList(start, end)
-        return when (lines) {
+        return when (resultLines.subList(start, end)) {
             conflict.leftLines -> ConflictResolution.LEFT
             conflict.rightLines -> ConflictResolution.RIGHT
             conflict.leftLines + conflict.rightLines, conflict.rightLines + conflict.leftLines -> ConflictResolution.BOTH
