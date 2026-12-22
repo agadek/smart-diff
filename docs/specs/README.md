@@ -123,7 +123,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [21 Review across files](outline/21-review-across-files.md) | implemented, 2026-12-03 |
 | [22 Old and new signature](outline/22-old-and-new-signature.md) | implemented, 2026-12-08 |
 | [23 Riskiest changes first](outline/23-riskiest-changes-first.md) | implemented, 2026-12-09 |
-| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13 |
+| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13; R15 implemented 2026-12-22 |
 | [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13; amended with import-only file region changes, implemented 2026-12-15; amended with the `imports` title, implemented 2026-12-22 |
 | [26 Review buttons](outline/26-review-buttons.md) | implemented, 2026-12-15 |
 | [27 Comment on a change](outline/27-comment-on-a-change.md) | implemented, 2026-12-14 |

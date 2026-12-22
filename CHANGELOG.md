@@ -11,6 +11,7 @@
 
 ### Changed
 
+- A label in the code that does not fit after its line in a narrow diff pane, such as `rename candidate` cut to `rename cand`, is shown whole on its own line above the declaration, and moves back after the line when the pane is wide enough.
 - A renamed usage in the refactorings view names the declaration that holds it, such as `greeting()  line 19`, instead of `usage  line 19  resolves to method displayName()`, which repeated the rename above it.
 - A file region change that only touches imports is titled `imports` instead of "File region" in the outline, the Changes tree and the review trees, so the row says what changed.
 - The Changes tree and the review trees group renamed usages as the diff does: in a file with a rename, a method whose only change is a call to the renamed method shows `usages renamed` instead of `changed`, and the file's summary counts it the same way, so the tree and the outline agree. Only files that contain a rename are resolved, within the usual 1 s per file.
