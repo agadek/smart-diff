@@ -155,6 +155,11 @@ _Avoid_: option, possible match
 A removed and an added declaration of the same kind with similar content, shown as one declaration whose name changed, such as `method total → sum()`. The pairing may be wrong, so it is always shown.
 _Avoid_: rename, renamed declaration
 
+### Renamed
+
+The label of a rename candidate whose usages in the file resolve to its old name on the old side and its new name on the new side, which confirms the pairing.
+_Avoid_: confirmed rename, rename candidate (for a confirmed one)
+
 ## Change kinds
 
 ### Added
