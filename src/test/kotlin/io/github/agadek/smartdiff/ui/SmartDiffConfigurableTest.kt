@@ -482,7 +482,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             ),
             listOf(
                 "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed",
-                "Continue review navigation in the next file", "Show review buttons on changes", "Show review comments in the outline",
+                "Continue review navigation in the next file", "Single-key review shortcuts in the outline", "Show review buttons on changes", "Show review comments in the outline",
                 "Show review thread details in the outline",
             ),
             listOf(
