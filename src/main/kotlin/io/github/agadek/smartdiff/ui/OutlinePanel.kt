@@ -31,6 +31,7 @@ import com.intellij.ui.HyperlinkLabel
 import com.intellij.ui.InplaceButton
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
+import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
 import io.github.agadek.smartdiff.ui.review.CommentMarks
 import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
@@ -1514,16 +1515,22 @@ internal const val REVIEWED_LABEL = "reviewed"
 /** The label of a row flagged for later (outline/26 R18). */
 internal const val REVIEW_LATER_LABEL = "review later"
 
-/** One label after a row's title. */
-internal class RowLabel(val text: String, val attributes: SimpleTextAttributes)
+/**
+ * One label after a row's title. A [separate] label is drawn after a grey comma, as the change labels are; any other
+ * label carries its comma in its own attributes.
+ */
+internal class RowLabel(val text: String, val attributes: SimpleTextAttributes, val separate: Boolean = false)
 
 /** The labels of [item] in order; a [quiet] row leaves out high confidence (outline/17 R6, R11). */
 internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> =
-    item.tags.map { RowLabel(it.text, tagAttributes(it)) } + greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) } +
+    item.tags.map { RowLabel(it.text, tagAttributes(it), separate = true) } +
+        listOfNotNull(ChangesInside.label(item)?.let { RowLabel(it, tagAttributes(Tag.CHANGED), separate = true) }) +
+        greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) } +
         listOfNotNull(if (item.later) RowLabel(REVIEW_LATER_LABEL, SimpleTextAttributes.REGULAR_ATTRIBUTES) else null)
 
 /** The texts of [rowLabels]. */
-internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> = item.tags.map { it.text } + greyLabels(item, quiet) +
+internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> =
+    item.tags.map { it.text } + listOfNotNull(ChangesInside.label(item)) + greyLabels(item, quiet) +
     listOfNotNull(if (item.later) REVIEW_LATER_LABEL else null)
 
 private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
@@ -1590,7 +1597,7 @@ private fun appendRow(
         when {
             i == 0 -> append(labels[i].text, text, attributes)
             // A grey label after the tags is one fragment with its separator.
-            i >= item.tags.size -> append(labels[i].text, text, attributes, prefix = ", ")
+            !labels[i].separate -> append(labels[i].text, text, attributes, prefix = ", ")
             else -> {
                 component.append(", ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
                 append(labels[i].text, text, attributes)
@@ -1603,10 +1610,23 @@ private fun appendRow(
 internal fun tagAttributes(tag: Tag): SimpleTextAttributes =
     if (tag in OutlineModel.COLORED_TAGS) SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, tagColor(tag)) else SimpleTextAttributes.GRAYED_ATTRIBUTES
 
-/** The IDE's diff color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one (outline/15 R5). */
+/**
+ * The color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one
+ * (outline/15 R5). Changed and added take the IDE's modified and inserted diff colors; removed takes [REMOVED_COLOR],
+ * since the IDE's deleted diff color is the grey of quiet labels in the bundled themes (outline/01 R29).
+ */
 internal fun tagColor(tag: Tag): Color? = when (tag) {
-    Tag.ADDED -> TextDiffType.INSERTED
-    Tag.REMOVED -> TextDiffType.DELETED
-    Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED
+    Tag.ADDED -> TextDiffType.INSERTED.getMarkerColor(null)
+    Tag.REMOVED -> REMOVED_COLOR
+    Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED.getMarkerColor(null)
     else -> null
-}?.getMarkerColor(null)
+}
+
+/** The red of a removed declaration's label in light themes (outline/01 R29). */
+internal val REMOVED_LIGHT: Color = Color(0xC7, 0x22, 0x2D)
+
+/** The red of a removed declaration's label in dark themes (outline/01 R29). */
+internal val REMOVED_DARK: Color = Color(0xFF, 0x8F, 0x8F)
+
+/** The red of a removed declaration's label, readable on the light and the dark themes' panel backgrounds (outline/01 R29). */
+internal val REMOVED_COLOR: Color = JBColor(REMOVED_LIGHT, REMOVED_DARK)

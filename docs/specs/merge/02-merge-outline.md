@@ -45,7 +45,7 @@ Status: implemented, 2026-10-31
 ## Out of scope
 
 - Resolving, applying or combining changes.
-- Marking which conflicts are already resolved.
+- Marking which conflicts are already resolved, which [conflict marks](07-conflict-marks.md) adds.
 
 ## References
 

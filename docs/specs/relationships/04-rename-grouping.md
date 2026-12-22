@@ -26,7 +26,7 @@ Status: implemented, 2026-11-28
 - **R16** The pass stops promptly when the comparison is cancelled.
 - **R17** The pass adds at most 1 s per file, and past that the result has no grouped usages.
 - **R18** Every rename in the 440-case benchmark corpus, including all 120 real commits and the 16 usage-grouping cases, is usage-reviewed, and the pass adds no wrongly grouped usage against the baseline.
-- **R19** The pass runs in the two-sided diff outline only; the Changes tree, the merge outline and three-sided diffs show the engine's result.
+- **R19** The pass runs in the two-sided diff outline, and in the Changes tree and the review trees for a file whose result has a high-confidence rename; the merge outline and three-sided diffs show the engine's result.
 - **R20** The pass also covers Go, Rust, PHP, SQL, and JavaScript and TypeScript, with one resolver per language.
 - **R21** In Go and Rust, a method call on a value stays an ordinary change.
 - **R22** In PHP, JavaScript and TypeScript, a member usage is grouped only on `this`, `$this` or a class name.

@@ -15,6 +15,7 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.progress.EmptyProgressIndicator
 import com.intellij.openapi.progress.ProgressIndicator
+import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.BooleanGetter
 import com.intellij.openapi.util.Disposer
@@ -59,6 +60,7 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.declarations.psi.DeclarationProvider
 import io.github.agadek.smartdiff.engine.declarations.psi.properties.PropertiesDeclarationProvider
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
+import io.github.agadek.smartdiff.references.ReferencePass
 import io.github.agadek.smartdiff.ui.OutlineController
 import io.github.agadek.smartdiff.ui.OutlinePath
 import io.github.agadek.smartdiff.ui.OutlineState
@@ -294,8 +296,91 @@ class ChangesSummaryTest : BasePlatformTestCase() {
         assertNull(ChangesSummaryService.summary(ComparisonResult(engine, "1", Status.UNSUPPORTED)))
     }
 
-    fun `test relationships 04 R19 the changes tree summary has no usage note`() {
+    fun `test relationships 04 R19 a project file with a rename groups its usages as its diff does`() {
+        // relationships/04-rename-grouping R19, R3
+        val oldText = "class Order {\n    int total() { return 2; }\n    int twice() { return total() * 2; }\n}\n"
+        val newText = "class Order {\n    int sum() { return 2; }\n    int twice() { return sum() * 2; }\n}\n"
+        val file = myFixture.addFileToProject("Order.java", newText).virtualFile
+        val change = Change(SimpleContentRevision(oldText, path(file), "1"), SimpleContentRevision(newText, path(file), "2"))
+        summaryNode(change)
+        ChangesSummaryService.getInstance(project).waitForSummaries()
+        val node = summaryNode(change)!!
+
+        assertTrue(node.summary, node.summary.contains("usages renamed"))
+        assertFalse("the renamed usage is not a behaviour change: ${node.summary}", node.summary.contains("changed"))
+        assertTrue(rows(node).toString(), rows(node).any { it.trim() == "method twice()  usages renamed" })
+
+        // The same change outside the project keeps the engine's result (R3).
+        val outside = modified("Order.java", oldText, newText)
+        summaryNode(outside)
+        ChangesSummaryService.getInstance(project).waitForSummaries()
+        val engineOnly = summaryNode(outside)!!
+        assertFalse(engineOnly.summary, engineOnly.summary.contains("usages renamed"))
+    }
+
+    fun `test relationships 04 R19 a usage pass that timed out is retried once`() {
+        // relationships/04-rename-grouping R19, R17
+        val service = ChangesSummaryService.getInstance(project)
+        var calls = 0
+        service.passRunner = { file, request, result ->
+            calls++
+            if (calls == 1) ReferencePass.Outcome(result, ReferencePass.Status.TIMED_OUT)
+            else ReferencePass.run(project, file, request, result, Cancellation.NONE)
+        }
+        try {
+            val change = renamedOrder("Timed.java")
+            summaryNode(change)
+            service.waitForSummaries()
+            val first = summaryNode(change)!!
+            assertFalse("a timed-out pass keeps the engine's labels: ${first.summary}", first.summary.contains("usages renamed"))
+
+            Thread.sleep(ChangesSummaryService.RETRY_DELAY_MILLIS + 100)
+            summaryNode(change)
+            service.waitForSummaries()
+            val retried = summaryNode(change)!!
+            assertEquals(2, calls)
+            assertTrue("the retry groups the usages: ${retried.summary}", retried.summary.contains("usages renamed"))
+        } finally {
+            service.passRunner = null
+        }
+    }
+
+    fun `test relationships 04 R19 a usage pass skipped while indexing runs again when indexing ends`() {
         // relationships/04-rename-grouping R19
+        val service = ChangesSummaryService.getInstance(project)
+        var dumb = true
+        service.passRunner = { file, request, result ->
+            if (dumb) ReferencePass.Outcome(result, ReferencePass.Status.NOT_GROUPED, dumb = true)
+            else ReferencePass.run(project, file, request, result, Cancellation.NONE)
+        }
+        try {
+            val change = renamedOrder("Indexing.java")
+            summaryNode(change)
+            service.waitForSummaries()
+            val first = summaryNode(change)!!
+            assertFalse(first.summary, first.summary.contains("usages renamed"))
+
+            dumb = false
+            project.messageBus.syncPublisher(DumbService.DUMB_MODE).exitDumbMode()
+            summaryNode(change)
+            service.waitForSummaries()
+            val after = summaryNode(change)!!
+            assertTrue("the summary is computed again with the pass: ${after.summary}", after.summary.contains("usages renamed"))
+        } finally {
+            service.passRunner = null
+        }
+    }
+
+    /** A change to a project Java file that renames `total` to `sum` and its one usage. */
+    private fun renamedOrder(fileName: String): Change {
+        val oldText = "class Order {\n    int total() { return 2; }\n    int twice() { return total() * 2; }\n}\n"
+        val newText = "class Order {\n    int sum() { return 2; }\n    int twice() { return sum() * 2; }\n}\n"
+        val file = myFixture.addFileToProject(fileName, newText).virtualFile
+        return Change(SimpleContentRevision(oldText, path(file), "1"), SimpleContentRevision(newText, path(file), "2"))
+    }
+
+    fun `test relationships 04 R19 an engine result alone has no usage note`() {
+        // relationships/04-rename-grouping R19: without the reference pass's evidence there is nothing to group
         val engine = EngineId("test")
         val renamed = ChangeNode(
             Subject.Declaration(DeclarationKind.METHOD, "sum", ""), TextRange(0, 1), TextRange(0, 1), Presence.MATCHED,

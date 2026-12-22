@@ -4,13 +4,23 @@
 
 ### Added
 
+- Conflict marks in the merge outline: in the merge window, each declaration that holds a conflict says `conflict` in red and is listed first, in a `Conflicts` group, and the summary line starts with the number of conflicts, such as `1 conflict · 1 in main only`. Once the conflict's lines in the result hold one side's version, or both sides' versions, the row turns grey with a check mark and says which side it took, such as `resolved, took feature/tax`, and the summary counts `1 resolved`. Ignored conflicts and hand edits stay marked. The filter never hides a conflict.
+- Changes inside quiet declarations: a class that was only reformatted, moved or renamed, or had only comments or a rewrite changed, but holds changed, added or removed members ends its row with their number, such as `formatting-only, 7 changes inside`, in the outline, the Changes tree and the review trees, so a collapsed row no longer looks safe to skip. "Show changes inside quiet declarations", in the "Interface" group, is on by default.
 - Step through moved code: "Compare Moved Code", in the outline's context menu and in the context menus of Local Changes, the Commit tool window, the Git log and the GitHub and GitLab pull request trees, opens one diff window with a comparison for each declaration moved or extracted to another file of the change set, or of the selected files, so "Compare Next File" and "Compare Previous File" step through them. "Open in Diff Window" in the "Compare with Original" popup opens the same diff window at that move.
 - Review thread details in the outline: in a diff opened from a GitHub pull request or a GitLab merge request, a row's comment mark counts its review threads, resolved ones included, and shows the number of unresolved threads in the accent colour, such as `1/3`, or in grey when all are resolved. Its tooltip lists each thread's author and first line, unresolved ones first, with `resolved` and `+N replies`, and the status line counts the unresolved threads of the file. "Next Unresolved Comment" and "Previous Unresolved Comment", in the outline's context menu and in Keymap, step through the rows with unresolved threads, and "Show Only Unresolved Comments", in the change type filter menu, hides every other row in that diff window. Marks follow the plugin within a second when a thread is resolved, reopened or answered. "Show review thread details in the outline", under "Show review comments in the outline" in the "Interface" group, is on by default; without it, or when a plugin's thread classes change, the marks count commented lines as before.
 
 ### Changed
 
 - A label in the code that does not fit after its line in a narrow diff pane, such as `rename candidate` cut to `rename cand`, is shown whole on its own line above the declaration, and moves back after the line when the pane is wide enough.
+- A renamed usage in the refactorings view names the declaration that holds it, such as `greeting()  line 19`, instead of `usage  line 19  resolves to method displayName()`, which repeated the rename above it.
+- A file region change that only touches imports is titled `imports` instead of "File region" in the outline, the Changes tree and the review trees, so the row says what changed.
+- The Changes tree and the review trees group renamed usages as the diff does: in a file with a rename, a method whose only change is a call to the renamed method shows `usages renamed` instead of `changed`, and the file's summary counts it the same way, so the tree and the outline agree. Only files that contain a rename are resolved, within the usual 1 s per file.
+- A removed declaration's label is red in the outline, its summary line, the label legend and the merge outline, instead of the grey of the IDE's deleted-lines colour, so a removal no longer looks like a quiet change such as `formatting-only`.
 - More renames and extractions are recognised: a field or property that took over an expression and is used in its place shows `extracted from <method>`; a method renamed while a new method takes its old name shows as the rename; a method renamed and rewritten whose callers now call the new name shows as a rename candidate.
+
+### Fixed
+
+- The merge outline no longer stays on "Comparing…" when the merge window opens from the Conflicts dialog or another dialog; before, it showed the rows only after it was turned off and on again.
 
 ## [0.6.0] - 2026-12-15
 

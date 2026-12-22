@@ -12,7 +12,7 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The outline's file region row for an import-only change (outline/25 R27). */
+/** The outline's file region row for an import-only change (outline/25 R27, R29). */
 class ImportOnlyOutlineTest {
 
     private val old = "import a.B;\nimport a.C;\nimport a.D;\n\nclass A {}\n"
@@ -28,13 +28,13 @@ class ImportOnlyOutlineTest {
     }
 
     @Test
-    fun `test outline 25 R27 the file region row of an import-only change keeps its title and labels`() {
-        // outline/25-fold-quiet-declarations R27
+    fun `test outline 25 R27 R29 the file region row of an import-only change is titled imports and keeps its labels`() {
+        // outline/25-fold-quiet-declarations R27, R29
         val plain = rows(emptyList())
         val importOnly = rows(listOf(RangePair(TextRange(0, 36), null), RangePair(null, TextRange(0, 36))))
 
-        assertEquals(1, plain.size)
-        assertEquals(plain.map { it.title }, importOnly.map { it.title })
+        assertEquals(listOf("File region"), plain.map { it.title })
+        assertEquals(listOf("imports"), importOnly.map { it.title })
         assertEquals(plain.map { it.tags }, importOnly.map { it.tags })
         assertEquals(ItemKind.FILE_REGION, importOnly.single().kind)
     }

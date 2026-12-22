@@ -67,7 +67,36 @@ class RefactoringsModelTest {
         assertTrue("every relationship is its own row", section.children.all { it.kind == ItemKind.RELATIONSHIP })
         val rename = section.children.first()
         assertEquals("the usage is listed under its rename", ItemKind.USAGE, rename.children.first().kind)
-        assertEquals("usage  line 2  resolves to method sum()", rename.children.first().label)
+        assertEquals("usage  line 2", rename.children.first().label)
+    }
+
+    @Test
+    fun `R21 a usage row names the declaration that holds the usage`() {
+        // relationships/06-refactorings-view R21
+        val greeting = node("greeting", Presence.MATCHED, TextRange(6, 18), TextRange(6, 18), content = Content.CHANGED)
+        val customer = ChangeNode(
+            Subject.Declaration(DeclarationKind.CLASS, "Customer", null), TextRange(0, 30), TextRange(0, 30), Presence.MATCHED,
+            children = listOf(greeting),
+        )
+        val result = ComparisonResult(
+            EngineId("e"), "1", Status.ANALYZED, changes = listOf(customer),
+            relationships = listOf(
+                rename("fullName", 0, 5, "displayName", 0, 5).copy(
+                    evidence = listOf(
+                        Evidence.Reference(method("displayName"), TextRange(13, 16), TextRange(13, 16)),
+                        Evidence.Reference(method("displayName"), TextRange(25, 28), TextRange(25, 28)),
+                        Evidence.Reference(method("displayName"), TextRange(32, 34), TextRange(32, 34)),
+                    ),
+                ),
+            ),
+        )
+        val rows = RefactoringsModel.build(result, LINE_TEXT, LINE_TEXT, formattingInline = false)
+
+        assertEquals(
+            "the innermost declaration, then the class, then none",
+            listOf("greeting()  line 3", "Customer  line 5", "usage  line 6"),
+            refactorings(rows).children.single().children.map { it.label },
+        )
     }
 
     @Test
@@ -162,7 +191,7 @@ class RefactoringsModelTest {
         assertTrue(labels.toString(), labels.contains("content  4 of 5 tokens"))
         assertTrue(labels.toString(), labels.contains("container  Order → Service"))
         assertTrue(labels.toString(), labels.contains("position  3 → 4"))
-        assertTrue(labels.toString(), labels.contains("usage  line 2  resolves to method sum()"))
+        assertTrue(labels.toString(), labels.contains("usage  line 2"))
         assertFalse("the score is debug data, not a percentage", labels.any { it.contains("0.91") || it.contains('%') })
     }
 
@@ -172,7 +201,7 @@ class RefactoringsModelTest {
         val rows = RefactoringsModel.build(evidenceResult(), LINE_TEXT, LINE_TEXT, formattingInline = false, evidenceInTooltip = true)
 
         val (rename, extraction) = refactorings(rows).children.sortedBy { it.title.startsWith("extracted") }
-        assertEquals("the usage row stays", listOf("usage  line 2  resolves to method sum()"), rename.children.map { it.label })
+        assertEquals("the usage row stays", listOf("usage  line 2"), rename.children.map { it.label })
         assertEquals(listOf("name  total → sum"), rename.evidence)
         assertTrue("a row with only evidence is a leaf", extraction.children.isEmpty())
         assertEquals(listOf("content  4 of 5 tokens", "container  Order → Service"), extraction.evidence)
@@ -190,7 +219,7 @@ class RefactoringsModelTest {
 
         val (rename, extraction) = refactorings(rows).children.sortedBy { it.title.startsWith("extracted") }
         assertEquals("rename total → sum, 1 usage  high", rename.label)
-        assertEquals(listOf("usage  line 2  resolves to method sum()", "name  total → sum"), rename.children.map { it.label })
+        assertEquals(listOf("usage  line 2", "name  total → sum"), rename.children.map { it.label })
         assertEquals(listOf("content  4 of 5 tokens", "container  Order → Service"), extraction.children.map { it.label })
         assertTrue(extraction.children.all { it.kind == ItemKind.EVIDENCE })
         assertTrue(rename.evidence.isEmpty() && extraction.evidence.isEmpty())
