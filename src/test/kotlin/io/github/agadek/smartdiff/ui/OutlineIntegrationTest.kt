@@ -1424,7 +1424,36 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val actions = ActionManager.getInstance()
         assertSame(actions.getAction(OutlinePanel.REVIEW_LATER_ACTION), menu[unmark + 1])
         assertSame(actions.getAction(OutlinePanel.REMOVE_REVIEW_LATER_ACTION), menu[unmark + 2])
-        assertSame("the actions follow Unmark Reviewed and the review-later actions", group, menu[unmark + 3])
+        // outline/33 R2: the navigation actions are in the "Go To" submenu.
+        assertTrue(menu.contains(outline.panel.goToGroup))
+        assertEquals(
+            group.childActionsOrStubs.toList(),
+            outline.panel.goToGroup.childActionsOrStubs.take(OutlinePanel.REVIEW_NAVIGATION_ACTIONS.size),
+        )
+    }
+
+    fun `test outline 33 R1 R2 R3 the context menu is short and grouped`() {
+        // outline/33-shorter-outline-context-menu R1 to R3
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val actions = ActionManager.getInstance()
+        val menu = outline.panel.reviewedActionGroup.childActionsOrStubs.toList()
+        val entries = menu.filter { it !is Separator }
+        assertEquals(
+            listOf(
+                outline.panel.markReviewedAction, outline.panel.unmarkReviewedAction, actions.getAction(OutlinePanel.REVIEW_LATER_ACTION),
+                actions.getAction(OutlinePanel.REMOVE_REVIEW_LATER_ACTION), actions.getAction(OutlinePanel.COMMENT_ON_CHANGE_ACTION),
+                actions.getAction(OutlinePanel.SHOW_REVIEW_THREADS_ACTION), outline.panel.expandDeclarationAction,
+                outline.panel.goToCrossFileMoveAction, outline.panel.compareCrossFileMoveAction, outline.panel.compareMovedCodeAction,
+                outline.panel.goToGroup, outline.panel.copyGroup, outline.panel.clearReviewedAction,
+            ),
+            entries,
+        )
+        assertEquals(OutlinePanel.GO_TO_MENU, outline.panel.goToGroup.templatePresentation.text)
+        assertTrue(outline.panel.goToGroup.isPopup)
+        assertEquals(OutlinePanel.GO_TO_ACTIONS, outline.panel.goToGroup.childActionsOrStubs.map { actions.getId(it) })
+        assertEquals(OutlinePanel.COPY_MENU, outline.panel.copyGroup.templatePresentation.text)
+        assertEquals(listOf<AnAction>(outline.panel.copySummaryAction), outline.panel.copyGroup.childActionsOrStubs.toList())
+        assertTrue("Clear Reviewed Marks comes last, after a separator", menu[menu.size - 2] is Separator)
     }
 
     fun `test outline 16 R9 the actions work from an editor`() {
@@ -4077,7 +4106,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             val event = TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project))
             action.update(event)
             assertTrue("enabled on a shown result", event.presentation.isEnabledAndVisible)
-            assertTrue("in the outline context menu", outline.panel.reviewedActionGroup.getChildren(null).contains(action))
+            assertTrue("in the outline context menu's Copy submenu", outline.panel.copyGroup.getChildren(null).contains(action))
             assertTrue("in the toolbar overflow", outline.panel.overflowAction.getChildren(null).contains(action))
 
             action.actionPerformed(event)

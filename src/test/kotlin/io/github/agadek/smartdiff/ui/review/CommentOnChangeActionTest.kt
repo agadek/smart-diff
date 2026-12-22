@@ -100,8 +100,9 @@ class CommentOnChangeActionTest : BasePlatformTestCase() {
 
         val outline = open().awaitResult()
         val menu = outline.panel.reviewedActionGroup.childActionsOrStubs.toList()
-        val navigation = menu.indexOf(ActionManager.getInstance().getAction(OutlinePanel.REVIEW_NAVIGATION_GROUP))
-        assertSame("the action follows review navigation", group, menu[navigation + 1])
+        // outline/33 R1: the action follows the review-later actions; the navigation is in the Go To submenu.
+        val later = menu.indexOf(ActionManager.getInstance().getAction(OutlinePanel.REMOVE_REVIEW_LATER_ACTION))
+        assertSame("the action follows Remove Review Later", ActionManager.getInstance().getAction(CommentOnChangeAction.ID), menu[later + 1])
     }
 
     fun `test outline 27 R3 hidden outside a review diff and shown in one`() {

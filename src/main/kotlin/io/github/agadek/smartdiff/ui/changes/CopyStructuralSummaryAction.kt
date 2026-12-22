@@ -198,6 +198,7 @@ internal object CopySummaryMenus {
         if (application.isDispatchThread) installNow() else application.invokeLater { installNow() }
     }
 
+    /** The copy actions are in the trees' "SMART Diff" submenu (changes-tree/13 R2), which the reviewed marks' group adds. */
     internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) =
-        ReviewedTreeMenus.addToMenus(actionManager, GROUP_ID)
+        ReviewedTreeMenus.installNow(actionManager)
 }

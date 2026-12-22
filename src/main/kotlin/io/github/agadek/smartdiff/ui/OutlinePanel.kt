@@ -279,12 +279,27 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      * The tree's context menu: Expand Declaration first, then Copy Structural Summary, then the reviewed-mark actions
      * and review navigation (outline/12 R17, outline/14 R1, changes-tree/10 R3).
      */
+    /** The context menu's "Go To" submenu: every action that moves to another row (outline/33 R2). */
+    internal val goToGroup = DefaultActionGroup(GO_TO_MENU, GO_TO_ACTIONS.map { ActionManager.getInstance().getAction(it) }).apply {
+        isPopup = true
+    }
+
+    /** The context menu's "Copy" submenu (outline/33 R2). */
+    internal val copyGroup = DefaultActionGroup(COPY_MENU, listOf(copySummaryAction)).apply { isPopup = true }
+
+    /**
+     * The row's context menu: the row's own actions, the move actions while they apply, the "Go To" and "Copy" submenus,
+     * then Clear Reviewed Marks (outline/33 R1 to R3).
+     */
     internal val reviewedActionGroup = DefaultActionGroup(
-        expandDeclarationAction, goToCrossFileMoveAction, compareCrossFileMoveAction, compareMovedCodeAction, copySummaryAction,
-        Separator.getInstance(),
         markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_LATER_ACTION),
-        ActionManager.getInstance().getAction(REMOVE_REVIEW_LATER_ACTION), ActionManager.getInstance().getAction(REVIEW_NAVIGATION_GROUP),
-        ActionManager.getInstance().getAction(REVIEW_COMMENTS_GROUP), Separator.getInstance(), clearReviewedAction,
+        ActionManager.getInstance().getAction(REMOVE_REVIEW_LATER_ACTION), ActionManager.getInstance().getAction(COMMENT_ON_CHANGE_ACTION),
+        ActionManager.getInstance().getAction(SHOW_REVIEW_THREADS_ACTION), expandDeclarationAction,
+        Separator.getInstance(),
+        goToCrossFileMoveAction, compareCrossFileMoveAction, compareMovedCodeAction,
+        Separator.getInstance(),
+        goToGroup, copyGroup,
+        Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
 
     /** The header with one row of buttons beside the summary, shown while the compact header is off (outline/15 R10). */
@@ -1435,6 +1450,17 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         /** "Comment on This Change", after review navigation in the context menu (outline/27 R1). */
         const val REVIEW_COMMENTS_GROUP = "SmartDiff.ReviewComments"
+        const val COMMENT_ON_CHANGE_ACTION = "SmartDiff.CommentOnChange"
+        const val SHOW_REVIEW_THREADS_ACTION = "SmartDiff.ShowReviewThreads"
+        const val GO_TO_MENU = "Go To"
+        const val COPY_MENU = "Copy"
+
+        /** The "Go To" submenu's actions, in order (outline/33 R2). */
+        val GO_TO_ACTIONS = listOf(
+            "SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange",
+            "SmartDiff.NextCommentedChange", "SmartDiff.PreviousCommentedChange",
+            "SmartDiff.NextUnresolvedComment", "SmartDiff.PreviousUnresolvedComment",
+        )
         val REVIEW_NAVIGATION_ACTIONS = listOf("SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange")
         const val ALL_REVIEWED = "All changes reviewed"
 

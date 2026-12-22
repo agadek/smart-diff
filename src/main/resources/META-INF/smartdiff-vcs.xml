@@ -37,6 +37,8 @@
         <!-- Added to the public ChangesView.ViewOptions group at runtime, or to ChangesViewToolbar when the build has
              no such group. See changes-tree/04 R1. -->
         <group id="SmartDiff.ChangesTree" text="SMART Diff" popup="false">
+            <!-- changes-tree/13 R4: a header names the plugin's view options. -->
+            <separator text="SMART Diff"/>
             <reference ref="SmartDiff.ChangesTree.StructuralSummary"/>
             <reference ref="SmartDiff.ChangesTree.Declarations"/>
             <reference ref="SmartDiff.ChangesTree.HideChangeTypes"/>
@@ -89,6 +91,25 @@
                     class="io.github.agadek.smartdiff.ui.changes.ClearReviewedInTreeAction"
                     text="Clear Reviewed Marks"
                     description="Unmark every change of the selected files"/>
+        </group>
+        <!-- changes-tree/13 R1 to R3: what the trees' context menus get. Mark as Reviewed and Unmark Reviewed stay at the top
+             level; the plugin's other actions are in one "SMART Diff" submenu. -->
+        <group id="SmartDiff.ChangesTree.Submenu" text="SMART Diff" popup="true">
+            <reference ref="SmartDiff.ChangesTree.ReviewLater"/>
+            <reference ref="SmartDiff.ChangesTree.RemoveReviewLater"/>
+            <reference ref="SmartDiff.ChangesTree.ClearReviewed"/>
+            <separator/>
+            <reference ref="SmartDiff.ChangesTree.CopyStructuralSummary"/>
+            <reference ref="SmartDiff.ChangesTree.CopyRefactorings"/>
+            <reference ref="SmartDiff.ChangesTree.CompareMovedCode"/>
+            <separator/>
+            <reference ref="SmartDiff.ReviewComments"/>
+        </group>
+        <group id="SmartDiff.ChangesTree.Menu" text="SMART Diff Actions" popup="false">
+            <separator/>
+            <reference ref="SmartDiff.ChangesTree.MarkReviewed"/>
+            <reference ref="SmartDiff.ChangesTree.UnmarkReviewed"/>
+            <reference ref="SmartDiff.ChangesTree.Submenu"/>
         </group>
     </actions>
 </idea-plugin>
