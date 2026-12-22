@@ -10,9 +10,11 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileTypes.FileTypeRegistry
 import com.intellij.openapi.fileTypes.LanguageFileType
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.util.Key
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vcs.VcsException
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ChangesViewModifier
@@ -256,6 +258,29 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
     init {
         // changes-tree/09 R12: a mark set in an outline or a tree rebuilds every tree of the project without comparing.
         project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { rebuildTrees() })
+        // relationships/04 R19: a summary whose usages could not be grouped while indexing is computed again after it.
+        project.messageBus.connect(this).subscribe(DumbService.DUMB_MODE, object : DumbService.DumbModeListener {
+            override fun exitDumbMode() = dropUngroupedSummaries()
+        })
+    }
+
+    /**
+     * Test seam: the reference pass the trees run; null uses [ReferencePass.run]. Production never sets it.
+     */
+    internal var passRunner: ((VirtualFile, ComparisonRequest, ComparisonResult) -> ReferencePass.Outcome)? = null
+
+    /**
+     * Forgets the summaries whose reference pass was skipped because the project was indexing, and rebuilds the trees,
+     * which compute them again with the pass (relationships/04 R19).
+     */
+    internal fun dropUngroupedSummaries() {
+        var dropped = false
+        for (scope in scopes) {
+            for ((key, entry) in scope.cache) {
+                if (entry is Entry.Done && entry.summary?.usagesDeferred == true && scope.cache.remove(key, entry)) dropped = true
+            }
+        }
+        if (dropped) rebuildTrees()
     }
 
     override fun dispose() = Unit
@@ -757,7 +782,12 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         }
         // relationships/04 R19: a file whose result has a high-confidence rename gets the reference pass, as its diff does,
         // so renamed usages read `usages renamed` here too; any other file keeps the engine's result at no extra cost.
-        val pass = groupUsages(request, comparison, engineResult, languageId)
+        // A pass that ran out of time is retried once, as a timed-out comparison is; one skipped while the project was
+        // indexing is computed again when indexing ends.
+        val outcome = groupUsages(request, comparison, engineResult, languageId)
+        val pass = outcome?.takeIf { it.status == ReferencePass.Status.GROUPED }
+        val passTimedOut = outcome?.status == ReferencePass.Status.TIMED_OUT
+        val usagesDeferred = outcome?.dumb == true
         val result = pass?.result ?: engineResult
         val policy = pass?.whitespacePolicy ?: WhitespacePolicy.INSIGNIFICANT
         val verdict = if (generatedAnyway != null) null else refactoringVerdict(result, oldText, newText, request.missingSide == MissingSide.NONE)
@@ -782,26 +812,27 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         val candidates = if (analyzed) CrossFileMoves.candidates(items, oldText, newText) else emptyList()
         val summary = FileSummary(
             text, items,
-            retryable = result.status == Status.FAILED && isTimedOut(result),
+            retryable = (result.status == Status.FAILED && isTimedOut(result)) || passTimedOut,
             tooltip = generated?.label,
             review = review,
             candidates = candidates,
             analyzed = analyzed && generated == null,
             relationships = if (analyzed) result.relationships else emptyList(),
+            usagesDeferred = usagesDeferred,
         )
         return Summarized(summary, verdict)
     }
 
     /**
-     * The reference pass for a file whose [result] has a rename it can group, or null for every other file and when the
-     * pass cannot run, as for a file outside the project (relationships/04 R3, R19). It stops after the pass's own budget
-     * and then keeps the engine's result.
+     * The reference pass's outcome for a file whose [result] has a rename it can group, or null for every other file
+     * (relationships/04 R3, R19). It stops after the pass's own budget; a file outside the project or an indexing
+     * project gives an outcome that keeps the engine's result.
      */
     private fun groupUsages(request: Request, comparison: ComparisonRequest, result: ComparisonResult, languageId: String): ReferencePass.Outcome? {
         if (!ReferencePass.supports(languageId) || !ReferencePass.hasGroupableRename(result)) return null
         val file = (request.change.afterRevision ?: request.change.beforeRevision)?.file?.virtualFile ?: return null
         return try {
-            ReferencePass.run(project, file, comparison, result, Cancellation.NONE).takeIf { it.status == ReferencePass.Status.GROUPED }
+            passRunner?.invoke(file, comparison, result) ?: ReferencePass.run(project, file, comparison, result, Cancellation.NONE)
         } catch (e: ProcessCanceledException) {
             throw e
         } catch (e: Exception) {
@@ -949,10 +980,12 @@ class FileSummary(
     val analyzed: Boolean = false,
     /** The analyzed result's relationships, unfiltered, for Copy and Insert Refactorings (changes-tree/11 R6, R16). */
     val relationships: List<Relationship> = emptyList(),
+    /** Whether renamed usages were not grouped because the project was indexing, so it is computed again after (relationships/04 R19). */
+    val usagesDeferred: Boolean = false,
 ) {
     /** A copy with [items] in place of the rows, such as the rows with cross-file move notes (relationships/09 R13). */
     fun withItems(items: List<OutlineItem>): FileSummary =
-        FileSummary(text, items, retryable, tooltip, review, candidates, analyzed, relationships)
+        FileSummary(text, items, retryable, tooltip, review, candidates, analyzed, relationships, usagesDeferred)
 }
 
 /**

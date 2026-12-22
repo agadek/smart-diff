@@ -240,13 +240,13 @@ object ReferencePass {
         )
     }
 
-    /** A high-confidence rename of one declaration to one declaration, the only relationship the pass groups. */
     /**
      * Whether [result] has a rename the pass could group usages for. The Changes tree and the review trees run the pass
      * only for such files (relationships/04 R19), so a file without a rename costs nothing more.
      */
     fun hasGroupableRename(result: ComparisonResult): Boolean = isAnalyzed(result) && result.relationships.any(::isGroupable)
 
+    /** A high-confidence rename of one declaration to one declaration, the only relationship the pass groups. */
     private fun isGroupable(relationship: Relationship): Boolean =
         RelationshipKind.RENAME in relationship.kinds && relationship.confidence == Confidence.HIGH &&
             relationship.old.size == 1 && relationship.new.size == 1
