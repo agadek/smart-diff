@@ -10,9 +10,11 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileTypes.FileTypeRegistry
 import com.intellij.openapi.fileTypes.LanguageFileType
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.util.Key
+import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.vcs.VcsException
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ChangesViewModifier
@@ -26,7 +28,6 @@ import com.intellij.openapi.vcs.changes.ui.ChangesViewModelBuilder
 import com.intellij.openapi.vcs.changes.ui.HoverIcon
 import com.intellij.openapi.vcs.changes.ui.TreeModelBuilder
 import com.intellij.openapi.vcs.changes.ui.VcsTreeModelData
-import com.intellij.ui.SimpleTextAttributes
 import com.intellij.util.FontUtil
 import com.intellij.util.concurrency.AppExecutorUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
@@ -42,6 +43,7 @@ import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.generated.GeneratedFiles
+import io.github.agadek.smartdiff.references.ReferencePass
 import io.github.agadek.smartdiff.ui.CrossFileMoves
 import io.github.agadek.smartdiff.ui.MoveCandidate
 import io.github.agadek.smartdiff.ui.OutlineItem
@@ -57,6 +59,7 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import javax.swing.tree.TreeNode
 
 /**
@@ -177,12 +180,11 @@ class SummaryChangeNode internal constructor(
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
-        if (summary.isNotEmpty()) renderer.append(FontUtil.spaceAndThinSpace() + summary, SimpleTextAttributes.GRAYED_ATTRIBUTES)
-        if (summaryTooltip != null && summary.isNotEmpty()) renderer.toolTipText = summaryTooltip
+        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip)
     }
 
     /** The platform's tooltip of a change row, or the summary's when it has one (changes-tree/08 R13). */
-    override fun getTooltip(): String? = summaryTooltip?.takeIf { summary.isNotEmpty() } ?: super.getTooltip()
+    override fun getTooltip(): String? = TreeSummaryText.tooltip(summary, summaryTooltip)?.takeIf { summary.isNotEmpty() } ?: super.getTooltip()
 
     override fun shouldExpandByDefault(): Boolean = false
 }
@@ -252,9 +254,47 @@ class DeclarationNodeAction @JvmOverloads constructor(
 @Service(Service.Level.PROJECT)
 class ChangesSummaryService(private val project: Project) : com.intellij.openapi.Disposable {
 
+    /**
+     * How many times indexing has ended. A summary whose pass was skipped while indexing, and that is stored only after
+     * indexing ended, was not there for [dropUngroupedSummaries] to drop, so [compute] drops it itself (relationships/04 R19).
+     */
+    private val indexingEnds = AtomicLong()
+
     init {
         // changes-tree/09 R12: a mark set in an outline or a tree rebuilds every tree of the project without comparing.
         project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { rebuildTrees() })
+        // relationships/04 R19: a summary whose usages could not be grouped while indexing is computed again after it.
+        project.messageBus.connect(this).subscribe(DumbService.DUMB_MODE, object : DumbService.DumbModeListener {
+            override fun exitDumbMode() = indexingEnded()
+        })
+    }
+
+    /** Counts the end of indexing and drops the summaries computed without the reference pass (relationships/04 R19). */
+    internal fun indexingEnded() {
+        indexingEnds.incrementAndGet()
+        dropUngroupedSummaries()
+    }
+
+    /** Test seam: runs on the summary thread just before a computed summary is stored. Production never sets it. */
+    internal var beforeStore: (() -> Unit)? = null
+
+    /**
+     * Test seam: the reference pass the trees run; null uses [ReferencePass.run]. Production never sets it.
+     */
+    internal var passRunner: ((VirtualFile, ComparisonRequest, ComparisonResult) -> ReferencePass.Outcome)? = null
+
+    /**
+     * Forgets the summaries whose reference pass was skipped because the project was indexing, and rebuilds the trees,
+     * which compute them again with the pass (relationships/04 R19).
+     */
+    internal fun dropUngroupedSummaries() {
+        var dropped = false
+        for (scope in scopes) {
+            for ((key, entry) in scope.cache) {
+                if (entry is Entry.Done && entry.summary?.usagesDeferred == true && scope.cache.remove(key, entry)) dropped = true
+            }
+        }
+        if (dropped) rebuildTrees()
     }
 
     override fun dispose() = Unit
@@ -660,11 +700,12 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             cache.remove(request.key, Entry.Pending)
             return
         }
+        val indexingEndsBefore = indexingEnds.get()
         // relationships/09: a summary another tree already computed for the same key is taken instead of comparing again.
         val shared = computedElsewhere(request.key, scope)
         if (shared != null) {
             val current = cache[request.key] ?: return
-            if (cache.replace(request.key, current, shared)) scope.scheduleRefresh()
+            store(scope, request.key, current, shared, indexingEndsBefore)
             return
         }
         val (summary, verdict) = try {
@@ -688,7 +729,20 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             retried = retry || !retryable,
             verdict = verdict,
         )
-        if (cache.replace(request.key, current, next)) scope.scheduleRefresh()
+        store(scope, request.key, current, next, indexingEndsBefore)
+    }
+
+    /**
+     * Stores [next] in place of [current] and asks the tree to refresh. A summary whose reference pass was skipped while
+     * indexing is dropped again when indexing ended since [indexingEndsBefore], so the tree asks for it and the pass runs
+     * (relationships/04 R19). The count is read after storing: an end of indexing either counts before that read, or
+     * drops the stored entry itself.
+     */
+    private fun store(scope: SummaryScope, key: Key, current: Entry, next: Entry.Done, indexingEndsBefore: Long) {
+        beforeStore?.invoke()
+        if (!scope.cache.replace(key, current, next)) return
+        if (next.summary?.usagesDeferred == true && indexingEnds.get() != indexingEndsBefore) scope.cache.remove(key, next)
+        scope.scheduleRefresh()
     }
 
     /**
@@ -739,7 +793,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             detectCodeMoves = false,
         )
         val deadline = Deadline(limits.timeoutMillis)
-        val result = try {
+        val engineResult = try {
             compareSafely(engine, comparison, deadline)
         } catch (e: ProcessCanceledException) {
             timedOut(engine, deadline, limits) ?: throw e
@@ -754,14 +808,24 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
                 if (request.change.afterRevision != null) newText else oldText
             }
         }
+        // relationships/04 R19: a file whose result has a high-confidence rename gets the reference pass, as its diff does,
+        // so renamed usages read `usages renamed` here too; any other file keeps the engine's result at no extra cost.
+        // A pass that ran out of time is retried once, as a timed-out comparison is; one skipped while the project was
+        // indexing is computed again when indexing ends.
+        val outcome = groupUsages(request, comparison, engineResult, languageId)
+        val pass = outcome?.takeIf { it.status == ReferencePass.Status.GROUPED }
+        val passTimedOut = outcome?.status == ReferencePass.Status.TIMED_OUT
+        val usagesDeferred = outcome?.dumb == true
+        val result = pass?.result ?: engineResult
+        val policy = pass?.whitespacePolicy ?: WhitespacePolicy.INSIGNIFICANT
         val verdict = if (generatedAnyway != null) null else refactoringVerdict(result, oldText, newText, request.missingSide == MissingSide.NONE)
-        val text = summary(result)?.let { if (generated != null) "$GENERATED · $it" else it } ?: return Summarized(null, verdict)
+        val text = summary(result, oldText, newText, policy)?.let { if (generated != null) "$GENERATED · $it" else it } ?: return Summarized(null, verdict)
         // An added or deleted file whose analyzed result reports no changes keeps the platform row (changes-tree/06 R10).
         // Decide on the result, not the summary's wording; a failed or too-large file keeps its reason instead.
         val analyzed = result.status == Status.ANALYZED || result.status == Status.PARTIAL
         if (request.missingSide != MissingSide.NONE && analyzed && !OutlineModel.hasChanges(result)) return Summarized(null)
         val items = if (analyzed) {
-            OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline)
+            OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline, whitespacePolicy = policy)
         } else {
             emptyList()
         }
@@ -776,14 +840,33 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         val candidates = if (analyzed) CrossFileMoves.candidates(items, oldText, newText) else emptyList()
         val summary = FileSummary(
             text, items,
-            retryable = result.status == Status.FAILED && isTimedOut(result),
+            retryable = (result.status == Status.FAILED && isTimedOut(result)) || passTimedOut,
             tooltip = generated?.label,
             review = review,
             candidates = candidates,
             analyzed = analyzed && generated == null,
             relationships = if (analyzed) result.relationships else emptyList(),
+            usagesDeferred = usagesDeferred,
         )
         return Summarized(summary, verdict)
+    }
+
+    /**
+     * The reference pass's outcome for a file whose [result] has a rename it can group, or null for every other file
+     * (relationships/04 R3, R19). It stops after the pass's own budget; a file outside the project or an indexing
+     * project gives an outcome that keeps the engine's result.
+     */
+    private fun groupUsages(request: Request, comparison: ComparisonRequest, result: ComparisonResult, languageId: String): ReferencePass.Outcome? {
+        if (!ReferencePass.supports(languageId) || !ReferencePass.hasGroupableRename(result)) return null
+        val file = (request.change.afterRevision ?: request.change.beforeRevision)?.file?.virtualFile ?: return null
+        return try {
+            passRunner?.invoke(file, comparison, result) ?: ReferencePass.run(project, file, comparison, result, Cancellation.NONE)
+        } catch (e: ProcessCanceledException) {
+            throw e
+        } catch (e: Exception) {
+            thisLogger().warn("Cannot group renamed usages for the Changes tree", e)
+            null
+        }
     }
 
     /** A file's summary, as the trees show it, and its refactoring-only verdict (changes-tree/12). */
@@ -881,8 +964,15 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
          * The text shown after a file: the outline's summary line, such as `2 changed · 1 added`, or why the engine did
          * not analyze it. Null only for [Status.UNSUPPORTED], where the file gets no summary.
          */
-        fun summary(result: ComparisonResult): String? = when (result.status) {
-            Status.ANALYZED, Status.PARTIAL -> OutlineModel.summary(result).replaceFirstChar { it.lowercase() }
+        fun summary(
+            result: ComparisonResult,
+            oldText: CharSequence = "",
+            newText: CharSequence = "",
+            whitespacePolicy: WhitespacePolicy = WhitespacePolicy.INSIGNIFICANT,
+        ): String? = when (result.status) {
+            Status.ANALYZED, Status.PARTIAL ->
+                OutlineModel.summary(result, oldText = oldText, newText = newText, whitespacePolicy = whitespacePolicy)
+                    .replaceFirstChar { it.lowercase() }
             Status.TOO_LARGE -> "not analyzed: too large"
             Status.FAILED -> when {
                 isTimedOut(result) -> "not analyzed: timed out"
@@ -918,10 +1008,12 @@ class FileSummary(
     val analyzed: Boolean = false,
     /** The analyzed result's relationships, unfiltered, for Copy and Insert Refactorings (changes-tree/11 R6, R16). */
     val relationships: List<Relationship> = emptyList(),
+    /** Whether renamed usages were not grouped because the project was indexing, so it is computed again after (relationships/04 R19). */
+    val usagesDeferred: Boolean = false,
 ) {
     /** A copy with [items] in place of the rows, such as the rows with cross-file move notes (relationships/09 R13). */
     fun withItems(items: List<OutlineItem>): FileSummary =
-        FileSummary(text, items, retryable, tooltip, review, candidates, analyzed, relationships)
+        FileSummary(text, items, retryable, tooltip, review, candidates, analyzed, relationships, usagesDeferred)
 }
 
 /**

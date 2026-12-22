@@ -20,7 +20,7 @@ Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01
 - **R10** Rows hidden by the [change type filter](../../GLOSSARY.md#change-type-filter) or by Hide Reviewed are skipped.
 - **R11** The actions work the same way in the [container tree](../../GLOSSARY.md#container-tree) and the [refactorings view](../../GLOSSARY.md#refactorings-view).
 - **R12** While the setting is on and the outline shows at least one change row, a status line at the bottom of the outline is visible, and it starts with `N/M reviewed` while at least one change of the file is reviewed.
-- **R13** The status line shows each action's current shortcut from Keymap, and leaves out an action that has none.
+- **R13** The status line shows each action's current shortcut from Keymap, and leaves out an action that has none; while single-key review shortcuts are on, [review keys in the outline](31-outline-review-keys.md) R9 replaces them.
 - **R14** With the setting off, the actions are hidden and do nothing, no status line shows, and the outline is the same as before this feature.
 - **R15** Changing the setting updates open outlines without reopening the diff and without comparing again.
 - **R16** While the [find field](18-find-in-outline.md) has text, the three actions step through the rows the field leaves shown.

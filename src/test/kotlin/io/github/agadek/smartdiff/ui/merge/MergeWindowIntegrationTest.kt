@@ -13,6 +13,7 @@ import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.openapi.application.impl.LaterInvocator
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
@@ -421,19 +422,64 @@ class MergeWindowIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test a changed row without a conflict is marked and ordered after conflicts`() {
-        // merge/04-merge-window R12, R13
+        // merge/04-merge-window R12, R13; merge/07-conflict-marks R1, R3, R7
         val (viewer, outline) = open()
         try {
-            val rows = (outline.state as MergeOutlineState.Shown).items
-                .first { it.group == MergeGroup.CHANGED_ON_BOTH_SIDES }
-                .children
-            assertEquals(listOf("method total(int)", "method calc(int)"), rows.map { it.title })
-            assertEquals(null, rows[0].note)
-            assertEquals("merged without conflict", rows[1].note)
+            val shown = outline.state as MergeOutlineState.Shown
+            val conflicts = shown.items.first()
+            assertEquals(MergeOutlineModel.CONFLICTS_GROUP, conflicts.title)
+            assertEquals(listOf("method total(int)"), conflicts.children.map { it.title })
+            assertEquals(ConflictMark.UNRESOLVED, conflicts.children.single().conflict)
+            assertEquals(null, conflicts.children.single().note)
+            val rows = shown.items.first { it.group == MergeGroup.CHANGED_ON_BOTH_SIDES }.children
+            assertEquals(listOf("method calc(int)"), rows.map { it.title })
+            assertEquals("merged without conflict", rows.single().note)
+            assertTrue(shown.summary, shown.summary.startsWith("1 conflict · "))
+            assertEquals(1, shown.unresolvedConflicts)
         } finally {
             Disposer.dispose(viewer)
         }
     }
+
+    fun `test accepting a side over a conflict marks it resolved and keeps the selection`() {
+        // merge/07-conflict-marks R10, R13, R15, R16
+        val (viewer, outline, output) = openWithOutput()
+        try {
+            select(outline, "method total(int)")
+            val line = "        return a;"
+            val start = BASE.indexOf(line)
+            WriteCommandAction.runWriteCommandAction(project) { output.replaceString(start, start + line.length, "        return a * 2;") }
+            PlatformTestUtil.waitWithEventsDispatching(
+                { "the conflict is not resolved: ${(outline.state as? MergeOutlineState.Shown)?.summary}" },
+                { conflictRow(outline)?.conflict?.resolved == true },
+                10,
+            )
+
+            val row = conflictRow(outline)!!
+            assertEquals("resolved, took main", row.conflict?.text)
+            assertEquals("method total(int)", outline.panel.selectedItem()?.title)
+            assertTrue((outline.state as MergeOutlineState.Shown).summary.startsWith("0 conflicts · 1 resolved"))
+            assertHighlightedAt(resultEditor(output), BASE.indexOf("int total"))
+
+            // merge/07-conflict-marks R11: a hand edit is not resolved.
+            WriteCommandAction.runWriteCommandAction(project) {
+                val at = output.text.indexOf("a * 2")
+                output.replaceString(at, at + "a * 2".length, "a * 3")
+            }
+            PlatformTestUtil.waitWithEventsDispatching(
+                { "the conflict is still resolved" },
+                { conflictRow(outline)?.conflict?.resolved == false },
+                10,
+            )
+        } finally {
+            Disposer.dispose(viewer)
+        }
+    }
+
+    private fun conflictRow(outline: MergeOutlineController): MergeOutlineItem? =
+        (outline.state as? MergeOutlineState.Shown)?.items
+            ?.firstOrNull { it.title == MergeOutlineModel.CONFLICTS_GROUP }
+            ?.children?.firstOrNull { it.title == "method total(int)" }
 
     fun `test Enter moves the caret into the result pane`() {
         // merge/04-merge-window R15
@@ -488,6 +534,24 @@ class MergeWindowIntegrationTest : BasePlatformTestCase() {
         assertTrue(result.isReleased)
         assertTrue("the result pane is disposed with the viewer", Disposer.isDisposed(result))
         assertNull(MergeOutlineController.of(viewer))
+    }
+
+    fun `test the outline finishes comparing in a merge window opened over a modal dialog`() {
+        // merge/04-merge-window R29: the Conflicts dialog is modal, and the merge window builds its viewer before its own
+        // dialog shows, so the viewer's component is in no window when the first comparison starts.
+        val conflictsDialog = Any()
+        LaterInvocator.enterModal(conflictsDialog)
+        try {
+            val (viewer, outline) = open()
+            try {
+                assertFalse(viewer.component.isShowing)
+                assertTrue((outline.state as MergeOutlineState.Shown).items.isNotEmpty())
+            } finally {
+                Disposer.dispose(viewer)
+            }
+        } finally {
+            LaterInvocator.leaveModal(conflictsDialog)
+        }
     }
 
     private fun open(
