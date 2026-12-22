@@ -1027,7 +1027,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val toolbar = panel.compactToolbar as ActionToolbarImpl
         UIUtil.markAsShowing(panel, true)
         PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
-        assertEquals("view toggle, two filters, the help button of outline/20 and the overflow", 5, toolbar.components.count { it.isVisible })
+        assertEquals("view dropdown, filter, the help button of outline/20 and the overflow (outline/32 R7)", 4, toolbar.components.count { it.isVisible })
 
         assertTrue(panel.minimumSize.width >= outlineMinimumWidth())
         panel.setSize(panel.minimumSize.width, 600)
