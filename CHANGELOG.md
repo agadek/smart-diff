@@ -9,6 +9,7 @@
 
 ### Changed
 
+- A label in the code that does not fit after its line in a narrow diff pane, such as `rename candidate` cut to `rename cand`, is shown whole on its own line above the declaration, and moves back after the line when the pane is wide enough.
 - More renames and extractions are recognised: a field or property that took over an expression and is used in its place shows `extracted from <method>`; a method renamed while a new method takes its old name shows as the rename; a method renamed and rewritten whose callers now call the new name shows as a rename candidate.
 
 ## [0.6.0] - 2026-12-15
