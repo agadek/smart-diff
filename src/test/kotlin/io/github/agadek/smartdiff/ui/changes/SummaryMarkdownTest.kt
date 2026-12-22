@@ -167,7 +167,7 @@ class SummaryMarkdownTest {
             """
             - `A.java`: 1 rename candidate
               - `Refactorings` › `rename total → sum, 1 usage`
-                - `Refactorings` › `rename total → sum, 1 usage` › `usage  line 2`: resolves to method sum()
+                - `Refactorings` › `rename total → sum, 1 usage` › `usage  line 2`
             """.trimIndent(),
             output.text,
         )

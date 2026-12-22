@@ -183,7 +183,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [03 Relationship matching](relationships/03-relationship-matching.md) | implemented, 2026-11-04; R21 2026-11-23; R22, R23 2026-12-21 |
 | [04 Rename grouping](relationships/04-rename-grouping.md) | implemented, 2026-11-28 |
 | [05 Inlining detection](relationships/05-inlining-detection.md) | implemented, 2026-11-08; R21 2026-11-23 |
-| [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09 |
+| [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09; R21 implemented 2026-12-22 |
 | [07 Relationship validation](relationships/07-relationship-validation.md) | implemented, 2026-11-19 |
 | [08 Moves inside declarations](relationships/08-moves-inside-declarations.md) | implemented, 2026-11-23; R22 and R23 amended and R29 and R30 added 2026-11-30 |
 | [09 Moves across files](relationships/09-moves-across-files.md) | implemented, 2026-12-04 |
