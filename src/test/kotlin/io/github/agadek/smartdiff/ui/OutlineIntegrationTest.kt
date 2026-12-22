@@ -1548,7 +1548,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
         assertEquals("marking the relationship marks both its declarations", "method other()", step("SmartDiff.MarkReviewedAndNext"))
         assertEquals("<html>2/3 reviewed", panel.statusLine.text.substringBefore(" · "))
-        assertEquals("extracted target from source, reviewed", render(outline) { it.kind == ItemKind.RELATIONSHIP }.second.getCharSequence(false).toString().replace("  ", ", "))
+        assertEquals("$REVIEWED_MARK extracted target from source", render(outline) { it.kind == ItemKind.RELATIONSHIP }.second.getCharSequence(false).toString().replace("  ", ", "))
         step("SmartDiff.MarkReviewedAndNext")
         assertEquals("All changes reviewed", panel.statusLine.text)
     }
