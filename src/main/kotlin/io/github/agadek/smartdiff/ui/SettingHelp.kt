@@ -101,6 +101,15 @@ object SettingHelp {
             on = "The Find shortcut with the focus in the outline opens a field that keeps only the rows whose text matches.",
             off = "The Find shortcut in the outline does what it did before this feature, and no find field opens.",
         ),
+        // settings/04 R8, R9.
+        MergeSettingsPage.GROUP_BY_SIDE to ToggleHelp(
+            on = "A merge outline opens with the rows changed on both sides first, then each side's own rows. Same as the merge window's \"Group by side\" button.",
+            off = "A merge outline opens as a container tree, where each row carries both sides' labels.",
+        ),
+        MergeSettingsPage.HIDE_BOTH_SIDES to ToggleHelp(
+            on = "In the merge outline's container tree, rows changed on both sides are hidden. Same as the merge window's filter entry. Enabled only while \"${MergeSettingsPage.GROUP_BY_SIDE}\" is off.",
+            off = "The container tree lists rows changed on both sides.",
+        ),
         "Show label legend and first-run hint" to ToggleHelp(
             on = "A help button in the outline explains each label, and a notice points to it once, the first time an outline shows rows.",
             off = "The outline has no legend button and shows no notice.",

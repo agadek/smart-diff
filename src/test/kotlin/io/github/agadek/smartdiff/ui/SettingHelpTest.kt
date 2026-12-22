@@ -97,7 +97,7 @@ class SettingHelpTest : BasePlatformTestCase() {
     fun `test settings 02 R7 the help icons change no setting`() {
         // settings/02-setting-help R7
         val before = snapshot()
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -124,7 +124,7 @@ class SettingHelpTest : BasePlatformTestCase() {
     }
 
     private fun withPage(check: (JComponent) -> Unit) {
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
