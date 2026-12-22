@@ -2458,8 +2458,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         val shownState = awaitResult(outline) { state -> labels(state.items).any { it.contains("usages renamed") } }
         assertNull("the resolving note is gone when the pass finishes", shownState.usageNote)
-        assertEquals("1 rename candidate · 1 usages renamed", outline.panel.summary.text)
-        assertTrue(rows(outline).any { it.contains("method total → sum()  rename candidate, 1 usage") })
+        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.text)
+        assertTrue(rows(outline).any { it.contains("method total → sum()  renamed, 1 usage") })
         assertTrue(rows(outline).any { it.contains("method twice()  usages renamed") })
         assertFalse("the clipboard note is not shown", outline.panel.usageNote.isVisible)
     }
@@ -2546,7 +2546,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHidden(ChangeType.CHANGED, true)
 
         assertTrue(rows(outline).any { it.contains("method twice()  usages renamed") })
-        assertEquals("1 rename candidate · 1 usages renamed", outline.panel.summary.text)
+        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.text)
     }
 
     fun `test relationships 04 R2 replacing the model keeps the selection`() {
@@ -2566,7 +2566,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         release.countDown()
 
         awaitResult(outline) { state -> labels(state.items).any { it.contains("usages renamed") } }
-        assertEquals("method total → sum()  rename candidate, 1 usage", outline.panel.selectedItem()?.label)
+        assertEquals("method total → sum()  renamed, 1 usage", outline.panel.selectedItem()?.label)
     }
 
     fun `test relationships 04 R11 selecting the rename frames every grouped usage`() {
@@ -2576,7 +2576,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val outline = shown.outline
         awaitResult(outline) { state -> labels(state.items).any { it.contains("usages renamed") } }
 
-        select(outline, "method total → sum()  rename candidate, 1 usage")
+        select(outline, "method total → sum()  renamed, 1 usage")
 
         val oldStart = USAGE_OLD.indexOf("total() * 2")
         val newStart = USAGE_NEW.indexOf("sum() * 2")
@@ -2806,7 +2806,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         outline.setOutlineView(OutlineView.CONTAINER_TREE)
         assertTrue("the container tree does not add usage colours", outline.usageHighlights.shown.isEmpty())
-        assertEquals("the container tree is back", "method total → sum()  rename candidate, 1 usage", rows(outline).single { it.contains("rename candidate") }.trimStart())
+        assertEquals("the container tree is back", "method total → sum()  renamed, 1 usage", rows(outline).single { it.contains("renamed, 1 usage") }.trimStart())
     }
 
     fun `test relationships 06 R13 R14 the change filter and the kind filter work in the refactorings view`() {
@@ -2826,7 +2826,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHiddenRelationshipKind(RelationshipKind.RENAME, true)
 
         assertFalse("the hidden rename row is gone", rows(outline).any { it.trimStart().startsWith("rename total") })
-        assertTrue("the hidden relationship leaves its declaration in Other changes", rows(outline).any { it.contains("method total → sum()  rename candidate, 1 usage") })
+        assertTrue("the hidden relationship leaves its declaration in Other changes", rows(outline).any { it.contains("method total → sum()  renamed, 1 usage") })
         assertTrue("the grouped usage stays", rows(outline).any { it.contains("method twice()  usages renamed") })
 
         outline.setHiddenRelationshipKind(RelationshipKind.RENAME, false)

@@ -1,6 +1,6 @@
 # Refactoring-only commits
 
-Status: implemented, 2026-12-15; R10 counts import-only file region changes as [outline/25](../outline/25-fold-quiet-declarations.md) decides them, 2026-12-15
+Status: implemented, 2026-12-15; R10 counts import-only file region changes as [outline/25](../outline/25-fold-quiet-declarations.md) decides them, 2026-12-15; R2 and R6 include `renamed` ([relationships/04](../relationships/04-rename-grouping.md) R25), 2026-12-22
 
 **Description:** When every change of the commit shown in the Git log's commit details is a move, a rename candidate, a renamed usage, a formatting-only, comment-only or rewrite-only change or an import change, the commit details tree starts with a `Refactoring only` row, so a reviewer can skip the commit or read it last.
 
@@ -9,11 +9,11 @@ Status: implemented, 2026-12-15; R10 counts import-only file region changes as [
 ## Requirements
 
 - **R1** In the Git log's commit details tree, a [refactoring-only](../../GLOSSARY.md#refactoring-only) set of changes gets a first row, above the files, with the text `Refactoring only`.
-- **R2** The row ends, in grey, with the number of files and the labels found, in the order `moved`, `rename candidate`, `usages renamed`, `formatting-only`, `comment-only`, `rewrite-only`, `imports`, such as `4 files · moved, rename candidate, imports`.
+- **R2** The row ends, in grey, with the number of files and the labels found, in the order `moved`, `renamed`, `rename candidate`, `usages renamed`, `formatting-only`, `comment-only`, `rewrite-only`, `imports`, such as `4 files · moved, rename candidate, imports`.
 - **R3** The row's tooltip says that every change is a move, a rename candidate, a renamed usage, a formatting-only, comment-only or rewrite-only change or an import change, and that a rename candidate may pair the wrong declarations.
 - **R4** A set of changes that is not refactoring-only gets no row and no other mark.
 - **R5** The changes are refactoring-only when the tree has at least one file and every file of the tree is refactoring-only.
-- **R6** A file is refactoring-only when its [comparison engine](../../GLOSSARY.md#comparison-engine) analyzed it fully and every [declaration](../../GLOSSARY.md#declaration) row of its [structural outline](../../GLOSSARY.md#structural-outline), at every level, has only the [labels](../../GLOSSARY.md#label) `moved`, `rename candidate`, `usages renamed`, `formatting-only`, `comment-only` and `rewrite-only`, or no label.
+- **R6** A file is refactoring-only when its [comparison engine](../../GLOSSARY.md#comparison-engine) analyzed it fully and every [declaration](../../GLOSSARY.md#declaration) row of its [structural outline](../../GLOSSARY.md#structural-outline), at every level, has only the [labels](../../GLOSSARY.md#label) `moved`, `renamed`, `rename candidate`, `usages renamed`, `formatting-only`, `comment-only` and `rewrite-only`, or no label.
 - **R7** Comment-only changes count whatever "Mark comment-only changes" is set to; rewrite-only changes count only for the equivalence rules the user turned on.
 - **R8** A removed or added declaration counts when it is an end of a [cross-file move](../../GLOSSARY.md#cross-file-move) whose other end is in the same tree and whose code came over unchanged.
 - **R9** A cross-file move with edits, a [cross-file extraction](../../GLOSSARY.md#cross-file-extraction), and any other added or removed declaration keep the changes from being refactoring-only.

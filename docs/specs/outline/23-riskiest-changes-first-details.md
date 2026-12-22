@@ -22,7 +22,7 @@ The setting is part of the controller's `DisplaySnapshot`, so applying the setti
 | 1 | Other `CHANGE` and `FILE_REGION` rows |
 | 2 | Every other row: groups, sections, relationship, evidence, usage, candidate and code move rows |
 
-A row has a behaviour change when one of its own tags is `CHANGED`, `SIGNATURE_CHANGED`, `ADDED`, `REMOVED`, `RENAME_CANDIDATE`, `UNCERTAIN` or `UNANALYZED` (R3). A row also has one when one of its descendants of kind `CHANGE` or `FILE_REGION` has one, groups included, so a container shown only for its children or a moved class with a changed method ranks with the behaviour changes (R4). A `moved` row that is also `changed` has rank 0, through its `changed` tag.
+A row has a behaviour change when one of its own tags is `CHANGED`, `SIGNATURE_CHANGED`, `ADDED`, `REMOVED`, `RENAME_CANDIDATE`, `UNCERTAIN` or `UNANALYZED` (R3). A row also has one when one of its descendants of kind `CHANGE` or `FILE_REGION` has one, groups included, so a container shown only for its children or a moved class with a changed method ranks with the behaviour changes (R4). A `moved` row that is also `changed` has rank 0, through its `changed` tag. `RENAMED`, a rename confirmed by its usages ([relationships/04](../relationships/04-rename-grouping.md) R25), is quiet, as `MOVED` is; a renamed row whose content also changed has rank 0 through `CHANGED`.
 
 The sort is stable, so rows of the same rank keep their file order (R5). Since `OutlineModel.build` always puts the groups and the moved code rows after the declaration rows of a list, rank 2 keeps them there (R7); in the refactorings view the two sections and the relationship rows all have rank 2 and keep their order, and the container rows under "Other changes" are ranked (R8).
 

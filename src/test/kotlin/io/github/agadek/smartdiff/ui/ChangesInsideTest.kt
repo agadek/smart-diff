@@ -90,4 +90,12 @@ class ChangesInsideTest {
         val noCount = row(container(listOf(method("d", 65, content = Content.FORMATTING_ONLY))))
         assertFalse("a quiet class with nothing inside has no count to match", query.matches(noCount, quiet = true))
     }
+
+    @Test
+    fun `test outline 30 R2 a renamed class counts too`() {
+        // outline/30 R2, relationships/04 R25
+        val inner = OutlineItem(ItemKind.CHANGE, "method total()", listOf(Tag.CHANGED))
+        val item = OutlineItem(ItemKind.CHANGE, "class Cart → Basket", listOf(Tag.RENAMED), children = listOf(inner))
+        assertEquals("1 change inside", ChangesInside.label(item))
+    }
 }

@@ -33,7 +33,8 @@ The outline and the Changes tree use one set of [labels](../GLOSSARY.md#label). 
 | comment-only | Opt-in, outline only: only comments, and possibly formatting, differ; otherwise the declaration is changed ([outline/11](outline/11-comment-only-changes.md)) | comment-only | yes, while the option is on |
 | rewrite-only | Opt-in, outline only: only rewrites an enabled equivalence rule names, and possibly formatting, differ; otherwise the declaration is changed ([declarations/08](declarations/08-equivalence-rules.md)) | rewrite-only | yes, while the option is on |
 | extraction | An added declaration linked to code removed from a changed declaration | extracted, not added | as added |
-| rename candidate | A removed and an added declaration paired by similar content; with grouped usages, `rename total → sum  rename candidate, 12 usages` | rename candidate | never |
+| rename candidate | A removed and an added declaration paired by similar content, with no grouped usage to confirm the pairing | rename candidate | never |
+| renamed | A rename candidate whose grouped usages confirm the pairing, such as `method total → sum()  renamed, 12 usages` ([relationships/04](relationships/04-rename-grouping.md) R25) | renamed | never |
 | usages renamed | A declaration whose only changes are usages renamed with it | usages renamed | never; a declaration with grouped usages is also never hidden |
 | uncertain | The counterpart cannot be determined unambiguously | uncertain | never |
 | unanalyzed | The content could not be classified, though presence and kind are known | unanalyzed | never |
@@ -183,7 +184,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [01 Relationship benchmark](relationships/01-relationship-benchmark.md) | implemented, 2026-11-02 (usage labels and R44 with 04) |
 | [02 Relationship model](relationships/02-relationship-model.md) | implemented, 2026-11-04 (reference evidence with 04) |
 | [03 Relationship matching](relationships/03-relationship-matching.md) | implemented, 2026-11-04; R21 2026-11-23; R22, R23 2026-12-21 |
-| [04 Rename grouping](relationships/04-rename-grouping.md) | implemented, 2026-11-28 |
+| [04 Rename grouping](relationships/04-rename-grouping.md) | implemented, 2026-11-28; R25 implemented 2026-12-22 |
 | [05 Inlining detection](relationships/05-inlining-detection.md) | implemented, 2026-11-08; R21 2026-11-23 |
 | [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09; R21 implemented 2026-12-22 |
 | [07 Relationship validation](relationships/07-relationship-validation.md) | implemented, 2026-11-19 |

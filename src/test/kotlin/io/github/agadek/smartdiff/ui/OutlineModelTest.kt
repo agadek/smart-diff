@@ -795,16 +795,31 @@ class OutlineModelTest {
     fun `R9 a rename row notes one usage or twelve usages`() {
         // relationships/04-rename-grouping R9
         val fixture = usageFixture()
-        assertEquals("method total → sum()  rename candidate, 1 usage", render(OutlineModel.build(fixture.result, fixture.old, fixture.new, formattingInline = false)).lines().single { it.contains("rename candidate") }.trimStart())
+        assertEquals("method total → sum()  renamed, 1 usage", render(OutlineModel.build(fixture.result, fixture.old, fixture.new, formattingInline = false)).lines().single { it.contains("renamed,") }.trimStart())
 
         val relationship = fixture.result.relationships.single()
         val symbol = (relationship.new.single().subject as Subject.Declaration)
         val twelve = (1..12).map { Evidence.Reference(symbol, TextRange(it, it + 1), TextRange(it, it + 1)) }
         val many = fixture.result.copy(relationships = listOf(relationship.copy(evidence = listOf(Evidence.Name("total", "sum")) + twelve + Evidence.Score(0.9))))
         assertEquals(
-            "method total → sum()  rename candidate, 12 usages",
-            render(OutlineModel.build(many, fixture.old, fixture.new, formattingInline = false)).lines().single { it.contains("rename candidate") }.trimStart(),
+            "method total → sum()  renamed, 12 usages",
+            render(OutlineModel.build(many, fixture.old, fixture.new, formattingInline = false)).lines().single { it.contains("renamed,") }.trimStart(),
         )
+    }
+
+    @Test
+    fun `R25 a rename with grouped usages is renamed and one without stays a rename candidate`() {
+        // relationships/04-rename-grouping R25
+        val fixture = usageFixture()
+        val confirmed = OutlineModel.build(fixture.result, fixture.old, fixture.new, formattingInline = false)
+        assertTrue(render(confirmed), render(confirmed).lines().any { it.trimStart() == "method total → sum()  renamed, 1 usage" })
+        assertTrue(OutlineModel.summary(fixture.result, oldText = fixture.old, newText = fixture.new).contains("1 renamed"))
+
+        val relationship = fixture.result.relationships.single()
+        val unconfirmed = fixture.result.copy(relationships = listOf(relationship.copy(evidence = relationship.evidence.filter { it !is Evidence.Reference })))
+        val rows = render(OutlineModel.build(unconfirmed, fixture.old, fixture.new, formattingInline = false))
+        assertTrue(rows, rows.lines().any { it.trimStart() == "method total → sum()  rename candidate" })
+        assertTrue(OutlineModel.summary(unconfirmed, oldText = fixture.old, newText = fixture.new).contains("1 rename candidate"))
     }
 
     @Test
@@ -815,9 +830,9 @@ class OutlineModelTest {
         val rows = render(OutlineModel.build(fixture.result, fixture.old, fixture.new, formattingInline = false))
 
         assertTrue(rows, rows.contains("class Order  changed"))
-        assertTrue(rows, rows.contains("method total → sum()  rename candidate, 1 usage"))
+        assertTrue(rows, rows.contains("method total → sum()  renamed, 1 usage"))
         assertTrue(rows, rows.contains("method twice()  usages renamed"))
-        assertEquals("1 changed · 1 rename candidate · 1 usages renamed", OutlineModel.summary(fixture.result, oldText = fixture.old, newText = fixture.new))
+        assertEquals("1 changed · 1 renamed · 1 usages renamed", OutlineModel.summary(fixture.result, oldText = fixture.old, newText = fixture.new))
     }
 
     @Test
@@ -842,13 +857,13 @@ class OutlineModelTest {
     }
 
     @Test
-    fun `R10 a rename endpoint stays rename candidate even when it contains a usage`() {
+    fun `R10 a rename endpoint stays renamed, not usages renamed, even when it contains a usage`() {
         // relationships/04-rename-grouping R10
         val fixture = usageFixture(recursiveUsage = true)
 
         val rows = render(OutlineModel.build(fixture.result, fixture.old, fixture.new, formattingInline = false))
 
-        assertTrue(rows, rows.contains("method total → sum()  rename candidate, 2 usages"))
+        assertTrue(rows, rows.contains("method total → sum()  renamed, 2 usages"))
     }
 
     @Test
@@ -947,8 +962,8 @@ class OutlineModelTest {
         val rows = render(OutlineModel.build(result, old, new, formattingInline = false))
 
         assertTrue(rows, rows.contains("method use()  usages renamed"))
-        assertTrue(rows, rows.contains("method total → sum()  rename candidate, 1 usage"))
-        assertTrue(rows, rows.contains("method price → cost()  rename candidate, 1 usage"))
+        assertTrue(rows, rows.contains("method total → sum()  renamed, 1 usage"))
+        assertTrue(rows, rows.contains("method price → cost()  renamed, 1 usage"))
     }
 
     @Test
@@ -971,7 +986,7 @@ class OutlineModelTest {
         val rows = OutlineModel.build(fixture.result, fixture.old, fixture.new, formattingInline = false, hidden = ChangeType.entries.toSet())
 
         assertTrue(flatten(rows).any { it.title.contains("twice") })
-        assertEquals("1 changed · 1 rename candidate · 1 usages renamed · 1 hidden", OutlineModel.summary(fixture.result, ChangeType.entries.toSet(), fixture.old, fixture.new))
+        assertEquals("1 changed · 1 renamed · 1 usages renamed · 1 hidden", OutlineModel.summary(fixture.result, ChangeType.entries.toSet(), fixture.old, fixture.new))
         assertEquals("a grouped usage is not hidden", 1, OutlineModel.hiddenCount(fixture.result, ChangeType.entries.toSet()))
     }
 
