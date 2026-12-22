@@ -17,11 +17,11 @@ A new `OpenSmartDiffSettingsAction`, a `DumbAwareAction` in `io.github.agadek.sm
 
 Placement in the toolbars (R1, R3):
 
-- `OutlinePanel`: `DefaultActionGroup(viewAction, filter, kindsAction, refresh, settingsAction, minimiseAction, hideAction)`. Minimise and Hide stay at the end, as the window controls of tool windows do.
+- `OutlinePanel`: `DefaultActionGroup(viewAction, filter, kindsAction, refresh, settingsAction, minimiseAction, hideAction)`. Minimize and Hide stay at the end, as the window controls of tool windows do.
 - With the compact header on (R10), `OutlinePanel` shows the same action instance in its overflow menu, after `refresh` ([outline/15 details](15-compact-outline-header-details.md)); the toolbar above is the classic header's.
 - `MergeOutlinePanel`: the button is added after `refresh` when `controller.showsRefresh`, and after the filter otherwise, so it is the last action in the three-sided diff and in the merge window.
 
-The minimised strip has no button: it has no toolbar, and putting the panel back is one click.
+The minimized strip has no button: it has no toolbar, and putting the panel back is one click.
 
 ### Applying the settings to open outlines
 

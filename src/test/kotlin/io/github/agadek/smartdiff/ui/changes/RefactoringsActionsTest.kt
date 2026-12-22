@@ -44,6 +44,16 @@ class RefactoringsActionsTest : BasePlatformTestCase() {
         assertFalse("no commit workflow, no action", onlyDocument.presentation.isEnabledAndVisible)
     }
 
+    fun `test outline 34 R4 Insert Refactorings has the plugin's own icon`() {
+        // outline/34-consistent-action-names R4; changes-tree/11 R3
+        val action = ActionManager.getInstance().getAction("SmartDiff.Commit.InsertRefactorings")
+        val icon = action.templatePresentation.icon
+        assertNotNull(icon)
+        assertNotSame("not the platform's generic list icon", com.intellij.icons.AllIcons.Actions.ListFiles, icon)
+        assertNotNull(javaClass.getResource("/icons/insertRefactorings.svg"))
+        assertNotNull(javaClass.getResource("/icons/insertRefactorings_dark.svg"))
+    }
+
     // changes-tree/11 R3, R4: the keys keep the platform's names, and the included changes come from the public method.
     fun `test R3 R4 the commit message data reads the platform keys and the included changes`() {
         assertEquals("Vcs.CommitWorkflowUI", CommitMessageData.WORKFLOW_UI.name)

@@ -463,7 +463,7 @@ _Avoid_: help page, key, cheat sheet
 The Structural Outline toolbar button or the outline's Hide button that shows or hides the structural outline in one diff window.
 _Avoid_: outline switch, show outline button
 
-### Minimised outline
+### Minimized outline
 
 The structural outline reduced to a thin strip at the right edge of a diff; it keeps its result and comes back when the strip is clicked.
 _Avoid_: collapsed outline, hidden outline

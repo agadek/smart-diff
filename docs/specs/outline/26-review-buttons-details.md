@@ -32,7 +32,7 @@ The feature is built in four pull requests, each with its own tests:
 
 ### Navigation (R25 to R27)
 
-- `OutlineController.isUnreviewed` stays as it is for "Next Change" and "Previous Change". "Mark Reviewed and Go to Next Unreviewed" uses a new `isToDo(item)`: unreviewed and not every node flagged (R25).
+- `OutlineController.isUnreviewed` stays as it is for "Next Change" and "Previous Change". "Mark Reviewed and Next" uses a new `isToDo(item)`: unreviewed and not every node flagged (R25).
 - `allReviewedText(hidden, later)` adds `, K for later` when K is above 0 (R26).
 - `ReviewAcrossFiles` asks the next file's controller whether it has a to-do row instead of an unreviewed row, so a file with only reviewed and flagged changes is passed (R27).
 
@@ -87,7 +87,7 @@ The feature is built in four pull requests, each with its own tests:
 | --- | --- |
 | `ReviewedMarksTest`: a `LATER` mark is applied, replaces a `REVIEWED` mark and the other way round, a mark without `state` loads as reviewed, stale `LATER` marks are dropped, clear removes both | R16, R17, R22, R23 |
 | `ReviewedOutlineModelTest`: `review later` label and accessible name, not greyed, container rule, `K for later` in the summary and its absence without flags, Show Only Review Later with containers and the hidden count | R18, R19, R20, R24, R29, R34 |
-| `ReviewNavigationTest`: Mark Reviewed and Go to Next Unreviewed passes flagged rows, Next and Previous stop at them, the `, K for later` message | R25, R26 |
+| `ReviewNavigationTest`: Mark Reviewed and Next passes flagged rows, Next and Previous stop at them, the `, K for later` message | R25, R26 |
 | `ReviewAcrossFilesTest`: a file with only reviewed and flagged changes is passed | R27 |
 | `RowButtonsTest`: hit areas by row and width, no buttons on unmarkable rows or a narrow outline, tooltips with and without a shortcut, a press selects and toggles without a new comparison, the setting off paints nothing | R2, R3, R5 to R9, R11, R12, R14 |
 | `OutlineIntegrationTest` outline 26: context menu Review Later and Remove Review Later, Clear Reviewed Marks clears flags, a second outline updates | R21, R22, R23 |

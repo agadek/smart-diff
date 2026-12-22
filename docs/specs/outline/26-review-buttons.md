@@ -37,7 +37,7 @@ Status: implemented, 2026-12-15
 - **R22** "Clear Reviewed Marks" removes the review-later flags of the file too.
 - **R23** Flags are kept, dropped and shared between open outlines by the same rules as reviewed marks ([outline/12](12-reviewed-marks.md) R8 to R10 and R14).
 - **R24** "Show Only Review Later" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu is off by default, and with it on the outline leaves out every change that is not flagged, as it does a hidden [change type](../../GLOSSARY.md#change-type).
-- **R25** "Mark Reviewed and Go to Next Unreviewed" passes flagged rows, and "Next Change" and "Previous Change" stop at them ([outline/16](16-review-navigation.md)).
+- **R25** "Mark Reviewed and Next" passes flagged rows, and "Next Change" and "Previous Change" stop at them ([outline/16](16-review-navigation.md)).
 - **R26** When no unreviewed change row is left except flagged ones, the message of outline/16 R4 or R20 ends with `, K for later`.
 - **R27** [Review across files](21-review-across-files.md) passes a file whose changes are all reviewed or flagged, as it passes a file whose changes are all reviewed.
 - **R28** While at least one change of the file is flagged, the status line of outline/16 R12 shows `K for later` right after `N/M reviewed`, or at its start when no change is reviewed.

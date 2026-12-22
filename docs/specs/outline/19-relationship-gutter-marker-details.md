@@ -22,7 +22,7 @@ One relationship: `AllIcons.Actions.MoveTo2` for a move, as today, or `AllIcons.
 
 ### Tooltip and click (R5 to R7)
 
-Tooltip: one line per relationship, the row title, joined with `<br>` (R5). Click: with one relationship, `onClick(row.path)` as today, which selects the row and restores a minimised outline (outline/13 R7, R8) (R6). With more, a `JBPopupFactory.createPopupChooserBuilder(rows)` list under the icon, rendered with the same titles; choosing a row calls the same `onClick` for its path (R7). The click never changes the outline view: in the [container tree](../../GLOSSARY.md#container-tree) it selects the row R15 names, so a list of several relationships leads to different rows, and in the refactorings view the relationship's row, as clicking a moved-code marker does today (outline/13 R7).
+Tooltip: one line per relationship, the row title, joined with `<br>` (R5). Click: with one relationship, `onClick(row.path)` as today, which selects the row and restores a minimized outline (outline/13 R7, R8) (R6). With more, a `JBPopupFactory.createPopupChooserBuilder(rows)` list under the icon, rendered with the same titles; choosing a row calls the same `onClick` for its path (R7). The click never changes the outline view: in the [container tree](../../GLOSSARY.md#container-tree) it selects the row R15 names, so a list of several relationships leads to different rows, and in the refactorings view the relationship's row, as clicking a moved-code marker does today (outline/13 R7).
 
 ### Settings (R1, R11, R13, R14)
 

@@ -134,6 +134,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [31 Review keys in the outline](outline/31-outline-review-keys.md) | implemented, 2026-12-22 |
 | [32 One filter button and a view switcher](outline/32-outline-filter-and-view-switcher.md) | implemented, 2026-12-22 |
 | [33 A shorter outline context menu](outline/33-shorter-outline-context-menu.md) | implemented, 2026-12-22 |
+| [34 Consistent action names](outline/34-consistent-action-names.md) | implemented, 2026-12-22 |
 
 ## Changes tree
 

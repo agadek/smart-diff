@@ -73,7 +73,7 @@ reviewed rows with the reviewed filter. The change type filter hides chosen kind
 side-by-side viewer can fade them, and formatting-only changes stay apart from content changes.
 
 While the pointer is over a change, *Mark as Reviewed*, *Review Later* and, in a pull request, *Comment on This Change*
-appear beside it. *Mark Reviewed and Go to Next Unreviewed* (Ctrl+Alt+Shift+Space, on macOS Cmd+Alt+Shift+Space),
+appear beside it. *Mark Reviewed and Next* (Ctrl+Alt+Shift+Space, on macOS Cmd+Alt+Shift+Space),
 *Next Change* and *Previous Change* step through the changes from the editors or the outline and go on into the next
 file of a multi-file diff. With *List behaviour changes first* on, changed, added and removed declarations come before
 the ones that were only moved or reformatted.

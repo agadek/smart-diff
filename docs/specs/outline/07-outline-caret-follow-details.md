@@ -18,7 +18,7 @@ closing the diff removes them. Only the caret of these two editors is followed; 
 1. A caret event restarts a `javax.swing.Timer` of 100 ms on the EDT and remembers the side and offset (R5, R10). A
    caret event caused by the outline's own scrolling selection is ignored and does not restart the timer (R10). The delay
    matches the Changes tree follower and the platform's autoscroll-from-source delay.
-2. When the timer fires, following stops if the outline is hidden or minimised, its state is not `Shown` (which covers a
+2. When the timer fires, following stops if the outline is hidden or minimized, its state is not `Shown` (which covers a
    running engine comparison), an edit's comparison is pending (the document debounce runs) (R8), the outline tree has
    focus (R5), or the caret's editor does not have focus (R10). Focus is checked when the timer fires, not when the caret
    event arrives, so a click that moves the caret before focus settles is followed. Following works while usages are being

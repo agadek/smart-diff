@@ -780,7 +780,7 @@ class OutlineController internal constructor(
     /** Whether a mark can still be put on a change of [item] (outline/16 R2). */
     internal fun isUnreviewed(item: OutlineItem): Boolean = reviewed.nodesOf(item).any { it !in reviewed.reviewed }
 
-    /** Whether [item] has a change that is neither reviewed nor flagged for later, where Mark Reviewed and Go to Next Unreviewed stops (outline/26 R25). */
+    /** Whether [item] has a change that is neither reviewed nor flagged for later, where Mark Reviewed and Next stops (outline/26 R25). */
     internal fun isToDo(item: OutlineItem): Boolean = reviewed.nodesOf(item).any { it !in reviewed.reviewed && it !in reviewed.later }
 
     /** Whether [item] has a change a flag can be put on, and whether every such change is flagged (outline/26 R8, R21). */

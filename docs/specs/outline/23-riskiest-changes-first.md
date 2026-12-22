@@ -16,7 +16,7 @@ Status: implemented, 2026-12-09; `renamed` ([relationships/04](../relationships/
 - **R6** The order applies inside each container and never moves a row out of its container.
 - **R7** The "Formatting-only", "Uncertain" and "Unanalyzed" groups and the moved code rows keep their places after the declaration rows.
 - **R8** In the [refactorings view](../../GLOSSARY.md#refactorings-view), the rows under "Other changes" follow the same order, and the relationship rows keep their order.
-- **R9** "Next Change", "Previous Change" and "Mark Reviewed and Go to Next Unreviewed" step through the rows in the order shown.
+- **R9** "Next Change", "Previous Change" and "Mark Reviewed and Next" step through the rows in the order shown.
 - **R10** The [summary line](../../GLOSSARY.md#summary-line), the labels, the [change type filter](../../GLOSSARY.md#change-type-filter) and the [reviewed marks](../../GLOSSARY.md#reviewed-mark) are the same with the setting on and off.
 - **R11** With the setting off, the outline lists rows in the order it did before this feature.
 - **R12** Changing the setting updates open outlines without reopening the diff and without comparing again, and keeps the selected row selected.

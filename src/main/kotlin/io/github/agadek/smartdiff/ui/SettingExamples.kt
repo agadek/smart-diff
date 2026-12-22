@@ -324,7 +324,7 @@ internal object SettingExamples {
     /** The review status line: the progress, then the first navigation action with its shortcut (outline/16 R13). */
     private fun reviewStatus(): String {
         val id = OutlinePanel.REVIEW_NAVIGATION_ACTIONS.first()
-        val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: "Mark Reviewed and Go to Next Unreviewed"
+        val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: "Mark Reviewed and Next"
         val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id)
         return "1/2 reviewed · " + if (shortcut.isEmpty()) name else "$name $shortcut"
     }

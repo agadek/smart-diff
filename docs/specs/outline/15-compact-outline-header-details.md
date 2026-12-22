@@ -37,7 +37,7 @@ Row 1 holds at most six buttons (view toggle, two filters, the [label legend](..
 | Requirement | Check |
 | --- | --- |
 | R1 | `SmartDiffSettingsTest` `test outline 15 R1 the compact header is on by default`; `SmartDiffConfigurableTest` `test outline 15 R1 the compact header checkbox is in the Interface group and is stored` |
-| R2, R6, R7 | `OutlineIntegrationTest` `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu` and `test outline 15 R2 R6 R7 the overflow menu's actions work`: the compact toolbar lists the view toggle, both filters and the overflow group; the overflow group lists Refresh, Settings, Minimise and Hide; the union equals the classic toolbar's actions |
+| R2, R6, R7 | `OutlineIntegrationTest` `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu` and `test outline 15 R2 R6 R7 the overflow menu's actions work`: the compact toolbar lists the view toggle, both filters and the overflow group; the overflow group lists Refresh, Settings, Minimize and Hide; the union equals the classic toolbar's actions |
 | R3 | `OutlineIntegrationTest` `test outline 15 R3 the summary wraps instead of being cut off`: at the minimum width, the summary component's preferred height grows and its text has no ellipsis |
 | R4, R5 | `OutlineModelTest` `test outline 15 R4 R5 summary parts keep the text and carry their colours`: the joined parts equal `summary`; `changed`, `added`, `removed` parts carry their tag, the rest none; `OutlineIntegrationTest` `test outline 15 R4 R5 the compact summary has the rows' colours` |
 | R8 | `OutlineIntegrationTest` `test outline 15 R8 row 1 fits the minimum width`: in the refactorings view, with the engine dropdown shown and, once outline/20 is built, its help button present |

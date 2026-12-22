@@ -1,7 +1,7 @@
 package io.github.agadek.smartdiff.ui
 
 /**
- * The order "Next Change", "Previous Change" and "Mark Reviewed and Go to Next Unreviewed" step through the outline's
+ * The order "Next Change", "Previous Change" and "Mark Reviewed and Next" step through the outline's
  * rows in (outline/16). It works on the rows the tree shows, depth first, and knows no viewer.
  */
 internal object ReviewNavigation {

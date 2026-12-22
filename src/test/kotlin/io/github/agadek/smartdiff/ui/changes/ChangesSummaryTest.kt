@@ -193,7 +193,7 @@ class ChangesSummaryTest : BasePlatformTestCase() {
         PlatformTestUtil.waitWithEventsDispatching({ "no outline; state is ${outline.state}" }, { outline.state is OutlineState.Shown }, 10)
 
         assertTrue("the outline is shown even when it is off by default", outline.isOutlineVisible)
-        assertFalse("a remembered minimised state does not hide the selected row", outline.isMinimised)
+        assertFalse("a remembered minimized state does not hide the selected row", outline.isMinimised)
         assertTrue("the full panel is shown for the selected row", UIUtil.isAncestor(viewers.last().component, outline.panel))
         assertEquals("method isEmpty()  added", outline.panel.selectedItem()?.label)
         assertNull("the request selects the row once", request.getUserData(OutlinePath.KEY))

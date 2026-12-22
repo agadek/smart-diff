@@ -166,7 +166,7 @@
         <group id="SmartDiff.ReviewNavigation">
             <action id="SmartDiff.MarkReviewedAndNext"
                     class="io.github.agadek.smartdiff.ui.MarkReviewedAndNextAction"
-                    text="Mark Reviewed and Go to Next Unreviewed"
+                    text="Mark Reviewed and Next"
                     description="Mark the selected change as reviewed and show the next one that is not">
                 <keyboard-shortcut keymap="$default" first-keystroke="control alt shift SPACE"/>
             </action>

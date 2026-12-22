@@ -9,7 +9,7 @@ Status: implemented, 2026-12-22
 ## Requirements
 
 - **R1** "Single-key review shortcuts in the outline" in the "Interface" group of the settings page is on by default.
-- **R2** While it is on and the outline's tree has the focus, these keys run these actions: Shift+Space "Mark Reviewed and Go to Next Unreviewed", J "Next Change", K "Previous Change", L "Review Later" or, on a row whose every change is flagged, "Remove Review Later", C "Comment on This Change", N "Next Unresolved Comment", Shift+N "Previous Unresolved Comment", E "Expand Declaration".
+- **R2** While it is on and the outline's tree has the focus, these keys run these actions: Shift+Space "Mark Reviewed and Next", J "Next Change", K "Previous Change", L "Review Later" or, on a row whose every change is flagged, "Remove Review Later", C "Comment on This Change", N "Next Unresolved Comment", Shift+N "Previous Unresolved Comment", E "Expand Declaration".
 - **R3** A key does what its action does from the outline's context menu, and nothing while that action is hidden or disabled there.
 - **R4** A key pressed with Ctrl, Alt or Meta, or with Shift where R2 names none, runs no action of R2.
 - **R5** The keys act only in the outline's tree; typing in the [find field](18-find-in-outline.md) or an editor is unchanged.
