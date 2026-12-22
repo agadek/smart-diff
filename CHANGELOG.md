@@ -9,6 +9,7 @@
 
 ### Changed
 
+- File rows of the Changes tree and the review trees show the behaviour counts of their summary first, in their label colours, and the quieter counts after them in grey; a summary with more than 4 counts folds the quieter ones into `+N quiet`, and the row's tooltip lists the whole summary.
 - More renames and extractions are recognised: a field or property that took over an expression and is used in its place shows `extracted from <method>`; a method renamed while a new method takes its old name shows as the rename; a method renamed and rewritten whose callers now call the new name shows as a rename candidate.
 
 ## [0.6.0] - 2026-12-15
