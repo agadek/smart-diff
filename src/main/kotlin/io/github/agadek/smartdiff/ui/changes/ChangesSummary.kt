@@ -28,7 +28,6 @@ import com.intellij.openapi.vcs.changes.ui.ChangesViewModelBuilder
 import com.intellij.openapi.vcs.changes.ui.HoverIcon
 import com.intellij.openapi.vcs.changes.ui.TreeModelBuilder
 import com.intellij.openapi.vcs.changes.ui.VcsTreeModelData
-import com.intellij.ui.SimpleTextAttributes
 import com.intellij.util.FontUtil
 import com.intellij.util.concurrency.AppExecutorUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
@@ -181,12 +180,11 @@ class SummaryChangeNode internal constructor(
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
-        if (summary.isNotEmpty()) renderer.append(FontUtil.spaceAndThinSpace() + summary, SimpleTextAttributes.GRAYED_ATTRIBUTES)
-        if (summaryTooltip != null && summary.isNotEmpty()) renderer.toolTipText = summaryTooltip
+        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip)
     }
 
     /** The platform's tooltip of a change row, or the summary's when it has one (changes-tree/08 R13). */
-    override fun getTooltip(): String? = summaryTooltip?.takeIf { summary.isNotEmpty() } ?: super.getTooltip()
+    override fun getTooltip(): String? = TreeSummaryText.tooltip(summary, summaryTooltip)?.takeIf { summary.isNotEmpty() } ?: super.getTooltip()
 
     override fun shouldExpandByDefault(): Boolean = false
 }
