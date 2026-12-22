@@ -12,6 +12,7 @@
 
 ### Changed
 
+- Reviewed changes start with a grey check mark instead of ending with a `reviewed` label, in the outline, the Changes tree and the review trees, so the labels say only what changed and the row stays short. Review progress reads `2/4 reviewed` instead of `2 of 4 reviewed`, in the summary line, the status line and the trees' file summaries.
 - File rows of the Changes tree and the review trees show the behaviour counts of their summary first, in their label colours, and the quieter counts after them in grey; a summary with more than 4 counts folds the quieter ones into `+N quiet`, and the row's tooltip lists the whole summary.
 - A label in the code that does not fit after its line in a narrow diff pane, such as `rename candidate` cut to `rename cand`, is shown whole on its own line above the declaration, and moves back after the line when the pane is wide enough.
 - A renamed usage in the refactorings view names the declaration that holds it, such as `greeting()  line 19`, instead of `usage  line 19  resolves to method displayName()`, which repeated the rename above it.
@@ -24,6 +25,7 @@
 
 ### Fixed
 
+- Labels in the code are shown once again: since labels moved above a line that is too narrow for them, a diff could show every label twice, such as `moved moved`.
 - The merge outline no longer stays on "Comparing…" when the merge window opens from the Conflicts dialog or another dialog; before, it showed the rows only after it was turned off and on again.
 
 ## [0.6.0] - 2026-12-15

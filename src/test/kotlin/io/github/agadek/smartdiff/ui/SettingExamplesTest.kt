@@ -50,7 +50,7 @@ class SettingExamplesTest : BasePlatformTestCase() {
         val tokens = SettingExamples.of("Highlight changed tokens in the SMART Diff viewer")!!.on.lines
         assertTrue("changed lines keep their line colour", tokens.all { it.background != null })
         val status = SettingExamples.of("Review navigation in the outline")!!.on.lines.last().text
-        assertTrue(status, status.startsWith("1 of 2 reviewed · "))
+        assertTrue(status, status.startsWith("1/2 reviewed · "))
     }
 
     fun `test settings 03 R4 an editor picture takes the editor scheme's background`() {
