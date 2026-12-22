@@ -117,7 +117,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     fun `test the settings page round-trips comment-only marking`() {
         settings.loadState(SmartDiffSettings.SettingsState())
         settings.markCommentOnly = true
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             assertNotNull(configurable.createComponent())
             configurable.reset()
@@ -501,7 +501,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     // outline/13 R1, R13; settings/01 R20
     fun `test outline 13 R13 the settings page has the checkbox`() {
         settings.loadState(SmartDiffSettings.SettingsState())
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -520,7 +520,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         }
 
         settings.loadState(SmartDiffSettings.SettingsState().apply { markMovedCode = false })
-        val reopened = SmartDiffConfigurable()
+        val reopened = AllSettingsPages()
         try {
             val panel = reopened.createComponent()!!
             reopened.reset()
@@ -541,7 +541,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     fun `test declarations 10 R1 the changed-token checkbox is on by default and stored`() {
         settings.loadState(SmartDiffSettings.SettingsState())
         assertTrue(settings.highlightChangedTokens)
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -765,7 +765,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue("the fallback is on by default", settings.useStructureViewFallback)
 
         settings.useStructureViewFallback = false
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             assertNotNull(configurable.createComponent())
             configurable.reset()
@@ -784,7 +784,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         // relationships/06-refactorings-view R2
         settings.loadState(SmartDiffSettings.SettingsState())
         settings.outlineView = OutlineView.REFACTORINGS
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             assertNotNull(configurable.createComponent())
             configurable.reset()
@@ -797,7 +797,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     }
 
     fun `test the settings page opens and saves without changes`() {
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             assertNotNull(configurable.createComponent())
             configurable.reset()
@@ -938,7 +938,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     // declarations/08-equivalence-rules R2, R3; settings/01-settings-page R22
     fun `test the settings page round-trips rewrite-only marking and its rules`() {
         settings.loadState(SmartDiffSettings.SettingsState())
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -950,12 +950,13 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
             val names = EquivalenceRule.entries.map { it.displayName }.toSet()
             val rules = boxes.filter { it.text in names }
             assertEquals(EquivalenceRule.entries.map { it.displayName }, rules.map { it.text })
-            val labels = UIUtil.findComponentsOfType(panel, javax.swing.JLabel::class.java).map { it.text }
+            // settings/04 R5: each language's group starts with its "All <language> rules" box.
+            val labels = UIUtil.findComponentsOfType(panel, com.intellij.util.ui.ThreeStateCheckBox::class.java).map { it.text }
             val groups = EquivalenceRule.entries.map { it.language }.distinct()
             // declarations/11 R2: the JavaScript and TypeScript, Python and Go groups follow Scala; declarations/12 R2: Rust
             // follows Go; declarations/13 R2: PHP follows Rust; declarations/14 R2: CSS, SCSS and Less follow PHP.
             assertEquals(listOf("Java", "Kotlin", "Scala", "JavaScript and TypeScript", "Python", "Go", "Rust", "PHP", "CSS, SCSS and Less"), groups)
-            assertEquals(groups, labels.filter { it in groups })
+            assertEquals(groups.map(OutlineSettingsPage::allRulesText), labels)
             val hide = boxes.single { it.text == ChangeType.REWRITE_ONLY.text }
             assertFalse("the option starts off", mark.isSelected)
             assertTrue("every rule starts on", rules.all { it.isSelected })
