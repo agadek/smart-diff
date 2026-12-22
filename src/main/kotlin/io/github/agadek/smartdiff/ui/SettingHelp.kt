@@ -97,6 +97,10 @@ object SettingHelp {
             on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Go to Next Unreviewed\" passes files whose changes are all reviewed and selects the first unreviewed change.",
             off = "The review actions stop at the end of each file. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
+        "Single-key review shortcuts in the outline" to ToggleHelp(
+            on = "While the outline has the focus, Shift+Space marks the change reviewed and goes to the next unreviewed one, J and K step through the changes, L flags the change for later, C comments on it, N and Shift+N go to the next and previous unresolved comment, E expands the declaration and ? lists the keys.",
+            off = "In the outline, only Space (toggle the reviewed mark) and Enter (go to the code) work without a modifier; the Ctrl+Alt+Shift shortcuts work either way.",
+        ),
         "Find in the outline" to ToggleHelp(
             on = "The Find shortcut with the focus in the outline opens a field that keeps only the rows whose text matches.",
             off = "The Find shortcut in the outline does what it did before this feature, and no find field opens.",

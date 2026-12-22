@@ -305,6 +305,33 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 31 R1 the single-key checkbox is on the Review page after review navigation and is stored`() {
+        // outline/31-outline-review-keys R1; settings/01-settings-page R48; settings/04-settings-pages R4
+        val configurable = ReviewSettingsPage()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Single-key review shortcuts in the outline")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(
+                "after the next file checkbox",
+                boxes.indexOf("Continue review navigation in the next file") + 1,
+                boxes.indexOf("Single-key review shortcuts in the outline"),
+            )
+            findBox(panel, "Review navigation in the outline").isSelected = false
+            assertTrue("not tied to review navigation", box.isEnabled)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.singleKeyReview)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 26 R1 the checkbox is on its page`() {
         // outline/26-review-buttons R1; settings/01-settings-page R43
         val configurable = AllSettingsPages()
