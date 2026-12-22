@@ -472,7 +472,7 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
 
     private fun onlyUnresolvedEntry(outline: OutlineController): ToggleAction {
         val filter = outline.panel.classicToolbar.actionGroup.getChildren(null)
-            .single { it.templatePresentation.text == "Hide Change Types" } as DefaultActionGroup
+            .single { it.templatePresentation.text == OutlinePanel.FILTER } as DefaultActionGroup
         return filter.getChildren(null).single { it.templatePresentation.text == OutlinePanel.ONLY_UNRESOLVED_COMMENTS } as ToggleAction
     }
 
