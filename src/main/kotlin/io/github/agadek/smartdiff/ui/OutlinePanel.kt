@@ -31,6 +31,7 @@ import com.intellij.ui.HyperlinkLabel
 import com.intellij.ui.InplaceButton
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
+import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
 import io.github.agadek.smartdiff.ui.review.CommentMarks
 import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
@@ -1609,10 +1610,23 @@ private fun appendRow(
 internal fun tagAttributes(tag: Tag): SimpleTextAttributes =
     if (tag in OutlineModel.COLORED_TAGS) SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, tagColor(tag)) else SimpleTextAttributes.GRAYED_ATTRIBUTES
 
-/** The IDE's diff color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one (outline/15 R5). */
+/**
+ * The color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one
+ * (outline/15 R5). Changed and added take the IDE's modified and inserted diff colors; removed takes [REMOVED_COLOR],
+ * since the IDE's deleted diff color is the grey of quiet labels in the bundled themes (outline/01 R29).
+ */
 internal fun tagColor(tag: Tag): Color? = when (tag) {
-    Tag.ADDED -> TextDiffType.INSERTED
-    Tag.REMOVED -> TextDiffType.DELETED
-    Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED
+    Tag.ADDED -> TextDiffType.INSERTED.getMarkerColor(null)
+    Tag.REMOVED -> REMOVED_COLOR
+    Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED.getMarkerColor(null)
     else -> null
-}?.getMarkerColor(null)
+}
+
+/** The red of a removed declaration's label in light themes (outline/01 R29). */
+internal val REMOVED_LIGHT: Color = Color(0xC7, 0x22, 0x2D)
+
+/** The red of a removed declaration's label in dark themes (outline/01 R29). */
+internal val REMOVED_DARK: Color = Color(0xFF, 0x8F, 0x8F)
+
+/** The red of a removed declaration's label, readable on the light and the dark themes' panel backgrounds (outline/01 R29). */
+internal val REMOVED_COLOR: Color = JBColor(REMOVED_LIGHT, REMOVED_DARK)
