@@ -371,6 +371,34 @@ class ChangesSummaryTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test relationships 04 R19 a usage pass skipped just before indexing ends runs again`() {
+        // relationships/04-rename-grouping R19: indexing ends while the file is still being summarized, so the summary is
+        // not in the cache yet when the end of indexing drops the ungrouped ones.
+        val service = ChangesSummaryService.getInstance(project)
+        var calls = 0
+        service.passRunner = { file, request, result ->
+            calls++
+            if (calls == 1) {
+                project.messageBus.syncPublisher(DumbService.DUMB_MODE).exitDumbMode()
+                ReferencePass.Outcome(result, ReferencePass.Status.NOT_GROUPED, dumb = true)
+            } else {
+                ReferencePass.run(project, file, request, result, Cancellation.NONE)
+            }
+        }
+        try {
+            val change = renamedOrder("LateIndexing.java")
+            summaryNode(change)
+            service.waitForSummaries()
+            summaryNode(change)
+            service.waitForSummaries()
+            val after = summaryNode(change)!!
+            assertEquals(2, calls)
+            assertTrue("the summary is computed again with the pass: ${after.summary}", after.summary.contains("usages renamed"))
+        } finally {
+            service.passRunner = null
+        }
+    }
+
     /** A change to a project Java file that renames `total` to `sum` and its one usage. */
     private fun renamedOrder(fileName: String): Change {
         val oldText = "class Order {\n    int total() { return 2; }\n    int twice() { return total() * 2; }\n}\n"

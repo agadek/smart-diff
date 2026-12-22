@@ -60,6 +60,7 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import javax.swing.tree.TreeNode
 
 /**
@@ -255,12 +256,21 @@ class DeclarationNodeAction @JvmOverloads constructor(
 @Service(Service.Level.PROJECT)
 class ChangesSummaryService(private val project: Project) : com.intellij.openapi.Disposable {
 
+    /**
+     * How many times indexing has ended. A summary whose pass was skipped while indexing, and that is stored only after
+     * indexing ended, was not there for [dropUngroupedSummaries] to drop, so [compute] drops it itself (relationships/04 R19).
+     */
+    private val indexingEnds = AtomicLong()
+
     init {
         // changes-tree/09 R12: a mark set in an outline or a tree rebuilds every tree of the project without comparing.
         project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { rebuildTrees() })
         // relationships/04 R19: a summary whose usages could not be grouped while indexing is computed again after it.
         project.messageBus.connect(this).subscribe(DumbService.DUMB_MODE, object : DumbService.DumbModeListener {
-            override fun exitDumbMode() = dropUngroupedSummaries()
+            override fun exitDumbMode() {
+                indexingEnds.incrementAndGet()
+                dropUngroupedSummaries()
+            }
         })
     }
 
@@ -693,6 +703,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             if (cache.replace(request.key, current, shared)) scope.scheduleRefresh()
             return
         }
+        val indexingEndsBefore = indexingEnds.get()
         val (summary, verdict) = try {
             summarize(request)
         } catch (e: ProcessCanceledException) {
@@ -707,6 +718,12 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         }
         // Only an entry still requested is stored, so a file that left the tree meanwhile is not kept.
         val current = cache[request.key] ?: return
+        // relationships/04 R19: indexing ended while this file was summarized, after its pass was skipped. The tree asks
+        // for it again, and the pass runs this time.
+        if (summary?.usagesDeferred == true && indexingEnds.get() != indexingEndsBefore) {
+            if (cache.remove(request.key, current)) scope.scheduleRefresh()
+            return
+        }
         val retryable = summary?.retryable == true && !retry
         val next = Entry.Done(
             summary,
