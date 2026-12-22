@@ -1,6 +1,6 @@
 # Declarations in the Changes tree
 
-Status: implemented, 2026-11-06
+Status: implemented, 2026-11-06; R23 implemented 2026-12-22
 
 **Description:** A file with a summary in the [Changes tree](../../GLOSSARY.md#changes-tree) can be expanded to show its changed [declarations](../../GLOSSARY.md#declaration), the same rows as its [structural outline](../../GLOSSARY.md#structural-outline).
 
@@ -30,6 +30,7 @@ Status: implemented, 2026-11-06
 - **R20** A file row with a summary expands and collapses through the tree's expansion control.
 - **R21** A reviewed declaration row also shows the `reviewed` label, as [changes-tree/09](09-review-progress.md) specifies; the other labels stay as R3 says.
 - **R22** A double-click on the empty part of a declaration row or of a file row with a summary, right of its label, opens it as a double-click on its label does, as it does on a file row without a summary.
+- **R23** In IDE versions from 2025.3, a declaration row has no commit checkbox of its own, since ticking it never changes what is committed (R8); the file row keeps its checkbox.
 
 ## References
 

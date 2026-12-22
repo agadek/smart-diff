@@ -11,7 +11,7 @@ internal object ChangesInside {
 
     /** The labels that say a declaration's own change needs no reading for behaviour (R2). */
     val QUIET_TAGS: Set<Tag> = setOf(
-        Tag.FORMATTING_ONLY, Tag.COMMENT_ONLY, Tag.REWRITE_ONLY, Tag.MOVED, Tag.RENAME_CANDIDATE, Tag.USAGES_RENAMED,
+        Tag.FORMATTING_ONLY, Tag.COMMENT_ONLY, Tag.REWRITE_ONLY, Tag.MOVED, Tag.RENAMED, Tag.RENAME_CANDIDATE, Tag.USAGES_RENAMED,
     )
 
     /** The labels of a change that may change behaviour (R3). */

@@ -118,7 +118,7 @@ class RefactoringOnlyTest {
         val verdict = RefactoringOnly.verdict(result, old, new)
 
         assertNotNull(verdict)
-        assertEquals(setOf(RefactoringLabel.RENAME_CANDIDATE, RefactoringLabel.USAGES_RENAMED), verdict!!.labels)
+        assertEquals(setOf(RefactoringLabel.RENAMED, RefactoringLabel.USAGES_RENAMED), verdict!!.labels)
     }
 
     @Test
