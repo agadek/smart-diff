@@ -12,10 +12,11 @@ diff it lists the classes, methods, functions and keys that were added, removed,
 reformat or re-indentation is grouped as formatting-only, apart from the changes that alter content, and moves,
 extractions, inlinings and renames show up as single rows. The native text diff stays one toolbar click away.
 
-![A dark-theme IntelliJ IDEA diff of OrderService.java in the SMART Diff side-by-side viewer. The structural outline on the right starts with the summary "7 changed · 2 extracted · 3 added · 1 removed", lists under Refactorings the moved applyDiscount, describeItems extracted from summary, the moved validate and costFor extracted from shippingCost, and under Other changes groups the brace-style reformat of each class as Formatting-only.](docs/screenshots/readme/hero.png)
+![A dark-theme IntelliJ IDEA diff of OrderService.java in the SMART Diff side-by-side viewer. Above the structural outline on the right, the summary line on its own line reads "7 changed · 2 extracted · 3 added · 1 removed · 2 moved · 6 formatting-only". The outline marks class OrderService "formatting-only, 8 changes inside" and lists under it the changed, added, removed and moved methods, summary with its code extracted to describeItems, and describeItems extracted from summary, which is selected and framed in both editors. The brace-style reformat of the remaining members is grouped as Formatting-only, class OrderRepository is "formatting-only, 1 change inside", and the new class ShippingRates holds costFor, extracted from shippingCost.](docs/screenshots/readme/hero.png)
 
 *A noisy change to `OrderService.java`: the brace style was reformatted throughout, and a few methods were added,
-moved, extracted or removed. The outline lists the refactorings first and groups the reformat as formatting-only.*
+moved, extracted or removed. The outline marks each reformatted class as formatting-only with the number of real
+changes inside, and names the moves and extractions on the rows of the methods they touch.*
 
 JetBrains Marketplace: [plugins.jetbrains.com/plugin/36327-smart-diff](https://plugins.jetbrains.com/plugin/36327-smart-diff)
 
