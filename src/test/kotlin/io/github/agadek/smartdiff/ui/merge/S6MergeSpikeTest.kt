@@ -75,7 +75,8 @@ class S6MergeSpikeTest : BasePlatformTestCase() {
             val shown = outline.state as MergeOutlineState.Shown
             assertEquals("feature/rates", shown.leftName.display)
             assertEquals("main", shown.rightName.display)
-            assertTrue(shown.items.any { it.group == MergeGroup.CHANGED_ON_BOTH_SIDES })
+            // A declaration changed on both sides that holds a conflict is listed in the Conflicts group (merge/07-conflict-marks R3).
+            assertTrue(shown.items.flatMap { it.children }.any { it.group == MergeGroup.CHANGED_ON_BOTH_SIDES })
             // The result pane holds the file with conflict markers until the first comparison sets it to the base.
             PlatformTestUtil.waitWithEventsDispatching({ "the result is still ${output.text}" }, { output.text == BASE }, 10)
         } finally {

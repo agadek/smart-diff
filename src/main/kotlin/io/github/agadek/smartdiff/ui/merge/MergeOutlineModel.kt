@@ -29,6 +29,13 @@ data class MergeSideLabel(
     val fullTitle: String,
 )
 
+/** A row's conflict mark in the merge window (merge/07-conflict-marks R1, R13, R14). */
+data class ConflictMark(val resolved: Boolean, val text: String) {
+    companion object {
+        val UNRESOLVED = ConflictMark(resolved = false, text = "conflict")
+    }
+}
+
 /** One row of the merge outline. Ranges are on the base, the left pane and the right pane. */
 data class MergeOutlineItem(
     val kind: Kind,
@@ -42,6 +49,8 @@ data class MergeOutlineItem(
     val rightRange: TextRange? = null,
     val children: List<MergeOutlineItem> = emptyList(),
     val tooltip: String? = null,
+    /** The row's conflict mark; null when it holds no conflict or conflicts cannot be read. */
+    val conflict: ConflictMark? = null,
 ) {
     enum class Kind { CHANGE, FILE_REGION, GROUP, CANDIDATE }
 
@@ -51,6 +60,7 @@ data class MergeOutlineItem(
     val label: String
         get() {
             val labels = buildList {
+                conflict?.let { add(it.text) }
                 left?.let { add("${it.name}: ${it.value}") }
                 right?.let { add("${it.name}: ${it.value}") }
                 note?.let(::add)
@@ -74,6 +84,10 @@ data class MergeOutlineResult(
     val baseMismatch: Boolean = false,
     /** The base ranges of the declarations the rows frame, for the merge window's result-pane markers. */
     val baseRanges: List<TextRange> = emptyList(),
+    /** Rows that hold a conflict that is not resolved, which the summary line counts first (merge/07-conflict-marks R7). */
+    val unresolvedConflicts: Int = 0,
+    /** Whether the summary line starts with a conflict count, for the panel's colour. */
+    val countsConflicts: Boolean = false,
 )
 
 /**
@@ -92,30 +106,106 @@ object MergeOutlineModel {
         layout: MergeOutlineLayout,
         hidden: Set<ChangeType> = emptySet(),
         hideBothSides: Boolean = false,
-        /** The base ranges of the merge window's conflicts; null when they cannot be read (merge window spec R14). */
-        conflictRanges: List<TextRange>? = null,
+        /** The merge window's conflicts; null when they cannot be read (merge window spec R14, merge/07 R19). */
+        conflicts: List<MergeConflict>? = null,
     ): MergeOutlineResult {
         if (joined.baseMismatch) return mismatch(joined, baseText, leftText, rightText, leftName, rightName, hidden)
 
         val rows = mutableListOf<MergeNode>()
         collect(joined.nodes, rows)
         joined.fileRegion?.let(rows::add)
-        val hiddenCount = rows.count { it.group != MergeGroup.UNCHANGED && isHidden(it, hidden, hideBothSides, layout) }
+        val ctx = Context(
+            joined, leftName, rightName, hidden, hideBothSides, layout,
+            conflicts?.map { it.baseRange },
+            marks(conflicts, joined, leftName, rightName),
+        )
+        val hiddenCount = rows.count { it.group != MergeGroup.UNCHANGED && ctx.isHidden(it) }
         val items = when (layout) {
-            MergeOutlineLayout.GROUPED_BY_SIDE -> grouped(
-                rows, joined.left, joined.right, leftName, rightName, hidden, hideBothSides, layout,
-                joined.isAnalyzed(MergeSide.LEFT), joined.isAnalyzed(MergeSide.RIGHT), conflictRanges,
-            )
-            MergeOutlineLayout.CONTAINER_TREE -> container(joined, leftName, rightName, hidden, hideBothSides, layout, conflictRanges)
+            MergeOutlineLayout.GROUPED_BY_SIDE -> grouped(rows, ctx)
+            MergeOutlineLayout.CONTAINER_TREE -> container(ctx)
         }
         // Ranges are independent of the filter and layout: hidden and candidate rows need markers too.
         val baseRanges = (rows.mapNotNull(::baseRange) + candidateBaseRanges(joined.nodes)).distinct()
+        val marked = rows.filter { it in ctx.marks }
+        val unresolved = marked.count { !ctx.marks.getValue(it).resolved }
         return MergeOutlineResult(
-            summary(rows, leftName, rightName, hiddenCount, joined.isAnalyzed(MergeSide.LEFT), joined.isAnalyzed(MergeSide.RIGHT)),
+            summary(rows, ctx, hiddenCount, marked.size, unresolved),
             items,
             hiddenCount,
             baseRanges = baseRanges,
+            unresolvedConflicts = unresolved,
+            countsConflicts = marked.isNotEmpty(),
         )
+    }
+
+    /** What every row of one build shares. [marks] is keyed by node identity, since equal nodes can repeat. */
+    private class Context(
+        val joined: JoinedResult,
+        val leftName: MergeSideName,
+        val rightName: MergeSideName,
+        val hidden: Set<ChangeType>,
+        val hideBothSides: Boolean,
+        val layout: MergeOutlineLayout,
+        val conflictRanges: List<TextRange>?,
+        val marks: Map<MergeNode, ConflictMark>,
+    ) {
+        /** A row is hidden when every side label is hidden, or, in the container tree, by the changed-on-both-sides filter. */
+        fun isHidden(node: MergeNode): Boolean {
+            if (node.group == MergeGroup.UNCHANGED) return false
+            // A conflict is never hidden by a filter (merge/07-conflict-marks R17).
+            if (node in marks) return false
+            if (layout == MergeOutlineLayout.CONTAINER_TREE && hideBothSides && node.group == MergeGroup.CHANGED_ON_BOTH_SIDES) return true
+            val sides = listOfNotNull(node.left, node.right).filter { it.isChangedItself }
+            return sides.isNotEmpty() && sides.all { OutlineModel.isHidden(it, hidden) }
+        }
+
+        /** Candidates of an uncertain declaration, on the side where they live and with that side named. */
+        fun candidates(node: MergeNode): List<MergeOutlineItem> =
+            candidates(node.left, MergeSide.LEFT, leftName) + candidates(node.right, MergeSide.RIGHT, rightName)
+    }
+
+    /**
+     * The conflict mark of each innermost row a conflict touches (merge/07-conflict-marks R2, R12-R14). A row is resolved
+     * when all its conflicts are; its label names the side they took when they agree.
+     */
+    private fun marks(
+        conflicts: List<MergeConflict>?,
+        joined: JoinedResult,
+        leftName: MergeSideName,
+        rightName: MergeSideName,
+    ): Map<MergeNode, ConflictMark> {
+        if (conflicts.isNullOrEmpty()) return emptyMap()
+        val byNode = java.util.IdentityHashMap<MergeNode, MutableList<MergeConflict>>()
+        fun touches(node: MergeNode, conflict: MergeConflict): Boolean =
+            baseRange(node)?.intersects(conflict.baseRange) == true
+
+        fun innermost(nodes: List<MergeNode>, conflict: MergeConflict): List<MergeNode> = nodes.flatMap { node ->
+            val inner = innermost(node.children, conflict)
+            when {
+                inner.isNotEmpty() -> inner
+                touches(node, conflict) -> listOf(node)
+                else -> emptyList()
+            }
+        }
+        val roots = joined.nodes + listOfNotNull(joined.fileRegion)
+        for (conflict in conflicts) {
+            innermost(roots, conflict).forEach { byNode.getOrPut(it) { mutableListOf() } += conflict }
+        }
+        val marks = java.util.IdentityHashMap<MergeNode, ConflictMark>()
+        byNode.forEach { (node, held) ->
+            val resolutions = held.map { it.resolution }
+            marks[node] = if (resolutions.any { it == null }) {
+                ConflictMark.UNRESOLVED
+            } else {
+                when (resolutions.distinct().singleOrNull()) {
+                    ConflictResolution.LEFT -> ConflictMark(true, "resolved, took ${leftName.display}")
+                    ConflictResolution.RIGHT -> ConflictMark(true, "resolved, took ${rightName.display}")
+                    ConflictResolution.BOTH -> ConflictMark(true, "resolved, took both")
+                    null -> ConflictMark(true, "resolved")
+                }
+            }
+        }
+        return marks
     }
 
     /** Every row, including containers whose own group is unchanged. */
@@ -126,62 +216,48 @@ object MergeOutlineModel {
         }
     }
 
-    private fun grouped(
-        rows: List<MergeNode>,
-        leftResult: ComparisonResult,
-        rightResult: ComparisonResult,
-        leftName: MergeSideName,
-        rightName: MergeSideName,
-        hidden: Set<ChangeType>,
-        hideBothSides: Boolean,
-        layout: MergeOutlineLayout,
-        leftAnalyzed: Boolean,
-        rightAnalyzed: Boolean,
-        conflictRanges: List<TextRange>?,
-    ): List<MergeOutlineItem> {
-        val byGroup = rows.filter { it.group != MergeGroup.UNCHANGED && !isHidden(it, hidden, hideBothSides, layout) }
-            .groupBy { it.group }
+    private fun grouped(rows: List<MergeNode>, ctx: Context): List<MergeOutlineItem> {
+        val shown = rows.filter { it.group != MergeGroup.UNCHANGED && !ctx.isHidden(it) }
+        // Rows that hold a conflict come first in their own group, unresolved before resolved (merge/07 R3, R4).
+        val conflicting = rows.filter { it in ctx.marks }
+            .sortedBy { ctx.marks.getValue(it).resolved }
+            .map { row(it, ctx.candidates(it), ctx, hidden = false) }
+        val byGroup = shown.filter { it !in ctx.marks }.groupBy { it.group }
         val groups = listOf(MergeGroup.CHANGED_ON_BOTH_SIDES, MergeGroup.LEFT_ONLY, MergeGroup.RIGHT_ONLY, MergeGroup.UNCERTAIN)
-        return groups.mapNotNull { group ->
+        val sideGroups = groups.mapNotNull { group ->
             val children = byGroup[group].orEmpty()
                 // Merged-without-conflict rows come after rows with conflicts (merge window spec R13).
-                .sortedWith(
-                    compareBy<MergeNode> { mergedWithoutConflict(it, conflictRanges) }
-                        .thenBy { it.sameChange }
-                        .thenBy { rows.indexOf(it) },
-                )
-                .map { row(it, candidates(it, leftName, rightName), leftName, rightName, leftResult, rightResult, hidden = false, hiddenTypes = hidden, conflictRanges) }
+                // The sort is stable, so rows of the same rank keep their order.
+                .sortedWith(compareBy<MergeNode> { mergedWithoutConflict(it, ctx.conflictRanges) }.thenBy { it.sameChange })
+                .map { row(it, ctx.candidates(it), ctx, hidden = false) }
             if (children.isEmpty()) null else MergeOutlineItem(
                 MergeOutlineItem.Kind.GROUP,
-                groupTitle(group, leftName, rightName, leftAnalyzed, rightAnalyzed),
+                groupTitle(group, ctx.leftName, ctx.rightName, ctx.joined.isAnalyzed(MergeSide.LEFT), ctx.joined.isAnalyzed(MergeSide.RIGHT)),
                 group = group,
                 children = children,
             )
         }
+        val conflictGroup = conflicting.takeIf { it.isNotEmpty() }?.let {
+            MergeOutlineItem(MergeOutlineItem.Kind.GROUP, CONFLICTS_GROUP, children = it)
+        }
+        return listOfNotNull(conflictGroup) + sideGroups
     }
 
-    private fun container(
-        joined: JoinedResult,
-        leftName: MergeSideName,
-        rightName: MergeSideName,
-        hidden: Set<ChangeType>,
-        hideBothSides: Boolean,
-        layout: MergeOutlineLayout,
-        conflictRanges: List<TextRange>?,
-    ): List<MergeOutlineItem> {
+    private fun container(ctx: Context): List<MergeOutlineItem> {
+        val joined = ctx.joined
         val rows = mutableListOf<MergeOutlineItem>()
         joined.fileRegion?.let { row ->
-            if (!isHidden(row, hidden, hideBothSides, layout)) {
-                rows += row(row, candidates(row, leftName, rightName), leftName, rightName, joined.left, joined.right, hidden = false, hiddenTypes = hidden, conflictRanges)
+            if (!ctx.isHidden(row)) {
+                rows += row(row, ctx.candidates(row), ctx, hidden = false)
             }
         }
         fun visit(nodes: List<MergeNode>): List<MergeOutlineItem> = nodes.mapNotNull { node ->
             val children = visit(node.children)
-            val candidates = candidates(node, leftName, rightName)
-            val hiddenNode = isHidden(node, hidden, hideBothSides, layout)
-            if (node.group == MergeGroup.UNCHANGED && children.isEmpty()) return@mapNotNull null
+            val candidates = ctx.candidates(node)
+            val hiddenNode = ctx.isHidden(node)
+            if (node.group == MergeGroup.UNCHANGED && children.isEmpty() && node !in ctx.marks) return@mapNotNull null
             if (hiddenNode && candidates.isEmpty() && children.isEmpty()) return@mapNotNull null
-            row(node, emptyList(), leftName, rightName, joined.left, joined.right, hiddenNode, hidden, conflictRanges).copy(children = candidates + children)
+            row(node, emptyList(), ctx, hiddenNode).copy(children = candidates + children)
         }
         rows += visit(joined.nodes)
         return rows
@@ -190,21 +266,16 @@ object MergeOutlineModel {
     private fun row(
         node: MergeNode,
         candidates: List<MergeOutlineItem>,
-        leftName: MergeSideName,
-        rightName: MergeSideName,
-        leftResult: ComparisonResult,
-        rightResult: ComparisonResult,
+        ctx: Context,
         hidden: Boolean,
-        hiddenTypes: Set<ChangeType>,
-        conflictRanges: List<TextRange>?,
     ): MergeOutlineItem {
         val changed = node.group != MergeGroup.UNCHANGED
-        val left = node.left?.takeIf { changed && !hidden }?.let { sideLabel(it, leftName, leftResult, hiddenTypes) }
-        val right = node.right?.takeIf { changed && !hidden }?.let { sideLabel(it, rightName, rightResult, hiddenTypes) }
+        val left = node.left?.takeIf { changed && !hidden }?.let { sideLabel(it, ctx.leftName, ctx.joined.left, ctx.hidden) }
+        val right = node.right?.takeIf { changed && !hidden }?.let { sideLabel(it, ctx.rightName, ctx.joined.right, ctx.hidden) }
         val baseRange = baseRange(node)
         val notes = buildList {
             if (!hidden && node.sameChange && changed) add("same change on both sides")
-            if (!hidden && mergedWithoutConflict(node, conflictRanges)) add("merged without conflict")
+            if (!hidden && mergedWithoutConflict(node, ctx.conflictRanges)) add("merged without conflict")
         }
         return MergeOutlineItem(
             kind = if (node.subject is Subject.Region) {
@@ -221,7 +292,8 @@ object MergeOutlineModel {
             leftRange = node.left?.newRange,
             rightRange = node.right?.newRange,
             children = candidates,
-            tooltip = "${leftName.fullTitle} | ${rightName.fullTitle}",
+            tooltip = "${ctx.leftName.fullTitle} | ${ctx.rightName.fullTitle}",
+            conflict = ctx.marks[node],
         )
     }
 
@@ -273,10 +345,6 @@ object MergeOutlineModel {
         return MergeSideLabel(name.display, value, tags, name.fullTitle)
     }
 
-    /** Candidates of an uncertain declaration, on the side where they live and with that side named. */
-    private fun candidates(node: MergeNode, leftName: MergeSideName, rightName: MergeSideName): List<MergeOutlineItem> =
-        candidates(node.left, MergeSide.LEFT, leftName) + candidates(node.right, MergeSide.RIGHT, rightName)
-
     private fun candidates(node: ChangeNode?, side: MergeSide, name: MergeSideName): List<MergeOutlineItem> {
         if (node?.presence != Presence.UNCERTAIN) return emptyList()
         val onBase = node.oldRange == null
@@ -290,14 +358,6 @@ object MergeOutlineModel {
                 note = "from ${name.display}",
             )
         }
-    }
-
-    /** A row is hidden when every side label is hidden, or, in the container tree, by the changed-on-both-sides filter. */
-    private fun isHidden(node: MergeNode, hidden: Set<ChangeType>, hideBothSides: Boolean, layout: MergeOutlineLayout): Boolean {
-        if (node.group == MergeGroup.UNCHANGED) return false
-        if (layout == MergeOutlineLayout.CONTAINER_TREE && hideBothSides && node.group == MergeGroup.CHANGED_ON_BOTH_SIDES) return true
-        val sides = listOfNotNull(node.left, node.right).filter { it.isChangedItself }
-        return sides.isNotEmpty() && sides.all { OutlineModel.isHidden(it, hidden) }
     }
 
     private fun groupTitle(
@@ -314,24 +374,29 @@ object MergeOutlineModel {
         MergeGroup.UNCHANGED -> "Unchanged"
     }
 
-    private fun summary(
-        rows: List<MergeNode>,
-        leftName: MergeSideName,
-        rightName: MergeSideName,
-        hiddenCount: Int,
-        leftAnalyzed: Boolean,
-        rightAnalyzed: Boolean,
-    ): String {
-        val counts = rows.filter { it.group != MergeGroup.UNCHANGED }.groupingBy { it.group }.eachCount()
+    private fun summary(rows: List<MergeNode>, ctx: Context, hiddenCount: Int, marked: Int, unresolved: Int): String {
+        val leftAnalyzed = ctx.joined.isAnalyzed(MergeSide.LEFT)
+        val rightAnalyzed = ctx.joined.isAnalyzed(MergeSide.RIGHT)
+        val resolved = marked - unresolved
+        // The other counts leave out rows that hold a conflict (merge/07-conflict-marks R9).
+        val counts = rows.filter { it.group != MergeGroup.UNCHANGED && it !in ctx.marks }.groupingBy { it.group }.eachCount()
         val parts = listOfNotNull(
+            conflictCount(unresolved).takeIf { marked > 0 },
+            resolved.takeIf { it > 0 }?.let { "$it resolved" },
             counts[MergeGroup.CHANGED_ON_BOTH_SIDES]?.let { "$it changed on both sides" },
-            counts[MergeGroup.LEFT_ONLY]?.let { "$it in ${leftName.display}" + if (rightAnalyzed) " only" else "" },
-            counts[MergeGroup.RIGHT_ONLY]?.let { "$it in ${rightName.display}" + if (leftAnalyzed) " only" else "" },
+            counts[MergeGroup.LEFT_ONLY]?.let { "$it in ${ctx.leftName.display}" + if (rightAnalyzed) " only" else "" },
+            counts[MergeGroup.RIGHT_ONLY]?.let { "$it in ${ctx.rightName.display}" + if (leftAnalyzed) " only" else "" },
             counts[MergeGroup.UNCERTAIN]?.let { "$it uncertain" },
             hiddenCount.takeIf { it > 0 }?.let { "$it hidden" },
         )
         return if (parts.isEmpty()) "No structural changes" else parts.joinToString(" · ")
     }
+
+    /** The summary line's first part when any row holds a conflict (merge/07-conflict-marks R7). */
+    fun conflictCount(unresolved: Int): String = if (unresolved == 1) "1 conflict" else "$unresolved conflicts"
+
+    /** The title of the grouped layout's first group (merge/07-conflict-marks R3). */
+    const val CONFLICTS_GROUP = "Conflicts"
 
     /** When the two results read the base differently, show each side's two-sided rows under its own heading. */
     private fun mismatch(

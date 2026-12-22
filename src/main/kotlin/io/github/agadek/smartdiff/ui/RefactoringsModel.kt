@@ -177,10 +177,9 @@ object RefactoringsModel {
         val usages = references.map { reference ->
             OutlineItem(
                 ItemKind.USAGE,
-                "usage  ${OutlineModel.lines(reference.newRange, newText)}",
+                usageTitle(reference, newText, result),
                 oldRange = reference.oldRange,
                 newRange = reference.newRange,
-                note = "resolves to ${OutlineModel.title(reference.symbol)}",
             )
         }
         val evidence = evidence(relationship)
@@ -201,6 +200,27 @@ object RefactoringsModel {
             evidence = if (evidenceInTooltip) evidence.map { it.title } else emptyList(),
             relationship = relationship,
         )
+    }
+
+    /**
+     * A usage row's title: the declaration that holds the usage on the new side, then its lines, such as
+     * `greeting()  line 19`, or `usage  line 19` when no declaration holds it. The symbol it resolves to is the parent
+     * row's, so the row does not repeat it (relationships/06 R21).
+     */
+    internal fun usageTitle(reference: Evidence.Reference, newText: CharSequence, result: ComparisonResult): String {
+        val lines = OutlineModel.lines(reference.newRange, newText)
+        val holder = holder(result.changes, reference.newRange) ?: return "usage  $lines"
+        return "${OutlineModel.shortLabel(holder.subject)}  $lines"
+    }
+
+    /** The innermost declaration node of [nodes] whose new range holds [range], or null. */
+    private fun holder(nodes: List<ChangeNode>, range: TextRange): ChangeNode? {
+        for (node in nodes) {
+            val newRange = node.newRange ?: continue
+            if (node.subject !is Subject.Declaration || range.start < newRange.start || range.end > newRange.end) continue
+            return holder(node.children, range) ?: node
+        }
+        return null
     }
 
     /** The title of a relationship's row, with the confidence prefix and the usage count. */

@@ -22,7 +22,7 @@ Status: implemented, 2026-11-05
 - **R12** A file with no reported changes shows "No structural changes".
 - **R13** [Formatting-only](../../GLOSSARY.md#formatting-only) changes are collapsed into a "Formatting-only" group in each container by default.
 - **R14** [Uncertain](../../GLOSSARY.md#uncertain) declarations are listed in an "Uncertain" group at the top level, each with its [candidates](../../GLOSSARY.md#candidate).
-- **R15** A reported [file region](../../GLOSSARY.md#file-region) is shown as a "File region" row.
+- **R15** A reported [file region](../../GLOSSARY.md#file-region) is shown as a "File region" row, titled `imports` when its change is import-only ([outline/25](25-fold-quiet-declarations.md) R29).
 - **R16** [Unanalyzed](../../GLOSSARY.md#unanalyzed) source is listed in an "Unanalyzed" group.
 - **R17** Selecting a row scrolls both sides to the declaration and highlights it.
 - **R18** When the declaration is absent on one side, the outline says "Not present on the old side" or "Not present on the new side".
@@ -36,6 +36,7 @@ Status: implemented, 2026-11-05
 - **R26** When either selected range leaves view, the selection changes or clears, either document changes or the diff closes, synchronized scrolling resumes.
 - **R27** When the outline's rows are rebuilt with the same row still selected, after the reference pass, a filter or view change or a settings change, the row is framed again and neither editor scrolls.
 - **R28** Selecting the "File region" row frames and highlights only the parts of the [file region](../../GLOSSARY.md#file-region) that changed, each without the blank lines around it, such as one edited comment between two keys of a YAML file, not the span from the region's first part to its last, which can be the whole file. The file region of a line comparison ([engines/04](../engines/04-moved-lines.md) R12) is already made of the changed lines and keeps them all, with their within-line ranges.
+- **R29** A removed declaration's label is red in light and dark themes, never the grey of the quieter labels, and readable on the outline's background.
 
 ## Out of scope
 
