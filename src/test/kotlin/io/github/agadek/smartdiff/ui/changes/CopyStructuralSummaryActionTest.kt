@@ -72,7 +72,7 @@ class CopyStructuralSummaryActionTest : BasePlatformTestCase() {
         val menu = manager.getAction("ChangesViewPopupMenu") as DefaultActionGroup
         assertTrue("the context menu has the plugin's group", menu.containsAction(group))
         // changes-tree/13 R2: the copy action is in the "SMART Diff" submenu.
-        assertTrue((manager.getAction(ReviewedTreeMenus.SUBMENU_ID) as DefaultActionGroup).containsAction(action))
+        assertTrue((manager.getAction(ReviewedTreeMenus.SUBMENU_ID) as DefaultActionGroup).getChildren(manager).contains(action))
 
         val a = node(modified("A.java"))
         val b = node(modified("B.java"))

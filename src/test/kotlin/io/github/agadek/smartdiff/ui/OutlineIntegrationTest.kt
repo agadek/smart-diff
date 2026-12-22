@@ -1427,8 +1427,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         // outline/33 R2: the navigation actions are in the "Go To" submenu.
         assertTrue(menu.contains(outline.panel.goToGroup))
         assertEquals(
-            group.childActionsOrStubs.toList(),
-            outline.panel.goToGroup.childActionsOrStubs.take(OutlinePanel.REVIEW_NAVIGATION_ACTIONS.size),
+            OutlinePanel.REVIEW_NAVIGATION_ACTIONS,
+            outline.panel.goToGroup.childActionsOrStubs.take(OutlinePanel.REVIEW_NAVIGATION_ACTIONS.size).map { actions.getId(it) },
         )
     }
 
