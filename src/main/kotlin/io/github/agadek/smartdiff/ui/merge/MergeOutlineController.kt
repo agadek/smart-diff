@@ -247,7 +247,7 @@ class MergeOutlineController private constructor(
         )
         running = job
         show(MergeOutlineState.Loading)
-        val modality = ModalityState.stateForComponent(component)
+        val modality = resultModality()
         val executor = com.intellij.util.concurrency.AppExecutorUtil.getAppExecutorService()
         ApplicationManager.getApplication().executeOnPooledThread {
             val joined: JoinedResult
@@ -271,6 +271,16 @@ class MergeOutlineController private constructor(
             ApplicationManager.getApplication().invokeLater({ finish(job, texts, joined, conflicts) }, modality)
         }
     }
+
+    /**
+     * The modality the comparison's result is shown in. A merge window builds its viewer, and so starts the first
+     * comparison, before its dialog shows. Its component is then in no window, which reads as non-modal, and a result
+     * queued as non-modal waits until every dialog closes: opened from the Conflicts dialog, the outline stayed on
+     * "Comparing…" (merge window spec R29). The result only updates this outline, which checks its own job and disposal,
+     * so until the component shows it may arrive in any modality.
+     */
+    private fun resultModality(): ModalityState =
+        if (component.isShowing) ModalityState.stateForComponent(component) else ModalityState.any()
 
     /** Runs on the EDT after a cancellation, so the panel is never updated off it. */
     private fun finishTimedOut(job: Job) {

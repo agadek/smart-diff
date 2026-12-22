@@ -35,7 +35,7 @@ A row holds the conflicts assigned to it. It is unresolved while any of them has
 
 ### Finding a conflict in the result pane
 
-`ConflictResolution.resolve(conflict, fragments, resultLines)` is plain Kotlin. `fragments` are the line fragments of `ComparisonManager.compareLines(base, result)` (default policy), as start and end lines on each side. For a conflict over base lines `[s, e)`:
+`ConflictResolutions.resolve(conflict, fragments, resultLines)` is plain Kotlin. `fragments` are the line fragments of `ComparisonManager.compareLines(base, result)` (default policy), as start and end lines on each side. For a conflict over base lines `[s, e)`:
 
 1. A fragment that crosses `s` or `e` (starts before and ends after one of them, with lines on both sides of it) makes the conflict unknown, so not resolved (R11).
 2. Fragments that end at or before `s`, other than a pure insertion at `s`, are before it; their line deltas shift `s`.
@@ -69,7 +69,8 @@ The first resolution is computed when the rows are first shown. Before the viewe
 | R1, R2, R5, R6, R18 | `MergeOutlineModelTest`: a conflict in a method marks the method, not its class, in both layouts, with both sides' labels and the mark in the accessible name |
 | R3, R4, R9 | `MergeOutlineModelTest`: the `Conflicts` group comes first, unresolved before resolved, and the side groups and their counts leave those rows out |
 | R7, R8 | `MergeOutlineModelTest`: summary `1 conflict · …`, then `0 conflicts · 1 resolved · …` |
-| R10–R14 | `ConflictResolutionTest`: left, right, both in each order, base text, a hand edit, a crossing fragment, an empty-base conflict, a deleted side, and a row with conflicts resolved to different sides |
+| R10, R11 | `ConflictResolutionTest`: left, right, both in each order, base text, a hand edit, a crossing fragment, an empty-base conflict and a deleted side |
+| R12–R14 | `MergeOutlineModelTest` "resolved rows come after unresolved ones and name the side they took": a row with one conflict not resolved, rows resolved to one side or both, and a row with conflicts resolved to different sides |
 | R15, R16 | `MergeWindowIntegrationTest`: accepting a side's text over the conflict in the result greys the row within the debounce, and the selected row stays selected |
 | R17 | `MergeOutlineModelTest`: hiding changed rows, and rows changed on both sides in the container tree, keeps a conflict row |
 | R19, R20 | `MergeOutlineModelTest`: `conflicts = null` gives the rows and summary of before; `MergeOutlineIntegrationTest` three-sided diffs are unchanged |

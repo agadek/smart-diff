@@ -1514,16 +1514,22 @@ internal const val REVIEWED_LABEL = "reviewed"
 /** The label of a row flagged for later (outline/26 R18). */
 internal const val REVIEW_LATER_LABEL = "review later"
 
-/** One label after a row's title. */
-internal class RowLabel(val text: String, val attributes: SimpleTextAttributes)
+/**
+ * One label after a row's title. A [separate] label is drawn after a grey comma, as the change labels are; any other
+ * label carries its comma in its own attributes.
+ */
+internal class RowLabel(val text: String, val attributes: SimpleTextAttributes, val separate: Boolean = false)
 
 /** The labels of [item] in order; a [quiet] row leaves out high confidence (outline/17 R6, R11). */
 internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> =
-    item.tags.map { RowLabel(it.text, tagAttributes(it)) } + greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) } +
+    item.tags.map { RowLabel(it.text, tagAttributes(it), separate = true) } +
+        listOfNotNull(ChangesInside.label(item)?.let { RowLabel(it, tagAttributes(Tag.CHANGED), separate = true) }) +
+        greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) } +
         listOfNotNull(if (item.later) RowLabel(REVIEW_LATER_LABEL, SimpleTextAttributes.REGULAR_ATTRIBUTES) else null)
 
 /** The texts of [rowLabels]. */
-internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> = item.tags.map { it.text } + greyLabels(item, quiet) +
+internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> =
+    item.tags.map { it.text } + listOfNotNull(ChangesInside.label(item)) + greyLabels(item, quiet) +
     listOfNotNull(if (item.later) REVIEW_LATER_LABEL else null)
 
 private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
@@ -1590,7 +1596,7 @@ private fun appendRow(
         when {
             i == 0 -> append(labels[i].text, text, attributes)
             // A grey label after the tags is one fragment with its separator.
-            i >= item.tags.size -> append(labels[i].text, text, attributes, prefix = ", ")
+            !labels[i].separate -> append(labels[i].text, text, attributes, prefix = ", ")
             else -> {
                 component.append(", ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
                 append(labels[i].text, text, attributes)

@@ -13,6 +13,7 @@ import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.openapi.application.impl.LaterInvocator
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
@@ -533,6 +534,24 @@ class MergeWindowIntegrationTest : BasePlatformTestCase() {
         assertTrue(result.isReleased)
         assertTrue("the result pane is disposed with the viewer", Disposer.isDisposed(result))
         assertNull(MergeOutlineController.of(viewer))
+    }
+
+    fun `test the outline finishes comparing in a merge window opened over a modal dialog`() {
+        // merge/04-merge-window R29: the Conflicts dialog is modal, and the merge window builds its viewer before its own
+        // dialog shows, so the viewer's component is in no window when the first comparison starts.
+        val conflictsDialog = Any()
+        LaterInvocator.enterModal(conflictsDialog)
+        try {
+            val (viewer, outline) = open()
+            try {
+                assertFalse(viewer.component.isShowing)
+                assertTrue((outline.state as MergeOutlineState.Shown).items.isNotEmpty())
+            } finally {
+                Disposer.dispose(viewer)
+            }
+        } finally {
+            LaterInvocator.leaveModal(conflictsDialog)
+        }
     }
 
     private fun open(
