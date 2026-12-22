@@ -61,7 +61,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertTrue(declarations(node).none { it.item.reviewed })
     }
 
-    fun `test R1 R4 R13 R20 one mark shows N of M reviewed and the reviewed label`() {
+    fun `test R1 R4 R13 R20 one mark shows N/M reviewed and the reviewed label`() {
         // changes-tree/09-review-progress R1, R4, R13, R20
         val change = cart()
         val index = summary(change).review!!
@@ -69,7 +69,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
 
         val node = file(change)
 
-        assertEquals("1 changed · 1 added · 1 of 2 reviewed", node.summary)
+        assertEquals("1 changed · 1 added · 1/2 reviewed", node.summary)
         assertEquals(listOf("class Cart", "  method total()  changed", "  method isEmpty()  added, reviewed"), rows(node))
     }
 
@@ -105,7 +105,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
 
         val node = file(change)
 
-        assertEquals("1 changed · 1 added · 1 hidden · 1 of 2 reviewed", node.summary)
+        assertEquals("1 changed · 1 added · 1 hidden · 1/2 reviewed", node.summary)
         assertEquals(listOf("class Cart", "  method total()  changed"), rows(node))
     }
 
@@ -136,7 +136,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         ReviewedTreeMarks.mark(project, ReviewedTreeMarks.targets(selected(row)))
 
         assertTrue("a mark rebuilds the Changes tree", rebuilt > 0)
-        assertEquals("1 changed · 1 added · 1 of 2 reviewed", file(change).summary)
+        assertEquals("1 changed · 1 added · 1/2 reviewed", file(change).summary)
         val container = declarations(file(change)).single { it.item.title == "class Cart" }
         ReviewedTreeMarks.mark(project, ReviewedTreeMarks.targets(selected(container)))
         assertEquals("1 changed · 1 added · all reviewed", file(change).summary)
@@ -225,7 +225,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         service.waitForSummaries()
         val summary = service.summaries(listOf(change), scope).single()!!
 
-        assertEquals(" · 1 of 2 reviewed", service.review(summary, scope).progress.suffix)
+        assertEquals(" · 1/2 reviewed", service.review(summary, scope).progress.suffix)
     }
 
     fun `test R19 a file outside the project keeps tree marks in the tree's scope only`() {
@@ -260,7 +260,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertEquals(listOf("class Cart", "  method total()  changed", "  method isEmpty()  added, review later"), rows(file(change)))
         val total = declarations(file(change)).single { it.item.title == "method total()" }
         ReviewedTreeMarks.mark(project, ReviewedTreeMarks.targets(selected(total)))
-        assertEquals("1 changed · 1 added · 1 of 2 reviewed · 1 for later", file(change).summary)
+        assertEquals("1 changed · 1 added · 1/2 reviewed · 1 for later", file(change).summary)
         val container = declarations(file(change)).single { it.item.title == "class Cart" }
         ReviewedTreeMarks.flag(project, ReviewedTreeMarks.targets(selected(container)))
         assertEquals("R19: every change flagged", listOf("class Cart  review later", "  method total()  changed, review later", "  method isEmpty()  added, review later"), rows(file(change)))

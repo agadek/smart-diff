@@ -1,19 +1,19 @@
 # Reviewed marks
 
-Status: implemented, 2026-11-16; R17 implemented with [review navigation](16-review-navigation.md), 2026-11-30
+Status: implemented, 2026-11-16; R17 implemented with [review navigation](16-review-navigation.md), 2026-11-30; R4 and R6 amended with the check mark and `N/M reviewed`, implemented 2026-12-22
 
 **Description:** The reviewer can mark a change in the [structural outline](../../GLOSSARY.md#structural-outline) as [reviewed](../../GLOSSARY.md#reviewed-mark), and the [summary line](../../GLOSSARY.md#summary-line) shows how many of the file's changes are reviewed. A mark is dropped when that [declaration](../../GLOSSARY.md#declaration) changes again.
 
-**Use case:** A reviewer works through a large change over several sittings. They mark each declaration once they have read it, see `5 of 8 reviewed` in the summary line, and when the author pushes a fix, only the declarations the fix touched lose their marks and need a second look.
+**Use case:** A reviewer works through a large change over several sittings. They mark each declaration once they have read it, see `5/8 reviewed` in the summary line, and when the author pushes a fix, only the declarations the fix touched lose their marks and need a second look.
 
 ## Requirements
 
 - **R1** A change row and the [file region](../../GLOSSARY.md#file-region) row of the two-sided outline can be marked reviewed and unmarked again.
 - **R2** "Mark as Reviewed" and "Unmark Reviewed" are in the outline's context menu, and Space toggles the mark of the selected row.
 - **R3** Marking a row with change rows under it, or a group such as `Formatting-only (3)`, marks those change rows too, and unmarking it unmarks them.
-- **R4** A reviewed row shows the label `reviewed` after its other [labels](../../GLOSSARY.md#label), and its title is greyed.
-- **R5** A container shown only because of changes under it shows `reviewed` when every change row under it is reviewed.
-- **R6** While at least one change of the file is reviewed, the summary line ends with `N of M reviewed`, where M counts every reported change of the file, hidden or not.
+- **R4** A reviewed row starts with a grey check mark `✓` in place of a `reviewed` [label](../../GLOSSARY.md#label), its title is greyed, and its accessible name still ends with `reviewed`.
+- **R5** A container shown only because of changes under it is shown reviewed, as R4 says, when every change row under it is reviewed.
+- **R6** While at least one change of the file is reviewed, the summary line ends with `N/M reviewed`, where M counts every reported change of the file, hidden or not.
 - **R7** With no change of the file reviewed, the outline and the summary line are the same as without this feature.
 - **R8** A mark stays while the declaration's text on both sides is the same as when it was marked, and is dropped once the outline shows it with different text on either side.
 - **R9** Marks are kept per project when the diff is closed, when the file's other changes are edited and when the IDE restarts.

@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Reviewed changes start with a grey check mark instead of ending with a `reviewed` label, in the outline, the Changes tree and the review trees, so the labels say only what changed and the row stays short. Review progress reads `2/4 reviewed` instead of `2 of 4 reviewed`, in the summary line, the status line and the trees' file summaries.
 - More renames and extractions are recognised: a field or property that took over an expression and is used in its place shows `extracted from <method>`; a method renamed while a new method takes its old name shows as the rename; a method renamed and rewritten whose callers now call the new name shows as a rename candidate.
 
 ## [0.6.0] - 2026-12-15

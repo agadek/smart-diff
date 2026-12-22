@@ -94,14 +94,14 @@ class ReviewedOutlineModelTest {
 
     @Test
     // outline/12-reviewed-marks R4
-    fun `outline 12 R4 the title and the reviewed label are greyed`() {
+    fun `outline 12 R4 a reviewed row starts with a grey check mark and has a greyed title and no reviewed label`() {
         val changed = node("change", content = Content.CHANGED)
         val item = build(result(changed), identitySetOf(changed)).single()
         val parts = fragments(item)
 
-        assertEquals("method change()", parts.first().first)
-        assertEquals(SimpleTextAttributes.GRAYED_ATTRIBUTES, parts.first().second)
-        assertEquals(", reviewed" to SimpleTextAttributes.GRAYED_ATTRIBUTES, parts.last())
+        assertEquals("✓ " to SimpleTextAttributes.GRAYED_ATTRIBUTES, parts[0])
+        assertEquals("method change()" to SimpleTextAttributes.GRAYED_ATTRIBUTES, parts[1])
+        assertTrue(parts.none { it.first.contains("reviewed") })
     }
 
     @Test
@@ -146,14 +146,14 @@ class ReviewedOutlineModelTest {
 
     @Test
     // outline/12-reviewed-marks R6
-    fun `outline 12 R6 the summary counts hidden nodes and ends with N of M reviewed`() {
+    fun `outline 12 R6 the summary counts hidden nodes and ends with N/M reviewed`() {
         val changed = node("changed", content = Content.CHANGED)
         val added = node("added", presence = Presence.ADDED, old = null, new = TextRange(4, 8))
         val result = result(changed, added)
         val hidden = setOf(ChangeType.ADDED)
 
         val withMark = OutlineModel.summary(result, hidden, request.oldText, request.newText, WhitespacePolicy.INSIGNIFICANT, false, identitySetOf(changed))
-        assertEquals("1 changed · 1 added · 1 hidden · 1 of 2 reviewed", withMark)
+        assertEquals("1 changed · 1 added · 1 hidden · 1/2 reviewed", withMark)
         assertEquals("1 changed · 1 added · 1 hidden", OutlineModel.summary(result, hidden))
     }
 
@@ -184,7 +184,7 @@ class ReviewedOutlineModelTest {
         assertEquals("class Parent", rows.single().label)
         assertEquals(listOf("method unread()  changed"), rows.single().children.map { it.label })
         assertEquals(1, OutlineModel.hiddenCount(result, emptySet(), false, reviewedSet, true))
-        assertEquals("2 changed · 1 hidden · 1 of 2 reviewed", summary(result, reviewedSet, hideReviewed = true))
+        assertEquals("2 changed · 1 hidden · 1/2 reviewed", summary(result, reviewedSet, hideReviewed = true))
         assertEquals("2 changed", summary(result))
     }
 
@@ -278,7 +278,7 @@ class ReviewedOutlineModelTest {
             result, emptySet(), request.oldText, request.newText, WhitespacePolicy.INSIGNIFICANT, false, identitySetOf(a), false,
             later = identitySetOf(b),
         )
-        assertTrue(withFlag, withFlag.contains("1 of 2 reviewed"))
+        assertTrue(withFlag, withFlag.contains("1/2 reviewed"))
         assertTrue(withFlag, withFlag.contains("1 for later"))
         assertTrue(withFlag.indexOf("for later") > withFlag.indexOf("reviewed"))
 
@@ -293,7 +293,7 @@ class ReviewedOutlineModelTest {
             result, emptySet(), request.oldText, request.newText, WhitespacePolicy.INSIGNIFICANT, false, identitySetOf(a), false,
         ))
         assertFalse(summary(result, identitySetOf(a)).contains("for later"))
-        assertEquals(listOf("2 of 3 reviewed", "1 for later"), OutlineModel.reviewParts(2, 3, 1))
+        assertEquals(listOf("2/3 reviewed", "1 for later"), OutlineModel.reviewParts(2, 3, 1))
         assertEquals(emptyList<String>(), OutlineModel.reviewParts(0, 3, 0))
     }
 

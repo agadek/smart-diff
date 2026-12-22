@@ -1,18 +1,18 @@
 # Review progress in the Changes tree
 
-Status: implemented, 2026-11-30
+Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `N/M reviewed`, implemented 2026-12-22
 
 **Description:** The [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree) show the outline's [reviewed marks](../../GLOSSARY.md#reviewed-mark): each file's [summary line](../../GLOSSARY.md#summary-line) ends with how many of its changes are reviewed, reviewed declaration rows say so, and a whole file or one declaration can be marked from the tree.
 
-**Use case:** A reviewer works through a pull request with twenty files. They mark the files they have read in the pull request's changes tree, see `3 of 7 reviewed` on the file they are halfway through, and after the author pushes a fix, only the declarations the fix touched lose their marks.
+**Use case:** A reviewer works through a pull request with twenty files. They mark the files they have read in the pull request's changes tree, see `3/7 reviewed` on the file they are halfway through, and after the author pushes a fix, only the declarations the fix touched lose their marks.
 
 ## Requirements
 
-- **R1** While at least one change of a summarized file is reviewed, its summary ends with `N of M reviewed`, where M counts every change of the tree's comparison of the file that can be marked, hidden or not.
-- **R2** When every such change is reviewed, the summary ends with `all reviewed` in place of `N of M reviewed`.
+- **R1** While at least one change of a summarized file is reviewed, its summary ends with `N/M reviewed`, where M counts every change of the tree's comparison of the file that can be marked, hidden or not.
+- **R2** When every such change is reviewed, the summary ends with `all reviewed` in place of `N/M reviewed`.
 - **R3** With no change of the file reviewed, the file row and its declaration rows are the same as without this feature.
-- **R4** A reviewed declaration row shows the [label](../../GLOSSARY.md#label) `reviewed` after its other labels and a grey title, as the outline does.
-- **R5** A container row shown only for the changes under it shows `reviewed` when every change under it is reviewed.
+- **R4** A reviewed declaration row starts with a grey check mark and has a grey title, as the outline does ([outline/12](../outline/12-reviewed-marks.md) R4).
+- **R5** A container row shown only for the changes under it is shown reviewed when every change under it is reviewed.
 - **R6** "Mark as Reviewed" and "Unmark Reviewed" are in the tree's context menu on declaration rows and on summarized file rows.
 - **R7** A file row stands for every change of its file that can be marked, and a container or group row for the changes under it.
 - **R8** "Clear Reviewed Marks" on a file row unmarks every change of the file.
