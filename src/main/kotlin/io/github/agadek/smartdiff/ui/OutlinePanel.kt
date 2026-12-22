@@ -275,21 +275,14 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     /** Copies this file's unfiltered summary from the kept result (changes-tree/10 R3, R10). */
     internal val copySummaryAction = CopyOutlineSummaryAction(controller)
 
-    /**
-     * The tree's context menu: Expand Declaration first, then Copy Structural Summary, then the reviewed-mark actions
-     * and review navigation (outline/12 R17, outline/14 R1, changes-tree/10 R3).
-     */
     /** The context menu's "Go To" submenu: every action that moves to another row (outline/33 R2). */
     internal val goToGroup = DefaultActionGroup(GO_TO_MENU, GO_TO_ACTIONS.map { ActionManager.getInstance().getAction(it) }).apply {
         isPopup = true
     }
 
-    /** The context menu's "Copy" submenu (outline/33 R2). */
-    internal val copyGroup = DefaultActionGroup(COPY_MENU, listOf(copySummaryAction)).apply { isPopup = true }
-
     /**
-     * The row's context menu: the row's own actions, the move actions while they apply, the "Go To" and "Copy" submenus,
-     * then Clear Reviewed Marks (outline/33 R1 to R3).
+     * The row's context menu: the row's own actions, the move actions while they apply, the "Go To" submenu and Copy
+     * Structural Summary, then Clear Reviewed Marks (outline/33 R1 to R3).
      */
     internal val reviewedActionGroup = DefaultActionGroup(
         markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_LATER_ACTION),
@@ -298,7 +291,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         Separator.getInstance(),
         goToCrossFileMoveAction, compareCrossFileMoveAction, compareMovedCodeAction,
         Separator.getInstance(),
-        goToGroup, copyGroup,
+        goToGroup, copySummaryAction,
         Separator.getInstance(), clearReviewedAction,
     ).apply { isPopup = true }
 
@@ -1453,7 +1446,6 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val COMMENT_ON_CHANGE_ACTION = "SmartDiff.CommentOnChange"
         const val SHOW_REVIEW_THREADS_ACTION = "SmartDiff.ShowReviewThreads"
         const val GO_TO_MENU = "Go To"
-        const val COPY_MENU = "Copy"
 
         /** The "Go To" submenu's actions, in order (outline/33 R2). */
         val GO_TO_ACTIONS = listOf(

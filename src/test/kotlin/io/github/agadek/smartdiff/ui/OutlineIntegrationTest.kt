@@ -1444,15 +1444,13 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                 actions.getAction(OutlinePanel.REMOVE_REVIEW_LATER_ACTION), actions.getAction(OutlinePanel.COMMENT_ON_CHANGE_ACTION),
                 actions.getAction(OutlinePanel.SHOW_REVIEW_THREADS_ACTION), outline.panel.expandDeclarationAction,
                 outline.panel.goToCrossFileMoveAction, outline.panel.compareCrossFileMoveAction, outline.panel.compareMovedCodeAction,
-                outline.panel.goToGroup, outline.panel.copyGroup, outline.panel.clearReviewedAction,
+                outline.panel.goToGroup, outline.panel.copySummaryAction, outline.panel.clearReviewedAction,
             ),
             entries,
         )
         assertEquals(OutlinePanel.GO_TO_MENU, outline.panel.goToGroup.templatePresentation.text)
         assertTrue(outline.panel.goToGroup.isPopup)
         assertEquals(OutlinePanel.GO_TO_ACTIONS, outline.panel.goToGroup.childActionsOrStubs.map { actions.getId(it) })
-        assertEquals(OutlinePanel.COPY_MENU, outline.panel.copyGroup.templatePresentation.text)
-        assertEquals(listOf<AnAction>(outline.panel.copySummaryAction), outline.panel.copyGroup.childActionsOrStubs.toList())
         assertTrue("Clear Reviewed Marks comes last, after a separator", menu[menu.size - 2] is Separator)
     }
 
@@ -4106,7 +4104,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             val event = TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project))
             action.update(event)
             assertTrue("enabled on a shown result", event.presentation.isEnabledAndVisible)
-            assertTrue("in the outline context menu's Copy submenu", outline.panel.copyGroup.getChildren(null).contains(action))
+            assertTrue("in the outline context menu", outline.panel.reviewedActionGroup.getChildren(null).contains(action))
             assertTrue("in the toolbar overflow", outline.panel.overflowAction.getChildren(null).contains(action))
 
             action.actionPerformed(event)

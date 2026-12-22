@@ -207,6 +207,18 @@ class ReviewProgressTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test changes-tree 13 R2 the comment actions hide outside a review tree`() {
+        // changes-tree/13-smart-diff-submenu R2: in Local Changes the submenu's comment section shows nothing.
+        val manager = ActionManager.getInstance()
+        val comments = manager.getAction("SmartDiff.ReviewComments") as com.intellij.openapi.actionSystem.DefaultActionGroup
+        val context = com.intellij.openapi.actionSystem.impl.SimpleDataContext.getProjectContext(project)
+        for (action in comments.getChildren(manager)) {
+            val event = com.intellij.testFramework.TestActionEvent.createTestEvent(action, context)
+            action.update(event)
+            assertFalse("${manager.getId(action)} is hidden in a plain tree", event.presentation.isVisible)
+        }
+    }
+
     fun `test changes-tree 13 R4 the view options have a SMART Diff header`() {
         // changes-tree/13-smart-diff-submenu R4
         val manager = ActionManager.getInstance()

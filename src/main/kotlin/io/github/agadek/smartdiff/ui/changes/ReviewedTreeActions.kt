@@ -189,6 +189,7 @@ class ClearReviewedInTreeAction : ReviewedTreeAction("Clear Reviewed Marks") {
  * Actions). A menu that does not exist is skipped; adding twice does nothing.
  */
 internal object ReviewedTreeMenus {
+    /** The group that defines the reviewed mark actions; no menu holds it (changes-tree/13 R1). */
     const val GROUP_ID = "SmartDiff.ChangesTree.Reviewed"
 
     val MENU_IDS = listOf(

@@ -13,5 +13,6 @@ smartdiff-vcs.xml registers `SmartDiff.ChangesTree.Menu`, a flat group with a se
 | Requirement | Test |
 | --- | --- |
 | R1, R2 | `ReviewProgressTest` `test changes-tree 13 R1 R2 R3 the menus keep the reviewed marks and put the rest in a submenu` |
+| R2 | `ReviewProgressTest` `test changes-tree 13 R2 the comment actions hide outside a review tree` |
 | R3 | `ReviewProgressTest` `test R11 …`, `CopyStructuralSummaryActionTest` `test R1 R2 R4 …` |
 | R4 | `ReviewProgressTest` `test changes-tree 13 R4 the view options have a SMART Diff header` |
