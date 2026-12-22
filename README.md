@@ -39,11 +39,15 @@ One toolbar toggle lists the refactorings before the other changes: each rename 
 each extraction (`extracted from <source>`) and each inlining (`inlined into <target>`), with a confidence word, the
 evidence behind it and a filter by kind. Selecting a row frames every endpoint on both sides.
 
+![The SMART Diff side-by-side viewer for Customer.java with the refactorings view on. The outline lists, under Refactorings, the row "rename fullName → displayName, 2 usages" with its two usages, and under Other changes the methods greeting() and mailHeader() as usages renamed and isCorporate() as changed. The selected rename is framed in both editors.](docs/screenshots/readme/refactorings-view.png)
+
 ### Reviewed marks and filters
 
 Mark a change as reviewed from the context menu or with Space, follow `N of M reviewed` in the summary line, and hide
 reviewed rows with the reviewed filter. The change type filter hides chosen kinds from the outline, the SMART Diff
 side-by-side viewer can fade them, and formatting-only changes stay apart from content changes.
+
+![The structural outline for Customer.java with "2 of 4 reviewed" in the summary line. The rename and greeting() are greyed out and labelled reviewed, while mailHeader() and isCorporate() are still to review.](docs/screenshots/readme/reviewed-marks.png)
 
 ### Summaries in review trees
 
@@ -53,10 +57,14 @@ declarations, and double-click one to open the diff with that declaration select
 generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`
 show `generated` instead, and are not compared there.
 
+![The Commit tool window listing five changed files, each with its summary: application.yaml "4 changed · 1 added", Customer.java "3 changed · 1 rename candidate", Discounts.kt "1 changed · 2 extracted", gradle.lockfile "generated", and OrderService.java "7 changed · 2 extracted · 3 added · 1 removed · 2 moved · 6 formatting-only". Customer.java and Discounts.kt are expanded to their changed declarations, such as the rename fullName → displayName and the functions loyaltyRate() and couponRate() extracted from discountFor().](docs/screenshots/readme/review-tree-summaries.png)
+
 ### Merge and three-sided diffs
 
 The merge window and three-sided diffs show a structural outline grouped by side, so changes on both sides stay
 visible.
+
+![The merge window for a conflict in PriceRules.java between main and feature/tax. Beside the three editors the outline groups the declarations as Changed on both sides (method tax(int)), Changed in main only (method shipping(int)) and Changed in feature/tax only (method isTaxFree(int), added). The selected tax(int) is framed in all three editors.](docs/screenshots/readme/merge-outline.png)
 
 ### Languages and formats
 
