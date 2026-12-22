@@ -146,7 +146,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertFalse(configurable.isModified)
             assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals("the settings are in order", boxes.indexOf("Review navigation in the outline") + 3, boxes.indexOf("Find in the outline"))
+            assertEquals("the settings are in order", boxes.indexOf("Review navigation in the outline") + 4, boxes.indexOf("Find in the outline"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -315,6 +315,33 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("isModified follows the checkbox", configurable.isModified)
             configurable.apply()
             assertFalse("applying stores the setting", settings.reviewThreadDetails)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 31 R1 the single-key checkbox follows review navigation and is stored`() {
+        // outline/31-outline-review-keys R1; settings/01-settings-page R48
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Single-key review shortcuts in the outline")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(
+                "after the next file checkbox",
+                boxes.indexOf("Continue review navigation in the next file") + 1,
+                boxes.indexOf("Single-key review shortcuts in the outline"),
+            )
+            findBox(panel, "Review navigation in the outline").isSelected = false
+            assertTrue("not tied to review navigation", box.isEnabled)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.singleKeyReview)
         } finally {
             configurable.disposeUIResources()
         }

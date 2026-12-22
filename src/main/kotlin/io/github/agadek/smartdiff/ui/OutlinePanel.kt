@@ -3,17 +3,17 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
-import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.ActionToolbar
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonShortcuts
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.Separator
-import com.intellij.openapi.project.DumbAwareAction
-import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.keymap.KeymapUtil
+import com.intellij.openapi.project.DumbAwareAction
+import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.MessageType
 import com.intellij.openapi.ui.popup.Balloon
@@ -24,19 +24,15 @@ import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
-import com.intellij.ui.PopupHandler
 import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.HyperlinkLabel
 import com.intellij.ui.InplaceButton
+import com.intellij.ui.PopupHandler
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
 import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
-import io.github.agadek.smartdiff.ui.review.CommentMarks
-import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
-import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
-import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.awt.RelativePoint
@@ -44,7 +40,6 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
-import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
@@ -52,17 +47,22 @@ import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
+import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
+import io.github.agadek.smartdiff.ui.review.CommentMarks
+import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
+import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
+import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Color
 import java.awt.Dimension
-import java.awt.Graphics
 import java.awt.FlowLayout
+import java.awt.Graphics
+import java.awt.Point
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
-import java.awt.Point
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import javax.accessibility.AccessibleContext
@@ -75,9 +75,9 @@ import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
 import javax.swing.Timer
 import javax.swing.ToolTipManager
-import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.event.DocumentEvent
 import javax.swing.plaf.basic.BasicHTML
+import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
@@ -525,7 +525,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             override fun toggleLater(item: OutlineItem) = controller.toggleLater(item)
             override fun canComment(item: OutlineItem) = controller.canComment(item)
             override fun comment(item: OutlineItem) = controller.commentOn(item)
-        })
+        }, singleKeys = OutlineKeys::enabled)
         tree.accessibleContext.accessibleName = "Structural outline"
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
@@ -536,9 +536,26 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
                 if (e.keyCode == KeyEvent.VK_ENTER) selectedItem()?.let { controller.navigator.navigate(it); e.consume() }
+                // outline/31 R2: single keys, Shift+Space among them, while the setting is on.
+                val key = if (OutlineKeys.enabled()) OutlineKeys.of(e) else null
+                // outline/31 R12: with review navigation off, Shift+Space toggles the mark as Space does.
+                val plainSpace = key == OutlineKeys.Key.MARK_AND_NEXT && !SmartDiffSettings.getInstance().reviewNavigation
+                if (key != null && !plainSpace) {
+                    runKey(key)
+                    e.consume()
+                    return
+                }
                 // The outline tree has no speed search, so Space only toggles the mark (outline/12 R2).
                 if (e.keyCode == KeyEvent.VK_SPACE) {
                     selectedItem()?.let { controller.toggleReviewed(it) }
+                    e.consume()
+                }
+            }
+
+            override fun keyTyped(e: KeyEvent) {
+                // outline/31 R6: a typed character, so every keyboard layout reaches it.
+                if (e.keyChar == OutlineKeys.HELP_CHAR && OutlineKeys.enabled()) {
+                    showKeys()
                     e.consume()
                 }
             }
@@ -765,7 +782,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         // outline/26 R28: `K for later` right after the reviewed count, or in its place.
         val progress = OutlineModel.reviewParts(count, reviewed.markable.size, reviewed.markable.count { it in reviewed.later })
             .ifEmpty { null }?.joinToString(" · ")
-        val shortcuts = REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
+        // outline/31 R9: the single keys in place of the actions' names and shortcuts while they are on.
+        val shortcuts = if (OutlineKeys.enabled()) OutlineKeys.statusHints() else REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
             val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id).ifEmpty { return@mapNotNull null }
             val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: return@mapNotNull null
             "$name $shortcut"
@@ -964,6 +982,47 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     private fun findFieldAction(action: () -> Unit) = object : DumbAwareAction() {
         override fun actionPerformed(e: AnActionEvent) = action()
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** Shows the `?` popup over the tree; a test seam (outline/31 R6). */
+    internal var keysShower: (JBPopup, JComponent) -> Unit = { popup, over -> popup.showInCenterOf(over) }
+
+    /**
+     * Does what the key's action does, on the selected row, the way the action would find this outline (outline/31 R2 to
+     * R5): each branch checks what the action's update checks, so a key does nothing where its action is hidden.
+     * The controller is called directly because the platform's action runner waits for the focus to settle first.
+     */
+    private fun runKey(key: OutlineKeys.Key) {
+        val settings = SmartDiffSettings.getInstance()
+        val item = selectedItem()
+        when (key) {
+            OutlineKeys.Key.MARK_AND_NEXT -> if (settings.reviewNavigation && hasChangeRows()) controller.markAndNext()
+            OutlineKeys.Key.NEXT -> if (settings.reviewNavigation && hasChangeRows()) controller.goToChange(forward = true)
+            OutlineKeys.Key.PREVIOUS -> if (settings.reviewNavigation && hasChangeRows()) controller.goToChange(forward = false)
+            OutlineKeys.Key.LATER -> item?.takeIf { controller.reviewed.nodesOf(it).isNotEmpty() }?.let(controller::toggleLater)
+            OutlineKeys.Key.COMMENT -> item?.takeIf(controller::canComment)?.let(controller::commentOn)
+            OutlineKeys.Key.NEXT_UNRESOLVED, OutlineKeys.Key.PREVIOUS_UNRESOLVED ->
+                if (controller.showsThreadDetails && commentMarks().hasUnresolved) {
+                    controller.goToCommentedChange(forward = key == OutlineKeys.Key.NEXT_UNRESOLVED, unresolvedOnly = true)
+                }
+            OutlineKeys.Key.EXPAND ->
+                item?.takeIf { ExpandDeclaration.wouldExpand(controller.oldEditor, controller.newEditor, it) }?.let(controller::expandDeclaration)
+        }
+    }
+
+    /** The `?` popup: every key and what it does (outline/31 R6). */
+    internal fun showKeys() {
+        val rows = OutlineKeys.help().joinToString("") { (key, text) ->
+            "<tr><td style='padding-right:16px'>${escape(text)}</td><td><b>${escape(key)}</b></td></tr>"
+        }
+        val label = JBLabel("<html><table>$rows</table></html>").apply { border = JBUI.Borders.empty(6, 10) }
+        val popup = JBPopupFactory.getInstance().createComponentPopupBuilder(label, null)
+            .setTitle(OutlineKeys.HELP_TITLE)
+            .setRequestFocus(false)
+            .setCancelOnClickOutside(true)
+            .setCancelKeyEnabled(true)
+            .createPopup()
+        keysShower(popup, tree)
     }
 
     /** Opens the label legend under [component], after which the notice never shows again (outline/20 R3, R10). */

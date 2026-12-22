@@ -1,6 +1,6 @@
 # Fold quiet declarations
 
-Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15
+Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15; amended with the `imports` title (R29), implemented 2026-12-22
 
 **Description:** An option folds each [foldable declaration](../../GLOSSARY.md#foldable-declaration), one that was only moved, reformatted, renamed or changed in comments or by a rewrite rule, in both editors of the diff, below its header line. It also folds a [file region](../../GLOSSARY.md#file-region) change that only adds, removes or reorders imports. It is switched per diff window from the change type filter menu, and a setting gives its starting value.
 
@@ -35,8 +35,9 @@ Status: implemented, 2026-12-13; amended with import-only file region changes (R
 - **R24** The placeholder of an import fold is `… imports only, N lines`, N being the number of hidden lines.
 - **R25** A side without import statements has no import fold; the other side still folds.
 - **R26** Whether the new code uses an added import does not change the fold.
-- **R27** The file region row in the outline keeps its title and labels; an import-only change adds no label.
+- **R27** The file region row in the outline keeps its labels; an import-only change adds no label.
 - **R28** A language whose engine reports no import statements never folds its file region changes.
+- **R29** The file region row of an import-only change is titled `imports` instead of "File region", in the outline, the Changes tree and the review trees.
 
 ## Out of scope
 

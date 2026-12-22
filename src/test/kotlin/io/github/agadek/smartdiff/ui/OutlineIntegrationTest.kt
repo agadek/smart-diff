@@ -1475,6 +1475,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
     fun `test outline 16 R12 R13 the status line shows progress and shortcuts`() {
         // outline/16-review-navigation R12, R13
+        // outline/31 R11: the Keymap shortcuts show while the single keys are off.
+        settings.singleKeyReview = false
         val engine = DelayedFallbackEngine()
         val disposable = Disposer.newDisposable(testRootDisposable)
         ExtensionTestUtil.maskExtensions(ComparisonEngineFactory.EP_NAME, listOf(factory(engine)), disposable)
@@ -1727,7 +1729,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse("the field starts closed", panel.findPanel.isVisible)
         select(shown.outline, "method close()  changed")
 
-        for (key in listOf('t', 'l', 's')) {
+        // outline/31 R2: letters the single review keys do not use.
+        for (key in listOf('t', 'w', 's')) {
             val code = KeyEvent.getExtendedKeyCodeForChar(key.code)
             panel.tree.keyListeners.forEach {
                 it.keyPressed(KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, code, key))
@@ -2053,6 +2056,77 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                 }
             }
         }
+    }
+
+    fun `test outline 31 R2 R3 R11 R12 single keys run the review actions in the tree`() {
+        // outline/31-outline-review-keys R2, R3, R11, R12
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        fun press(code: Int, modifiers: Int = 0) {
+            val event = KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), modifiers, code, KeyEvent.CHAR_UNDEFINED)
+            panel.tree.keyListeners.forEach { it.keyPressed(event) }
+        }
+        fun selected() = panel.selectedItem()?.label
+        select(outline, "method hello()  changed")
+
+        press(KeyEvent.VK_J)
+        assertEquals("J goes to the next change", "method bye()  added", selected())
+        press(KeyEvent.VK_K)
+        assertEquals("K goes to the previous change", "method hello()  changed", selected())
+        press(KeyEvent.VK_L)
+        assertEquals("L flags the row", "method hello()  changed, review later", selected())
+        press(KeyEvent.VK_L)
+        assertEquals("L again takes the flag off", "method hello()  changed", selected())
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("Shift+Space marks and moves on", "method bye()  added", selected())
+        assertTrue(panel.summary.text, panel.summary.text.endsWith("1 of 2 reviewed"))
+        press(KeyEvent.VK_J, java.awt.event.InputEvent.CTRL_DOWN_MASK)
+        assertEquals("with Ctrl, J runs nothing", "method bye()  added", selected())
+
+        settings.reviewNavigation = false
+        press(KeyEvent.VK_K)
+        assertEquals("K does nothing while its action is hidden", "method bye()  added", selected())
+        // outline/31 R12: without review navigation, Shift+Space toggles the mark as Space does.
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("method bye()  added, reviewed", selected())
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("method bye()  added", selected())
+        settings.reviewNavigation = true
+
+        settings.singleKeyReview = false
+        press(KeyEvent.VK_L)
+        assertEquals("off, L does nothing", "method bye()  added", selected())
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("off, Shift+Space toggles the mark as before", "method bye()  added, reviewed", selected())
+    }
+
+    fun `test outline 31 R6 R9 R10 the keys popup and the status line hints`() {
+        // outline/31-outline-review-keys R6, R9, R10
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val line = panel.statusLine
+        assertTrue(line.isVisible)
+        assertEquals("the single keys in one short line", OutlineKeys.statusHints().joinToString(" · "), line.accessibleContext.accessibleName)
+        assertFalse("no action names", line.accessibleContext.accessibleName.contains("Next Change"))
+
+        val popups = mutableListOf<com.intellij.ui.popup.AbstractPopup>()
+        panel.keysShower = { popup, over ->
+            popups += popup as com.intellij.ui.popup.AbstractPopup
+            assertSame("over the tree", panel.tree, over)
+        }
+        val typed = KeyEvent(panel.tree, KeyEvent.KEY_TYPED, System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED, '?')
+        panel.tree.keyListeners.forEach { it.keyTyped(typed) }
+        val popup = popups.single()
+        val text = UIUtil.findComponentsOfType(popup.content, javax.swing.JLabel::class.java).joinToString { it.text }
+        assertTrue(text, text.contains(OutlineKeys.Key.MARK_AND_NEXT.text) && text.contains("Review later"))
+        assertTrue("Esc closes it", popup.isCancelKeyEnabled)
+        popup.cancel()
+
+        settings.singleKeyReview = false
+        panel.updateStatusLine()
+        assertTrue("off, the Keymap shortcuts again", line.accessibleContext.accessibleName.startsWith("Mark Reviewed and Go to Next Unreviewed"))
+        panel.tree.keyListeners.forEach { it.keyTyped(typed) }
+        assertEquals("off, ? opens nothing", 1, popups.size)
     }
 
     fun `test outline 20 R3 the legend opens and closes`() {

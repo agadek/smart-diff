@@ -123,13 +123,14 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [21 Review across files](outline/21-review-across-files.md) | implemented, 2026-12-03 |
 | [22 Old and new signature](outline/22-old-and-new-signature.md) | implemented, 2026-12-08 |
 | [23 Riskiest changes first](outline/23-riskiest-changes-first.md) | implemented, 2026-12-09 |
-| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13 |
-| [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13; amended with import-only file region changes, implemented 2026-12-15 |
+| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13; R15 implemented 2026-12-22 |
+| [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13; amended with import-only file region changes, implemented 2026-12-15; amended with the `imports` title, implemented 2026-12-22 |
 | [26 Review buttons](outline/26-review-buttons.md) | implemented, 2026-12-15 |
 | [27 Comment on a change](outline/27-comment-on-a-change.md) | implemented, 2026-12-14 |
 | [28 Comment marks in the outline](outline/28-comment-marks.md) | implemented, 2026-12-14 |
 | [29 Review thread details in the outline](outline/29-review-thread-details.md) | implemented, 2026-12-21 |
 | [30 Changes inside quiet declarations](outline/30-changes-inside-quiet-declarations.md) | implemented, 2026-12-22 |
+| [31 Review keys in the outline](outline/31-outline-review-keys.md) | implemented, 2026-12-22 |
 | [33 A shorter outline context menu](outline/33-shorter-outline-context-menu.md) | implemented, 2026-12-22 |
 
 ## Changes tree
@@ -185,7 +186,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [03 Relationship matching](relationships/03-relationship-matching.md) | implemented, 2026-11-04; R21 2026-11-23; R22, R23 2026-12-21 |
 | [04 Rename grouping](relationships/04-rename-grouping.md) | implemented, 2026-11-28 |
 | [05 Inlining detection](relationships/05-inlining-detection.md) | implemented, 2026-11-08; R21 2026-11-23 |
-| [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09 |
+| [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09; R21 implemented 2026-12-22 |
 | [07 Relationship validation](relationships/07-relationship-validation.md) | implemented, 2026-11-19 |
 | [08 Moves inside declarations](relationships/08-moves-inside-declarations.md) | implemented, 2026-11-23; R22 and R23 amended and R29 and R30 added 2026-11-30 |
 | [09 Moves across files](relationships/09-moves-across-files.md) | implemented, 2026-12-04 |
