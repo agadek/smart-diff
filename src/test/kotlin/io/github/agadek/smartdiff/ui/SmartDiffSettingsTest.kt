@@ -422,6 +422,22 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.showOldSignature)
     }
 
+    // outline/30-changes-inside-quiet-declarations R1, R7; settings/01-settings-page R47
+    fun `test outline 30 R1 changes inside quiet declarations is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.showChangesInside)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.showChangesInside = false
+
+        assertFalse(settings.state.showChangesInside)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertTrue("it redraws the trees", settings.treeRevision > tree)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { showChangesInside = false })
+        assertFalse("a stored false value is read back", settings.showChangesInside)
+    }
+
     // outline/20-label-legend R1, R10, R12; settings/01-settings-page R34
     fun `test outline 20 R1 the legend is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

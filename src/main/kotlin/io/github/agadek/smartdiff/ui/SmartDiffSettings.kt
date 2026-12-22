@@ -114,6 +114,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show what changed in a changed signature, such as `applyDiscount(Order, double → BigDecimal)` (outline/22 R1, settings/01 R39). */
         var showOldSignature: Boolean = true
 
+        /** Count the behaviour changes inside a declaration whose own labels are quiet (outline/30 R1, settings/01 R47). */
+        var showChangesInside: Boolean = true
+
         /** Highlight the changed runs inside changed lines in the SMART Diff viewer (declarations/10 R1). */
         var highlightChangedTokens: Boolean = true
 
@@ -362,6 +365,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.showOldSignature
         set(value) = update { showOldSignature = value }
 
+    /** Whether a quiet declaration's row counts the changes inside it (outline/30 R1). Display-only: no new comparison (R7). */
+    var showChangesInside: Boolean
+        get() = current.showChangesInside
+        set(value) = update { showChangesInside = value }
+
     /**
      * Whether the SMART Diff viewer highlights changed runs in place of the native word highlights (declarations/10 R1).
      * Display-only: applying it rebuilds open outlines from the kept result without comparing again (R18).
@@ -512,6 +520,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.linkCrossFileMoves = old.linkCrossFileMoves
             it.showOldSignature = old.showOldSignature
+            it.showChangesInside = old.showChangesInside
             it.highlightChangedTokens = old.highlightChangedTokens
             it.mergeGroupedBySide = old.mergeGroupedBySide
             it.mergeHideBothSides = old.mergeHideBothSides
@@ -551,6 +560,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             showChangesSummary, showChangesDeclarations, hiddenChangeTypes,
             formattingOnlyInline, maxChars, maxDeclarations, timeoutMillis, useStructureViewFallback, treeSitterLanguages,
             markGeneratedFiles, summarizeGeneratedFiles, hideReviewed, linkCrossFileMoves, showOldSignature,
+            showChangesInside,
             // changes-tree/12 R7, R18: the review trees rebuild the refactoring-only row from the kept verdicts, which also
             // follow the rewrite-only option and its rules; rebuilding compares nothing again.
             markRefactoringOnlyCommits, markRewriteOnly, disabledEquivalenceRules,
