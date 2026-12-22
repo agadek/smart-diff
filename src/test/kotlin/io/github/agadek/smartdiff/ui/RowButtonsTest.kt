@@ -130,6 +130,18 @@ class RowButtonsTest : BasePlatformTestCase() {
         assertEquals(RowButtons.Button.COMMENT, buttons.buttonAt(0, centreOf(0, RowButtons.Button.COMMENT).first))
     }
 
+    // outline/31-outline-review-keys R8
+    fun `test outline 31 R8 the tooltips name the single keys while they are on`() {
+        val keyed = RowButtons(tree, target, singleKeys = { true }) { shortcuts[it].orEmpty() }
+        shortcuts = mapOf(RowButtons.COMMENT_ACTION to "Ctrl+Alt+Shift+;")
+        canComment = true
+        assertEquals("Review Later (L)", keyed.tooltip(RowButtons.Button.LATER, markable))
+        assertEquals("Comment on This Change (C)", keyed.tooltip(RowButtons.Button.COMMENT, markable))
+        allLater = true
+        assertEquals("Remove Review Later (L)", keyed.tooltip(RowButtons.Button.LATER, markable))
+        assertEquals("off, the Keymap shortcut as before", "Comment on This Change (Ctrl+Alt+Shift+;)", buttons.tooltip(RowButtons.Button.COMMENT, markable))
+    }
+
     // outline/26-review-buttons R5, R6, R10
     fun `test outline 26 R5 R6 R10 the comment button selects the row and runs the action`() {
         canComment = true

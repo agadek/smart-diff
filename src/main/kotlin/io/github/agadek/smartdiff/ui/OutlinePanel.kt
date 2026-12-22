@@ -1,19 +1,22 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.diff.tools.util.DiffDataKeys
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
-import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.ActionToolbar
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonShortcuts
+import com.intellij.openapi.actionSystem.DataSink
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.Separator
-import com.intellij.openapi.project.DumbAwareAction
-import com.intellij.openapi.project.DumbAwareToggleAction
+import com.intellij.openapi.actionSystem.UiDataProvider
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.keymap.KeymapUtil
+import com.intellij.openapi.project.DumbAwareAction
+import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.MessageType
 import com.intellij.openapi.ui.popup.Balloon
@@ -24,19 +27,15 @@ import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
-import com.intellij.ui.PopupHandler
 import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.HyperlinkLabel
 import com.intellij.ui.InplaceButton
+import com.intellij.ui.PopupHandler
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
 import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
-import io.github.agadek.smartdiff.ui.review.CommentMarks
-import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
-import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
-import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.awt.RelativePoint
@@ -44,7 +43,6 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
-import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
@@ -52,17 +50,22 @@ import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
+import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
+import io.github.agadek.smartdiff.ui.review.CommentMarks
+import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
+import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
+import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Color
 import java.awt.Dimension
-import java.awt.Graphics
 import java.awt.FlowLayout
+import java.awt.Graphics
+import java.awt.Point
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
-import java.awt.Point
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import javax.accessibility.AccessibleContext
@@ -75,9 +78,9 @@ import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
 import javax.swing.Timer
 import javax.swing.ToolTipManager
-import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.event.DocumentEvent
 import javax.swing.plaf.basic.BasicHTML
+import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
@@ -99,7 +102,13 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal val usageNote = JBLabel()
     internal val banner = JBLabel("Some source was not analyzed; see the Unanalyzed group.", AllIcons.General.Warning, SwingConstants.LEADING)
     internal val engines = ComboBox<ComparisonEngine>()
-    internal val tree: Tree = object : Tree(DefaultTreeModel(DefaultMutableTreeNode())) {
+    internal val tree: Tree = object : Tree(DefaultTreeModel(DefaultMutableTreeNode())), UiDataProvider {
+        // outline/31 R3: the single keys run the actions with the tree as their context, so it names its diff viewer
+        // itself, whether or not the window around it does.
+        override fun uiDataSnapshot(sink: DataSink) {
+            sink[DiffDataKeys.DIFF_VIEWER] = controller.viewer
+        }
+
         // outline/17 R10: quiet rows fit the viewport, so it never scrolls sideways.
         override fun getScrollableTracksViewportWidth(): Boolean = quietRows || super.getScrollableTracksViewportWidth()
 
@@ -517,7 +526,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             override fun toggleLater(item: OutlineItem) = controller.toggleLater(item)
             override fun canComment(item: OutlineItem) = controller.canComment(item)
             override fun comment(item: OutlineItem) = controller.commentOn(item)
-        })
+        }, singleKeys = OutlineKeys::enabled)
         tree.accessibleContext.accessibleName = "Structural outline"
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
@@ -528,9 +537,24 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
                 if (e.keyCode == KeyEvent.VK_ENTER) selectedItem()?.let { controller.navigator.navigate(it); e.consume() }
+                // outline/31 R2: single keys, Shift+Space among them, while the setting is on.
+                val key = if (OutlineKeys.enabled()) OutlineKeys.of(e) else null
+                if (key != null) {
+                    runKey(key, e)
+                    e.consume()
+                    return
+                }
                 // The outline tree has no speed search, so Space only toggles the mark (outline/12 R2).
                 if (e.keyCode == KeyEvent.VK_SPACE) {
                     selectedItem()?.let { controller.toggleReviewed(it) }
+                    e.consume()
+                }
+            }
+
+            override fun keyTyped(e: KeyEvent) {
+                // outline/31 R6: a typed character, so every keyboard layout reaches it.
+                if (e.keyChar == OutlineKeys.HELP_CHAR && OutlineKeys.enabled()) {
+                    showKeys()
                     e.consume()
                 }
             }
@@ -757,7 +781,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         // outline/26 R28: `K for later` right after the reviewed count, or in its place.
         val progress = OutlineModel.reviewParts(count, reviewed.markable.size, reviewed.markable.count { it in reviewed.later })
             .ifEmpty { null }?.joinToString(" · ")
-        val shortcuts = REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
+        // outline/31 R9: the single keys in place of the actions' names and shortcuts while they are on.
+        val shortcuts = if (OutlineKeys.enabled()) OutlineKeys.statusHints() else REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
             val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id).ifEmpty { return@mapNotNull null }
             val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: return@mapNotNull null
             "$name $shortcut"
@@ -959,6 +984,34 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }
 
     /** Opens the label legend under [component], after which the notice never shows again (outline/20 R3, R10). */
+    /** Shows the `?` popup over the tree; a test seam (outline/31 R6). */
+    internal var keysShower: (JBPopup, JComponent) -> Unit = { popup, over -> popup.showInCenterOf(over) }
+
+    /** Runs one single key of outline/31 R2 as its action runs from the context menu (R3). */
+    private fun runKey(key: OutlineKeys.Key, event: KeyEvent) {
+        val manager = ActionManager.getInstance()
+        when (key) {
+            OutlineKeys.Key.LATER -> selectedItem()?.takeIf { controller.reviewed.nodesOf(it).isNotEmpty() }?.let(controller::toggleLater)
+            OutlineKeys.Key.EXPAND -> manager.tryToExecute(expandDeclarationAction, event, tree, KEYS_PLACE, true)
+            else -> key.actionId?.let(manager::getAction)?.let { manager.tryToExecute(it, event, tree, KEYS_PLACE, true) }
+        }
+    }
+
+    /** The `?` popup: every key and what it does (outline/31 R6). */
+    internal fun showKeys() {
+        val rows = OutlineKeys.help().joinToString("") { (key, text) ->
+            "<tr><td style='padding-right:16px'>${escape(text)}</td><td><b>${escape(key)}</b></td></tr>"
+        }
+        val label = JBLabel("<html><table>$rows</table></html>").apply { border = JBUI.Borders.empty(6, 10) }
+        val popup = JBPopupFactory.getInstance().createComponentPopupBuilder(label, null)
+            .setTitle(OutlineKeys.HELP_TITLE)
+            .setRequestFocus(false)
+            .setCancelOnClickOutside(true)
+            .setCancelKeyEnabled(true)
+            .createPopup()
+        keysShower(popup, tree)
+    }
+
     private fun showLegend(component: JComponent) {
         if (!SmartDiffSettings.getInstance().labelLegend) return
         legendShower(LabelLegend.popup(SmartDiffSettings.getInstance()), component)
@@ -1427,6 +1480,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val RELATIONSHIP_KIND_FILTER_ICON_PATH = "/icons/relationshipKindFilter.svg"
 
         /** The review navigation actions, their group in the context menu, and how long the last message stays (outline/16). */
+        /** The action place of the single keys (outline/31). */
+        const val KEYS_PLACE = "SmartDiffOutlineKeys"
         const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"
 
         /** The review-later actions, after "Unmark Reviewed" in the context menu (outline/26 R21). */

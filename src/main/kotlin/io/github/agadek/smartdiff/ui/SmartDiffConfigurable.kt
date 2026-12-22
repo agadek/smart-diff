@@ -197,6 +197,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                             .bindSelected(settings::reviewAcrossFiles)
                     }.enabledIf(reviewNavigation.selected)
                 }
+                // settings/01 R48, outline/31 R1.
+                row {
+                    toggle("Single-key review shortcuts in the outline")
+                        .bindSelected(settings::singleKeyReview)
+                        .comment("While the outline has the focus, Shift+Space, J, K, L, C, N and E run the review actions; ? lists them.")
+                }
                 row {
                     toggle("Find in the outline")
                         .bindSelected(settings::findInOutline)
