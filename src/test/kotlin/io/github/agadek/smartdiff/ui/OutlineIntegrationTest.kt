@@ -1001,7 +1001,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             listOf(
                 span(TextDiffType.MODIFIED.getMarkerColor(null)!!, "1 changed"),
                 span(TextDiffType.INSERTED.getMarkerColor(null)!!, "1 added"),
-                span(TextDiffType.DELETED.getMarkerColor(null)!!, "1 removed"),
+                span(REMOVED_COLOR, "1 removed"),
                 span(grey, "1 moved"),
                 span(grey, "1 formatting-only"),
             ).joinToString(" · ", "<html>", "</html>"),
@@ -1300,13 +1300,13 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         mark()
         assertEquals("it continues from the top", "method hello()  changed", panel.selectedItem()?.label)
         assertTrue(rows(outline).toString(), rows(outline).contains("  method bye()  added, reviewed"))
-        assertTrue(panel.statusLine.text, panel.statusLine.text.startsWith("<html>1 of 2 reviewed · "))
+        assertTrue(panel.statusLine.text, panel.statusLine.text.startsWith("<html>1/2 reviewed · "))
         mark()
         assertEquals("nothing left keeps the selection", "method hello()  changed, reviewed", panel.selectedItem()?.label)
         assertEquals("All changes reviewed", panel.statusLine.text)
         panel.stopStatusMessage()
         panel.updateStatusLine()
-        assertTrue(panel.statusLine.text, panel.statusLine.text.startsWith("<html>2 of 2 reviewed · "))
+        assertTrue(panel.statusLine.text, panel.statusLine.text.startsWith("<html>2/2 reviewed · "))
         assertSame("marking never compares again", before, (outline.state as OutlineState.Shown).result)
     }
 
@@ -1321,7 +1321,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         select(outline, "method hello()  changed")
         repeat(2) { perform("SmartDiff.MarkReviewedAndNext", outline) }
         assertEquals("All changes reviewed", panel.statusLine.text)
-        PlatformTestUtil.waitWithEventsDispatching("the message goes away", { panel.statusLine.text.startsWith("<html>2 of 2 reviewed") }, 10)
+        PlatformTestUtil.waitWithEventsDispatching("the message goes away", { panel.statusLine.text.startsWith("<html>2/2 reviewed") }, 10)
         assertTrue(balloons.isEmpty())
 
         outline.clearReviewedMarks()
@@ -1448,6 +1448,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
     fun `test outline 16 R12 R13 the status line shows progress and shortcuts`() {
         // outline/16-review-navigation R12, R13
+        // outline/31 R11: the Keymap shortcuts show while the single keys are off.
+        settings.singleKeyReview = false
         val engine = DelayedFallbackEngine()
         val disposable = Disposer.newDisposable(testRootDisposable)
         ExtensionTestUtil.maskExtensions(ComparisonEngineFactory.EP_NAME, listOf(factory(engine)), disposable)
@@ -1474,8 +1476,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("only the shortcuts with nothing reviewed", expected().joinToString(" · "), line.accessibleContext.accessibleName)
         select(outline, "method hello()  changed")
         outline.markSelected(true)
-        assertTrue(outline.panel.summary.text.endsWith("1 of 2 reviewed"))
-        assertEquals((listOf("1 of 2 reviewed") + expected()).joinToString(" · "), line.accessibleContext.accessibleName)
+        assertTrue(outline.panel.summary.text.endsWith("1/2 reviewed"))
+        assertEquals((listOf("1/2 reviewed") + expected()).joinToString(" · "), line.accessibleContext.accessibleName)
 
         val keymap = KeymapManager.getInstance().activeKeymap
         val own = KeyboardShortcut(KeyStroke.getKeyStroke("control shift F12"), null)
@@ -1547,8 +1549,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             assertEquals("extracted target from source", step("SmartDiff.PreviousChange"))
         }
         assertEquals("marking the relationship marks both its declarations", "method other()", step("SmartDiff.MarkReviewedAndNext"))
-        assertEquals("<html>2 of 3 reviewed", panel.statusLine.text.substringBefore(" · "))
-        assertEquals("extracted target from source, reviewed", render(outline) { it.kind == ItemKind.RELATIONSHIP }.second.getCharSequence(false).toString().replace("  ", ", "))
+        assertEquals("<html>2/3 reviewed", panel.statusLine.text.substringBefore(" · "))
+        assertEquals("$REVIEWED_MARK extracted target from source", render(outline) { it.kind == ItemKind.RELATIONSHIP }.second.getCharSequence(false).toString().replace("  ", ", "))
         step("SmartDiff.MarkReviewedAndNext")
         assertEquals("All changes reviewed", panel.statusLine.text)
     }
@@ -1596,7 +1598,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         // outline/16-review-navigation R4, R20
         val outline = mixedOutline()
         assertEquals("nothing is hidden", "All changes reviewed", markAllShown(outline))
-        assertTrue(outline.panel.summary.text.endsWith("4 of 4 reviewed"))
+        assertTrue(outline.panel.summary.text.endsWith("4/4 reviewed"))
 
         fun hide(types: Set<ChangeType>, reviewed: Boolean = false) {
             outline.clearReviewedMarks()
@@ -1700,7 +1702,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse("the field starts closed", panel.findPanel.isVisible)
         select(shown.outline, "method close()  changed")
 
-        for (key in listOf('t', 'l', 's')) {
+        // outline/31 R2: letters the single review keys do not use.
+        for (key in listOf('t', 'w', 's')) {
             val code = KeyEvent.getExtendedKeyCodeForChar(key.code)
             panel.tree.keyListeners.forEach {
                 it.keyPressed(KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, code, key))
@@ -1863,7 +1866,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         // A shown row keeps the rows the field hides: marking the container still marks all its changes.
         assertEquals("class Server", panel.selectedItem()?.title)
         outline.markSelected(true)
-        assertTrue(panel.summary.text, panel.summary.text.endsWith("3 of 3 reviewed"))
+        assertTrue(panel.summary.text, panel.summary.text.endsWith("3/3 reviewed"))
     }
 
     fun `test outline 18 R12 a new result is filtered again`() {
@@ -1919,7 +1922,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse("no change row is shown", panel.statusLine.isVisible)
         perform(panel.findCloseAction)
         assertTrue(panel.statusLine.isVisible)
-        assertEquals("<html>2 of 3 reviewed", panel.statusLine.text.substringBefore(" · "))
+        assertEquals("<html>2/3 reviewed", panel.statusLine.text.substringBefore(" · "))
         assertEquals("every row counts again", "method close()", step("SmartDiff.MarkReviewedAndNext"))
 
         settings.hideReviewed = true
@@ -2026,6 +2029,77 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                 }
             }
         }
+    }
+
+    fun `test outline 31 R2 R3 R11 R12 single keys run the review actions in the tree`() {
+        // outline/31-outline-review-keys R2, R3, R11, R12
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        fun press(code: Int, modifiers: Int = 0) {
+            val event = KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), modifiers, code, KeyEvent.CHAR_UNDEFINED)
+            panel.tree.keyListeners.forEach { it.keyPressed(event) }
+        }
+        fun selected() = panel.selectedItem()?.label
+        select(outline, "method hello()  changed")
+
+        press(KeyEvent.VK_J)
+        assertEquals("J goes to the next change", "method bye()  added", selected())
+        press(KeyEvent.VK_K)
+        assertEquals("K goes to the previous change", "method hello()  changed", selected())
+        press(KeyEvent.VK_L)
+        assertEquals("L flags the row", "method hello()  changed, review later", selected())
+        press(KeyEvent.VK_L)
+        assertEquals("L again takes the flag off", "method hello()  changed", selected())
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("Shift+Space marks and moves on", "method bye()  added", selected())
+        assertTrue(panel.summary.text, panel.summary.text.endsWith("1/2 reviewed"))
+        press(KeyEvent.VK_J, java.awt.event.InputEvent.CTRL_DOWN_MASK)
+        assertEquals("with Ctrl, J runs nothing", "method bye()  added", selected())
+
+        settings.reviewNavigation = false
+        press(KeyEvent.VK_K)
+        assertEquals("K does nothing while its action is hidden", "method bye()  added", selected())
+        // outline/31 R12: without review navigation, Shift+Space toggles the mark as Space does.
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("method bye()  added, reviewed", selected())
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("method bye()  added", selected())
+        settings.reviewNavigation = true
+
+        settings.singleKeyReview = false
+        press(KeyEvent.VK_L)
+        assertEquals("off, L does nothing", "method bye()  added", selected())
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("off, Shift+Space toggles the mark as before", "method bye()  added, reviewed", selected())
+    }
+
+    fun `test outline 31 R6 R9 R10 the keys popup and the status line hints`() {
+        // outline/31-outline-review-keys R6, R9, R10
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val line = panel.statusLine
+        assertTrue(line.isVisible)
+        assertEquals("the single keys in one short line", OutlineKeys.statusHints().joinToString(" · "), line.accessibleContext.accessibleName)
+        assertFalse("no action names", line.accessibleContext.accessibleName.contains("Next Change"))
+
+        val popups = mutableListOf<com.intellij.ui.popup.AbstractPopup>()
+        panel.keysShower = { popup, over ->
+            popups += popup as com.intellij.ui.popup.AbstractPopup
+            assertSame("over the tree", panel.tree, over)
+        }
+        val typed = KeyEvent(panel.tree, KeyEvent.KEY_TYPED, System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED, '?')
+        panel.tree.keyListeners.forEach { it.keyTyped(typed) }
+        val popup = popups.single()
+        val text = UIUtil.findComponentsOfType(popup.content, javax.swing.JLabel::class.java).joinToString { it.text }
+        assertTrue(text, text.contains(OutlineKeys.Key.MARK_AND_NEXT.text) && text.contains("Review later"))
+        assertTrue("Esc closes it", popup.isCancelKeyEnabled)
+        popup.cancel()
+
+        settings.singleKeyReview = false
+        panel.updateStatusLine()
+        assertTrue("off, the Keymap shortcuts again", line.accessibleContext.accessibleName.startsWith("Mark Reviewed and Go to Next Unreviewed"))
+        panel.tree.keyListeners.forEach { it.keyTyped(typed) }
+        assertEquals("off, ? opens nothing", 1, popups.size)
     }
 
     fun `test outline 20 R3 the legend opens and closes`() {
@@ -2384,8 +2458,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         val shownState = awaitResult(outline) { state -> labels(state.items).any { it.contains("usages renamed") } }
         assertNull("the resolving note is gone when the pass finishes", shownState.usageNote)
-        assertEquals("1 rename candidate · 1 usages renamed", outline.panel.summary.text)
-        assertTrue(rows(outline).any { it.contains("method total → sum()  rename candidate, 1 usage") })
+        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.text)
+        assertTrue(rows(outline).any { it.contains("method total → sum()  renamed, 1 usage") })
         assertTrue(rows(outline).any { it.contains("method twice()  usages renamed") })
         assertFalse("the clipboard note is not shown", outline.panel.usageNote.isVisible)
     }
@@ -2472,7 +2546,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHidden(ChangeType.CHANGED, true)
 
         assertTrue(rows(outline).any { it.contains("method twice()  usages renamed") })
-        assertEquals("1 rename candidate · 1 usages renamed", outline.panel.summary.text)
+        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.text)
     }
 
     fun `test relationships 04 R2 replacing the model keeps the selection`() {
@@ -2492,7 +2566,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         release.countDown()
 
         awaitResult(outline) { state -> labels(state.items).any { it.contains("usages renamed") } }
-        assertEquals("method total → sum()  rename candidate, 1 usage", outline.panel.selectedItem()?.label)
+        assertEquals("method total → sum()  renamed, 1 usage", outline.panel.selectedItem()?.label)
     }
 
     fun `test relationships 04 R11 selecting the rename frames every grouped usage`() {
@@ -2502,7 +2576,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val outline = shown.outline
         awaitResult(outline) { state -> labels(state.items).any { it.contains("usages renamed") } }
 
-        select(outline, "method total → sum()  rename candidate, 1 usage")
+        select(outline, "method total → sum()  renamed, 1 usage")
 
         val oldStart = USAGE_OLD.indexOf("total() * 2")
         val newStart = USAGE_NEW.indexOf("sum() * 2")
@@ -2732,7 +2806,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         outline.setOutlineView(OutlineView.CONTAINER_TREE)
         assertTrue("the container tree does not add usage colours", outline.usageHighlights.shown.isEmpty())
-        assertEquals("the container tree is back", "method total → sum()  rename candidate, 1 usage", rows(outline).single { it.contains("rename candidate") }.trimStart())
+        assertEquals("the container tree is back", "method total → sum()  renamed, 1 usage", rows(outline).single { it.contains("renamed, 1 usage") }.trimStart())
     }
 
     fun `test relationships 06 R13 R14 the change filter and the kind filter work in the refactorings view`() {
@@ -2752,7 +2826,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHiddenRelationshipKind(RelationshipKind.RENAME, true)
 
         assertFalse("the hidden rename row is gone", rows(outline).any { it.trimStart().startsWith("rename total") })
-        assertTrue("the hidden relationship leaves its declaration in Other changes", rows(outline).any { it.contains("method total → sum()  rename candidate, 1 usage") })
+        assertTrue("the hidden relationship leaves its declaration in Other changes", rows(outline).any { it.contains("method total → sum()  renamed, 1 usage") })
         assertTrue("the grouped usage stays", rows(outline).any { it.contains("method twice()  usages renamed") })
 
         outline.setHiddenRelationshipKind(RelationshipKind.RENAME, false)
@@ -3127,7 +3201,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         mark.actionPerformed(TestActionEvent.createTestEvent(mark))
         select(outline, "method bye()  added")
         mark.actionPerformed(TestActionEvent.createTestEvent(mark))
-        assertEquals("1 changed · 1 added · 2 of 2 reviewed", outline.panel.summary.text)
+        assertEquals("1 changed · 1 added · 2/2 reviewed", outline.panel.summary.text)
 
         val clear = outline.panel.clearReviewedAction
         val event = TestActionEvent.createTestEvent(clear)
@@ -3187,8 +3261,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         perform(panel.markReviewedAction)
         panel.stopStatusMessage()
         panel.updateStatusLine()
-        assertTrue("it follows the reviewed count: ${panel.statusLine.text}", panel.statusLine.text.startsWith("<html>1 of 2 reviewed · 1 for later"))
-        assertTrue(panel.summary.text, panel.summary.text.contains("1 of 2 reviewed · 1 for later"))
+        assertTrue("it follows the reviewed count: ${panel.statusLine.text}", panel.statusLine.text.startsWith("<html>1/2 reviewed · 1 for later"))
+        assertTrue(panel.summary.text, panel.summary.text.contains("1/2 reviewed · 1 for later"))
 
         select(outline, "method hello()  changed, review later")
         perform(OutlinePanel.REMOVE_REVIEW_LATER_ACTION, outline)
@@ -3309,7 +3383,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         mark.actionPerformed(TestActionEvent.createTestEvent(mark))
         select(outline, "method b()  changed")
         mark.actionPerformed(TestActionEvent.createTestEvent(mark))
-        assertEquals("2 changed · 2 of 2 reviewed", outline.panel.summary.text)
+        assertEquals("2 changed · 2/2 reviewed", outline.panel.summary.text)
 
         val document = shown.viewer.editor2.document
         WriteCommandAction.runWriteCommandAction(project) {
@@ -3317,7 +3391,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             document.replaceString(start, start + "int a() { return 3; }".length, "int a() { return 9; }")
         }
 
-        awaitResult(outline) { it.summary == "2 changed · 1 of 2 reviewed" }
+        awaitResult(outline) { it.summary == "2 changed · 1/2 reviewed" }
         assertFalse("the edited declaration lost its mark", rows(outline).any { it == "  method a()  changed, reviewed" })
         assertTrue("the other mark stays: ${rows(outline)}", rows(outline).any { it == "  method b()  changed, reviewed" })
     }
@@ -3341,7 +3415,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val second = open(request()).awaitResult()
 
         assertTrue("the mark survived closing the diff: ${rows(second)}", rows(second).any { it == "  method hello()  changed, reviewed" })
-        assertEquals("1 changed · 1 added · 1 of 2 reviewed", second.panel.summary.text)
+        assertEquals("1 changed · 1 added · 1/2 reviewed", second.panel.summary.text)
     }
 
     fun `test outline 13 R7 clicking a marker selects the row`() {

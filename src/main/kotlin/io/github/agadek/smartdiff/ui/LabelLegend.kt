@@ -59,7 +59,7 @@ internal object LabelLegend {
     fun entries(settings: SmartDiffSettings): List<Entry> =
         Tag.entries.map { tag(it, settings) } +
             Entry(
-                ReviewedLabel, listOf(RowLabel(REVIEWED_LABEL, SimpleTextAttributes.GRAYED_ATTRIBUTES)),
+                ReviewedLabel, listOf(RowLabel(REVIEWED_MARK, SimpleTextAttributes.GRAYED_ATTRIBUTES)),
                 "You marked this change as reviewed, and its text has not changed since.", "Reviewed mark",
             ) +
             Entry(
@@ -76,6 +76,7 @@ internal object LabelLegend {
             Tag.REMOVED -> "The declaration is only on the old side." to "Removed"
             Tag.UNCERTAIN -> "Which declaration of the other side this one belongs to is not clear, so no guess is made." to "Uncertain"
             Tag.RENAME_CANDIDATE -> "A removed and an added declaration with similar content, shown as one; the pairing may be wrong." to "Rename candidate"
+            Tag.RENAMED -> "A rename candidate whose uses in the file follow the new name, which confirms the pairing." to "Renamed"
             Tag.MOVED -> "The declaration is in another container, or in another place among its siblings." to "Moved"
             Tag.CHANGED -> "The declaration's own source differs in more than formatting." to "Changed"
             Tag.FORMATTING_ONLY -> "Only whitespace the language ignores differs." to "Formatting-only"

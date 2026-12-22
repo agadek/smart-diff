@@ -33,7 +33,8 @@ The outline and the Changes tree use one set of [labels](../GLOSSARY.md#label). 
 | comment-only | Opt-in, outline only: only comments, and possibly formatting, differ; otherwise the declaration is changed ([outline/11](outline/11-comment-only-changes.md)) | comment-only | yes, while the option is on |
 | rewrite-only | Opt-in, outline only: only rewrites an enabled equivalence rule names, and possibly formatting, differ; otherwise the declaration is changed ([declarations/08](declarations/08-equivalence-rules.md)) | rewrite-only | yes, while the option is on |
 | extraction | An added declaration linked to code removed from a changed declaration | extracted, not added | as added |
-| rename candidate | A removed and an added declaration paired by similar content; with grouped usages, `rename total → sum  rename candidate, 12 usages` | rename candidate | never |
+| rename candidate | A removed and an added declaration paired by similar content, with no grouped usage to confirm the pairing | rename candidate | never |
+| renamed | A rename candidate whose grouped usages confirm the pairing, such as `method total → sum()  renamed, 12 usages` ([relationships/04](relationships/04-rename-grouping.md) R25) | renamed | never |
 | usages renamed | A declaration whose only changes are usages renamed with it | usages renamed | never; a declaration with grouped usages is also never hidden |
 | uncertain | The counterpart cannot be determined unambiguously | uncertain | never |
 | unanalyzed | The content could not be classified, though presence and kind are known | unanalyzed | never |
@@ -111,7 +112,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [09 Outline minimum width](outline/09-outline-minimum-width.md) | implemented, 2026-11-14 |
 | [10 Outline settings button](outline/10-outline-settings-button.md) | implemented, 2026-11-15 |
 | [11 Comment-only changes](outline/11-comment-only-changes.md) | implemented, 2026-11-16 |
-| [12 Reviewed marks](outline/12-reviewed-marks.md) | implemented, 2026-11-16 |
+| [12 Reviewed marks](outline/12-reviewed-marks.md) | implemented, 2026-11-16; amended with the check mark, implemented 2026-12-22 |
 | [13 Moved-code markers](outline/13-moved-code-markers.md) | implemented, 2026-11-16 |
 | [14 Expand to declaration](outline/14-expand-to-declaration.md) | implemented, 2026-11-16 |
 | [15 Compact outline header](outline/15-compact-outline-header.md) | implemented, 2026-11-30 |
@@ -123,18 +124,20 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [21 Review across files](outline/21-review-across-files.md) | implemented, 2026-12-03 |
 | [22 Old and new signature](outline/22-old-and-new-signature.md) | implemented, 2026-12-08 |
 | [23 Riskiest changes first](outline/23-riskiest-changes-first.md) | implemented, 2026-12-09 |
-| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13 |
-| [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13; amended with import-only file region changes, implemented 2026-12-15 |
+| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13; R15 implemented 2026-12-22 |
+| [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13; amended with import-only file region changes, implemented 2026-12-15; amended with the `imports` title, implemented 2026-12-22 |
 | [26 Review buttons](outline/26-review-buttons.md) | implemented, 2026-12-15 |
 | [27 Comment on a change](outline/27-comment-on-a-change.md) | implemented, 2026-12-14 |
 | [28 Comment marks in the outline](outline/28-comment-marks.md) | implemented, 2026-12-14 |
 | [29 Review thread details in the outline](outline/29-review-thread-details.md) | implemented, 2026-12-21 |
+| [30 Changes inside quiet declarations](outline/30-changes-inside-quiet-declarations.md) | implemented, 2026-12-22 |
+| [31 Review keys in the outline](outline/31-outline-review-keys.md) | implemented, 2026-12-22 |
 
 ## Changes tree
 
 | Feature | Status |
 | --- | --- |
-| [01 Changes tree summary](changes-tree/01-changes-tree-summary.md) | implemented, 2026-10-22 |
+| [01 Changes tree summary](changes-tree/01-changes-tree-summary.md) | implemented, 2026-10-22; R15 to R18 implemented 2026-12-22 |
 | [02 Declarations in the Changes tree](changes-tree/02-changes-tree-declarations.md) | implemented, 2026-11-01; R23 implemented 2026-12-22 |
 | [03 Coverage and scale](changes-tree/03-coverage-and-scale.md) | implemented, 2026-11-04 |
 | [04 Hide and filter](changes-tree/04-hide-and-filter.md) | implemented, 2026-11-06 |
@@ -142,7 +145,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [06 Summaries for added and deleted files](changes-tree/06-added-deleted-file-summaries.md) | implemented, 2026-11-15 |
 | [07 Summaries in the Git log and pull requests](changes-tree/07-review-tree-summaries.md) | implemented, 2026-11-17 |
 | [08 Generated files](changes-tree/08-generated-files.md) | implemented, 2026-11-30; R13 amended and R21 to R24 added 2026-12-03 |
-| [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30 |
+| [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30; amended with the check mark, implemented 2026-12-22 |
 | [10 Copy the structural summary](changes-tree/10-copy-summary.md) | implemented, 2026-11-30 |
 | [11 Refactorings for commit messages](changes-tree/11-refactorings-for-commit-messages.md) | implemented, 2026-12-14 |
 | [12 Refactoring-only commits](changes-tree/12-refactoring-only-commits.md) | implemented, 2026-12-15; R10 waits for import-only changes in outline/25 |
@@ -154,6 +157,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [01 Settings page](settings/01-settings-page.md) | implemented, 2026-10-22 |
 | [02 Setting help](settings/02-setting-help.md) | implemented, 2026-12-01 |
 | [03 Setting help examples](settings/03-setting-help-examples.md) | implemented, 2026-12-01 |
+| [04 Settings pages](settings/04-settings-pages.md) | implemented, 2026-12-22 |
 
 ## Platform
 
@@ -171,6 +175,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [04 Merge outline in the merge window](merge/04-merge-window.md) | implemented, 2026-10-31 |
 | [05 Scala merges and merge fixtures](merge/05-scala-merges.md) | implemented, 2026-11-01 |
 | [06 Merge validation](merge/06-merge-validation.md) | implemented, 2026-11-02 |
+| [07 Conflict marks in the merge outline](merge/07-conflict-marks.md) | implemented, 2026-12-22 |
 
 ## Relationships
 
@@ -179,9 +184,9 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [01 Relationship benchmark](relationships/01-relationship-benchmark.md) | implemented, 2026-11-02 (usage labels and R44 with 04) |
 | [02 Relationship model](relationships/02-relationship-model.md) | implemented, 2026-11-04 (reference evidence with 04) |
 | [03 Relationship matching](relationships/03-relationship-matching.md) | implemented, 2026-11-04; R21 2026-11-23; R22, R23 2026-12-21 |
-| [04 Rename grouping](relationships/04-rename-grouping.md) | implemented, 2026-11-28 |
+| [04 Rename grouping](relationships/04-rename-grouping.md) | implemented, 2026-11-28; R25 implemented 2026-12-22 |
 | [05 Inlining detection](relationships/05-inlining-detection.md) | implemented, 2026-11-08; R21 2026-11-23 |
-| [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09 |
+| [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09; R21 implemented 2026-12-22 |
 | [07 Relationship validation](relationships/07-relationship-validation.md) | implemented, 2026-11-19 |
 | [08 Moves inside declarations](relationships/08-moves-inside-declarations.md) | implemented, 2026-11-23; R22 and R23 amended and R29 and R30 added 2026-11-30 |
 | [09 Moves across files](relationships/09-moves-across-files.md) | implemented, 2026-12-04 |

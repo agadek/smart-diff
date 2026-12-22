@@ -120,4 +120,12 @@ class RiskOrderTest {
         assertTrue(sorted[0].reviewed)
         assertEquals(listOf("c", "b"), titles(sorted[0].children))
     }
+
+    @Test
+    fun `R3 a confirmed rename is quiet and a rename candidate is a behaviour change`() {
+        // outline/23-riskiest-changes-first R3, relationships/04-rename-grouping R25
+        fun row(title: String, vararg tags: Tag) = OutlineItem(ItemKind.CHANGE, title, tags.toList())
+        val sorted = RiskOrder.sort(listOf(row("renamed()", Tag.RENAMED), row("moved()", Tag.MOVED), row("candidate()", Tag.RENAME_CANDIDATE), row("both()", Tag.RENAMED, Tag.CHANGED)))
+        assertEquals(listOf("candidate()", "both()", "renamed()", "moved()"), titles(sorted))
+    }
 }

@@ -1,6 +1,6 @@
 # Labels in the code: details
 
-Status: implemented, 2026-12-13
+Status: implemented, 2026-12-13; R15 implemented 2026-12-22
 
 **Feature:** [Labels in the code](24-labels-in-the-code.md)
 
@@ -26,7 +26,13 @@ For PSI languages a declaration's range starts at its doc comment or its first a
 
 Each label is an after-line-end inlay, `editor.inlayModel.addAfterLineEndElement(lineEndOffset, true, CodeLabelRenderer(text))`, at the end offset of the header line (R5). An inlay is not document text, so it cannot be selected, copied or edited, and the document and the line numbers stay the same (R8). `CodeLabelRenderer` is an `EditorCustomElementRenderer`: its width is the text's width in the editor's plain font plus a gap of two spaces' width before it; it paints the text in the foreground of the scheme's `DefaultLanguageHighlighterColors.INLAY_TEXT_WITHOUT_BACKGROUND` attributes, or the scheme's line-number colour when that is not set, so it follows the theme (R9), with the editor's own font, so it scales with the editor on high-density screens. Inlays take no part in the markup model, so the gutter icons, the scrollbar marks and the diff highlights stay the same (R12). With the setting off `CodeLabels.clear()` disposes every inlay it added and adds none (R13). A viewer that is not a `TwosideTextDiffViewer` gets no labels.
 
-Platform APIs used (`InlayModel.addAfterLineEndElement`, `EditorCustomElementRenderer`, `DefaultLanguageHighlighterColors.INLAY_TEXT_WITHOUT_BACKGROUND`) are public.
+### Narrow editors (R15)
+
+Side-by-side panes are often narrower than a header line and its label, so an after-line-end label would be cut off at the editor's edge, such as `rename cand`. When `CodeLabels.add` places a label it compares the x of the header line's end (`editor.offsetToXY(lineEnd).x`) plus the label's width with the width of the editor's visible area (`CodeLabels.fits`). A label that fits stays an after-line-end inlay; one that does not becomes a block inlay above the header line, `addBlockElement(lineStart, false, true, 0, CodeLabelBlockRenderer(text, indent))`, drawn with the same font and colour and indented by the x of the line's first non-whitespace character, so it reads as part of that declaration. Horizontal scrolling does not change the choice, since it compares against the visible width from the line's start. `CodeLabels` listens to each editor's visible area while labels are shown and places them again when its width changes, so a widened pane brings the labels back after their lines; a height or scroll change does nothing. An editor that is not laid out yet has a visible width of 0 and keeps every label after its line. `clear()` removes the listeners with the inlays.
+
+Removing or adding a label can change an editor's visible area, which fires the width listener while `CodeLabels` is still replacing the labels. Before 2026-12-22 that call came back into `show` and `clear` while `clear` was iterating its inlay list: the iteration failed with a `ConcurrentModificationException` and the labels being replaced stayed beside the new ones, so every label showed twice. `CodeLabels` now ignores a call that comes back while it is updating, removes its width listeners before it disposes the inlays, and disposes a copy of the list.
+
+Platform APIs used (`InlayModel.addAfterLineEndElement`, `InlayModel.addBlockElement`, `VisibleAreaListener`, `EditorCustomElementRenderer`, `DefaultLanguageHighlighterColors.INLAY_TEXT_WITHOUT_BACKGROUND`) are public.
 
 ## Tests
 
@@ -39,4 +45,5 @@ Platform APIs used (`InlayModel.addAfterLineEndElement`, `EditorCustomElementRen
 | R10 | `CodeLabelsEditorTest` `test outline 24 R10 the refactorings view shows the same labels` |
 | R11 | `CodeLabelsEditorTest` `test outline 24 R11 an edit removes the labels` |
 | R13, R14 | `CodeLabelsEditorTest` `test outline 24 R13 R14 the setting off removes the labels without comparing again` |
+| R15 | `CodeLabelsTest` `test outline 24 R15 a label that runs past the visible width goes above its line`; `CodeLabelsEditorTest` `test outline 24 R6 R15 placing the labels again while they are removed shows each label once`; manual check: a side-by-side diff at laptop width shows `rename candidate` above `displayName()`, and widening the window moves it back after the line |
 | R9 | Manual check: the README demo diff in the light and dark themes and at 200 % scale |

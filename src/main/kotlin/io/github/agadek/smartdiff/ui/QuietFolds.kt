@@ -91,7 +91,7 @@ internal class QuietFolds(private val viewer: FrameDiffTool.DiffViewer) {
 
     companion object {
         /** The labels that leave a declaration foldable (R5). */
-        val FOLDABLE_TAGS: Set<Tag> = setOf(Tag.MOVED, Tag.FORMATTING_ONLY, Tag.COMMENT_ONLY, Tag.REWRITE_ONLY, Tag.RENAME_CANDIDATE)
+        val FOLDABLE_TAGS: Set<Tag> = setOf(Tag.MOVED, Tag.FORMATTING_ONLY, Tag.COMMENT_ONLY, Tag.REWRITE_ONLY, Tag.RENAME_CANDIDATE, Tag.RENAMED)
 
         /**
          * The foldable declarations among [items], children included, in the order the rows are listed; inside a

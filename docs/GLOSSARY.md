@@ -155,6 +155,11 @@ _Avoid_: option, possible match
 A removed and an added declaration of the same kind with similar content, shown as one declaration whose name changed, such as `method total → sum()`. The pairing may be wrong, so it is always shown.
 _Avoid_: rename, renamed declaration
 
+### Renamed
+
+The label of a rename candidate whose usages in the file resolve to its old name on the old side and its new name on the new side, which confirms the pairing.
+_Avoid_: confirmed rename, rename candidate (for a confirmed one)
+
 ## Change kinds
 
 ### Added
@@ -297,7 +302,7 @@ _Avoid_: three-way diff, 3-pane diff
 ### Changed on both sides
 
 A base declaration that each side changed. It is where a merge is most likely to need the reviewer's attention, whether or not the merge window shows a conflict there.
-_Avoid_: conflict, conflicting declaration
+_Avoid_: conflict, conflicting declaration (a [conflicting declaration](#conflicting-declaration) is one that holds a conflict)
 
 ### Same change on both sides
 
@@ -308,6 +313,16 @@ _Avoid_: duplicate change, identical conflict
 
 A declaration changed on both sides with no conflict of the merge window inside it.
 _Avoid_: auto-merged, safe merge
+
+### Conflicting declaration
+
+The innermost declaration of a merge that holds a conflict of the merge window.
+_Avoid_: conflicted method, clash
+
+### Resolved conflict
+
+A conflict of the merge window whose lines in the result pane now hold one side's version, or both sides' versions one after the other.
+_Avoid_: fixed conflict, merged conflict
 
 ## Relationships
 
@@ -410,7 +425,7 @@ _Avoid_: import noise, import diff
 
 ### Behaviour change
 
-A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, formatting-only, comment-only and rewrite-only changes are not.
+A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, renamed, formatting-only, comment-only and rewrite-only changes are not.
 _Avoid_: risky change, real change
 
 ### Change type

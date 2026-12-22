@@ -1,10 +1,14 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import com.intellij.ui.TitledSeparator
+import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBCheckBox
+import com.intellij.util.ui.ThreeStateCheckBox
 import com.intellij.util.ui.UIUtil
+import io.github.agadek.smartdiff.engine.api.EquivalenceRule
+import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import javax.swing.JComponent
 
@@ -32,7 +36,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
 
     fun `test engines 04 R1 R21 the checkbox is on by default and is stored`() {
         // engines/04-moved-lines R1, R21
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -49,7 +53,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
 
         settings.loadState(SmartDiffSettings.SettingsState().apply { compareLinesWithoutEngine = false })
-        val reopened = SmartDiffConfigurable()
+        val reopened = AllSettingsPages()
         try {
             val panel = reopened.createComponent()!!
             reopened.reset()
@@ -59,17 +63,15 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 15 R1 the compact header checkbox is in the Interface group and is stored`() {
+    fun `test outline 15 R1 the compact header checkbox is on by default and stored`() {
         // outline/15-compact-outline-header R1; settings/01-settings-page R29
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
             val box = findBox(panel, "Compact outline header")
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
-            val separators = UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).map { it.text }
-            assertTrue("the Interface group comes before the engines: $separators", separators.indexOf("Interface") in 0 until separators.indexOf("Default Comparison Engine"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -80,7 +82,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
 
         settings.loadState(SmartDiffSettings.SettingsState().apply { compactOutlineHeader = false })
-        val reopened = SmartDiffConfigurable()
+        val reopened = AllSettingsPages()
         try {
             val panel = reopened.createComponent()!!
             reopened.reset()
@@ -90,16 +92,15 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 17 R1 the quieter rows checkbox is in the Interface group and is stored`() {
+    fun `test outline 17 R1 the quieter rows checkbox is on by default and stored`() {
         // outline/17-quieter-outline-rows R1; settings/01-settings-page R31
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
             val box = findBox(panel, "Quieter outline rows")
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
-            assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
             assertEquals("the settings are in task order", boxes.indexOf("Compact outline header") + 1, boxes.indexOf("Quieter outline rows"))
 
@@ -112,19 +113,15 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 16 R1 the review navigation checkbox is in the Interface group and is stored`() {
+    fun `test outline 16 R1 the review navigation checkbox is on by default and stored`() {
         // outline/16-review-navigation R1; settings/01-settings-page R30
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
             val box = findBox(panel, "Review navigation in the outline")
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
-            assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
-            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            val first = boxes.indexOf("Compact outline header")
-            assertEquals(listOf("Compact outline header", "Quieter outline rows", "Review navigation in the outline"), boxes.subList(first, first + 3))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -135,18 +132,15 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 18 R1 the find checkbox is in the Interface group and is stored`() {
+    fun `test outline 18 R1 the find checkbox is on by default and stored`() {
         // outline/18-find-in-outline R1; settings/01-settings-page R32
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
             val box = findBox(panel, "Find in the outline")
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
-            assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
-            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals("the settings are in order", boxes.indexOf("Review navigation in the outline") + 3, boxes.indexOf("Find in the outline"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -159,7 +153,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
 
     fun `test outline 16 R21 the hidden changes checkbox follows review navigation`() {
         // outline/16-review-navigation R21; settings/01-settings-page R36
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -188,7 +182,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
 
     fun `test outline 21 R1 the checkbox is under review navigation and is stored`() {
         // outline/21-review-across-files R1; settings/01-settings-page R37
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -217,18 +211,15 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 23 R1 the behaviour changes first checkbox is in the Interface group, off and stored`() {
+    fun `test outline 23 R1 the behaviour changes first checkbox, off and stored`() {
         // outline/23-riskiest-changes-first R1; settings/01-settings-page R40
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
             val box = findBox(panel, "List behaviour changes first")
             assertFalse("the checkbox starts off", box.isSelected)
             assertFalse(configurable.isModified)
-            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals("after the legend", boxes.indexOf("Show label legend and first-run hint") + 1, boxes.indexOf("List behaviour changes first"))
-            assertTrue("before the relationship markers", boxes.indexOf("List behaviour changes first") < boxes.indexOf("Group relationship markers in the editor gutter"))
 
             box.isSelected = true
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -239,21 +230,15 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test changes-tree 12 R18 the checkbox is in the Interface group`() {
+    fun `test changes-tree 12 R18 the checkbox is on its page`() {
         // changes-tree/12-refactoring-only-commits R18; settings/01-settings-page R45
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
             val box = findBox(panel, "Mark refactoring-only commits in the Git log")
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
-            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals(
-                "after the review thread details checkbox (settings/01 R45, R46)",
-                boxes.indexOf("Show review thread details in the outline") + 1,
-                boxes.indexOf("Mark refactoring-only commits in the Git log"),
-            )
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -264,9 +249,9 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 28 R1 the checkbox is in the Interface group`() {
+    fun `test outline 28 R1 the checkbox is on its page`() {
         // outline/28-comment-marks R1; settings/01-settings-page R44
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -291,7 +276,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
 
     fun `test outline 29 R1 R2 the checkbox follows the comment marks checkbox`() {
         // outline/29-review-thread-details R1, R2; settings/01-settings-page R46
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -320,21 +305,42 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 26 R1 the checkbox is in the Interface group`() {
+    fun `test outline 31 R1 the single-key checkbox is on the Review page after review navigation and is stored`() {
+        // outline/31-outline-review-keys R1; settings/01-settings-page R48; settings/04-settings-pages R4
+        val configurable = ReviewSettingsPage()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Single-key review shortcuts in the outline")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(
+                "after the next file checkbox",
+                boxes.indexOf("Continue review navigation in the next file") + 1,
+                boxes.indexOf("Single-key review shortcuts in the outline"),
+            )
+            findBox(panel, "Review navigation in the outline").isSelected = false
+            assertTrue("not tied to review navigation", box.isEnabled)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.singleKeyReview)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 26 R1 the checkbox is on its page`() {
         // outline/26-review-buttons R1; settings/01-settings-page R43
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
             val box = findBox(panel, "Show review buttons on changes")
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
-            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals(
-                "after the fold checkbox",
-                boxes.indexOf("Fold quiet declarations in the code") + 1,
-                boxes.indexOf("Show review buttons on changes"),
-            )
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -345,9 +351,9 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 25 R1 the checkbox is in the Interface group`() {
+    fun `test outline 25 R1 the checkbox is on its page`() {
         // outline/25-fold-quiet-declarations R1; settings/01-settings-page R42
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -370,21 +376,15 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 24 R1 the checkbox is in the Interface group`() {
+    fun `test outline 24 R1 the checkbox is on its page`() {
         // outline/24-labels-in-the-code R1; settings/01-settings-page R41
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
             val box = findBox(panel, "Show change labels in the code")
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
-            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals(
-                "after the behaviour changes first checkbox",
-                boxes.indexOf("List behaviour changes first") + 1,
-                boxes.indexOf("Show change labels in the code"),
-            )
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -395,18 +395,15 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 20 R1 the legend checkbox is in the Interface group and is stored`() {
+    fun `test outline 20 R1 the legend checkbox is on by default and stored`() {
         // outline/20-label-legend R1, R10; settings/01-settings-page R34
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
             val box = findBox(panel, "Show label legend and first-run hint")
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
-            assertEquals("one Interface group", 1, UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).count { it.text == "Interface" })
-            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals("the settings are in order", boxes.indexOf("Find in the outline") + 1, boxes.indexOf("Show label legend and first-run hint"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -418,9 +415,9 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 19 R1 the grouped markers checkbox is in the Interface group and follows moved code`() {
+    fun `test outline 19 R1 the grouped markers checkbox follows moved code`() {
         // outline/19-relationship-gutter-marker R1, R11; settings/01-settings-page R33
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -429,8 +426,6 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("the checkbox starts on", box.isSelected)
             assertTrue(box.isEnabled)
             assertFalse(configurable.isModified)
-            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertTrue("after the other interface settings", boxes.indexOf("Group relationship markers in the editor gutter") > boxes.indexOf("Show label legend and first-run hint"))
 
             moved.isSelected = false
             assertFalse("enabled only with moved-code markers", box.isEnabled)
@@ -454,6 +449,126 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         assertTrue("no language offers a Lines default", SmartDiffConfigurable.languagesWithEngines(engines).none { (_, choices) ->
             choices.any { it.displayName == "Lines" }
         })
+    }
+
+    fun `test settings 04 R1 R2 the child pages are registered under SMART Diff in order`() {
+        // settings/04-settings-pages R1, R2
+        val children = Configurable.APPLICATION_CONFIGURABLE.extensionList
+            .filter { it.parentId == SmartDiffSettingsPage.PARENT_ID }
+            .sortedByDescending { it.groupWeight }
+        assertEquals(SmartDiffConfigurable.CHILD_PAGES.map { it.first }, children.map { it.displayName })
+        assertEquals(SmartDiffConfigurable.CHILD_PAGES.map { it.second }, children.map { it.id })
+        assertEquals(
+            listOf(
+                OutlineSettingsPage::class, CodeSettingsPage::class, ReviewSettingsPage::class, ChangesTreeSettingsPage::class,
+                MergeSettingsPage::class, AnalysisSettingsPage::class,
+            ).map { it.java.name },
+            children.map { it.instanceClass },
+        )
+    }
+
+    fun `test settings 04 R2 R3 each page holds its settings`() {
+        // settings/04-settings-pages R2, R3
+        val rules = EquivalenceRule.entries.map { it.displayName }
+        val expected = listOf(
+            listOf("Show structural outline automatically", "Show label legend and first-run hint"),
+            listOf(
+                "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
+                "Show changes inside quiet declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
+            ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
+            listOf(
+                "Show change labels in the code", "Fold quiet declarations in the code", "Mark moved code in the editors",
+                "Group relationship markers in the editor gutter", "Highlight changed tokens in the SMART Diff viewer",
+            ),
+            listOf(
+                "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed",
+                "Continue review navigation in the next file", "Single-key review shortcuts in the outline", "Show review buttons on changes", "Show review comments in the outline",
+                "Show review thread details in the outline",
+            ),
+            listOf(
+                "Show structural summary in the Changes tree", "Show declarations in the Changes tree", "Follow the caret in the Changes tree",
+                "Mark generated files", "Summarize generated files in the Changes tree", "Mark refactoring-only commits in the Git log",
+            ),
+            listOf(MergeSettingsPage.GROUP_BY_SIDE, MergeSettingsPage.HIDE_BOTH_SIDES),
+            listOf(
+                "Use the IDE's structure view for other languages", "Show moved lines in files without an engine",
+                "Compare languages the IDE cannot parse with Tree-sitter", "Detect code moved inside declarations",
+                "Link code moved or extracted to another file",
+            ),
+        )
+        val pages = AllSettingsPages()
+        try {
+            val texts = pages.pages.map { page ->
+                UIUtil.findComponentsOfType(page.createComponent()!!, JBCheckBox::class.java).map { it.text }
+            }
+            assertEquals(expected, texts)
+            val parent = UIUtil.findComponentsOfType(pages.pages.first().createComponent()!!, ActionLink::class.java).map { it.text }
+            assertEquals("the overview links each child page", SmartDiffConfigurable.CHILD_PAGES.map { it.first }, parent)
+        } finally {
+            pages.disposeUIResources()
+        }
+    }
+
+    fun `test settings 04 R5 R6 R7 each language's rules are behind one row`() {
+        // settings/04-settings-pages R5 to R7
+        settings.loadState(SmartDiffSettings.SettingsState().apply { markRewriteOnly = true })
+        val java = EquivalenceRule.entries.filter { it.language == "Java" }
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()
+            configurable.reset()
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java)
+            val javaBoxes = boxes.filter { box -> java.any { it.displayName == box.text } }.take(java.size)
+            assertTrue("the rules start hidden", javaBoxes.none { it.isVisible })
+            fun counts() = UIUtil.findComponentsOfType(panel, javax.swing.JLabel::class.java).map { it.text }
+            assertTrue(counts().toString(), OutlineSettingsPage.rulesCount(java.size, java.size) in counts())
+            val show = UIUtil.findComponentsOfType(panel, ActionLink::class.java).first { it.text == OutlineSettingsPage.SHOW_RULES }
+            show.doClick()
+            assertTrue("the link shows the language's rules", javaBoxes.all { it.isVisible })
+            assertEquals(OutlineSettingsPage.HIDE_RULES, show.text)
+
+            val all = UIUtil.findComponentsOfType(panel, ThreeStateCheckBox::class.java).first { it.text == OutlineSettingsPage.allRulesText("Java") }
+            assertEquals(ThreeStateCheckBox.State.SELECTED, all.state)
+            javaBoxes.first().isSelected = false
+            assertEquals("one rule off leaves the language mixed", ThreeStateCheckBox.State.DONT_CARE, all.state)
+            assertTrue(counts().toString(), OutlineSettingsPage.rulesCount(java.size - 1, java.size) in counts())
+            all.state = ThreeStateCheckBox.State.NOT_SELECTED
+            all.doClick()
+            assertTrue("a click on the language box turns all its rules on", javaBoxes.all { it.isSelected })
+            all.doClick()
+            assertTrue("and off", javaBoxes.none { it.isSelected })
+            configurable.apply()
+        } finally {
+            configurable.disposeUIResources()
+        }
+        assertEquals(java.map { it.name }.toSet(), settings.disabledEquivalenceRules)
+    }
+
+    fun `test settings 04 R8 R9 R10 the merge options are on the Merge page`() {
+        // settings/04-settings-pages R8 to R10; merge/02 R1, R15
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()
+            configurable.reset()
+            val grouped = findBox(panel, MergeSettingsPage.GROUP_BY_SIDE)
+            val hide = findBox(panel, MergeSettingsPage.HIDE_BOTH_SIDES)
+            assertTrue("grouped by side by default", grouped.isSelected)
+            assertFalse(hide.isSelected)
+            assertFalse("hiding both sides applies only to the container tree", hide.isEnabled)
+
+            grouped.isSelected = false
+            assertTrue(hide.isEnabled)
+            hide.isSelected = true
+            configurable.apply()
+            assertFalse(settings.mergeGroupedBySide)
+            assertTrue(settings.mergeHideBothSides)
+
+            settings.mergeGroupedBySide = true
+            configurable.reset()
+            assertTrue("the page reads what the merge window stored", grouped.isSelected)
+        } finally {
+            configurable.disposeUIResources()
+        }
     }
 
     private fun findBox(panel: JComponent, text: String): JBCheckBox =

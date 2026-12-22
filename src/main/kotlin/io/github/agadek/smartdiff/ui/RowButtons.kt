@@ -22,6 +22,8 @@ import javax.swing.tree.DefaultMutableTreeNode
 internal class RowButtons(
     private val tree: JTree,
     private val target: Target,
+    /** Whether the outline's single keys are on, so the tooltips name them instead of Keymap shortcuts (outline/31 R8). */
+    private val singleKeys: () -> Boolean = { false },
     private val shortcut: (String) -> String = KeymapUtil::getFirstKeyboardShortcutText,
 ) {
 
@@ -104,9 +106,12 @@ internal class RowButtons(
     internal fun tooltip(button: Button, item: OutlineItem): String {
         val (text, key) = when (button) {
             Button.REVIEWED -> if (target.allReviewed(item)) "Unmark Reviewed" to "Space" else "Mark as Reviewed" to "Space"
-            Button.LATER -> if (target.allLater(item)) "Remove Review Later" to shortcut(OutlinePanel.REMOVE_REVIEW_LATER_ACTION)
-                else "Review Later" to shortcut(OutlinePanel.REVIEW_LATER_ACTION)
-            Button.COMMENT -> COMMENT_TEXT to shortcut(COMMENT_ACTION)
+            Button.LATER -> when {
+                singleKeys() -> (if (target.allLater(item)) "Remove Review Later" else "Review Later") to OutlineKeys.Key.LATER.text
+                target.allLater(item) -> "Remove Review Later" to shortcut(OutlinePanel.REMOVE_REVIEW_LATER_ACTION)
+                else -> "Review Later" to shortcut(OutlinePanel.REVIEW_LATER_ACTION)
+            }
+            Button.COMMENT -> COMMENT_TEXT to if (singleKeys()) OutlineKeys.Key.COMMENT.text else shortcut(COMMENT_ACTION)
         }
         return if (key.isEmpty()) text else "$text ($key)"
     }

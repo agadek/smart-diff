@@ -97,9 +97,22 @@ object SettingHelp {
             on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Go to Next Unreviewed\" passes files whose changes are all reviewed and selects the first unreviewed change.",
             off = "The review actions stop at the end of each file. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
+        "Single-key review shortcuts in the outline" to ToggleHelp(
+            on = "While the outline has the focus, Shift+Space marks the change reviewed and goes to the next unreviewed one, J and K step through the changes, L flags the change for later, C comments on it, N and Shift+N go to the next and previous unresolved comment, E expands the declaration and ? lists the keys.",
+            off = "In the outline, only Space (toggle the reviewed mark) and Enter (go to the code) work without a modifier; the Ctrl+Alt+Shift shortcuts work either way.",
+        ),
         "Find in the outline" to ToggleHelp(
             on = "The Find shortcut with the focus in the outline opens a field that keeps only the rows whose text matches.",
             off = "The Find shortcut in the outline does what it did before this feature, and no find field opens.",
+        ),
+        // settings/04 R8, R9.
+        MergeSettingsPage.GROUP_BY_SIDE to ToggleHelp(
+            on = "A merge outline opens with the rows changed on both sides first, then each side's own rows. Same as the merge window's \"Group by side\" button.",
+            off = "A merge outline opens as a container tree, where each row carries both sides' labels.",
+        ),
+        MergeSettingsPage.HIDE_BOTH_SIDES to ToggleHelp(
+            on = "In the merge outline's container tree, rows changed on both sides are hidden. Same as the merge window's filter entry. Enabled only while \"${MergeSettingsPage.GROUP_BY_SIDE}\" is off.",
+            off = "The container tree lists rows changed on both sides.",
         ),
         "Show label legend and first-run hint" to ToggleHelp(
             on = "A help button in the outline explains each label, and a notice points to it once, the first time an outline shows rows.",
@@ -144,6 +157,10 @@ object SettingHelp {
         "Show old and new signature" to ToggleHelp(
             on = "A declaration whose signature changed shows the old and the new parameters in its row, such as `applyDiscount(Order, double → BigDecimal)`, in the outline, the Changes tree, the review trees and copied summaries.",
             off = "Such a declaration shows only its new signature, as before this feature.",
+        ),
+        "Show changes inside quiet declarations" to ToggleHelp(
+            on = "A declaration whose own labels are all quiet, such as `formatting-only`, `moved` or `rename candidate`, and that holds changed, added, removed or signature-changed rows, ends with their number, such as `formatting-only, 7 changes inside`, in the outline, the Changes tree and the review trees, so a collapsed row does not look safe to skip.",
+            off = "Such a declaration shows only its own labels, as before this feature.",
         ),
     )
 

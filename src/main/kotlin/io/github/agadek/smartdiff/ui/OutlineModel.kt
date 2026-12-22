@@ -25,6 +25,9 @@ enum class Tag(val text: String) {
     REMOVED("removed"),
     UNCERTAIN("uncertain"),
     RENAME_CANDIDATE("rename candidate"),
+
+    /** A rename candidate whose usages rename grouping resolved to it, so the pairing is confirmed (relationships/04 R25). */
+    RENAMED("renamed"),
     MOVED("moved"),
     CHANGED("changed"),
     FORMATTING_ONLY("formatting-only"),
@@ -227,6 +230,9 @@ object OutlineModel {
     private const val SUMMARY_SEPARATOR = " · "
     private const val FILE_REGION_TITLE = "File region"
 
+    /** The title of the file region row when its change is import-only (outline/25 R29). */
+    internal const val IMPORTS_TITLE = "imports"
+
     /** The change labels the rows draw in a diff color; every other label is grey (outline/15 R5). */
     internal val COLORED_TAGS: List<Tag> = listOf(Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.ADDED, Tag.REMOVED)
 
@@ -245,16 +251,24 @@ object OutlineModel {
         newText: CharSequence,
         lines: Boolean = false,
     ): OutlineItem {
+        val title = fileRegionTitle(region)
         val parts = (if (lines) null else FileRegionParts.changed(region, oldText, newText))
-            ?: return OutlineItem(ItemKind.FILE_REGION, FILE_REGION_TITLE, tags, region.oldRange, region.newRange, region.details, node = region)
+            ?: return OutlineItem(ItemKind.FILE_REGION, title, tags, region.oldRange, region.newRange, region.details, node = region)
         val spans = parts.old.map { RangePair(it, null) } + parts.new.map { RangePair(null, it) }
         val details = if (region.comparedByTokens && region.changedRuns.isNotEmpty()) emptyList() else spans
         val frames = parts.old.drop(1).map { RangePair(it, null) } + parts.new.drop(1).map { RangePair(null, it) }
         return OutlineItem(
-            ItemKind.FILE_REGION, FILE_REGION_TITLE, tags, parts.old.firstOrNull(), parts.new.firstOrNull(), details,
+            ItemKind.FILE_REGION, title, tags, parts.old.firstOrNull(), parts.new.firstOrNull(), details,
             frames = frames, node = region,
         )
     }
+
+    /**
+     * The file region row's title: `imports` when outline/25 R17 says its change is import-only, so the row says what
+     * changed (outline/25 R29), and "File region" for any other change (outline/01 R15).
+     */
+    internal fun fileRegionTitle(region: ChangeNode): String =
+        if (region.importOnlyBlocks.isNotEmpty()) IMPORTS_TITLE else FILE_REGION_TITLE
 
     /**
      * The outline's top-level rows: the file region, the reported changes in the result's order, then the Uncertain and
@@ -315,7 +329,7 @@ object OutlineModel {
      * The file summary line, such as `3 changed · 1 extracted · 1 added · 1 inlined · 1 removed · 1 moved`. An added
      * declaration extracted from old code counts as extracted instead of added; a removed declaration inlined into
      * another counts as inlined instead of removed. It counts every change, hidden or not, and ends with how many are
-     * [hidden], such as `· 2 hidden`. When at least one change is [reviewed], it ends with `N of M reviewed`, after the
+     * [hidden], such as `· 2 hidden`. When at least one change is [reviewed], it ends with `N/M reviewed`, after the
      * hidden count and before the analysis note (outline/12 R6), and `K for later` follows while a change is [later]
      * (outline/26 R20).
      */
@@ -390,10 +404,10 @@ object OutlineModel {
         val usages = Usages(result, oldText, newText, whitespacePolicy)
         val counts = LinkedHashMap<String, Int>()
         listOf(Tag.CHANGED.text, EXTRACTED, Tag.ADDED.text, INLINED, Tag.REMOVED.text, Tag.MOVED.text, Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text, Tag.REWRITE_ONLY.text,
-            Tag.RENAME_CANDIDATE.text, Tag.USAGES_RENAMED.text, Tag.UNCERTAIN.text, Tag.UNANALYZED.text).forEach { counts[it] = 0 }
+            Tag.RENAMED.text, Tag.RENAME_CANDIDATE.text, Tag.USAGES_RENAMED.text, Tag.UNCERTAIN.text, Tag.UNANALYZED.text).forEach { counts[it] = 0 }
         fun count(node: ChangeNode) {
             if (node.isChangedItself || usages.hasUsages(node)) {
-                tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly).map {
+                tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly, usages.renameReferences(node).isNotEmpty()).map {
                     when {
                         it == Tag.ADDED && node.extractedFrom.isNotEmpty() -> EXTRACTED
                         it == Tag.REMOVED && node.inlinedInto.isNotEmpty() -> INLINED
@@ -420,11 +434,11 @@ object OutlineModel {
     }
 
     /**
-     * The `N of M reviewed` and `K for later` parts: each only while its count is above 0, `K for later` right after the
+     * The `N/M reviewed` and `K for later` parts: each only while its count is above 0, `K for later` right after the
      * reviewed part or in its place (outline/12 R6, outline/26 R20, R28, R29).
      */
     fun reviewParts(reviewed: Int, markable: Int, later: Int): List<String> = listOfNotNull(
-        if (reviewed > 0) "$reviewed of $markable reviewed" else null,
+        if (reviewed > 0) "$reviewed/$markable reviewed" else null,
         if (later > 0) "$later for later" else null,
     )
 
@@ -622,6 +636,7 @@ object OutlineModel {
         usagesRenamed: Boolean = false,
         markCommentOnly: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
+        renameConfirmed: Boolean = false,
     ): List<Tag> {
         if (usagesRenamed) return listOf(Tag.USAGES_RENAMED)
         if (!node.isChangedItself) return emptyList()
@@ -632,7 +647,8 @@ object OutlineModel {
                 Presence.UNCERTAIN -> add(Tag.UNCERTAIN)
                 Presence.MATCHED -> {}
             }
-            if (node.renamedFrom != null) add(Tag.RENAME_CANDIDATE)
+            // relationships/04 R25: `renamed` once grouped usages confirm the pairing, `rename candidate` until then.
+            if (node.renamedFrom != null) add(if (renameConfirmed) Tag.RENAMED else Tag.RENAME_CANDIDATE)
             if (node.moved) add(Tag.MOVED)
             when (node.content) {
                 Content.CHANGED -> add(
@@ -780,7 +796,7 @@ object OutlineModel {
                     else -> "$count usages"
                 }
             }
-            val tags = tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly)
+            val tags = tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly, usages.renameReferences(node).isNotEmpty())
             return marked(
                 OutlineItem(
                     ItemKind.CHANGE, title(node), tags, oldRange, newRange,

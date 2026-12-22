@@ -14,6 +14,7 @@ import io.github.agadek.smartdiff.ui.Tag
 /** A label a refactoring-only file may have, in the order the row lists them (changes-tree/12 R2). */
 enum class RefactoringLabel(val text: String) {
     MOVED("moved"),
+    RENAMED("renamed"),
     RENAME_CANDIDATE("rename candidate"),
     USAGES_RENAMED("usages renamed"),
     FORMATTING_ONLY("formatting-only"),
@@ -47,11 +48,12 @@ object RefactoringOnly {
     const val TEXT = "Refactoring only"
 
     /** The row's tooltip (R3). */
-    const val TOOLTIP = "Every change in these files is a move, a rename candidate, a renamed usage, or a formatting-only, " +
+    const val TOOLTIP = "Every change in these files is a move, a rename, a rename candidate, a renamed usage, or a formatting-only, " +
         "comment-only, rewrite-only or import change. A rename candidate may pair the wrong declarations."
 
     private val QUIET = mapOf(
         Tag.MOVED to RefactoringLabel.MOVED,
+        Tag.RENAMED to RefactoringLabel.RENAMED,
         Tag.RENAME_CANDIDATE to RefactoringLabel.RENAME_CANDIDATE,
         Tag.USAGES_RENAMED to RefactoringLabel.USAGES_RENAMED,
         Tag.FORMATTING_ONLY to RefactoringLabel.FORMATTING_ONLY,

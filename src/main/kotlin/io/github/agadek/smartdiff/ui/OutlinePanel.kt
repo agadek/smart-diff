@@ -3,17 +3,17 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
-import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.ActionToolbar
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonShortcuts
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.Separator
-import com.intellij.openapi.project.DumbAwareAction
-import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.keymap.KeymapUtil
+import com.intellij.openapi.project.DumbAwareAction
+import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.MessageType
 import com.intellij.openapi.ui.popup.Balloon
@@ -24,18 +24,15 @@ import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
-import com.intellij.ui.PopupHandler
 import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.HyperlinkLabel
 import com.intellij.ui.InplaceButton
+import com.intellij.ui.PopupHandler
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
+import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
-import io.github.agadek.smartdiff.ui.review.CommentMarks
-import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
-import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
-import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.awt.RelativePoint
@@ -43,7 +40,6 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
-import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
@@ -51,17 +47,22 @@ import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
+import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
+import io.github.agadek.smartdiff.ui.review.CommentMarks
+import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
+import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
+import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Color
 import java.awt.Dimension
-import java.awt.Graphics
 import java.awt.FlowLayout
+import java.awt.Graphics
+import java.awt.Point
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
-import java.awt.Point
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import javax.accessibility.AccessibleContext
@@ -74,9 +75,9 @@ import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
 import javax.swing.Timer
 import javax.swing.ToolTipManager
-import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.event.DocumentEvent
 import javax.swing.plaf.basic.BasicHTML
+import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
@@ -516,7 +517,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             override fun toggleLater(item: OutlineItem) = controller.toggleLater(item)
             override fun canComment(item: OutlineItem) = controller.canComment(item)
             override fun comment(item: OutlineItem) = controller.commentOn(item)
-        })
+        }, singleKeys = OutlineKeys::enabled)
         tree.accessibleContext.accessibleName = "Structural outline"
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
@@ -527,9 +528,26 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
                 if (e.keyCode == KeyEvent.VK_ENTER) selectedItem()?.let { controller.navigator.navigate(it); e.consume() }
+                // outline/31 R2: single keys, Shift+Space among them, while the setting is on.
+                val key = if (OutlineKeys.enabled()) OutlineKeys.of(e) else null
+                // outline/31 R12: with review navigation off, Shift+Space toggles the mark as Space does.
+                val plainSpace = key == OutlineKeys.Key.MARK_AND_NEXT && !SmartDiffSettings.getInstance().reviewNavigation
+                if (key != null && !plainSpace) {
+                    runKey(key)
+                    e.consume()
+                    return
+                }
                 // The outline tree has no speed search, so Space only toggles the mark (outline/12 R2).
                 if (e.keyCode == KeyEvent.VK_SPACE) {
                     selectedItem()?.let { controller.toggleReviewed(it) }
+                    e.consume()
+                }
+            }
+
+            override fun keyTyped(e: KeyEvent) {
+                // outline/31 R6: a typed character, so every keyboard layout reaches it.
+                if (e.keyChar == OutlineKeys.HELP_CHAR && OutlineKeys.enabled()) {
+                    showKeys()
                     e.consume()
                 }
             }
@@ -756,7 +774,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         // outline/26 R28: `K for later` right after the reviewed count, or in its place.
         val progress = OutlineModel.reviewParts(count, reviewed.markable.size, reviewed.markable.count { it in reviewed.later })
             .ifEmpty { null }?.joinToString(" · ")
-        val shortcuts = REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
+        // outline/31 R9: the single keys in place of the actions' names and shortcuts while they are on.
+        val shortcuts = if (OutlineKeys.enabled()) OutlineKeys.statusHints() else REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
             val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id).ifEmpty { return@mapNotNull null }
             val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: return@mapNotNull null
             "$name $shortcut"
@@ -955,6 +974,47 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     private fun findFieldAction(action: () -> Unit) = object : DumbAwareAction() {
         override fun actionPerformed(e: AnActionEvent) = action()
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** Shows the `?` popup over the tree; a test seam (outline/31 R6). */
+    internal var keysShower: (JBPopup, JComponent) -> Unit = { popup, over -> popup.showInCenterOf(over) }
+
+    /**
+     * Does what the key's action does, on the selected row, the way the action would find this outline (outline/31 R2 to
+     * R5): each branch checks what the action's update checks, so a key does nothing where its action is hidden.
+     * The controller is called directly because the platform's action runner waits for the focus to settle first.
+     */
+    private fun runKey(key: OutlineKeys.Key) {
+        val settings = SmartDiffSettings.getInstance()
+        val item = selectedItem()
+        when (key) {
+            OutlineKeys.Key.MARK_AND_NEXT -> if (settings.reviewNavigation && hasChangeRows()) controller.markAndNext()
+            OutlineKeys.Key.NEXT -> if (settings.reviewNavigation && hasChangeRows()) controller.goToChange(forward = true)
+            OutlineKeys.Key.PREVIOUS -> if (settings.reviewNavigation && hasChangeRows()) controller.goToChange(forward = false)
+            OutlineKeys.Key.LATER -> item?.takeIf { controller.reviewed.nodesOf(it).isNotEmpty() }?.let(controller::toggleLater)
+            OutlineKeys.Key.COMMENT -> item?.takeIf(controller::canComment)?.let(controller::commentOn)
+            OutlineKeys.Key.NEXT_UNRESOLVED, OutlineKeys.Key.PREVIOUS_UNRESOLVED ->
+                if (controller.showsThreadDetails && commentMarks().hasUnresolved) {
+                    controller.goToCommentedChange(forward = key == OutlineKeys.Key.NEXT_UNRESOLVED, unresolvedOnly = true)
+                }
+            OutlineKeys.Key.EXPAND ->
+                item?.takeIf { ExpandDeclaration.wouldExpand(controller.oldEditor, controller.newEditor, it) }?.let(controller::expandDeclaration)
+        }
+    }
+
+    /** The `?` popup: every key and what it does (outline/31 R6). */
+    internal fun showKeys() {
+        val rows = OutlineKeys.help().joinToString("") { (key, text) ->
+            "<tr><td style='padding-right:16px'>${escape(text)}</td><td><b>${escape(key)}</b></td></tr>"
+        }
+        val label = JBLabel("<html><table>$rows</table></html>").apply { border = JBUI.Borders.empty(6, 10) }
+        val popup = JBPopupFactory.getInstance().createComponentPopupBuilder(label, null)
+            .setTitle(OutlineKeys.HELP_TITLE)
+            .setRequestFocus(false)
+            .setCancelOnClickOutside(true)
+            .setCancelKeyEnabled(true)
+            .createPopup()
+        keysShower(popup, tree)
     }
 
     /** Opens the label legend under [component], after which the notice never shows again (outline/20 R3, R10). */
@@ -1315,7 +1375,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             }
         }
 
+        /** Whether the drawn row is reviewed, for its accessible name (outline/12 R4). */
+        private var drawnReviewed = false
+
+        /** [drawn] as a screen reader reads it: a reviewed row says `reviewed` in words, not with its check mark (outline/12 R4). */
+        private fun reviewedName(drawn: String): String =
+            if (drawnReviewed) drawn.removePrefix("$REVIEWED_MARK ").let { if (it.contains("  ")) "$it, $REVIEWED_LABEL" else "$it  $REVIEWED_LABEL" } else drawn
+
         private fun customizeRow(node: DefaultMutableTreeNode?, item: OutlineItem?) {
+            drawnReviewed = item?.reviewed == true
             if (node == null || item == null || !quietRows) {
                 fullText = null
                 toolTipText = null
@@ -1404,7 +1472,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getAccessibleContext(): AccessibleContext {
             val context = accessibleContext ?: object : AccessibleColoredTreeCellRenderer() {
                 override fun getAccessibleName(): String {
-                    val name = fullText ?: unmarkedText ?: super.getAccessibleName()
+                    val name = fullText ?: reviewedName(unmarkedText ?: super.getAccessibleName())
                     return if (markCount == 0) name else "$name, $markText"
                 }
             }
@@ -1508,34 +1576,44 @@ internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem, qu
     appendRow(component, item, RowShortener.Row(SignatureTitles.shown(item), labels.map { it.text }), labels, query)
 }
 
-/** The label of a reviewed row. */
+/** What a reviewed row means, in its accessible name, its full text and the label legend (outline/12 R4). */
 internal const val REVIEWED_LABEL = "reviewed"
+
+/** The check mark a reviewed row starts with, in place of a `reviewed` label (outline/12 R4). */
+internal const val REVIEWED_MARK = "✓"
 
 /** The label of a row flagged for later (outline/26 R18). */
 internal const val REVIEW_LATER_LABEL = "review later"
 
-/** One label after a row's title. */
-internal class RowLabel(val text: String, val attributes: SimpleTextAttributes)
+/**
+ * One label after a row's title. A [separate] label is drawn after a grey comma, as the change labels are; any other
+ * label carries its comma in its own attributes.
+ */
+internal class RowLabel(val text: String, val attributes: SimpleTextAttributes, val separate: Boolean = false)
 
 /** The labels of [item] in order; a [quiet] row leaves out high confidence (outline/17 R6, R11). */
 internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> =
-    item.tags.map { RowLabel(it.text, tagAttributes(it)) } + greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) } +
+    item.tags.map { RowLabel(it.text, tagAttributes(it), separate = true) } +
+        listOfNotNull(ChangesInside.label(item)?.let { RowLabel(it, tagAttributes(Tag.CHANGED), separate = true) }) +
+        greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) } +
         listOfNotNull(if (item.later) RowLabel(REVIEW_LATER_LABEL, SimpleTextAttributes.REGULAR_ATTRIBUTES) else null)
 
 /** The texts of [rowLabels]. */
-internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> = item.tags.map { it.text } + greyLabels(item, quiet) +
+internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> =
+    item.tags.map { it.text } + listOfNotNull(ChangesInside.label(item)) + greyLabels(item, quiet) +
     listOfNotNull(if (item.later) REVIEW_LATER_LABEL else null)
 
 private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
     val confidence = item.confidence?.takeUnless { quiet && it == Confidence.HIGH }
-    return listOfNotNull(item.note, confidence?.name?.lowercase(), if (item.reviewed) REVIEWED_LABEL else null)
+    return listOfNotNull(item.note, confidence?.name?.lowercase())
 }
 
 /** The text of a quiet [item] in full (outline/17 R8). */
 private fun quietText(item: OutlineItem): String {
     val labels = rowLabels(item, quiet = true)
     val title = SignatureTitles.shown(item)
-    return if (labels.isEmpty()) title else title + "  " + labels.joinToString(", ") { it.text }
+    val texts = labels.map { it.text } + listOfNotNull(if (item.reviewed) REVIEWED_LABEL else null)
+    return if (texts.isEmpty()) title else title + "  " + texts.joinToString(", ")
 }
 
 /** The accessible name of a shortened or a relationship row: its full text, its evidence and its confidence (outline/17 R3, R8). */
@@ -1582,6 +1660,8 @@ private fun appendRow(
         item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
         else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
     }
+    // outline/12 R4: a reviewed row starts with a check mark instead of ending with a `reviewed` label.
+    if (item.reviewed) component.append("$REVIEWED_MARK ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
     append(SignatureTitles.shown(item), row.title, titleAttributes)
     if (row.labels.isEmpty()) return
     component.append("  ")
@@ -1590,7 +1670,7 @@ private fun appendRow(
         when {
             i == 0 -> append(labels[i].text, text, attributes)
             // A grey label after the tags is one fragment with its separator.
-            i >= item.tags.size -> append(labels[i].text, text, attributes, prefix = ", ")
+            !labels[i].separate -> append(labels[i].text, text, attributes, prefix = ", ")
             else -> {
                 component.append(", ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
                 append(labels[i].text, text, attributes)
@@ -1603,10 +1683,23 @@ private fun appendRow(
 internal fun tagAttributes(tag: Tag): SimpleTextAttributes =
     if (tag in OutlineModel.COLORED_TAGS) SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, tagColor(tag)) else SimpleTextAttributes.GRAYED_ATTRIBUTES
 
-/** The IDE's diff color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one (outline/15 R5). */
+/**
+ * The color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one
+ * (outline/15 R5). Changed and added take the IDE's modified and inserted diff colors; removed takes [REMOVED_COLOR],
+ * since the IDE's deleted diff color is the grey of quiet labels in the bundled themes (outline/01 R29).
+ */
 internal fun tagColor(tag: Tag): Color? = when (tag) {
-    Tag.ADDED -> TextDiffType.INSERTED
-    Tag.REMOVED -> TextDiffType.DELETED
-    Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED
+    Tag.ADDED -> TextDiffType.INSERTED.getMarkerColor(null)
+    Tag.REMOVED -> REMOVED_COLOR
+    Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED.getMarkerColor(null)
     else -> null
-}?.getMarkerColor(null)
+}
+
+/** The red of a removed declaration's label in light themes (outline/01 R29). */
+internal val REMOVED_LIGHT: Color = Color(0xC7, 0x22, 0x2D)
+
+/** The red of a removed declaration's label in dark themes (outline/01 R29). */
+internal val REMOVED_DARK: Color = Color(0xFF, 0x8F, 0x8F)
+
+/** The red of a removed declaration's label, readable on the light and the dark themes' panel backgrounds (outline/01 R29). */
+internal val REMOVED_COLOR: Color = JBColor(REMOVED_LIGHT, REMOVED_DARK)

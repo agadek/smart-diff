@@ -11,6 +11,8 @@ import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.Inlay
+import com.intellij.openapi.editor.InlayModel
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
@@ -80,6 +82,32 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
                 labels(editor),
             )
         }
+    }
+
+    fun `test outline 24 R6 R15 placing the labels again while they are removed shows each label once`() {
+        // outline/24-labels-in-the-code R6, R15: disposing a label can change the visible area, whose listener places
+        // the labels again while the old ones are still being removed
+        val shown = open(history()).awaitResult()
+        val labels = shown.outline.codeLabels
+        val targets = labels.shownTargets
+        val before = listOf(shown.viewer.editor1, shown.viewer.editor2).map(::labels)
+        var reentered = 0
+        val listener = object : InlayModel.Listener {
+            override fun onRemoved(inlay: Inlay<*>) {
+                if (reentered++ == 0) labels.show(targets)
+            }
+        }
+        val disposable = Disposer.newDisposable()
+        try {
+            shown.viewer.editor1.inlayModel.addListener(listener, disposable)
+            labels.show(targets)
+        } finally {
+            Disposer.dispose(disposable)
+        }
+
+        assertTrue("a label was removed", reentered > 0)
+        assertEquals("each label once", before, listOf(shown.viewer.editor1, shown.viewer.editor2).map(::labels))
+        assertEquals(4, labels.shown.size)
     }
 
     fun `test outline 24 R8 R12 the label is an inlay and leaves the text and markers alone`() {

@@ -117,7 +117,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     fun `test the settings page round-trips comment-only marking`() {
         settings.loadState(SmartDiffSettings.SettingsState())
         settings.markCommentOnly = true
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             assertNotNull(configurable.createComponent())
             configurable.reset()
@@ -422,6 +422,38 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.showOldSignature)
     }
 
+    // outline/31-outline-review-keys R1, R10; settings/01-settings-page R48
+    fun `test outline 31 R1 single-key review shortcuts are on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.singleKeyReview)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.singleKeyReview = false
+
+        assertFalse(settings.state.singleKeyReview)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the trees", tree, settings.treeRevision)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { singleKeyReview = false })
+        assertFalse("a stored false value is read back", settings.singleKeyReview)
+    }
+
+    // outline/30-changes-inside-quiet-declarations R1, R7; settings/01-settings-page R47
+    fun `test outline 30 R1 changes inside quiet declarations is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.showChangesInside)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.showChangesInside = false
+
+        assertFalse(settings.state.showChangesInside)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertTrue("it redraws the trees", settings.treeRevision > tree)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { showChangesInside = false })
+        assertFalse("a stored false value is read back", settings.showChangesInside)
+    }
+
     // outline/20-label-legend R1, R10, R12; settings/01-settings-page R34
     fun `test outline 20 R1 the legend is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())
@@ -469,7 +501,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     // outline/13 R1, R13; settings/01 R20
     fun `test outline 13 R13 the settings page has the checkbox`() {
         settings.loadState(SmartDiffSettings.SettingsState())
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -488,7 +520,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         }
 
         settings.loadState(SmartDiffSettings.SettingsState().apply { markMovedCode = false })
-        val reopened = SmartDiffConfigurable()
+        val reopened = AllSettingsPages()
         try {
             val panel = reopened.createComponent()!!
             reopened.reset()
@@ -509,7 +541,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     fun `test declarations 10 R1 the changed-token checkbox is on by default and stored`() {
         settings.loadState(SmartDiffSettings.SettingsState())
         assertTrue(settings.highlightChangedTokens)
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -733,7 +765,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue("the fallback is on by default", settings.useStructureViewFallback)
 
         settings.useStructureViewFallback = false
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             assertNotNull(configurable.createComponent())
             configurable.reset()
@@ -752,7 +784,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         // relationships/06-refactorings-view R2
         settings.loadState(SmartDiffSettings.SettingsState())
         settings.outlineView = OutlineView.REFACTORINGS
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             assertNotNull(configurable.createComponent())
             configurable.reset()
@@ -765,7 +797,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     }
 
     fun `test the settings page opens and saves without changes`() {
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             assertNotNull(configurable.createComponent())
             configurable.reset()
@@ -906,7 +938,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
     // declarations/08-equivalence-rules R2, R3; settings/01-settings-page R22
     fun `test the settings page round-trips rewrite-only marking and its rules`() {
         settings.loadState(SmartDiffSettings.SettingsState())
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
@@ -918,12 +950,13 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
             val names = EquivalenceRule.entries.map { it.displayName }.toSet()
             val rules = boxes.filter { it.text in names }
             assertEquals(EquivalenceRule.entries.map { it.displayName }, rules.map { it.text })
-            val labels = UIUtil.findComponentsOfType(panel, javax.swing.JLabel::class.java).map { it.text }
+            // settings/04 R5: each language's group starts with its "All <language> rules" box.
+            val labels = UIUtil.findComponentsOfType(panel, com.intellij.util.ui.ThreeStateCheckBox::class.java).map { it.text }
             val groups = EquivalenceRule.entries.map { it.language }.distinct()
             // declarations/11 R2: the JavaScript and TypeScript, Python and Go groups follow Scala; declarations/12 R2: Rust
             // follows Go; declarations/13 R2: PHP follows Rust; declarations/14 R2: CSS, SCSS and Less follow PHP.
             assertEquals(listOf("Java", "Kotlin", "Scala", "JavaScript and TypeScript", "Python", "Go", "Rust", "PHP", "CSS, SCSS and Less"), groups)
-            assertEquals(groups, labels.filter { it in groups })
+            assertEquals(groups.map(OutlineSettingsPage::allRulesText), labels)
             val hide = boxes.single { it.text == ChangeType.REWRITE_ONLY.text }
             assertFalse("the option starts off", mark.isSelected)
             assertTrue("every rule starts on", rules.all { it.isSelected })

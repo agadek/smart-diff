@@ -6,6 +6,7 @@ import io.github.agadek.smartdiff.engine.api.Presence
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -143,5 +144,13 @@ class CodeLabelsTest {
         assertEquals(CodeLabels.MAX_LENGTH, long.length)
         assertTrue(long.startsWith("moved, yyy"))
         assertTrue(long.endsWith("y…"))
+    }
+
+    @Test
+    fun `test outline 24 R15 a label that runs past the visible width goes above its line`() {
+        // outline/24-labels-in-the-code R15
+        assertTrue("it fits", CodeLabels.fits(visibleWidth = 400, lineEndX = 250, labelWidth = 150))
+        assertFalse("one pixel past the edge", CodeLabels.fits(visibleWidth = 400, lineEndX = 251, labelWidth = 150))
+        assertTrue("an editor not laid out yet keeps it after the line", CodeLabels.fits(visibleWidth = 0, lineEndX = 900, labelWidth = 150))
     }
 }

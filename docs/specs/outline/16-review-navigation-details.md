@@ -24,7 +24,7 @@ The order is the outline tree's visible order, depth first, as the user sees it:
 
 ### Hidden unreviewed changes (R20, R21)
 
-When step 4 finds no row, `OutlineController.hiddenUnreviewed()` counts the markable nodes (`Reviewed.markable`) that are not reviewed and that no change row the tree shows stands for (`Reviewed.nodesOf`). A count above 0 gives the message of R20, 0 gives R4's, and with the setting off it is always R4's. Nodes are counted, not rows, so it agrees with the counts of `N of M reviewed`. Hide Reviewed alone hides only reviewed rows, so it adds nothing to N by itself; it counts together with the filter or the find field. The count reads the kept marks and the shown tree and compares nothing.
+When step 4 finds no row, `OutlineController.hiddenUnreviewed()` counts the markable nodes (`Reviewed.markable`) that are not reviewed and that no change row the tree shows stands for (`Reviewed.nodesOf`). A count above 0 gives the message of R20, 0 gives R4's, and with the setting off it is always R4's. Nodes are counted, not rows, so it agrees with the counts of `N/M reviewed`. Hide Reviewed alone hides only reviewed rows, so it adds nothing to N by itself; it counts together with the filter or the find field. The count reads the kept marks and the shown tree and compares nothing.
 
 `SettingsState.mentionHiddenUnreviewed = true`, checkbox "Mention hidden unreviewed changes when all shown ones are reviewed", indented under "Review navigation in the outline" (settings/01 R36). It is read when the message is shown, so open outlines need no update.
 
@@ -50,7 +50,7 @@ They are checked like outline/02 R12: a test asks the default keymap, each bundl
 
 ### Status line (R12, R13)
 
-A `JBLabel` under the tree (above the existing `absence` label), small font, context-help colour. It wraps as the compact header's summary does ([outline/15](15-compact-outline-header-details.md)), so it never widens the outline, and it is updated when the keymap changes. It is visible while the setting is on and the outline shows at least one change row, and hidden in fallback states, `Comparing…` and an outline with no change rows (R12). It shows `N of M reviewed` from the same counts the summary uses (outline/12 R6), then for each action with a shortcut `Name ⌨` using `KeymapUtil.getFirstKeyboardShortcutText(actionId)`, so a user's own shortcut shows (R13). With no change reviewed it shows only the shortcuts; with the setting off it is not visible (R14). It is not part of the minimised strip.
+A `JBLabel` under the tree (above the existing `absence` label), small font, context-help colour. It wraps as the compact header's summary does ([outline/15](15-compact-outline-header-details.md)), so it never widens the outline, and it is updated when the keymap changes. It is visible while the setting is on and the outline shows at least one change row, and hidden in fallback states, `Comparing…` and an outline with no change rows (R12). It shows `N/M reviewed` from the same counts the summary uses (outline/12 R6), then for each action with a shortcut `Name ⌨` using `KeymapUtil.getFirstKeyboardShortcutText(actionId)`, so a user's own shortcut shows (R13). With no change reviewed it shows only the shortcuts; with the setting off it is not visible (R14). It is not part of the minimised strip.
 
 ### Setting (R1, R14, R15)
 

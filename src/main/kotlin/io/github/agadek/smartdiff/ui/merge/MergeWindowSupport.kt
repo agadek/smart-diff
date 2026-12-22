@@ -53,10 +53,19 @@ internal object MergeWindowSupport {
      * The base ranges of the merge conflicts, or null when they cannot be read. The merge viewer computes them the same
      * way from the three texts through public API (spike S6).
      */
-    fun conflictRanges(left: CharSequence, base: CharSequence, right: CharSequence): List<TextRange>? = try {
+    fun conflictRanges(left: CharSequence, base: CharSequence, right: CharSequence): List<TextRange>? =
+        conflicts(left, base, right)?.map { it.baseRange }
+
+    /**
+     * The merge conflicts with their lines on each side (merge/07-conflict-marks-details), or null when they cannot be
+     * read (merge window spec R14).
+     */
+    fun conflicts(left: CharSequence, base: CharSequence, right: CharSequence): List<MergeConflict>? = try {
         val texts = listOf(left, base, right)
         val offsets = texts.map(LineOffsetsUtil::create)
         val baseOffsets = offsets[ThreeSide.BASE.index]
+        val leftLines = ConflictResolutions.lines(left)
+        val rightLines = ConflictResolutions.lines(right)
         // The window may use another policy, such as ignoring whitespace. Default policy can only add conflicts, so a
         // row is marked "merged without conflict" only when this stricter reading agrees (ADR 0003).
         ComparisonManager.getInstance()
@@ -73,13 +82,37 @@ internal object MergeWindowSupport {
                 } else {
                     start
                 }
-                TextRange(start, end)
+                MergeConflict(
+                    baseRange = TextRange(start, end),
+                    baseLines = LineSpan(startLine, endLine),
+                    leftLines = ConflictResolutions.slice(leftLines, LineSpan(it.getStartLine(ThreeSide.LEFT), it.getEndLine(ThreeSide.LEFT))),
+                    rightLines = ConflictResolutions.slice(rightLines, LineSpan(it.getStartLine(ThreeSide.RIGHT), it.getEndLine(ThreeSide.RIGHT))),
+                )
             }
     } catch (e: DiffTooBigException) {
         null
     } catch (e: RuntimeException) {
         // The conflicts are unreadable; the rows stay plain and the note is left out (merge window spec R14).
         null
+    }
+
+    /**
+     * Each conflict with its resolution in [result] (merge/07-conflict-marks R10, R11), or null when the result cannot
+     * be compared with the base.
+     */
+    fun resolve(conflicts: List<MergeConflict>, base: CharSequence, result: CharSequence): List<MergeConflict>? {
+        if (conflicts.isEmpty()) return conflicts
+        val fragments = try {
+            ComparisonManager.getInstance()
+                .compareLines(base, result, ComparisonPolicy.DEFAULT, DumbProgressIndicator.INSTANCE)
+                .map { LineFragmentSpan(it.startLine1, it.endLine1, it.startLine2, it.endLine2) }
+        } catch (e: DiffTooBigException) {
+            return null
+        } catch (e: RuntimeException) {
+            return null
+        }
+        val resultLines = ConflictResolutions.lines(result)
+        return conflicts.map { it.copy(resolution = ConflictResolutions.resolve(it, fragments, resultLines)) }
     }
 
     /** A pane's title component text, or the content title when the request has no usable component for that pane. */
