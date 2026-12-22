@@ -1,6 +1,6 @@
 # Refactorings view
 
-Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../outline/17-quieter-outline-rows.md), 2026-11-30
+Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../outline/17-quieter-outline-rows.md), 2026-11-30; R21 implemented 2026-12-22
 
 **Description:** A second view of the [structural outline](../../GLOSSARY.md#structural-outline) that lists the [relationships](../../GLOSSARY.md#relationship) of a file, such as renames, moves, extractions and inlinings, before the remaining changes.
 
@@ -28,6 +28,7 @@ Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../
 - **R18** The [outline toggle](../../GLOSSARY.md#outline-toggle) and the native diff work as before in both views.
 - **R19** *(retired 2026-12-22: the relationship kind filter is a section of the outline's one filter menu and has no button of its own, [outline/32](../outline/32-outline-filter-and-view-switcher.md) R1)* The [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter)'s toolbar button has its own icon, so it is never mistaken for the [change type filter](../../GLOSSARY.md#change-type-filter)'s button.
 - **R20** While "Quieter outline rows" is on, R7 and R9 work as [quieter outline rows](../outline/17-quieter-outline-rows.md) defines: `high` is not shown and the evidence is in the row's tooltip.
+- **R21** A grouped usage's row names the [declaration](../../GLOSSARY.md#declaration) that holds the usage on the new side and its line, such as `greeting()  line 19`, and does not repeat the symbol it resolves to.
 
 ## Out of scope
 

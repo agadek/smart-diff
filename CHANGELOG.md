@@ -11,6 +11,8 @@
 
 ### Changed
 
+- A renamed usage in the refactorings view names the declaration that holds it, such as `greeting()  line 19`, instead of `usage  line 19  resolves to method displayName()`, which repeated the rename above it.
+- A file region change that only touches imports is titled `imports` instead of "File region" in the outline, the Changes tree and the review trees, so the row says what changed.
 - The Changes tree and the review trees group renamed usages as the diff does: in a file with a rename, a method whose only change is a call to the renamed method shows `usages renamed` instead of `changed`, and the file's summary counts it the same way, so the tree and the outline agree. Only files that contain a rename are resolved, within the usual 1 s per file.
 - A removed declaration's label is red in the outline, its summary line, the label legend and the merge outline, instead of the grey of the IDE's deleted-lines colour, so a removal no longer looks like a quiet change such as `formatting-only`.
 - One filter button and a view switcher in the outline: the funnel opens one "Filter" menu with headed sections for change types, labels, relationship kinds (in the refactorings view), review state and this window's folding, and shows a dot while a filter hides rows. The view toggle is a dropdown that reads "Tree" or "Refactorings". The separate relationship kind button is gone.
