@@ -82,7 +82,7 @@ class SettingExamplesTest : BasePlatformTestCase() {
     }
 
     private fun withPage(check: (JComponent) -> Unit) {
-        val configurable = SmartDiffConfigurable()
+        val configurable = AllSettingsPages()
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
