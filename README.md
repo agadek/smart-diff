@@ -33,13 +33,37 @@ changed, formatting-only or rename candidate. Select a row to frame the declarat
 jump to it. Moved code gets markers in both editors, and *Expand Declaration* opens collapsed unchanged fragments of
 the declaration at the caret.
 
+A method whose parameters changed shows what changed in its row, such as `applyDiscount(Order, double → BigDecimal)`.
+Declarations that were only moved, reformatted, rewritten or renamed carry their label, such as `moved` or
+`formatting-only`, at the end of their header line in the code, and *Fold Quiet Declarations in Code* folds them, and
+import-only changes, so the diff shows the code that needs reading. Find (Ctrl+F, on macOS Cmd+F) in the outline keeps
+only the matching rows, and a help button explains each label.
+
+### Rewrite-only changes
+
+A declaration whose only edits are ones a formatter or clean-up pass makes, such as other string quotes, numeric
+literals in another form, trailing commas, redundant parentheses or reordered imports, shows as `rewrite-only` instead
+of `changed` when *Mark rewrite-only changes* is on; it is off by default. There are rules for Java, Kotlin, Scala,
+JavaScript and TypeScript, Python, Go, Rust, PHP, and CSS, SCSS and Less, each with its own checkbox on the settings
+page.
+
 ### Refactorings view
 
 One toolbar toggle lists the refactorings before the other changes: each rename with its grouped usages, each move,
 each extraction (`extracted from <source>`) and each inlining (`inlined into <target>`), with a confidence word, the
-evidence behind it and a filter by kind. Selecting a row frames every endpoint on both sides.
+evidence behind it and a filter by kind. Selecting a row frames every endpoint on both sides. A declaration with
+several relationships gets one gutter icon in each editor that lists them.
 
 ![The SMART Diff side-by-side viewer for Customer.java with the refactorings view on. The outline lists, under Refactorings, the row "rename fullName → displayName, 2 usages" with its two usages, and under Other changes the methods greeting() and mailHeader() as usages renamed and isCorporate() as changed. The selected rename is framed in both editors.](docs/screenshots/readme/refactorings-view.png)
+
+### Moves and extractions across files
+
+A declaration removed from one file of a commit, pull request or change list and added to another shows
+`moved to OrderRepository.java` and `moved from OrderService.java`, and says whether its code changed on the way:
+`moved unchanged` or `moved with 2 edits`. A method whose code came from a method in another file shows
+`extracted from summary in OrderService.java`. *Go to Moved Declaration* opens the other file's diff,
+*Compare with Original* shows the old and new code side by side, and *Compare Moved Code* opens one diff window with
+every moved or extracted declaration of the change set, so *Compare Next File* steps through them.
 
 ### Reviewed marks and filters
 
@@ -47,7 +71,21 @@ Mark a change as reviewed from the context menu or with Space, follow `N of M re
 reviewed rows with the reviewed filter. The change type filter hides chosen kinds from the outline, the SMART Diff
 side-by-side viewer can fade them, and formatting-only changes stay apart from content changes.
 
+While the pointer is over a change, *Mark as Reviewed*, *Review Later* and, in a pull request, *Comment on This Change*
+appear beside it. *Mark Reviewed and Go to Next Unreviewed* (Ctrl+Alt+Shift+Space, on macOS Cmd+Alt+Shift+Space),
+*Next Change* and *Previous Change* step through the changes from the editors or the outline and go on into the next
+file of a multi-file diff. With *List behaviour changes first* on, changed, added and removed declarations come before
+the ones that were only moved or reformatted.
+
 ![The structural outline for Customer.java with "2 of 4 reviewed" in the summary line. The rename and greeting() are greyed out and labelled reviewed, while mailHeader() and isCorporate() are still to review.](docs/screenshots/readme/reviewed-marks.png)
+
+### Pull request comments
+
+In a diff opened from a GitHub pull request or a GitLab merge request, *Comment on This Change* opens a comment editor
+on the selected declaration's changed lines. Each row whose code has review threads shows a comment mark, such as
+`1/3` for one unresolved thread of three, with each thread's author and first line in its tooltip.
+*Next Unresolved Comment* steps through them, *Show Only Unresolved Comments* hides every other row, and
+*Show Review Threads* opens a row's threads in the editor, where they are answered and resolved.
 
 ### Summaries in review trees
 
@@ -55,7 +93,14 @@ Local Changes, the Commit tool window, the Git log's commit details and the chan
 merge request show each changed file's summary, such as `2 changed · 1 added`. Expand a file to see its changed
 declarations, and double-click one to open the diff with that declaration selected. Lock files, files with a
 generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`
-show `generated` instead, and are not compared there.
+show `generated` instead, and are not compared there, as do minified files, source maps and the output of common
+code generators. Each file also shows its review progress, such as `3 of 7 reviewed`, and the marks are shared with
+the outline.
+
+In the Git log, a commit whose every change is a move, rename, reformat or rewrite starts its details with a
+`Refactoring only` row, so it can be skipped or read last. *Copy Structural Summary* copies the selected files'
+summaries as Markdown for a pull request description, and *Insert Refactorings*, in the commit message toolbar, adds
+one line per rename, move, extraction and inlining to the commit message.
 
 ![The Commit tool window listing five changed files, each with its summary: application.yaml "4 changed · 1 added", Customer.java "3 changed · 1 rename candidate", Discounts.kt "1 changed · 2 extracted", gradle.lockfile "generated", and OrderService.java "7 changed · 2 extracted · 3 added · 1 removed · 2 moved · 6 formatting-only". Customer.java and Discounts.kt are expanded to their changed declarations, such as the rename fullName → displayName and the functions loyaltyRate() and couponRate() extracted from discountFor().](docs/screenshots/readme/review-tree-summaries.png)
 
