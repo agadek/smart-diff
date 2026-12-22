@@ -189,8 +189,9 @@ class CopyOutlineSummaryAction(private val controller: OutlineController) : Dumb
     }
 }
 
-/** Adds the copy action to every supported tree's context menu, once (changes-tree/10 R1). */
+/** Adds the plugin's group, with the copy action in its "SMART Diff" submenu, to every supported tree's context menu, once (changes-tree/10 R1, changes-tree/13 R2). */
 internal object CopySummaryMenus {
+    /** The group that defines the copy and compare actions; no menu holds it (changes-tree/13 R2). */
     const val GROUP_ID = "SmartDiff.ChangesTree.CopySummary"
 
     fun install() {
@@ -198,6 +199,7 @@ internal object CopySummaryMenus {
         if (application.isDispatchThread) installNow() else application.invokeLater { installNow() }
     }
 
+    /** The copy actions are in the trees' "SMART Diff" submenu (changes-tree/13 R2), which the reviewed marks' group adds. */
     internal fun installNow(actionManager: ActionManager = ActionManager.getInstance()) =
-        ReviewedTreeMenus.addToMenus(actionManager, GROUP_ID)
+        ReviewedTreeMenus.installNow(actionManager)
 }

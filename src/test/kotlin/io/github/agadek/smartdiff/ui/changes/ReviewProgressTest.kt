@@ -182,6 +182,52 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertFalse(ReviewedTreeMarks.canMark(targets) || ReviewedTreeMarks.canUnmark(targets) || ReviewedTreeMarks.canClear(targets))
     }
 
+    fun `test changes-tree 13 R1 R2 R3 the menus keep the reviewed marks and put the rest in a submenu`() {
+        // changes-tree/13-smart-diff-submenu R1 to R3
+        val manager = ActionManager.getInstance()
+        val group = manager.getAction(ReviewedTreeMenus.MENU_GROUP_ID) as com.intellij.openapi.actionSystem.DefaultActionGroup
+        val top = group.getChildren(manager).filter { it !is com.intellij.openapi.actionSystem.Separator }.map { manager.getId(it) }
+        assertEquals(listOf("SmartDiff.ChangesTree.MarkReviewed", "SmartDiff.ChangesTree.UnmarkReviewed", ReviewedTreeMenus.SUBMENU_ID), top)
+        val submenu = manager.getAction(ReviewedTreeMenus.SUBMENU_ID) as com.intellij.openapi.actionSystem.DefaultActionGroup
+        assertTrue(submenu.isPopup)
+        assertEquals("SMART Diff", submenu.templatePresentation.text)
+        assertEquals(
+            listOf(
+                "SmartDiff.ChangesTree.ReviewLater", "SmartDiff.ChangesTree.RemoveReviewLater", "SmartDiff.ChangesTree.ClearReviewed",
+                "SmartDiff.ChangesTree.CopyStructuralSummary", "SmartDiff.ChangesTree.CopyRefactorings", "SmartDiff.ChangesTree.CompareMovedCode",
+                "SmartDiff.ReviewComments",
+            ),
+            submenu.getChildren(manager).filter { it !is com.intellij.openapi.actionSystem.Separator }.map { manager.getId(it) },
+        )
+        ReviewedTreeMenus.installNow()
+        for (id in ReviewedTreeMenus.MENU_IDS) {
+            val menu = manager.getAction(id) as? com.intellij.openapi.actionSystem.DefaultActionGroup ?: continue
+            assertFalse("$id has no separate copy group", menu.containsAction(manager.getAction(CopySummaryMenus.GROUP_ID)))
+            assertFalse("$id has no separate comments group", menu.containsAction(manager.getAction("SmartDiff.ReviewComments")))
+        }
+    }
+
+    fun `test changes-tree 13 R2 the comment actions hide outside a review tree`() {
+        // changes-tree/13-smart-diff-submenu R2: in Local Changes the submenu's comment section shows nothing.
+        val manager = ActionManager.getInstance()
+        val comments = manager.getAction("SmartDiff.ReviewComments") as com.intellij.openapi.actionSystem.DefaultActionGroup
+        val context = com.intellij.openapi.actionSystem.impl.SimpleDataContext.getProjectContext(project)
+        for (action in comments.getChildren(manager)) {
+            val event = com.intellij.testFramework.TestActionEvent.createTestEvent(action, context)
+            action.update(event)
+            assertFalse("${manager.getId(action)} is hidden in a plain tree", event.presentation.isVisible)
+        }
+    }
+
+    fun `test changes-tree 13 R4 the view options have a SMART Diff header`() {
+        // changes-tree/13-smart-diff-submenu R4
+        val manager = ActionManager.getInstance()
+        val group = manager.getAction("SmartDiff.ChangesTree") as com.intellij.openapi.actionSystem.DefaultActionGroup
+        val first = group.getChildren(manager).first()
+        assertTrue(first is com.intellij.openapi.actionSystem.Separator)
+        assertEquals("SMART Diff", (first as com.intellij.openapi.actionSystem.Separator).text)
+    }
+
     fun `test R11 the actions bind no shortcut and the menus get them`() {
         // changes-tree/09-review-progress R6, R11
         val manager = ActionManager.getInstance()
@@ -190,9 +236,10 @@ class ReviewProgressTest : BasePlatformTestCase() {
         }
         ReviewedTreeMenus.installNow()
         val menu = manager.getAction("ChangesViewPopupMenu") as com.intellij.openapi.actionSystem.DefaultActionGroup
-        assertTrue(menu.containsAction(manager.getAction(ReviewedTreeMenus.GROUP_ID)))
+        // changes-tree/13 R1: the menus get the reviewed marks with the "SMART Diff" submenu.
+        assertTrue(menu.containsAction(manager.getAction(ReviewedTreeMenus.MENU_GROUP_ID)))
         ReviewedTreeMenus.installNow()
-        assertEquals("added once", 1, menu.getChildren(manager).count { it === manager.getAction(ReviewedTreeMenus.GROUP_ID) })
+        assertEquals("added once", 1, menu.getChildren(manager).count { it === manager.getAction(ReviewedTreeMenus.MENU_GROUP_ID) })
     }
 
     fun `test R17 the file row keeps its place and the tree's changes are the same`() {
