@@ -111,7 +111,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [09 Outline minimum width](outline/09-outline-minimum-width.md) | implemented, 2026-11-14 |
 | [10 Outline settings button](outline/10-outline-settings-button.md) | implemented, 2026-11-15 |
 | [11 Comment-only changes](outline/11-comment-only-changes.md) | implemented, 2026-11-16 |
-| [12 Reviewed marks](outline/12-reviewed-marks.md) | implemented, 2026-11-16 |
+| [12 Reviewed marks](outline/12-reviewed-marks.md) | implemented, 2026-11-16; amended with the check mark, implemented 2026-12-22 |
 | [13 Moved-code markers](outline/13-moved-code-markers.md) | implemented, 2026-11-16 |
 | [14 Expand to declaration](outline/14-expand-to-declaration.md) | implemented, 2026-11-16 |
 | [15 Compact outline header](outline/15-compact-outline-header.md) | implemented, 2026-11-30 |
@@ -145,7 +145,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [06 Summaries for added and deleted files](changes-tree/06-added-deleted-file-summaries.md) | implemented, 2026-11-15 |
 | [07 Summaries in the Git log and pull requests](changes-tree/07-review-tree-summaries.md) | implemented, 2026-11-17 |
 | [08 Generated files](changes-tree/08-generated-files.md) | implemented, 2026-11-30; R13 amended and R21 to R24 added 2026-12-03 |
-| [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30 |
+| [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30; amended with the check mark, implemented 2026-12-22 |
 | [10 Copy the structural summary](changes-tree/10-copy-summary.md) | implemented, 2026-11-30 |
 | [11 Refactorings for commit messages](changes-tree/11-refactorings-for-commit-messages.md) | implemented, 2026-12-14 |
 | [12 Refactoring-only commits](changes-tree/12-refactoring-only-commits.md) | implemented, 2026-12-15; R10 waits for import-only changes in outline/25 |
