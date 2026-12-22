@@ -23,6 +23,7 @@ import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import io.github.agadek.smartdiff.ui.ChangeType
 import io.github.agadek.smartdiff.ui.OpenSmartDiffSettingsAction
+import io.github.agadek.smartdiff.ui.REMOVED_COLOR
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.Tag
 import io.github.agadek.smartdiff.ui.outlineMinimumWidth
@@ -297,7 +298,7 @@ private fun appendSide(component: SimpleColoredComponent, label: MergeSideLabel)
 
 private fun attributes(tags: List<Tag>): SimpleTextAttributes = when {
     Tag.ADDED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.INSERTED.getMarkerColor(null))
-    Tag.REMOVED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.DELETED.getMarkerColor(null))
+    Tag.REMOVED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, REMOVED_COLOR)
     tags.any { it == Tag.CHANGED || it == Tag.SIGNATURE_CHANGED } ->
         SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.MODIFIED.getMarkerColor(null))
     else -> SimpleTextAttributes.GRAYED_ATTRIBUTES
