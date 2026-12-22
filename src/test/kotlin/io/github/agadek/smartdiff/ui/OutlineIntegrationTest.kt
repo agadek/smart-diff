@@ -2097,7 +2097,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         settings.singleKeyReview = false
         panel.updateStatusLine()
-        assertTrue("off, the Keymap shortcuts again", line.accessibleContext.accessibleName.startsWith("Mark Reviewed and Go to Next Unreviewed"))
+        assertTrue("off, the Keymap shortcuts again", line.accessibleContext.accessibleName.startsWith("Mark Reviewed and Next"))
         panel.tree.keyListeners.forEach { it.keyTyped(typed) }
         assertEquals("off, ? opens nothing", 1, popups.size)
     }
