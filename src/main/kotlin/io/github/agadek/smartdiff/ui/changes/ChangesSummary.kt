@@ -60,6 +60,7 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import javax.swing.tree.TreeNode
 
 /**
@@ -255,14 +256,29 @@ class DeclarationNodeAction @JvmOverloads constructor(
 @Service(Service.Level.PROJECT)
 class ChangesSummaryService(private val project: Project) : com.intellij.openapi.Disposable {
 
+    /**
+     * How many times indexing has ended. A summary whose pass was skipped while indexing, and that is stored only after
+     * indexing ended, was not there for [dropUngroupedSummaries] to drop, so [compute] drops it itself (relationships/04 R19).
+     */
+    private val indexingEnds = AtomicLong()
+
     init {
         // changes-tree/09 R12: a mark set in an outline or a tree rebuilds every tree of the project without comparing.
         project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { rebuildTrees() })
         // relationships/04 R19: a summary whose usages could not be grouped while indexing is computed again after it.
         project.messageBus.connect(this).subscribe(DumbService.DUMB_MODE, object : DumbService.DumbModeListener {
-            override fun exitDumbMode() = dropUngroupedSummaries()
+            override fun exitDumbMode() = indexingEnded()
         })
     }
+
+    /** Counts the end of indexing and drops the summaries computed without the reference pass (relationships/04 R19). */
+    internal fun indexingEnded() {
+        indexingEnds.incrementAndGet()
+        dropUngroupedSummaries()
+    }
+
+    /** Test seam: runs on the summary thread just before a computed summary is stored. Production never sets it. */
+    internal var beforeStore: (() -> Unit)? = null
 
     /**
      * Test seam: the reference pass the trees run; null uses [ReferencePass.run]. Production never sets it.
@@ -686,11 +702,12 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             cache.remove(request.key, Entry.Pending)
             return
         }
+        val indexingEndsBefore = indexingEnds.get()
         // relationships/09: a summary another tree already computed for the same key is taken instead of comparing again.
         val shared = computedElsewhere(request.key, scope)
         if (shared != null) {
             val current = cache[request.key] ?: return
-            if (cache.replace(request.key, current, shared)) scope.scheduleRefresh()
+            store(scope, request.key, current, shared, indexingEndsBefore)
             return
         }
         val (summary, verdict) = try {
@@ -714,7 +731,20 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             retried = retry || !retryable,
             verdict = verdict,
         )
-        if (cache.replace(request.key, current, next)) scope.scheduleRefresh()
+        store(scope, request.key, current, next, indexingEndsBefore)
+    }
+
+    /**
+     * Stores [next] in place of [current] and asks the tree to refresh. A summary whose reference pass was skipped while
+     * indexing is dropped again when indexing ended since [indexingEndsBefore], so the tree asks for it and the pass runs
+     * (relationships/04 R19). The count is read after storing: an end of indexing either counts before that read, or
+     * drops the stored entry itself.
+     */
+    private fun store(scope: SummaryScope, key: Key, current: Entry, next: Entry.Done, indexingEndsBefore: Long) {
+        beforeStore?.invoke()
+        if (!scope.cache.replace(key, current, next)) return
+        if (next.summary?.usagesDeferred == true && indexingEnds.get() != indexingEndsBefore) scope.cache.remove(key, next)
+        scope.scheduleRefresh()
     }
 
     /**
