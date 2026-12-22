@@ -145,6 +145,10 @@ object SettingHelp {
             on = "A declaration whose signature changed shows the old and the new parameters in its row, such as `applyDiscount(Order, double → BigDecimal)`, in the outline, the Changes tree, the review trees and copied summaries.",
             off = "Such a declaration shows only its new signature, as before this feature.",
         ),
+        "Show changes inside quiet declarations" to ToggleHelp(
+            on = "A declaration whose own labels are all quiet, such as `formatting-only`, `moved` or `rename candidate`, and that holds changed, added, removed or signature-changed rows, ends with their number, such as `formatting-only, 7 changes inside`, in the outline, the Changes tree and the review trees, so a collapsed row does not look safe to skip.",
+            off = "Such a declaration shows only its own labels, as before this feature.",
+        ),
     )
 
     /** settings/02 R6: one checkbox per change type under "Hide from the outline and the Changes tree". */

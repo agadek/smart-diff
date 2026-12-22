@@ -270,6 +270,12 @@ class SmartDiffConfigurable : BoundConfigurable("SMART Diff") {
                         .bindSelected(settings::showOldSignature)
                         .comment("A changed signature shows what changed, such as applyDiscount(Order, double → BigDecimal), in the outline, the Changes tree and copied summaries.")
                 }
+                // settings/01 R47, outline/30 R1.
+                row {
+                    toggle("Show changes inside quiet declarations")
+                        .bindSelected(settings::showChangesInside)
+                        .comment("A class that was only reformatted, moved or renamed but holds changed, added or removed members says so, such as formatting-only, 7 changes inside, in the outline and the trees.")
+                }
             }
             group("Default Comparison Engine") {
                 val languages = languagesWithEngines(engines)
