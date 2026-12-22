@@ -77,7 +77,7 @@ appear beside it. *Mark Reviewed and Go to Next Unreviewed* (Ctrl+Alt+Shift+Spac
 file of a multi-file diff. With *List behaviour changes first* on, changed, added and removed declarations come before
 the ones that were only moved or reformatted.
 
-![The structural outline for Customer.java with "2 of 4 reviewed" in the summary line. The rename and greeting() are greyed out and labelled reviewed, while mailHeader() and isCorporate() are still to review.](docs/screenshots/readme/reviewed-marks.png)
+![The structural outline for Customer.java with "2/4 reviewed" in the summary line. The rename and greeting() are greyed out and start with a check mark, while mailHeader() and isCorporate() are still to review.](docs/screenshots/readme/reviewed-marks.png)
 
 ### Pull request comments
 
