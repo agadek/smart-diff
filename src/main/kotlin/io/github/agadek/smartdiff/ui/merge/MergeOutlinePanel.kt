@@ -237,7 +237,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         val first = MergeOutlineModel.conflictCount(count)
         if (!state.summary.startsWith(first)) return state.summary
         val rest = state.summary.removePrefix(first)
-        val color = if (count > 0) TextDiffType.CONFLICT.getMarkerColor(null) else UIUtil.getContextHelpForeground()
+        val color = (if (count > 0) TextDiffType.CONFLICT.getMarkerColor(null) else null) ?: UIUtil.getContextHelpForeground()
         return "<html><font color='${ColorUtil.toHtmlColor(color)}'>${escape(first)}</font>${escape(rest)}</html>"
     }
 
