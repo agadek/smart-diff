@@ -32,7 +32,7 @@ Status: implemented, 2026-12-15
 - **R17** A change is either reviewed, flagged for later or neither: setting one removes the other.
 - **R18** A flagged row shows the label `review later` after its other [labels](../../GLOSSARY.md#label), and its title is not greyed.
 - **R19** A container shown only because of changes under it shows `review later` when every change under it is flagged.
-- **R20** While at least one change of the file is flagged, the [summary line](../../GLOSSARY.md#summary-line) shows `K for later` right after `N of M reviewed`, or where `N of M reviewed` would be.
+- **R20** While at least one change of the file is flagged, the [summary line](../../GLOSSARY.md#summary-line) shows `K for later` right after `N/M reviewed`, or where `N/M reviewed` would be.
 - **R21** "Review Later" and "Remove Review Later" are two actions in the outline's context menu after "Unmark Reviewed", and both are in Keymap under SMART Diff without a default shortcut.
 - **R22** "Clear Reviewed Marks" removes the review-later flags of the file too.
 - **R23** Flags are kept, dropped and shared between open outlines by the same rules as reviewed marks ([outline/12](12-reviewed-marks.md) R8 to R10 and R14).
@@ -40,7 +40,7 @@ Status: implemented, 2026-12-15
 - **R25** "Mark Reviewed and Go to Next Unreviewed" passes flagged rows, and "Next Change" and "Previous Change" stop at them ([outline/16](16-review-navigation.md)).
 - **R26** When no unreviewed change row is left except flagged ones, the message of outline/16 R4 or R20 ends with `, K for later`.
 - **R27** [Review across files](21-review-across-files.md) passes a file whose changes are all reviewed or flagged, as it passes a file whose changes are all reviewed.
-- **R28** While at least one change of the file is flagged, the status line of outline/16 R12 shows `K for later` right after `N of M reviewed`, or at its start when no change is reviewed.
+- **R28** While at least one change of the file is flagged, the status line of outline/16 R12 shows `K for later` right after `N/M reviewed`, or at its start when no change is reviewed.
 - **R29** With no change of the file flagged, the outline, the summary line and the status line are the same as without the flag.
 
 ### Changes tree and review trees

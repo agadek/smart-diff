@@ -53,7 +53,7 @@ class OutlineModelTest {
 
         val parts = OutlineModel.summaryParts(result, hidden, reviewed = reviewed)
 
-        val text = "1 changed · 1 added · 1 removed · 1 moved · 1 formatting-only · 1 hidden · 1 of 5 reviewed · structure view"
+        val text = "1 changed · 1 added · 1 removed · 1 moved · 1 formatting-only · 1 hidden · 1/5 reviewed · structure view"
         assertEquals(text, OutlineModel.summary(result, hidden, reviewed = reviewed))
         assertEquals(text, parts.joinToString(" · ") { it.text })
         assertEquals(
@@ -86,7 +86,8 @@ class OutlineModelTest {
         assertEquals(listOf("rename a → b", "  ", "low"), texts(Confidence.LOW, quiet = true))
         assertEquals("the Changes tree's rows are unchanged", listOf("rename a → b", "  ", "high"), texts(Confidence.HIGH, quiet = false))
         val reviewed = OutlineItem(ItemKind.RELATIONSHIP, "rename a → b", confidence = Confidence.HIGH, reviewed = true)
-        assertEquals(listOf("rename a → b", "  ", "reviewed"), fragments(reviewed, quiet = true).map { it.first })
+        // outline/12-reviewed-marks R4: the check mark in place of the `reviewed` label.
+        assertEquals(listOf("✓ ", "rename a → b"), fragments(reviewed, quiet = true).map { it.first })
     }
 
     // outline/17-quieter-outline-rows R11, R12
@@ -96,11 +97,11 @@ class OutlineModelTest {
             ItemKind.CHANGE, "method a()", listOf(Tag.MOVED, Tag.CHANGED), note = "code extracted to b()",
             confidence = Confidence.MEDIUM, reviewed = true,
         )
-        val expected = listOf("method a()", "  ", "moved", ", ", "changed", ", code extracted to b()", ", medium", ", reviewed")
-        // The fragments of main, before this feature, in both modes.
+        // The fragments of main, before this feature, in both modes; a reviewed row starts with its check mark (outline/12 R4).
+        val expected = listOf("✓ ", "method a()", "  ", "moved", ", ", "changed", ", code extracted to b()", ", medium")
         for (quiet in listOf(false, true)) assertEquals(expected, fragments(item, quiet).map { it.first })
         assertEquals("the text and its attributes are the same", fragments(item, false).toString(), fragments(item, true).toString())
-        assertEquals(item.label, fragments(item, true).joinToString("") { it.first })
+        assertEquals(item.label, fragments(item, true).joinToString("") { it.first }.removePrefix("✓ ") + ", reviewed")
         assertEquals(SimpleTextAttributes.GRAYED_ATTRIBUTES, fragments(item, true).last().second)
     }
 

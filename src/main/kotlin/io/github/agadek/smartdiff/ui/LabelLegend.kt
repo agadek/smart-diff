@@ -59,7 +59,7 @@ internal object LabelLegend {
     fun entries(settings: SmartDiffSettings): List<Entry> =
         Tag.entries.map { tag(it, settings) } +
             Entry(
-                ReviewedLabel, listOf(RowLabel(REVIEWED_LABEL, SimpleTextAttributes.GRAYED_ATTRIBUTES)),
+                ReviewedLabel, listOf(RowLabel(REVIEWED_MARK, SimpleTextAttributes.GRAYED_ATTRIBUTES)),
                 "You marked this change as reviewed, and its text has not changed since.", "Reviewed mark",
             ) +
             Entry(

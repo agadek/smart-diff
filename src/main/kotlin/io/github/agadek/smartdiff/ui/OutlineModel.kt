@@ -329,7 +329,7 @@ object OutlineModel {
      * The file summary line, such as `3 changed · 1 extracted · 1 added · 1 inlined · 1 removed · 1 moved`. An added
      * declaration extracted from old code counts as extracted instead of added; a removed declaration inlined into
      * another counts as inlined instead of removed. It counts every change, hidden or not, and ends with how many are
-     * [hidden], such as `· 2 hidden`. When at least one change is [reviewed], it ends with `N of M reviewed`, after the
+     * [hidden], such as `· 2 hidden`. When at least one change is [reviewed], it ends with `N/M reviewed`, after the
      * hidden count and before the analysis note (outline/12 R6), and `K for later` follows while a change is [later]
      * (outline/26 R20).
      */
@@ -434,11 +434,11 @@ object OutlineModel {
     }
 
     /**
-     * The `N of M reviewed` and `K for later` parts: each only while its count is above 0, `K for later` right after the
+     * The `N/M reviewed` and `K for later` parts: each only while its count is above 0, `K for later` right after the
      * reviewed part or in its place (outline/12 R6, outline/26 R20, R28, R29).
      */
     fun reviewParts(reviewed: Int, markable: Int, later: Int): List<String> = listOfNotNull(
-        if (reviewed > 0) "$reviewed of $markable reviewed" else null,
+        if (reviewed > 0) "$reviewed/$markable reviewed" else null,
         if (later > 0) "$later for later" else null,
     )
 

@@ -93,6 +93,37 @@
                                  id="io.github.agadek.smartdiff.settings"
                                  displayName="SMART Diff"
                                  instance="io.github.agadek.smartdiff.ui.SmartDiffConfigurable"/>
+        <!-- settings/04 R1, R2: the child pages, ordered by groupWeight as a reviewer meets them. -->
+        <applicationConfigurable parentId="io.github.agadek.smartdiff.settings"
+                                 id="io.github.agadek.smartdiff.settings.outline"
+                                 displayName="Outline"
+                                 groupWeight="60"
+                                 instance="io.github.agadek.smartdiff.ui.OutlineSettingsPage"/>
+        <applicationConfigurable parentId="io.github.agadek.smartdiff.settings"
+                                 id="io.github.agadek.smartdiff.settings.code"
+                                 displayName="In the Code"
+                                 groupWeight="50"
+                                 instance="io.github.agadek.smartdiff.ui.CodeSettingsPage"/>
+        <applicationConfigurable parentId="io.github.agadek.smartdiff.settings"
+                                 id="io.github.agadek.smartdiff.settings.review"
+                                 displayName="Review"
+                                 groupWeight="40"
+                                 instance="io.github.agadek.smartdiff.ui.ReviewSettingsPage"/>
+        <applicationConfigurable parentId="io.github.agadek.smartdiff.settings"
+                                 id="io.github.agadek.smartdiff.settings.changesTree"
+                                 displayName="Changes Tree and Git Log"
+                                 groupWeight="30"
+                                 instance="io.github.agadek.smartdiff.ui.ChangesTreeSettingsPage"/>
+        <applicationConfigurable parentId="io.github.agadek.smartdiff.settings"
+                                 id="io.github.agadek.smartdiff.settings.merge"
+                                 displayName="Merge"
+                                 groupWeight="20"
+                                 instance="io.github.agadek.smartdiff.ui.MergeSettingsPage"/>
+        <applicationConfigurable parentId="io.github.agadek.smartdiff.settings"
+                                 id="io.github.agadek.smartdiff.settings.analysis"
+                                 displayName="Analysis"
+                                 groupWeight="10"
+                                 instance="io.github.agadek.smartdiff.ui.AnalysisSettingsPage"/>
         <!-- The UI owns the fallback setting; the engine reads it through this interface (languages/06 R1, R10). -->
         <applicationService serviceInterface="io.github.agadek.smartdiff.engine.api.StructureViewFallbackSetting"
                             serviceImplementation="io.github.agadek.smartdiff.ui.SmartDiffStructureViewFallbackSetting"/>
