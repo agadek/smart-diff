@@ -23,6 +23,7 @@
 
 ### Fixed
 
+- Labels in the code are shown once again: since labels moved above a line that is too narrow for them, a diff could show every label twice, such as `moved moved`.
 - The merge outline no longer stays on "Comparing…" when the merge window opens from the Conflicts dialog or another dialog; before, it showed the rows only after it was turned off and on again.
 
 ## [0.6.0] - 2026-12-15
