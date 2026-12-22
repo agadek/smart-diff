@@ -267,11 +267,14 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         project.messageBus.connect(this).subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { rebuildTrees() })
         // relationships/04 R19: a summary whose usages could not be grouped while indexing is computed again after it.
         project.messageBus.connect(this).subscribe(DumbService.DUMB_MODE, object : DumbService.DumbModeListener {
-            override fun exitDumbMode() {
-                indexingEnds.incrementAndGet()
-                dropUngroupedSummaries()
-            }
+            override fun exitDumbMode() = indexingEnded()
         })
+    }
+
+    /** Counts the end of indexing and drops the summaries computed without the reference pass (relationships/04 R19). */
+    internal fun indexingEnded() {
+        indexingEnds.incrementAndGet()
+        dropUngroupedSummaries()
     }
 
     /**

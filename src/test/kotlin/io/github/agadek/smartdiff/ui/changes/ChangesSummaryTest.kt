@@ -379,7 +379,8 @@ class ChangesSummaryTest : BasePlatformTestCase() {
         service.passRunner = { file, request, result ->
             calls++
             if (calls == 1) {
-                project.messageBus.syncPublisher(DumbService.DUMB_MODE).exitDumbMode()
+                // Called on the summary thread: publishing the platform's event here would wait on the EDT this test holds.
+                service.indexingEnded()
                 ReferencePass.Outcome(result, ReferencePass.Status.NOT_GROUPED, dumb = true)
             } else {
                 ReferencePass.run(project, file, request, result, Cancellation.NONE)
