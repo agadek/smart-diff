@@ -102,6 +102,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
         /** Show the review buttons on the change row under the pointer (outline/26 R1, settings/01 R43). */
         var showReviewButtons: Boolean = true
+
+        /** Run the review actions with single keys while the outline has the focus (outline/31 R1, settings/01 R48). */
+        var singleKeyReview: Boolean = true
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
         var markMovedCode: Boolean = true
 
@@ -309,6 +312,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var showReviewButtons: Boolean
         get() = current.showReviewButtons
         set(value) = update { showReviewButtons = value }
+
+    /** Whether single keys run the review actions in the outline's tree; a display setting (outline/31 R1, R10). */
+    var singleKeyReview: Boolean
+        get() = current.singleKeyReview
+        set(value) = update { singleKeyReview = value }
     /** Whether the editors show moved-code markers (outline/13 R1). Display-only: no new comparison (R12). */
     var markMovedCode: Boolean
         get() = current.markMovedCode
@@ -516,6 +524,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.hideReviewed = old.hideReviewed
             it.onlyReviewLater = old.onlyReviewLater
             it.showReviewButtons = old.showReviewButtons
+            it.singleKeyReview = old.singleKeyReview
             it.markMovedCode = old.markMovedCode
             it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.linkCrossFileMoves = old.linkCrossFileMoves

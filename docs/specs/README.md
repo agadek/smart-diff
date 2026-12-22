@@ -123,13 +123,14 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [21 Review across files](outline/21-review-across-files.md) | implemented, 2026-12-03 |
 | [22 Old and new signature](outline/22-old-and-new-signature.md) | implemented, 2026-12-08 |
 | [23 Riskiest changes first](outline/23-riskiest-changes-first.md) | implemented, 2026-12-09 |
-| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13 |
+| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13; R15 implemented 2026-12-22 |
 | [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13; amended with import-only file region changes, implemented 2026-12-15; amended with the `imports` title, implemented 2026-12-22 |
 | [26 Review buttons](outline/26-review-buttons.md) | implemented, 2026-12-15 |
 | [27 Comment on a change](outline/27-comment-on-a-change.md) | implemented, 2026-12-14 |
 | [28 Comment marks in the outline](outline/28-comment-marks.md) | implemented, 2026-12-14 |
 | [29 Review thread details in the outline](outline/29-review-thread-details.md) | implemented, 2026-12-21 |
 | [30 Changes inside quiet declarations](outline/30-changes-inside-quiet-declarations.md) | implemented, 2026-12-22 |
+| [31 Review keys in the outline](outline/31-outline-review-keys.md) | implemented, 2026-12-22 |
 | [32 One filter button and a view switcher](outline/32-outline-filter-and-view-switcher.md) | implemented, 2026-12-22 |
 
 ## Changes tree
