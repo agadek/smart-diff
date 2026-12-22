@@ -9,6 +9,7 @@
 
 ### Changed
 
+- A renamed usage in the refactorings view names the declaration that holds it, such as `greeting()  line 19`, instead of `usage  line 19  resolves to method displayName()`, which repeated the rename above it.
 - More renames and extractions are recognised: a field or property that took over an expression and is used in its place shows `extracted from <method>`; a method renamed while a new method takes its old name shows as the rename; a method renamed and rewritten whose callers now call the new name shows as a rename candidate.
 
 ## [0.6.0] - 2026-12-15
