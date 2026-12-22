@@ -36,6 +36,7 @@ Status: implemented, 2026-11-05
 - **R26** When either selected range leaves view, the selection changes or clears, either document changes or the diff closes, synchronized scrolling resumes.
 - **R27** When the outline's rows are rebuilt with the same row still selected, after the reference pass, a filter or view change or a settings change, the row is framed again and neither editor scrolls.
 - **R28** Selecting the "File region" row frames and highlights only the parts of the [file region](../../GLOSSARY.md#file-region) that changed, each without the blank lines around it, such as one edited comment between two keys of a YAML file, not the span from the region's first part to its last, which can be the whole file. The file region of a line comparison ([engines/04](../engines/04-moved-lines.md) R12) is already made of the changed lines and keeps them all, with their within-line ranges.
+- **R29** A removed declaration's label is red in light and dark themes, never the grey of the quieter labels, and readable on the outline's background.
 
 ## Out of scope
 
