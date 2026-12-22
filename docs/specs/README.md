@@ -172,6 +172,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [04 Merge outline in the merge window](merge/04-merge-window.md) | implemented, 2026-10-31 |
 | [05 Scala merges and merge fixtures](merge/05-scala-merges.md) | implemented, 2026-11-01 |
 | [06 Merge validation](merge/06-merge-validation.md) | implemented, 2026-11-02 |
+| [07 Conflict marks in the merge outline](merge/07-conflict-marks.md) | implemented, 2026-12-22 |
 
 ## Relationships
 

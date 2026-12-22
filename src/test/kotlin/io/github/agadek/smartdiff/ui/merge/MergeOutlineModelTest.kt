@@ -336,7 +336,7 @@ class MergeOutlineModelTest {
         val conflictRow = MergeNode(conflicted, range(10, 15), changed(conflicted), changed(conflicted), MergeGroup.CHANGED_ON_BOTH_SIDES)
         val joined = JoinedResult(result(changed(clean)), result(changed(clean)), nodes = listOf(cleanRow, conflictRow))
 
-        val rows = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, listOf(range(10, 15))).items.single().children
+        val rows = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, listOf(range(10, 15))).items.flatMap { it.children }
 
         assertEquals(null, rows.first { it.title == "method conflicted()" }.note)
         assertEquals("merged without conflict", rows.first { it.title == "method clean()" }.note)
@@ -353,10 +353,12 @@ class MergeOutlineModelTest {
         val sameRow = MergeNode(same, range(20, 25), changed(same), changed(same), MergeGroup.CHANGED_ON_BOTH_SIDES, sameChange = true)
         val joined = JoinedResult(result(changed(clean)), result(changed(clean)), nodes = listOf(cleanRow, conflictRow, sameRow))
 
-        val rows = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, listOf(range(10, 15))).items.single().children
+        val groups = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, listOf(range(10, 15))).items
 
-        assertEquals(listOf("method conflicted()", "method clean()", "method same()"), rows.map { it.title })
-        assertEquals("same change on both sides · merged without conflict", rows.last().note)
+        // merge/07-conflict-marks R3: the conflicting row moved to the Conflicts group, ahead of the merged ones.
+        assertEquals(listOf("Conflicts", "Changed on both sides"), groups.map { it.title })
+        assertEquals(listOf("method conflicted()", "method clean()", "method same()"), groups.flatMap { it.children }.map { it.title })
+        assertEquals("same change on both sides · merged without conflict", groups.last().children.last().note)
     }
 
     @Test
@@ -366,20 +368,111 @@ class MergeOutlineModelTest {
         val node = MergeNode(f, range(0, 5), changed(f), changed(f), MergeGroup.CHANGED_ON_BOTH_SIDES)
         val joined = JoinedResult(result(changed(f)), result(changed(f)), nodes = listOf(node))
 
-        val rows = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, conflictRanges = null).items.single().children
+        val model = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, conflictRanges = null)
+        val rows = model.items.single().children
 
         assertEquals(null, rows.single().note)
+        // merge/07-conflict-marks R19
+        assertEquals(null, rows.single().conflict)
+        assertEquals("1 changed on both sides", model.summary)
+        assertFalse(model.countsConflicts)
+    }
+
+    @Test
+    fun `a conflict marks the innermost row and leads the grouped layout`() {
+        // merge/07-conflict-marks R1, R2, R3, R6, R7, R9, R18
+        val tax = decl("tax")
+        val shipping = decl("shipping")
+        val container = decl("PriceRules", DeclarationKind.CLASS)
+        val taxRow = MergeNode(tax, range(10, 20), changed(tax), changed(tax), MergeGroup.CHANGED_ON_BOTH_SIDES)
+        val shippingRow = MergeNode(shipping, range(30, 40), changed(shipping), null, MergeGroup.LEFT_ONLY)
+        val classRow = MergeNode(container, range(0, 50), matched(container), matched(container), MergeGroup.UNCHANGED, children = listOf(taxRow, shippingRow))
+        val joined = JoinedResult(result(changed(tax), changed(shipping)), result(changed(tax)), nodes = listOf(classRow))
+
+        val model = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, conflicts = listOf(conflict(12, 14)))
+
+        assertEquals(listOf("Conflicts", "Changed in main only"), model.items.map { it.title })
+        val row = model.items.first().children.single()
+        assertEquals(ConflictMark.UNRESOLVED, row.conflict)
+        assertEquals("method tax()  conflict  main: changed  feature: changed", row.label)
+        assertTrue(row.accessibleName, row.accessibleName.contains("conflict"))
+        assertEquals("1 conflict · 1 in main only", model.summary)
+        assertEquals(1, model.unresolvedConflicts)
+
+        // merge/07-conflict-marks R5: the container tree keeps the row in place, and the class is not marked.
+        val tree = build(joined, MergeOutlineLayout.CONTAINER_TREE, conflicts = listOf(conflict(12, 14))).items.single()
+        assertEquals(null, tree.conflict)
+        assertEquals(listOf("method tax()", "method shipping()"), tree.children.map { it.title })
+        assertEquals(ConflictMark.UNRESOLVED, tree.children.first().conflict)
+    }
+
+    @Test
+    fun `resolved rows come after unresolved ones and name the side they took`() {
+        // merge/07-conflict-marks R4, R8, R12, R13, R14
+        val a = decl("a")
+        val b = decl("b")
+        val c = decl("c")
+        val d = decl("d")
+        val nodes = listOf(a to range(0, 5), b to range(10, 15), c to range(20, 25), d to range(30, 35)).map { (subject, at) ->
+            MergeNode(subject, at, changed(subject), changed(subject), MergeGroup.CHANGED_ON_BOTH_SIDES)
+        }
+        val joined = JoinedResult(result(), result(), nodes = nodes)
+        val conflicts = listOf(
+            conflict(1, 2, ConflictResolution.RIGHT),
+            conflict(11, 12, ConflictResolution.BOTH),
+            conflict(21, 22, null),
+            conflict(31, 32, ConflictResolution.LEFT),
+            conflict(33, 34, ConflictResolution.RIGHT),
+        )
+
+        val model = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, conflicts = conflicts)
+
+        val rows = model.items.single().children
+        assertEquals(listOf("method c()", "method a()", "method b()", "method d()"), rows.map { it.title })
+        assertEquals(listOf("conflict", "resolved, took feature", "resolved, took both", "resolved"), rows.map { it.conflict?.text })
+        assertEquals(listOf(false, true, true, true), rows.map { it.conflict?.resolved })
+        assertEquals("1 conflict · 3 resolved", model.summary)
+
+        val allResolved = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, conflicts = conflicts.map { it.copy(resolution = it.resolution ?: ConflictResolution.LEFT) })
+        assertEquals("0 conflicts · 4 resolved", allResolved.summary)
+        assertEquals(0, allResolved.unresolvedConflicts)
+        assertTrue(allResolved.countsConflicts)
+    }
+
+    @Test
+    fun `the filters never hide a conflicting row`() {
+        // merge/07-conflict-marks R17
+        val f = decl("f")
+        val node = MergeNode(f, range(0, 5), changed(f), changed(f), MergeGroup.CHANGED_ON_BOTH_SIDES)
+        val joined = JoinedResult(result(changed(f)), result(changed(f)), nodes = listOf(node))
+
+        val filtered = MergeOutlineModel.build(
+            joined, "base", "left", "right", MergeSideName("main", "main"), MergeSideName("feature", "feature"),
+            MergeOutlineLayout.GROUPED_BY_SIDE, setOf(ChangeType.CHANGED), conflicts = listOf(conflict(1, 2)),
+        )
+        assertEquals("method f()", filtered.items.single().children.single().title)
+        assertEquals(0, filtered.hiddenCount)
+
+        val bothSidesHidden = MergeOutlineModel.build(
+            joined, "base", "left", "right", MergeSideName("main", "main"), MergeSideName("feature", "feature"),
+            MergeOutlineLayout.CONTAINER_TREE, hideBothSides = true, conflicts = listOf(conflict(1, 2)),
+        )
+        assertEquals("method f()", bothSidesHidden.items.single().title)
     }
 
     private fun build(
         joined: JoinedResult,
         layout: MergeOutlineLayout,
         conflictRanges: List<TextRange>? = null,
+        conflicts: List<MergeConflict>? = conflictRanges?.map { MergeConflict(it) },
     ) = MergeOutlineModel.build(
         joined, "base", "left", "right",
         MergeSideName("main", "main"), MergeSideName("feature", "feature"), layout,
-        conflictRanges = conflictRanges,
+        conflicts = conflicts,
     )
+
+    private fun conflict(start: Int, end: Int, resolution: ConflictResolution? = null) =
+        MergeConflict(range(start, end), resolution = resolution)
 
     private fun row(
         subject: Subject,

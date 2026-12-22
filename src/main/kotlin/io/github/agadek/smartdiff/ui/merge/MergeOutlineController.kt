@@ -20,7 +20,6 @@ import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.Limits
 import io.github.agadek.smartdiff.engine.api.Status
-import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import io.github.agadek.smartdiff.merge.JoinedResult
@@ -59,6 +58,8 @@ sealed interface MergeOutlineState {
         val rightName: MergeSideName,
         /** A status or base-mismatch warning shown above the tree; null when there is none. */
         val banner: String? = null,
+        /** The rows with a conflict not resolved, when the summary line starts with them (merge/07-conflict-marks R7). */
+        val unresolvedConflicts: Int? = null,
     ) : MergeOutlineState
 }
 
@@ -99,9 +100,17 @@ class MergeOutlineController private constructor(
     private var running: Job? = null
     private var shownTexts: MergeTexts? = null
     private var shownJoined: JoinedResult? = null
-    private var shownConflicts: List<TextRange>? = null
+    private var shownConflicts: List<MergeConflict>? = null
     private var disposed = false
     private val debounce = Timer(DEBOUNCE_MILLIS) { refresh() }.apply { isRepeats = false }
+
+    /** Rechecks the conflicts against the result pane after edits (merge/07-conflict-marks R15). */
+    private val conflictDebounce = Timer(DEBOUNCE_MILLIS) { updateResolutions() }.apply { isRepeats = false }
+    private val resultListener = object : DocumentListener {
+        override fun documentChanged(event: DocumentEvent) {
+            if (!disposed && shownConflicts != null) conflictDebounce.restart()
+        }
+    }
 
     private data class DisplaySnapshot(
         val hiddenChangeTypes: Set<ChangeType>,
@@ -137,7 +146,10 @@ class MergeOutlineController private constructor(
             if (leftDocument !== baseDocument) leftDocument.addDocumentListener(documentListener, this)
             if (rightDocument !== leftDocument && rightDocument !== baseDocument) rightDocument.addDocumentListener(documentListener, this)
         } else {
-            (selection as? MergeResultPane)?.onSelectionChanged = panel::refreshAbsence
+            (selection as? MergeResultPane)?.let { result ->
+                result.onSelectionChanged = panel::refreshAbsence
+                result.resultDocument.addDocumentListener(resultListener, this)
+            }
         }
         applyVisibility()
         // The merge window computes the outline once even when it starts hidden, so R11's "on opening" is the window.
@@ -239,10 +251,10 @@ class MergeOutlineController private constructor(
         val executor = com.intellij.util.concurrency.AppExecutorUtil.getAppExecutorService()
         ApplicationManager.getApplication().executeOnPooledThread {
             val joined: JoinedResult
-            val conflicts: List<TextRange>?
+            val conflicts: List<MergeConflict>?
             try {
                 joined = MergeComparison.compare(engine, texts, job, executor)
-                conflicts = if (mergeWindow) MergeWindowSupport.conflictRanges(texts.left, texts.base, texts.right) else null
+                conflicts = if (mergeWindow) MergeWindowSupport.conflicts(texts.left, texts.base, texts.right) else null
             } catch (e: ProcessCanceledException) {
                 ApplicationManager.getApplication().invokeLater({ finishTimedOut(job) }, modality)
                 return@executeOnPooledThread
@@ -278,7 +290,7 @@ class MergeOutlineController private constructor(
         show(MergeOutlineState.Failed(reason))
     }
 
-    private fun finish(job: Job, texts: MergeTexts, joined: JoinedResult, conflicts: List<TextRange>?) {
+    private fun finish(job: Job, texts: MergeTexts, joined: JoinedResult, conflicts: List<MergeConflict>?) {
         if (disposed || job !== running || job.canceled) return
         running = null
         if (baseDocument.modificationStamp != job.baseStamp ||
@@ -289,7 +301,24 @@ class MergeOutlineController private constructor(
             return
         }
         if (selection().selected?.id != job.engine.id) return refresh()
-        showResult(texts, joined, conflicts)
+        showResult(texts, joined, conflicts?.let(::resolved))
+    }
+
+    /** [conflicts] with their resolutions in the result pane now, or as they were when the result cannot be compared. */
+    private fun resolved(conflicts: List<MergeConflict>): List<MergeConflict> {
+        val result = (selection as? MergeResultPane)?.resultDocument ?: return conflicts
+        return MergeWindowSupport.resolve(conflicts, baseDocument.immutableCharSequence, result.immutableCharSequence) ?: conflicts
+    }
+
+    /** Rebuilds the rows when an edit to the result resolved a conflict or undid a resolution, without comparing again. */
+    private fun updateResolutions() {
+        if (disposed) return
+        val conflicts = shownConflicts ?: return
+        val texts = shownTexts ?: return
+        val joined = shownJoined ?: return
+        val updated = resolved(conflicts)
+        if (updated.map { it.resolution } == conflicts.map { it.resolution }) return
+        showResult(texts, joined, updated)
     }
 
     /** Hides or shows changes of [type] from now on in every outline and the Changes tree, rebuilding this outline without comparing again. */
@@ -318,7 +347,7 @@ class MergeOutlineController private constructor(
         showResult(texts, joined, shownConflicts)
     }
 
-    private fun showResult(texts: MergeTexts, joined: JoinedResult, conflicts: List<TextRange>?) {
+    private fun showResult(texts: MergeTexts, joined: JoinedResult, conflicts: List<MergeConflict>?) {
         val settings = SmartDiffSettings.getInstance()
         val result = MergeOutlineModel.build(
             joined,
@@ -340,7 +369,12 @@ class MergeOutlineController private constructor(
             problem(joined, MergeSide.LEFT, leftName)?.let(::add)
             problem(joined, MergeSide.RIGHT, rightName)?.let(::add)
         }.takeIf { it.isNotEmpty() }?.joinToString(" ")
-        show(MergeOutlineState.Shown(joined, result.summary, result.items, result.hiddenCount, layout, leftName, rightName, banner))
+        show(
+            MergeOutlineState.Shown(
+                joined, result.summary, result.items, result.hiddenCount, layout, leftName, rightName, banner,
+                result.unresolvedConflicts.takeIf { result.countsConflicts },
+            ),
+        )
         (selection as? MergeResultPane)?.prepare(result.baseRanges)
     }
 
@@ -387,6 +421,7 @@ class MergeOutlineController private constructor(
 
     private fun cancel() {
         debounce.stop()
+        conflictDebounce.stop()
         running?.canceled = true
         running = null
     }
