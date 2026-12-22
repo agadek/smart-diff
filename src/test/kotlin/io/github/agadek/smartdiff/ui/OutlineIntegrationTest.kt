@@ -2672,14 +2672,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
         val outline = shown.awaitResult()
         val summary = outline.panel.summary.text
-        val event = TestActionEvent.createTestEvent(outline.panel.viewAction)
-        assertFalse("the container tree is the default", outline.panel.viewAction.isSelected(event))
+        assertEquals("the container tree is the default", OutlineView.CONTAINER_TREE, settings.outlineView)
         val containerRows = rows(outline)
 
-        outline.panel.viewAction.setSelected(event, true)
+        outline.setOutlineView(OutlineView.REFACTORINGS)
 
         assertEquals(OutlineView.REFACTORINGS, settings.outlineView)
-        assertTrue(outline.panel.viewAction.isSelected(event))
         assertEquals(
             listOf(
                 "Refactorings",
@@ -2695,12 +2693,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(UIUtil.isAncestor(shown.viewer.component, shown.viewer.editor1.component))
         assertTrue(UIUtil.isAncestor(shown.viewer.component, shown.viewer.editor2.component))
 
-        outline.panel.viewAction.setSelected(event, false)
+        outline.setOutlineView(OutlineView.CONTAINER_TREE)
 
         assertEquals(OutlineView.CONTAINER_TREE, settings.outlineView)
         assertEquals(containerRows, rows(outline))
 
-        outline.panel.viewAction.setSelected(event, true)
+        outline.setOutlineView(OutlineView.REFACTORINGS)
         outline.setOutlineVisible(false)
         assertFalse("the native diff stays when the outline is off", UIUtil.isAncestor(shown.viewer.component, outline.panel))
         assertTrue(UIUtil.isAncestor(shown.viewer.component, shown.viewer.editor1.component))

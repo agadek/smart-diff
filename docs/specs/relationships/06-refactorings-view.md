@@ -26,7 +26,7 @@ Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../
 - **R16** A file with no relationships shows `No refactorings found` under `Refactorings` and then `Other changes`.
 - **R17** The [summary line](../../GLOSSARY.md#summary-line) is the same in both views.
 - **R18** The [outline toggle](../../GLOSSARY.md#outline-toggle) and the native diff work as before in both views.
-- **R19** The [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter)'s toolbar button has its own icon, so it is never mistaken for the [change type filter](../../GLOSSARY.md#change-type-filter)'s button.
+- **R19** *(retired 2026-12-22: the relationship kind filter is a section of the outline's one filter menu and has no button of its own, [outline/32](../outline/32-outline-filter-and-view-switcher.md) R1)* The [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter)'s toolbar button has its own icon, so it is never mistaken for the [change type filter](../../GLOSSARY.md#change-type-filter)'s button.
 - **R20** While "Quieter outline rows" is on, R7 and R9 work as [quieter outline rows](../outline/17-quieter-outline-rows.md) defines: `high` is not shown and the evidence is in the row's tooltip.
 
 ## Out of scope

@@ -23,7 +23,6 @@ import com.intellij.openapi.ui.popup.Balloon
 import com.intellij.openapi.ui.popup.IconButton
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
-import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
@@ -148,8 +147,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     /**
      * Switches between the container tree and the refactorings view (relationships/06 R1): a dropdown whose text names
-     * the shown view (outline/32 R5, R6). [ViewSwitcherAction.isSelected] and [ViewSwitcherAction.setSelected] keep the
-     * former toggle's meaning, selected for the refactorings view.
+     * the shown view (outline/32 R5, R6).
      */
     internal val viewAction = ViewSwitcherAction()
 
@@ -158,12 +156,6 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             templatePresentation.text = VIEW_SWITCHER
             templatePresentation.description = "Choose the container tree or the refactorings view"
         }
-
-        fun isSelected(@Suppress("UNUSED_PARAMETER") e: AnActionEvent?): Boolean =
-            SmartDiffSettings.getInstance().outlineView == OutlineView.REFACTORINGS
-
-        fun setSelected(@Suppress("UNUSED_PARAMETER") e: AnActionEvent?, state: Boolean) =
-            controller.setOutlineView(if (state) OutlineView.REFACTORINGS else OutlineView.CONTAINER_TREE)
 
         override fun createPopupActionGroup(button: JComponent, dataContext: DataContext): DefaultActionGroup = choiceGroup()
 
@@ -1255,7 +1247,6 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         scrollPane.dispatchEvent(SwingUtilities.convertMouseEvent(tree, event, scrollPane))
     }
 
-    /** One entry of the filter menu: checked while changes of [type] are hidden. */
     /** Whether a filter of the menu hides rows of this outline (outline/32 R4). */
     internal fun filterActive(): Boolean {
         val settings = SmartDiffSettings.getInstance()
@@ -1266,6 +1257,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         return types || kinds || settings.hideReviewed || settings.onlyReviewLater || controller.onlyUnresolvedComments
     }
 
+    /** One entry of the filter menu: checked while changes of [type] are hidden. */
     private inner class HideAction(private val type: ChangeType) : DumbAwareToggleAction(type.text) {
         override fun isSelected(e: AnActionEvent): Boolean = type in SmartDiffSettings.getInstance().hiddenChangeTypes
         override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setHidden(type, state)
@@ -1481,7 +1473,6 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** Tags the fragment of a row's comment mark (outline/28 R13). */
         val COMMENT_MARK_TAG = Any()
         const val MESSAGE = "message"
-        const val RELATIONSHIP_KIND_FILTER_ICON_PATH = "/icons/relationshipKindFilter.svg"
 
         /** The view switcher's name in Keymap and lists; the toolbar shows the view instead (outline/32 R5). */
         const val VIEW_SWITCHER = "Outline View"

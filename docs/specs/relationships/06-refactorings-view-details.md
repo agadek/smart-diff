@@ -74,4 +74,4 @@ Confidence and kinds are words, not colours. The palette only marks usages; it i
 | R16 | `RefactoringsModelTest` for a result with no relationships and for all kinds hidden |
 | R17 | `OutlineIntegrationTest` drives the container tree and refactorings view through the controller and panel and asserts the same summary text and hidden count, before and after hiding a change type |
 | R18 | `OutlineIntegrationTest` with the outline toggle and native diff in both views |
-| R19 | `FilteringDiffToolTest` `test outline 06 R19 the relationship kind filter has its own icon` |
+| R19 | Retired with outline/32 |
