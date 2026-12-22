@@ -294,8 +294,30 @@ class ChangesSummaryTest : BasePlatformTestCase() {
         assertNull(ChangesSummaryService.summary(ComparisonResult(engine, "1", Status.UNSUPPORTED)))
     }
 
-    fun `test relationships 04 R19 the changes tree summary has no usage note`() {
-        // relationships/04-rename-grouping R19
+    fun `test relationships 04 R19 a project file with a rename groups its usages as its diff does`() {
+        // relationships/04-rename-grouping R19, R3
+        val oldText = "class Order {\n    int total() { return 2; }\n    int twice() { return total() * 2; }\n}\n"
+        val newText = "class Order {\n    int sum() { return 2; }\n    int twice() { return sum() * 2; }\n}\n"
+        val file = myFixture.addFileToProject("Order.java", newText).virtualFile
+        val change = Change(SimpleContentRevision(oldText, path(file), "1"), SimpleContentRevision(newText, path(file), "2"))
+        summaryNode(change)
+        ChangesSummaryService.getInstance(project).waitForSummaries()
+        val node = summaryNode(change)!!
+
+        assertTrue(node.summary, node.summary.contains("usages renamed"))
+        assertFalse("the renamed usage is not a behaviour change: ${node.summary}", node.summary.contains("changed"))
+        assertTrue(rows(node).toString(), rows(node).any { it.trim() == "method twice()  usages renamed" })
+
+        // The same change outside the project keeps the engine's result (R3).
+        val outside = modified("Order.java", oldText, newText)
+        summaryNode(outside)
+        ChangesSummaryService.getInstance(project).waitForSummaries()
+        val engineOnly = summaryNode(outside)!!
+        assertFalse(engineOnly.summary, engineOnly.summary.contains("usages renamed"))
+    }
+
+    fun `test relationships 04 R19 an engine result alone has no usage note`() {
+        // relationships/04-rename-grouping R19: without the reference pass's evidence there is nothing to group
         val engine = EngineId("test")
         val renamed = ChangeNode(
             Subject.Declaration(DeclarationKind.METHOD, "sum", ""), TextRange(0, 1), TextRange(0, 1), Presence.MATCHED,

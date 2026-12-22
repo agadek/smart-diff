@@ -42,6 +42,7 @@ import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.generated.GeneratedFiles
+import io.github.agadek.smartdiff.references.ReferencePass
 import io.github.agadek.smartdiff.ui.CrossFileMoves
 import io.github.agadek.smartdiff.ui.MoveCandidate
 import io.github.agadek.smartdiff.ui.OutlineItem
@@ -739,7 +740,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             detectCodeMoves = false,
         )
         val deadline = Deadline(limits.timeoutMillis)
-        val result = try {
+        val engineResult = try {
             compareSafely(engine, comparison, deadline)
         } catch (e: ProcessCanceledException) {
             timedOut(engine, deadline, limits) ?: throw e
@@ -754,14 +755,19 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
                 if (request.change.afterRevision != null) newText else oldText
             }
         }
+        // relationships/04 R19: a file whose result has a high-confidence rename gets the reference pass, as its diff does,
+        // so renamed usages read `usages renamed` here too; any other file keeps the engine's result at no extra cost.
+        val pass = groupUsages(request, comparison, engineResult, languageId)
+        val result = pass?.result ?: engineResult
+        val policy = pass?.whitespacePolicy ?: WhitespacePolicy.INSIGNIFICANT
         val verdict = if (generatedAnyway != null) null else refactoringVerdict(result, oldText, newText, request.missingSide == MissingSide.NONE)
-        val text = summary(result)?.let { if (generated != null) "$GENERATED · $it" else it } ?: return Summarized(null, verdict)
+        val text = summary(result, oldText, newText, policy)?.let { if (generated != null) "$GENERATED · $it" else it } ?: return Summarized(null, verdict)
         // An added or deleted file whose analyzed result reports no changes keeps the platform row (changes-tree/06 R10).
         // Decide on the result, not the summary's wording; a failed or too-large file keeps its reason instead.
         val analyzed = result.status == Status.ANALYZED || result.status == Status.PARTIAL
         if (request.missingSide != MissingSide.NONE && analyzed && !OutlineModel.hasChanges(result)) return Summarized(null)
         val items = if (analyzed) {
-            OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline)
+            OutlineModel.build(result, oldText, newText, SmartDiffSettings.getInstance().formattingOnlyInline, whitespacePolicy = policy)
         } else {
             emptyList()
         }
@@ -784,6 +790,24 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             relationships = if (analyzed) result.relationships else emptyList(),
         )
         return Summarized(summary, verdict)
+    }
+
+    /**
+     * The reference pass for a file whose [result] has a rename it can group, or null for every other file and when the
+     * pass cannot run, as for a file outside the project (relationships/04 R3, R19). It stops after the pass's own budget
+     * and then keeps the engine's result.
+     */
+    private fun groupUsages(request: Request, comparison: ComparisonRequest, result: ComparisonResult, languageId: String): ReferencePass.Outcome? {
+        if (!ReferencePass.supports(languageId) || !ReferencePass.hasGroupableRename(result)) return null
+        val file = (request.change.afterRevision ?: request.change.beforeRevision)?.file?.virtualFile ?: return null
+        return try {
+            ReferencePass.run(project, file, comparison, result, Cancellation.NONE).takeIf { it.status == ReferencePass.Status.GROUPED }
+        } catch (e: ProcessCanceledException) {
+            throw e
+        } catch (e: Exception) {
+            thisLogger().warn("Cannot group renamed usages for the Changes tree", e)
+            null
+        }
     }
 
     /** A file's summary, as the trees show it, and its refactoring-only verdict (changes-tree/12). */
@@ -881,8 +905,15 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
          * The text shown after a file: the outline's summary line, such as `2 changed · 1 added`, or why the engine did
          * not analyze it. Null only for [Status.UNSUPPORTED], where the file gets no summary.
          */
-        fun summary(result: ComparisonResult): String? = when (result.status) {
-            Status.ANALYZED, Status.PARTIAL -> OutlineModel.summary(result).replaceFirstChar { it.lowercase() }
+        fun summary(
+            result: ComparisonResult,
+            oldText: CharSequence = "",
+            newText: CharSequence = "",
+            whitespacePolicy: WhitespacePolicy = WhitespacePolicy.INSIGNIFICANT,
+        ): String? = when (result.status) {
+            Status.ANALYZED, Status.PARTIAL ->
+                OutlineModel.summary(result, oldText = oldText, newText = newText, whitespacePolicy = whitespacePolicy)
+                    .replaceFirstChar { it.lowercase() }
             Status.TOO_LARGE -> "not analyzed: too large"
             Status.FAILED -> when {
                 isTimedOut(result) -> "not analyzed: timed out"
