@@ -3,7 +3,6 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.openapi.options.Configurable
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import com.intellij.ui.TitledSeparator
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.util.ui.ThreeStateCheckBox
@@ -483,7 +482,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test settings 04 R5 R6 R7 the rules of a language fold into one group`() {
+    fun `test settings 04 R5 R6 R7 each language's rules are behind one row`() {
         // settings/04-settings-pages R5 to R7
         settings.loadState(SmartDiffSettings.SettingsState().apply { markRewriteOnly = true })
         val java = EquivalenceRule.entries.filter { it.language == "Java" }
@@ -493,17 +492,19 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             configurable.reset()
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java)
             val javaBoxes = boxes.filter { box -> java.any { it.displayName == box.text } }.take(java.size)
-            assertTrue("the groups start collapsed", javaBoxes.none { it.isVisible })
-            val titles = UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).map { it.text }
-            assertTrue(titles.toString(), titles.any { it.contains(OutlineSettingsPage.rulesTitle("Java", java.size, java.size)) })
+            assertTrue("the rules start hidden", javaBoxes.none { it.isVisible })
+            fun counts() = UIUtil.findComponentsOfType(panel, javax.swing.JLabel::class.java).map { it.text }
+            assertTrue(counts().toString(), OutlineSettingsPage.rulesCount(java.size, java.size) in counts())
+            val show = UIUtil.findComponentsOfType(panel, ActionLink::class.java).first { it.text == OutlineSettingsPage.SHOW_RULES }
+            show.doClick()
+            assertTrue("the link shows the language's rules", javaBoxes.all { it.isVisible })
+            assertEquals(OutlineSettingsPage.HIDE_RULES, show.text)
 
             val all = UIUtil.findComponentsOfType(panel, ThreeStateCheckBox::class.java).first { it.text == OutlineSettingsPage.allRulesText("Java") }
             assertEquals(ThreeStateCheckBox.State.SELECTED, all.state)
             javaBoxes.first().isSelected = false
             assertEquals("one rule off leaves the language mixed", ThreeStateCheckBox.State.DONT_CARE, all.state)
-            assertTrue(
-                UIUtil.findComponentsOfType(panel, TitledSeparator::class.java).any { it.text.contains(OutlineSettingsPage.rulesTitle("Java", java.size - 1, java.size)) },
-            )
+            assertTrue(counts().toString(), OutlineSettingsPage.rulesCount(java.size - 1, java.size) in counts())
             all.state = ThreeStateCheckBox.State.NOT_SELECTED
             all.doClick()
             assertTrue("a click on the language box turns all its rules on", javaBoxes.all { it.isSelected })

@@ -2,7 +2,7 @@
 
 Status: implemented, 2026-12-22
 
-**Description:** Settings | Tools | SMART Diff is a short overview page with child pages that group the settings by where each one shows: the outline, the code, review, the Changes tree and Git log, merges and analysis. Each language's rewrite rules fold into one group, and the merge outline's two remembered choices get a page of their own.
+**Description:** Settings | Tools | SMART Diff is a short overview page with child pages that group the settings by where each one shows: the outline, the code, review, the Changes tree and Git log, merges and analysis. Each language's rewrite rules fold behind one row, and the merge outline's two remembered choices get a page of their own.
 
 **Use case:** A reviewer wants to turn off the review buttons. They open Settings | Tools | SMART Diff, see "Review" in the tree under it, and find the checkbox there among five others, instead of scrolling past 41 rule checkboxes on one page.
 
@@ -18,8 +18,8 @@ Status: implemented, 2026-12-22
   - "Merge": the settings of R8 and R9.
   - "Analysis": "Use the IDE's structure view for other languages", "Show moved lines in files without an engine", "Compare languages the IDE cannot parse with Tree-sitter", "Detect code moved inside declarations", "Link code moved or extracted to another file", "Default Comparison Engine" and "Limits".
 - **R4** Each setting keeps its text, default, stored value, help icon and the setting it depends on; where another spec places a setting in the "Interface" group or at a place on the settings page, the setting is on the page R3 names, and a setting added later goes on the page where it shows.
-- **R5** Under "Mark rewrite-only changes", each language's rules are in a group of their own, collapsed when the page opens, that starts with an "All <language> rules" checkbox.
-- **R6** A language's group title names the language and how many of its rules are on, such as `Java  3 of 3 on`, and follows each change.
+- **R5** Under "Mark rewrite-only changes", each language has one row with an "All <language> rules" checkbox, how many of its rules are on and a "Show rules" link; its rules' checkboxes are hidden when the page opens, and the link shows or hides them ("Hide rules" while they show).
+- **R6** The count reads such as `3 of 3 on` and follows each change.
 - **R7** The "All <language> rules" checkbox is checked while all of the language's rules are on, clear while none is, and mixed otherwise; a click turns all of them on, or all of them off when all were on.
 - **R8** "Group the merge outline by side", on by default, is the setting the merge window's "Group by side" button changes ([merge/02](../merge/02-merge-outline.md) R1, R2).
 - **R9** "Hide rows changed on both sides in the container tree", off by default, is the setting the merge filter's "Changed on both sides" entry changes, and is enabled only while R8 is off ([merge/02](../merge/02-merge-outline.md) R15).

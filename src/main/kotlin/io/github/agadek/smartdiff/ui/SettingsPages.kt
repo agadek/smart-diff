@@ -1,13 +1,15 @@
 package io.github.agadek.smartdiff.ui
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.observable.properties.AtomicBooleanProperty
 import com.intellij.openapi.options.BoundConfigurable
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.ui.DialogPanel
 import com.intellij.ui.SimpleListCellRenderer
+import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBCheckBox
+import com.intellij.ui.components.JBLabel
 import com.intellij.ui.dsl.builder.Cell
-import com.intellij.ui.dsl.builder.CollapsibleRow
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.RightGap
 import com.intellij.ui.dsl.builder.Row
@@ -17,7 +19,9 @@ import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.panel
 import com.intellij.ui.dsl.builder.selected
+import com.intellij.ui.layout.ComponentPredicate
 import com.intellij.util.ui.ThreeStateCheckBox
+import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
@@ -158,18 +162,19 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
     }
 
     /**
-     * One collapsed group per language, titled with how many of its rules are on, holding a box that turns all of them
-     * on or off and the rules' own checkboxes (settings/04 R5 to R7).
+     * One row per language: a box that turns all of its rules on or off, how many are on, and a link that shows or
+     * hides the rules' own checkboxes, hidden when the page opens (settings/04 R5 to R7).
      */
     private fun Panel.equivalenceRules(markRewriteOnly: Cell<JBCheckBox>) {
         for ((language, rules) in EquivalenceRule.entries.groupBy { it.language }) {
             val boxes = mutableListOf<JBCheckBox>()
             val all = ThreeStateCheckBox(allRulesText(language))
-            lateinit var group: CollapsibleRow
+            val count = JBLabel(rulesCount(rules.size, rules.size)).apply { foreground = UIUtil.getContextHelpForeground() }
+            val shown = AtomicBooleanProperty(false)
             var syncing = false
             fun refresh() {
                 val on = boxes.count { it.isSelected }
-                group.setText(rulesTitle(language, on, boxes.size))
+                count.text = rulesCount(on, boxes.size)
                 syncing = true
                 all.state = when (on) {
                     boxes.size -> ThreeStateCheckBox.State.SELECTED
@@ -178,12 +183,17 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
                 }
                 syncing = false
             }
-            group = collapsibleGroup(rulesTitle(language, rules.size, rules.size)) {
-                row {
-                    cell(all).gap(RightGap.SMALL)
-                    // Not a setting of its own, so it carries no SettingHelp.KEY (settings/04 R7).
-                    contextHelp("Turns every $language rule on or off. Mixed while only some of them are on.")
+            row {
+                cell(all).gap(RightGap.SMALL)
+                // Not a setting of its own, so it carries no SettingHelp.KEY (settings/04 R7).
+                contextHelp("Turns every $language rule on or off. Mixed while only some of them are on.").gap(RightGap.SMALL)
+                cell(count).gap(RightGap.SMALL)
+                link(SHOW_RULES) { event ->
+                    shown.set(!shown.get())
+                    (event.source as? ActionLink)?.text = if (shown.get()) HIDE_RULES else SHOW_RULES
                 }
+            }.enabledIf(markRewriteOnly.selected)
+            indent {
                 for (rule in rules) {
                     row {
                         boxes += toggle(rule.displayName, SettingHelp.equivalenceRule(rule)).bindSelected(
@@ -193,13 +203,11 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
                                     if (on) settings.disabledEquivalenceRules - rule.name else settings.disabledEquivalenceRules + rule.name
                             },
                         ).component
-                    }
+                    }.visibleIf(shown).enabledIf(markRewriteOnly.selected)
                 }
             }
-            group.expanded = false
-            // A reset that leaves every box as it was fires no item event, so the title and the box follow the reset too.
+            // A reset that leaves every box as it was fires no item event, so the count and the box follow the reset too.
             onReset { refresh() }
-            group.enabledIf(markRewriteOnly.selected)
             all.isThirdStateEnabled = false
             all.addActionListener {
                 if (syncing) return@addActionListener
@@ -207,7 +215,7 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
                 boxes.forEach { it.isSelected = on }
                 refresh()
             }
-            // A rule box changes by a click or when the page is reset; the title and the box follow either.
+            // A rule box changes by a click or when the page is reset; the count and the box follow either.
             boxes.forEach { box -> box.addItemListener { refresh() } }
         }
     }
@@ -216,8 +224,11 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
         const val TITLE = "Outline"
         const val LABELS_GROUP = "Labels"
 
-        /** The title of a language's rule group, such as `Java  3 of 3 on` (settings/04 R6). */
-        fun rulesTitle(language: String, on: Int, total: Int): String = "$language  $on of $total on"
+        /** How many of a language's rules are on, such as `3 of 3 on` (settings/04 R6). */
+        fun rulesCount(on: Int, total: Int): String = "$on of $total on"
+
+        const val SHOW_RULES = "Show rules"
+        const val HIDE_RULES = "Hide rules"
 
         /** The box that turns all of a language's rules on or off (settings/04 R7). */
         fun allRulesText(language: String): String = "All $language rules"
@@ -372,7 +383,12 @@ class MergeSettingsPage : SmartDiffSettingsPage(TITLE) {
             toggle(HIDE_BOTH_SIDES)
                 .bindSelected(settings::mergeHideBothSides)
                 .comment("In the merge outline's container tree, rows changed on both sides are hidden. The merge window's filter changes the same setting.")
-        }.enabledIf(grouped.selected.not())
+        }.enabledIf(
+            object : ComponentPredicate() {
+                override fun invoke(): Boolean = !grouped.component.isSelected
+                override fun addListener(listener: (Boolean) -> Unit) = grouped.component.addItemListener { listener(invoke()) }
+            },
+        )
     }
 
     companion object {
