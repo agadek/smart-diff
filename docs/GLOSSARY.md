@@ -415,7 +415,7 @@ _Avoid_: import noise, import diff
 
 ### Behaviour change
 
-A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, formatting-only, comment-only and rewrite-only changes are not.
+A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, renamed, formatting-only, comment-only and rewrite-only changes are not.
 _Avoid_: risky change, real change
 
 ### Change type

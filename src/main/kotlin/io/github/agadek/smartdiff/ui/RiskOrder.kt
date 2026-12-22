@@ -6,9 +6,9 @@ package io.github.agadek.smartdiff.ui
  */
 internal object RiskOrder {
 
-    /** The labels that make a row a behaviour change (outline/23 R3). */
+    /** The labels that make a row a behaviour change (outline/23 R3); `renamed` is quiet, its usages confirm the pairing. */
     val BEHAVIOUR_TAGS: Set<Tag> = setOf(
-        Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.ADDED, Tag.REMOVED, Tag.RENAME_CANDIDATE, Tag.RENAMED, Tag.UNCERTAIN, Tag.UNANALYZED,
+        Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.ADDED, Tag.REMOVED, Tag.RENAME_CANDIDATE, Tag.UNCERTAIN, Tag.UNANALYZED,
     )
 
     private const val BEHAVIOUR = 0
