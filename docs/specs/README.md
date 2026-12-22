@@ -33,7 +33,8 @@ The outline and the Changes tree use one set of [labels](../GLOSSARY.md#label). 
 | comment-only | Opt-in, outline only: only comments, and possibly formatting, differ; otherwise the declaration is changed ([outline/11](outline/11-comment-only-changes.md)) | comment-only | yes, while the option is on |
 | rewrite-only | Opt-in, outline only: only rewrites an enabled equivalence rule names, and possibly formatting, differ; otherwise the declaration is changed ([declarations/08](declarations/08-equivalence-rules.md)) | rewrite-only | yes, while the option is on |
 | extraction | An added declaration linked to code removed from a changed declaration | extracted, not added | as added |
-| rename candidate | A removed and an added declaration paired by similar content; with grouped usages, `rename total → sum  rename candidate, 12 usages` | rename candidate | never |
+| rename candidate | A removed and an added declaration paired by similar content, with no grouped usage to confirm the pairing | rename candidate | never |
+| renamed | A rename candidate whose grouped usages confirm the pairing, such as `method total → sum()  renamed, 12 usages` ([relationships/04](relationships/04-rename-grouping.md) R25) | renamed | never |
 | usages renamed | A declaration whose only changes are usages renamed with it | usages renamed | never; a declaration with grouped usages is also never hidden |
 | uncertain | The counterpart cannot be determined unambiguously | uncertain | never |
 | unanalyzed | The content could not be classified, though presence and kind are known | unanalyzed | never |
@@ -131,6 +132,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [29 Review thread details in the outline](outline/29-review-thread-details.md) | implemented, 2026-12-21 |
 | [30 Changes inside quiet declarations](outline/30-changes-inside-quiet-declarations.md) | implemented, 2026-12-22 |
 | [31 Review keys in the outline](outline/31-outline-review-keys.md) | implemented, 2026-12-22 |
+| [32 One filter button and a view switcher](outline/32-outline-filter-and-view-switcher.md) | implemented, 2026-12-22 |
 | [34 Consistent action names](outline/34-consistent-action-names.md) | implemented, 2026-12-22 |
 
 ## Changes tree
@@ -138,7 +140,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | Feature | Status |
 | --- | --- |
 | [01 Changes tree summary](changes-tree/01-changes-tree-summary.md) | implemented, 2026-10-22; R15 to R18 implemented 2026-12-22 |
-| [02 Declarations in the Changes tree](changes-tree/02-changes-tree-declarations.md) | implemented, 2026-11-01 |
+| [02 Declarations in the Changes tree](changes-tree/02-changes-tree-declarations.md) | implemented, 2026-11-01; R23 implemented 2026-12-22 |
 | [03 Coverage and scale](changes-tree/03-coverage-and-scale.md) | implemented, 2026-11-04 |
 | [04 Hide and filter](changes-tree/04-hide-and-filter.md) | implemented, 2026-11-06 |
 | [05 Changes tree caret follow](changes-tree/05-changes-tree-caret-follow.md) | implemented, 2026-11-07 |
@@ -184,7 +186,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [01 Relationship benchmark](relationships/01-relationship-benchmark.md) | implemented, 2026-11-02 (usage labels and R44 with 04) |
 | [02 Relationship model](relationships/02-relationship-model.md) | implemented, 2026-11-04 (reference evidence with 04) |
 | [03 Relationship matching](relationships/03-relationship-matching.md) | implemented, 2026-11-04; R21 2026-11-23; R22, R23 2026-12-21 |
-| [04 Rename grouping](relationships/04-rename-grouping.md) | implemented, 2026-11-28 |
+| [04 Rename grouping](relationships/04-rename-grouping.md) | implemented, 2026-11-28; R25 implemented 2026-12-22 |
 | [05 Inlining detection](relationships/05-inlining-detection.md) | implemented, 2026-11-08; R21 2026-11-23 |
 | [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09; R21 implemented 2026-12-22 |
 | [07 Relationship validation](relationships/07-relationship-validation.md) | implemented, 2026-11-19 |

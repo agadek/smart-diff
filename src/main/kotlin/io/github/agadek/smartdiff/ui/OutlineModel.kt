@@ -25,6 +25,9 @@ enum class Tag(val text: String) {
     REMOVED("removed"),
     UNCERTAIN("uncertain"),
     RENAME_CANDIDATE("rename candidate"),
+
+    /** A rename candidate whose usages rename grouping resolved to it, so the pairing is confirmed (relationships/04 R25). */
+    RENAMED("renamed"),
     MOVED("moved"),
     CHANGED("changed"),
     FORMATTING_ONLY("formatting-only"),
@@ -401,10 +404,10 @@ object OutlineModel {
         val usages = Usages(result, oldText, newText, whitespacePolicy)
         val counts = LinkedHashMap<String, Int>()
         listOf(Tag.CHANGED.text, EXTRACTED, Tag.ADDED.text, INLINED, Tag.REMOVED.text, Tag.MOVED.text, Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text, Tag.REWRITE_ONLY.text,
-            Tag.RENAME_CANDIDATE.text, Tag.USAGES_RENAMED.text, Tag.UNCERTAIN.text, Tag.UNANALYZED.text).forEach { counts[it] = 0 }
+            Tag.RENAMED.text, Tag.RENAME_CANDIDATE.text, Tag.USAGES_RENAMED.text, Tag.UNCERTAIN.text, Tag.UNANALYZED.text).forEach { counts[it] = 0 }
         fun count(node: ChangeNode) {
             if (node.isChangedItself || usages.hasUsages(node)) {
-                tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly).map {
+                tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly, usages.renameReferences(node).isNotEmpty()).map {
                     when {
                         it == Tag.ADDED && node.extractedFrom.isNotEmpty() -> EXTRACTED
                         it == Tag.REMOVED && node.inlinedInto.isNotEmpty() -> INLINED
@@ -633,6 +636,7 @@ object OutlineModel {
         usagesRenamed: Boolean = false,
         markCommentOnly: Boolean = false,
         rewriteOnly: Set<EquivalenceRule> = emptySet(),
+        renameConfirmed: Boolean = false,
     ): List<Tag> {
         if (usagesRenamed) return listOf(Tag.USAGES_RENAMED)
         if (!node.isChangedItself) return emptyList()
@@ -643,7 +647,8 @@ object OutlineModel {
                 Presence.UNCERTAIN -> add(Tag.UNCERTAIN)
                 Presence.MATCHED -> {}
             }
-            if (node.renamedFrom != null) add(Tag.RENAME_CANDIDATE)
+            // relationships/04 R25: `renamed` once grouped usages confirm the pairing, `rename candidate` until then.
+            if (node.renamedFrom != null) add(if (renameConfirmed) Tag.RENAMED else Tag.RENAME_CANDIDATE)
             if (node.moved) add(Tag.MOVED)
             when (node.content) {
                 Content.CHANGED -> add(
@@ -791,7 +796,7 @@ object OutlineModel {
                     else -> "$count usages"
                 }
             }
-            val tags = tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly)
+            val tags = tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly, usages.renameReferences(node).isNotEmpty())
             return marked(
                 OutlineItem(
                     ItemKind.CHANGE, title(node), tags, oldRange, newRange,

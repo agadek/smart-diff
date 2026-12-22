@@ -1,6 +1,6 @@
 # Riskiest changes first
 
-Status: implemented, 2026-12-09
+Status: implemented, 2026-12-09; `renamed` ([relationships/04](../relationships/04-rename-grouping.md) R25) counted as quiet, 2026-12-22
 
 **Description:** An optional order for the [structural outline](../../GLOSSARY.md#structural-outline): inside each [container](../../GLOSSARY.md#container), rows with a [behaviour change](../../GLOSSARY.md#behaviour-change) come before rows with only quieter [labels](../../GLOSSARY.md#label), such as `moved`, `formatting-only`, `rewrite-only` or `comment-only`. A setting, off by default, turns it on.
 

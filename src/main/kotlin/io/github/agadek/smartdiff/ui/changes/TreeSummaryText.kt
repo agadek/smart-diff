@@ -26,7 +26,7 @@ internal object TreeSummaryText {
 
     /** The labels of quieter changes, in the order they are shown (R15). */
     private val QUIET: List<String> = listOf(
-        "extracted", "inlined", Tag.MOVED.text, "renamed", Tag.USAGES_RENAMED.text, Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text,
+        "extracted", "inlined", Tag.MOVED.text, Tag.RENAMED.text, Tag.USAGES_RENAMED.text, Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text,
         Tag.REWRITE_ONLY.text,
     )
 

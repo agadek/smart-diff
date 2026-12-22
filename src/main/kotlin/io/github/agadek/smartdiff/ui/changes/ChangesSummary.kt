@@ -194,13 +194,14 @@ class SummaryChangeNode internal constructor(
  * draws it.
  *
  * It is a helper node: the platform leaves it out of the selected and included changes, so selecting it selects no
- * change and the file's checkbox counts only the file. Opening it shows the file's diff with this row selected in the
+ * change and the file's checkbox counts only the file. From 2025.3 it draws no commit checkbox of its own ([DeclarationCheckbox]). Opening it shows the file's diff with this row selected in the
  * outline ([DeclarationNodeAction]).
  */
 class DeclarationNode internal constructor(val item: OutlineItem) : ChangesBrowserNode<OutlineItem>(item) {
 
     init {
         markAsHelperNode()
+        DeclarationCheckbox.hide(this)
         item.children.forEach { add(DeclarationNode(it)) }
     }
 
@@ -215,8 +216,11 @@ class DeclarationNode internal constructor(val item: OutlineItem) : ChangesBrows
     /** This row's place in the outline, to find it in the outline of the file's diff. */
     val path: OutlinePath get() = OutlinePath.of(generateSequence(this) { it.parent as? DeclarationNode }.map { it.item }.toList().asReversed())
 
-    override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) =
+    override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
+        // changes-tree/02 R23: the platform reads the hide key after the row's text is drawn.
+        DeclarationCheckbox.hide(this)
         appendItem(renderer, item)
+    }
 
     override fun getTextPresentation(): String = item.label
 }
