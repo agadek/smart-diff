@@ -2031,8 +2031,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 31 R2 R3 R11 single keys run the review actions in the tree`() {
-        // outline/31-outline-review-keys R2, R3, R11
+    fun `test outline 31 R2 R3 R11 R12 single keys run the review actions in the tree`() {
+        // outline/31-outline-review-keys R2, R3, R11, R12
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         val panel = outline.panel
         fun press(code: Int, modifiers: Int = 0) {
@@ -2059,6 +2059,11 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         settings.reviewNavigation = false
         press(KeyEvent.VK_K)
         assertEquals("K does nothing while its action is hidden", "method bye()  added", selected())
+        // outline/31 R12: without review navigation, Shift+Space toggles the mark as Space does.
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("method bye()  added, reviewed", selected())
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("method bye()  added", selected())
         settings.reviewNavigation = true
 
         settings.singleKeyReview = false

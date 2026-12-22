@@ -19,6 +19,7 @@ Status: implemented, 2026-12-22
 - **R9** While the setting and [review navigation](16-review-navigation.md) are on, the status line shows the single keys, as `Shift+Space next unreviewed · J/K move · L later · ? keys`, in place of the actions' names and shortcuts.
 - **R10** Changing the setting updates open outlines without reopening the diff and without comparing again.
 - **R11** With the setting off, Space and Enter work as before, the other keys do nothing in the tree, and the tooltips and the status line are the same as before this feature.
+- **R12** While review navigation is off, Shift+Space toggles the selected row's reviewed mark, as Space does.
 
 ## Out of scope
 

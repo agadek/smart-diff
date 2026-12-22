@@ -1,6 +1,5 @@
 package io.github.agadek.smartdiff.ui
 
-import com.intellij.diff.tools.util.DiffDataKeys
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
@@ -8,11 +7,9 @@ import com.intellij.openapi.actionSystem.ActionToolbar
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonShortcuts
-import com.intellij.openapi.actionSystem.DataSink
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.Separator
-import com.intellij.openapi.actionSystem.UiDataProvider
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.project.DumbAwareAction
@@ -102,13 +99,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal val usageNote = JBLabel()
     internal val banner = JBLabel("Some source was not analyzed; see the Unanalyzed group.", AllIcons.General.Warning, SwingConstants.LEADING)
     internal val engines = ComboBox<ComparisonEngine>()
-    internal val tree: Tree = object : Tree(DefaultTreeModel(DefaultMutableTreeNode())), UiDataProvider {
-        // outline/31 R3: the single keys run the actions with the tree as their context, so it names its diff viewer
-        // itself, whether or not the window around it does.
-        override fun uiDataSnapshot(sink: DataSink) {
-            sink[DiffDataKeys.DIFF_VIEWER] = controller.viewer
-        }
-
+    internal val tree: Tree = object : Tree(DefaultTreeModel(DefaultMutableTreeNode())) {
         // outline/17 R10: quiet rows fit the viewport, so it never scrolls sideways.
         override fun getScrollableTracksViewportWidth(): Boolean = quietRows || super.getScrollableTracksViewportWidth()
 
@@ -539,7 +530,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                 if (e.keyCode == KeyEvent.VK_ENTER) selectedItem()?.let { controller.navigator.navigate(it); e.consume() }
                 // outline/31 R2: single keys, Shift+Space among them, while the setting is on.
                 val key = if (OutlineKeys.enabled()) OutlineKeys.of(e) else null
-                if (key != null) {
+                // outline/31 R12: with review navigation off, Shift+Space toggles the mark as Space does.
+                val plainSpace = key == OutlineKeys.Key.MARK_AND_NEXT && !SmartDiffSettings.getInstance().reviewNavigation
+                if (key != null && !plainSpace) {
                     runKey(key)
                     e.consume()
                     return
@@ -983,11 +976,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** Opens the label legend under [component], after which the notice never shows again (outline/20 R3, R10). */
     /** Shows the `?` popup over the tree; a test seam (outline/31 R6). */
     internal var keysShower: (JBPopup, JComponent) -> Unit = { popup, over -> popup.showInCenterOf(over) }
 
-    /** Runs one single key of outline/31 R2 as its action runs from the context menu (R3). */
     /**
      * Does what the key's action does, on the selected row, the way the action would find this outline (outline/31 R2 to
      * R5): each branch checks what the action's update checks, so a key does nothing where its action is hidden.
@@ -1026,6 +1017,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         keysShower(popup, tree)
     }
 
+    /** Opens the label legend under [component], after which the notice never shows again (outline/20 R3, R10). */
     private fun showLegend(component: JComponent) {
         if (!SmartDiffSettings.getInstance().labelLegend) return
         legendShower(LabelLegend.popup(SmartDiffSettings.getInstance()), component)
