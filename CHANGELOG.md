@@ -9,6 +9,7 @@
 
 ### Changed
 
+- Declaration rows in the Commit tool window no longer show a commit checkbox in IDE versions from 2025.3: ticking it never changed what was committed, so it suggested a partial commit that did not happen. The file row keeps its checkbox.
 - More renames and extractions are recognised: a field or property that took over an expression and is used in its place shows `extracted from <method>`; a method renamed while a new method takes its old name shows as the rename; a method renamed and rewritten whose callers now call the new name shows as a rename candidate.
 
 ## [0.6.0] - 2026-12-15
