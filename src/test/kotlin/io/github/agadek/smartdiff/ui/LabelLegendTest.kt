@@ -60,8 +60,11 @@ class LabelLegendTest : BasePlatformTestCase() {
             val label = rowLabels(OutlineItem(ItemKind.RELATIONSHIP, "row", confidence = confidence), quiet = false).single()
             assertEquals(label.text to label.attributes, entries().single { it.key == confidence }.fragments.single().let { it.text to it.attributes })
         }
-        val reviewed = rowLabels(OutlineItem(ItemKind.CHANGE, "row", reviewed = true), quiet = false).single()
-        assertEquals(reviewed.text, entries().single { it.key == LabelLegend.ReviewedLabel }.label)
+        // outline/12-reviewed-marks R4: a reviewed row has no `reviewed` label, it starts with the check mark the legend shows.
+        assertEquals(emptyList<String>(), rowLabels(OutlineItem(ItemKind.CHANGE, "row", reviewed = true), quiet = false).map { it.text })
+        val reviewed = SimpleColoredComponent().also { appendItem(it, OutlineItem(ItemKind.CHANGE, "row", reviewed = true)) }
+        assertEquals("$REVIEWED_MARK row", reviewed.getCharSequence(false).toString())
+        assertEquals(REVIEWED_MARK, entries().single { it.key == LabelLegend.ReviewedLabel }.label)
         // outline/26-review-buttons R18
         val later = rowLabels(OutlineItem(ItemKind.CHANGE, "row", later = true), quiet = false).single()
         assertEquals(later.text to later.attributes, entries().single { it.key == LabelLegend.ReviewLaterLabel }.fragments.single().let { it.text to it.attributes })

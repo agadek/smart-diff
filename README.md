@@ -68,7 +68,7 @@ every moved or extracted declaration of the change set, so *Compare Next File* s
 
 ### Reviewed marks and filters
 
-Mark a change as reviewed from the context menu or with Space, follow `N of M reviewed` in the summary line, and hide
+Mark a change as reviewed from the context menu or with Space, follow `N/M reviewed` in the summary line, and hide
 reviewed rows with the reviewed filter. The change type filter hides chosen kinds from the outline, the SMART Diff
 side-by-side viewer can fade them, and formatting-only changes stay apart from content changes.
 
@@ -78,7 +78,7 @@ appear beside it. *Mark Reviewed and Go to Next Unreviewed* (Ctrl+Alt+Shift+Spac
 file of a multi-file diff. With *List behaviour changes first* on, changed, added and removed declarations come before
 the ones that were only moved or reformatted.
 
-![The structural outline for Customer.java with "2 of 4 reviewed" in the summary line. The rename and greeting() are greyed out and labelled reviewed, while mailHeader() and isCorporate() are still to review.](docs/screenshots/readme/reviewed-marks.png)
+![The structural outline for Customer.java with "2/4 reviewed" in the summary line. The rename and greeting() are greyed out and start with a check mark, while mailHeader() and isCorporate() are still to review.](docs/screenshots/readme/reviewed-marks.png)
 
 ### Pull request comments
 
@@ -95,7 +95,7 @@ merge request show each changed file's summary, such as `2 changed · 1 added`. 
 declarations, and double-click one to open the diff with that declaration selected. Lock files, files with a
 generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`
 show `generated` instead, and are not compared there, as do minified files, source maps and the output of common
-code generators. Each file also shows its review progress, such as `3 of 7 reviewed`, and the marks are shared with
+code generators. Each file also shows its review progress, such as `3/7 reviewed`, and the marks are shared with
 the outline.
 
 In the Git log, a commit whose every change is a move, rename, reformat or rewrite starts its details with a

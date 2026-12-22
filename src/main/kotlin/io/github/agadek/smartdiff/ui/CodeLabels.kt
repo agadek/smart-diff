@@ -95,28 +95,56 @@ internal class CodeLabels(private val viewer: FrameDiffTool.DiffViewer) {
 
     private val widthListener = VisibleAreaListener { event ->
         val editor = event.editor
-        if (targets.isNotEmpty() && placedWidths[editor] != editor.scrollingModel.visibleArea.width) show(targets)
+        if (!updating && targets.isNotEmpty() && placedWidths[editor] != editor.scrollingModel.visibleArea.width) show(targets)
     }
+
+    /**
+     * Whether the labels are being removed or placed. Removing or adding an inlay can change an editor's visible area,
+     * and a call that comes back into [show] or [clear] then would leave the labels being replaced on screen next to
+     * the new ones (R6, R15).
+     */
+    private var updating = false
 
     /** Replaces the labels with those of [targets], at most one per line and side (R6). */
     fun show(targets: List<CodeLabelTarget>) {
-        clear()
-        val two = viewer as? TwosideTextDiffViewer ?: return
-        this.targets = targets
-        listen(two.editor1)
-        listen(two.editor2)
-        add(two.editor1, targets.mapNotNull { target -> target.oldRange?.let { Triple(it, target.oldName, target.text) } })
-        add(two.editor2, targets.mapNotNull { target -> target.newRange?.let { Triple(it, target.newName, target.text) } })
+        if (updating) return
+        updating = true
+        try {
+            remove()
+            val two = viewer as? TwosideTextDiffViewer ?: return
+            this.targets = targets
+            listen(two.editor1)
+            listen(two.editor2)
+            add(two.editor1, targets.mapNotNull { target -> target.oldRange?.let { Triple(it, target.oldName, target.text) } })
+            add(two.editor2, targets.mapNotNull { target -> target.newRange?.let { Triple(it, target.newName, target.text) } })
+        } finally {
+            updating = false
+        }
     }
 
     fun clear() {
-        inlays.forEach { it.dispose() }
-        inlays.clear()
-        targets = emptyList()
-        placedWidths.clear()
+        if (updating) return
+        updating = true
+        try {
+            remove()
+        } finally {
+            updating = false
+        }
+    }
+
+    /** Stops listening first, so disposing an inlay cannot place the labels again, then disposes a copy of the list. */
+    private fun remove() {
         listened.forEach { it.scrollingModel.removeVisibleAreaListener(widthListener) }
         listened.clear()
+        targets = emptyList()
+        placedWidths.clear()
+        val removed = inlays.toList()
+        inlays.clear()
+        removed.forEach { it.dispose() }
     }
+
+    /** The targets shown, for tests. */
+    internal val shownTargets: List<CodeLabelTarget> get() = targets
 
     private fun listen(editor: Editor) {
         if (editor.isDisposed) return
