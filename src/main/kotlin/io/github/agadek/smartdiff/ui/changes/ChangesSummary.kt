@@ -277,6 +277,9 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         dropUngroupedSummaries()
     }
 
+    /** Test seam: runs on the summary thread just before a computed summary is stored. Production never sets it. */
+    internal var beforeStore: (() -> Unit)? = null
+
     /**
      * Test seam: the reference pass the trees run; null uses [ReferencePass.run]. Production never sets it.
      */
@@ -699,14 +702,14 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             cache.remove(request.key, Entry.Pending)
             return
         }
+        val indexingEndsBefore = indexingEnds.get()
         // relationships/09: a summary another tree already computed for the same key is taken instead of comparing again.
         val shared = computedElsewhere(request.key, scope)
         if (shared != null) {
             val current = cache[request.key] ?: return
-            if (cache.replace(request.key, current, shared)) scope.scheduleRefresh()
+            store(scope, request.key, current, shared, indexingEndsBefore)
             return
         }
-        val indexingEndsBefore = indexingEnds.get()
         val (summary, verdict) = try {
             summarize(request)
         } catch (e: ProcessCanceledException) {
@@ -721,12 +724,6 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         }
         // Only an entry still requested is stored, so a file that left the tree meanwhile is not kept.
         val current = cache[request.key] ?: return
-        // relationships/04 R19: indexing ended while this file was summarized, after its pass was skipped. The tree asks
-        // for it again, and the pass runs this time.
-        if (summary?.usagesDeferred == true && indexingEnds.get() != indexingEndsBefore) {
-            if (cache.remove(request.key, current)) scope.scheduleRefresh()
-            return
-        }
         val retryable = summary?.retryable == true && !retry
         val next = Entry.Done(
             summary,
@@ -734,7 +731,20 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             retried = retry || !retryable,
             verdict = verdict,
         )
-        if (cache.replace(request.key, current, next)) scope.scheduleRefresh()
+        store(scope, request.key, current, next, indexingEndsBefore)
+    }
+
+    /**
+     * Stores [next] in place of [current] and asks the tree to refresh. A summary whose reference pass was skipped while
+     * indexing is dropped again when indexing ended since [indexingEndsBefore], so the tree asks for it and the pass runs
+     * (relationships/04 R19). The count is read after storing: an end of indexing either counts before that read, or
+     * drops the stored entry itself.
+     */
+    private fun store(scope: SummaryScope, key: Key, current: Entry, next: Entry.Done, indexingEndsBefore: Long) {
+        beforeStore?.invoke()
+        if (!scope.cache.replace(key, current, next)) return
+        if (next.summary?.usagesDeferred == true && indexingEnds.get() != indexingEndsBefore) scope.cache.remove(key, next)
+        scope.scheduleRefresh()
     }
 
     /**
