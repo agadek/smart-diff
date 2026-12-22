@@ -1001,7 +1001,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             listOf(
                 span(TextDiffType.MODIFIED.getMarkerColor(null)!!, "1 changed"),
                 span(TextDiffType.INSERTED.getMarkerColor(null)!!, "1 added"),
-                span(TextDiffType.DELETED.getMarkerColor(null)!!, "1 removed"),
+                span(REMOVED_COLOR, "1 removed"),
                 span(grey, "1 moved"),
                 span(grey, "1 formatting-only"),
             ).joinToString(" · ", "<html>", "</html>"),

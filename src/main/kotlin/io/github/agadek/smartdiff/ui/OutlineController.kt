@@ -251,6 +251,7 @@ class OutlineController internal constructor(
         val linkCrossFileMoves: Boolean,
         val riskiestChangesFirst: Boolean,
         val showOldSignature: Boolean,
+        val showChangesInside: Boolean,
         val labelsInCode: Boolean,
         val foldQuietDeclarations: Boolean,
     )
@@ -492,6 +493,7 @@ class OutlineController internal constructor(
         settings.linkCrossFileMoves,
         settings.riskiestChangesFirst,
         settings.showOldSignature,
+        settings.showChangesInside,
         settings.labelsInCode,
         settings.foldQuietDeclarations,
     )
