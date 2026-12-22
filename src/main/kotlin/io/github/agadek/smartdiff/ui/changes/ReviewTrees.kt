@@ -88,8 +88,7 @@ class ReviewSummaryNode internal constructor(
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
-        if (summary.isNotEmpty()) renderer.append(FontUtil.spaceAndThinSpace() + summary, SimpleTextAttributes.GRAYED_ATTRIBUTES)
-        if (tooltip != null && summary.isNotEmpty()) renderer.toolTipText = tooltip
+        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, tooltip)
     }
 
     override fun getTextPresentation(): String = original.textPresentation
