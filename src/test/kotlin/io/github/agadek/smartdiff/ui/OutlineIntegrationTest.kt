@@ -894,7 +894,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse(panel.classicHeader.isVisible)
 
         val buttons = actionsOf(panel.compactToolbar)
-        assertEquals(listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "What the Labels Mean", "More"), buttons.map { it.templatePresentation.text })
+        assertEquals(listOf("Outline View", "Filter", "What the Labels Mean", "More"), buttons.map { it.templatePresentation.text })
         assertSame(panel.overflowAction, buttons.last())
         assertTrue("the overflow opens as a menu", panel.overflowAction.isPopup)
         assertEquals(AllIcons.Actions.More, panel.overflowAction.templatePresentation.icon)
@@ -1062,7 +1062,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse(panel.compactHeader.isVisible)
 
         assertEquals(
-            listOf("Refactorings view", "Hide Change Types", "Hide Relationship Kinds", "Refresh", "SMART Diff Settings", "Minimise", "Hide"),
+            listOf("Outline View", "Filter", "Refresh", "SMART Diff Settings", "Minimise", "Hide"),
             actionsOf(panel.classicToolbar).filter { it !== panel.legendAction || isShown(it) }.map { it.templatePresentation.text },
         )
         assertEquals("1 changed · 1 added", panel.summary.text)
@@ -2571,6 +2571,87 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse(labels(state.items).any { it.contains("usages renamed") })
     }
 
+    fun `test outline 32 R2 the filter menu has its sections in order`() {
+        // outline/32-outline-filter-and-view-switcher R1, R2
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val filter = findAction(outline.panel, OutlinePanel.FILTER) as DefaultActionGroup
+        assertTrue(filter.isPopup)
+        val headers = filter.getChildren(null).filterIsInstance<Separator>().map { it.text }
+        assertEquals(
+            listOf(OutlinePanel.CHANGE_TYPES_SECTION, OutlinePanel.LABELS_SECTION, OutlinePanel.REVIEW_STATE_SECTION, OutlinePanel.IN_THIS_WINDOW_SECTION),
+            headers,
+        )
+        val entries = filter.getChildren(null).toList()
+        assertSame("the relationship kinds are a section of the same menu", outline.panel.kindsAction, entries[entries.indexOfFirst { it is Separator && it.text == OutlinePanel.REVIEW_STATE_SECTION } - 1])
+        assertFalse(outline.panel.kindsAction.isPopup)
+        assertEquals(OutlinePanel.RELATIONSHIP_KINDS_SECTION, (outline.panel.kindsAction.getChildren(null).first() as Separator).text)
+        assertEquals(ChangeType.entries.map { it.text }, entries.drop(1).take(ChangeType.entries.size).map { it.templatePresentation.text })
+        assertNull("no separate kinds button", toolbarActions(outline.panel).firstOrNull { it === outline.panel.kindsAction })
+    }
+
+    fun `test outline 32 R4 the filter button shows a dot while a filter hides rows`() {
+        // outline/32-outline-filter-and-view-switcher R4
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val filter = findAction(outline.panel, OutlinePanel.FILTER) as DefaultActionGroup
+        fun icon(): javax.swing.Icon? {
+            val event = TestActionEvent.createTestEvent(filter)
+            filter.update(event)
+            return event.presentation.icon
+        }
+        assertFalse(outline.panel.filterActive())
+        assertSame(AllIcons.General.Filter, icon())
+
+        outline.setHidden(ChangeType.ADDED, true)
+        assertTrue(outline.panel.filterActive())
+        assertSame(FilterDotIcon, icon())
+        outline.setHidden(ChangeType.ADDED, false)
+
+        settings.markCommentOnly = false
+        settings.hiddenChangeTypes = setOf(ChangeType.COMMENT_ONLY)
+        assertFalse("a type that cannot show hides nothing", outline.panel.filterActive())
+        settings.hiddenChangeTypes = emptySet()
+
+        settings.hiddenRelationshipKinds = setOf(RelationshipKind.RENAME)
+        assertFalse("relationship kinds count only in the refactorings view", outline.panel.filterActive())
+        settings.outlineView = OutlineView.REFACTORINGS
+        assertTrue(outline.panel.filterActive())
+        settings.outlineView = OutlineView.CONTAINER_TREE
+        settings.hiddenRelationshipKinds = emptySet()
+
+        settings.hideReviewed = true
+        assertTrue(outline.panel.filterActive())
+        settings.hideReviewed = false
+        settings.onlyReviewLater = true
+        assertTrue(outline.panel.filterActive())
+        settings.onlyReviewLater = false
+        assertSame(AllIcons.General.Filter, icon())
+    }
+
+    fun `test outline 32 R5 R6 the view switcher names the view`() {
+        // outline/32-outline-filter-and-view-switcher R5, R6
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val switcher = outline.panel.viewAction
+        assertEquals(OutlinePanel.VIEW_SWITCHER, switcher.templatePresentation.text)
+        fun text(): String {
+            val event = TestActionEvent.createTestEvent(switcher)
+            switcher.update(event)
+            return event.presentation.text
+        }
+        assertEquals(OutlinePanel.TREE_VIEW, text())
+
+        val choices = switcher.choiceGroup().getChildren(null).map { it as ToggleAction }
+        assertEquals(listOf(OutlinePanel.TREE_VIEW, OutlinePanel.REFACTORINGS_VIEW), choices.map { it.templatePresentation.text })
+        assertTrue("the shown view is checked", choices[0].isSelected(TestActionEvent.createTestEvent(choices[0])))
+        choices[1].setSelected(TestActionEvent.createTestEvent(choices[1]), true)
+
+        assertEquals(OutlineView.REFACTORINGS, settings.outlineView)
+        assertEquals("Refactorings", rows(outline).first())
+        assertEquals(OutlinePanel.REFACTORINGS_VIEW, text())
+        assertTrue(choices[1].isSelected(TestActionEvent.createTestEvent(choices[1])))
+        choices[0].setSelected(TestActionEvent.createTestEvent(choices[0]), true)
+        assertEquals("class Greeter", rows(outline).first())
+    }
+
     fun `test relationships 06 R1 the relationship-kind filter is hidden in the container tree`() {
         // relationships/06-refactorings-view R1
         val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
@@ -3002,7 +3083,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val calls = engine.calls
         assertEquals("method documented()  changed", rows(outline).single())
 
-        val filter = findAction(outline.panel, "Hide Change Types") as DefaultActionGroup
+        val filter = findAction(outline.panel, OutlinePanel.FILTER) as DefaultActionGroup
         val mark = filter.getChildren(null).single { it.templatePresentation.text == OutlinePanel.MARK_COMMENT_ONLY }
         val commentOnly = filter.getChildren(null).single { it.templatePresentation.text == ChangeType.COMMENT_ONLY.text }
         val offEvent = TestActionEvent.createTestEvent(commentOnly)
@@ -4106,7 +4187,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val before = (outline.state as OutlineState.Shown).result
         assertEquals(listOf("class Constants", "  method hex()  changed", "  method b()  changed"), rows(outline))
 
-        val filter = findAction(outline.panel, "Hide Change Types") as DefaultActionGroup
+        val filter = findAction(outline.panel, OutlinePanel.FILTER) as DefaultActionGroup
         val mark = filter.getChildren(null).single { it.templatePresentation.text == OutlinePanel.MARK_REWRITE_ONLY }
         val rewriteOnly = filter.getChildren(null).single { it.templatePresentation.text == ChangeType.REWRITE_ONLY.text }
         val offEvent = TestActionEvent.createTestEvent(rewriteOnly)

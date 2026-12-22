@@ -130,6 +130,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [28 Comment marks in the outline](outline/28-comment-marks.md) | implemented, 2026-12-14 |
 | [29 Review thread details in the outline](outline/29-review-thread-details.md) | implemented, 2026-12-21 |
 | [30 Changes inside quiet declarations](outline/30-changes-inside-quiet-declarations.md) | implemented, 2026-12-22 |
+| [32 One filter button and a view switcher](outline/32-outline-filter-and-view-switcher.md) | implemented, 2026-12-22 |
 
 ## Changes tree
 

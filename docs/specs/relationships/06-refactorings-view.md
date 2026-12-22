@@ -8,7 +8,7 @@ Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../
 
 ## Requirements
 
-- **R1** A toolbar button in the outline switches between the container tree and the [refactorings view](../../GLOSSARY.md#refactorings-view).
+- **R1** A toolbar button in the outline switches between the container tree and the [refactorings view](../../GLOSSARY.md#refactorings-view); from [outline/32](../outline/32-outline-filter-and-view-switcher.md) it is a dropdown that names the view, and the relationship kind filter is a section of the outline's one filter menu.
 - **R2** The choice is remembered as a setting, and the container tree is the default.
 - **R3** The refactorings view has one row per relationship, with its kinds and both names.
 - **R4** A rename with grouped usages is one row, and its usages are listed under it.

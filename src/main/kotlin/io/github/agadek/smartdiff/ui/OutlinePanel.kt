@@ -3,17 +3,20 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
-import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.ActionToolbar
+import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonShortcuts
+import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.actionSystem.Separator
-import com.intellij.openapi.project.DumbAwareAction
-import com.intellij.openapi.project.DumbAwareToggleAction
+import com.intellij.openapi.actionSystem.ex.ComboBoxAction
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.keymap.KeymapUtil
+import com.intellij.openapi.project.DumbAware
+import com.intellij.openapi.project.DumbAwareAction
+import com.intellij.openapi.project.DumbAwareToggleAction
 import com.intellij.openapi.ui.ComboBox
 import com.intellij.openapi.ui.MessageType
 import com.intellij.openapi.ui.popup.Balloon
@@ -24,19 +27,15 @@ import com.intellij.openapi.util.IconLoader
 import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
-import com.intellij.ui.PopupHandler
 import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.HyperlinkLabel
 import com.intellij.ui.InplaceButton
+import com.intellij.ui.PopupHandler
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
 import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
-import io.github.agadek.smartdiff.ui.review.CommentMarks
-import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
-import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
-import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.awt.RelativePoint
@@ -44,7 +43,6 @@ import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
-import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
@@ -52,17 +50,22 @@ import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
+import io.github.agadek.smartdiff.ui.changes.CopyOutlineSummaryAction
+import io.github.agadek.smartdiff.ui.review.CommentMarks
+import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
+import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
+import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Color
 import java.awt.Dimension
-import java.awt.Graphics
 import java.awt.FlowLayout
+import java.awt.Graphics
+import java.awt.Point
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
-import java.awt.Point
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import javax.accessibility.AccessibleContext
@@ -75,9 +78,9 @@ import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
 import javax.swing.Timer
 import javax.swing.ToolTipManager
-import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.event.DocumentEvent
 import javax.swing.plaf.basic.BasicHTML
+import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
@@ -143,15 +146,45 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun actionPerformed(e: AnActionEvent) = controller.setMinimised(true)
     }
 
-    /** Switches between the container tree and the refactorings view (relationships/06 R1). */
-    internal val viewAction = object : DumbAwareToggleAction(
-        "Refactorings view",
-        "Show relationships first, then the changes no relationship covers",
-        AllIcons.Actions.ShowAsTree,
-    ) {
-        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().outlineView == OutlineView.REFACTORINGS
-        override fun setSelected(e: AnActionEvent, state: Boolean) =
+    /**
+     * Switches between the container tree and the refactorings view (relationships/06 R1): a dropdown whose text names
+     * the shown view (outline/32 R5, R6). [ViewSwitcherAction.isSelected] and [ViewSwitcherAction.setSelected] keep the
+     * former toggle's meaning, selected for the refactorings view.
+     */
+    internal val viewAction = ViewSwitcherAction()
+
+    internal inner class ViewSwitcherAction : ComboBoxAction(), DumbAware {
+        init {
+            templatePresentation.text = VIEW_SWITCHER
+            templatePresentation.description = "Choose the container tree or the refactorings view"
+        }
+
+        fun isSelected(@Suppress("UNUSED_PARAMETER") e: AnActionEvent?): Boolean =
+            SmartDiffSettings.getInstance().outlineView == OutlineView.REFACTORINGS
+
+        fun setSelected(@Suppress("UNUSED_PARAMETER") e: AnActionEvent?, state: Boolean) =
             controller.setOutlineView(if (state) OutlineView.REFACTORINGS else OutlineView.CONTAINER_TREE)
+
+        override fun createPopupActionGroup(button: JComponent, dataContext: DataContext): DefaultActionGroup = choiceGroup()
+
+        /** The dropdown's menu: both views, the shown one checked (R5). */
+        internal fun choiceGroup(): DefaultActionGroup =
+            DefaultActionGroup(ViewChoiceAction(OutlineView.CONTAINER_TREE), ViewChoiceAction(OutlineView.REFACTORINGS))
+
+        override fun update(e: AnActionEvent) {
+            super.update(e)
+            e.presentation.text = viewText(SmartDiffSettings.getInstance().outlineView)
+        }
+
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** One entry of the view switcher's menu, checked for the shown view (outline/32 R5). */
+    private inner class ViewChoiceAction(private val view: OutlineView) : DumbAwareToggleAction(viewText(view)) {
+        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().outlineView == view
+        override fun setSelected(e: AnActionEvent, state: Boolean) {
+            if (state) controller.setOutlineView(view)
+        }
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
@@ -414,32 +447,46 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             override fun actionPerformed(e: AnActionEvent) = controller.refresh()
             override fun getActionUpdateThread() = ActionUpdateThread.BGT
         }
-        // The comment-only entry shows only while comment-only changes are marked (outline/11 R8, R9); the option itself
-        // ends the menu (R2). "Hide Reviewed" comes after a separator (outline/12 R12), and the window's folding choice
-        // ends the menu after another (outline/25 R2).
-        val filterActions = ChangeType.entries.map(::HideAction) + Separator.getInstance() + MarkCommentOnlyAction() + MarkRewriteOnlyAction() +
-            Separator.getInstance() + HideReviewedAction() + OnlyReviewLaterAction() + OnlyUnresolvedCommentsAction() + Separator.getInstance() + FoldQuietDeclarationsAction()
-        val filter = DefaultActionGroup("Hide Change Types", filterActions).apply {
-            templatePresentation.description = "Hide types of changes from the outline"
-            templatePresentation.icon = AllIcons.General.Filter
-            isPopup = true
-        }
-        kindsAction = object : DefaultActionGroup("Hide Relationship Kinds", RelationshipKind.entries.map(::HideKindAction)) {
+        // outline/32 R1, R2: one menu with headed sections. The comment-only entry shows only while comment-only changes
+        // are marked (outline/11 R8, R9); the relationship kinds only in the refactorings view (relationships/06 R1);
+        // "Hide Reviewed" opens the review state section (outline/12 R12), and the window's folding choice ends the menu
+        // (outline/25 R2).
+        // The section's header is the group's first child, so it hides with the group in the container tree.
+        kindsAction = object : DefaultActionGroup(RELATIONSHIP_KINDS_SECTION, listOf(Separator(RELATIONSHIP_KINDS_SECTION)) + RelationshipKind.entries.map(::HideKindAction)) {
             override fun update(e: AnActionEvent) {
                 val refactorings = SmartDiffSettings.getInstance().outlineView == OutlineView.REFACTORINGS
                 e.presentation.isVisible = refactorings
                 e.presentation.isEnabled = refactorings
                 super.update(e)
             }
+            override fun getActionUpdateThread() = ActionUpdateThread.EDT
         }.apply {
             templatePresentation.description = "Hide kinds of relationships from the refactorings view"
-            templatePresentation.icon = IconLoader.getIcon(RELATIONSHIP_KIND_FILTER_ICON_PATH, OutlinePanel::class.java)
+            isPopup = false
+        }
+        val filterActions = listOf(Separator(CHANGE_TYPES_SECTION)) + ChangeType.entries.map(::HideAction) +
+            Separator(LABELS_SECTION) + MarkCommentOnlyAction() + MarkRewriteOnlyAction() +
+            kindsAction +
+            Separator(REVIEW_STATE_SECTION) + HideReviewedAction() + OnlyReviewLaterAction() + OnlyUnresolvedCommentsAction() +
+            Separator(IN_THIS_WINDOW_SECTION) + FoldQuietDeclarationsAction()
+        val filter = object : DefaultActionGroup(FILTER, filterActions) {
+            // outline/32 R4: a dot on the icon and a tooltip while anything hides rows.
+            override fun update(e: AnActionEvent) {
+                super.update(e)
+                val active = filterActive()
+                e.presentation.icon = if (active) FilterDotIcon else AllIcons.General.Filter
+                e.presentation.description = if (active) FILTER_ACTIVE else FILTER_DESCRIPTION
+            }
+            override fun getActionUpdateThread() = ActionUpdateThread.EDT
+        }.apply {
+            templatePresentation.description = FILTER_DESCRIPTION
+            templatePresentation.icon = AllIcons.General.Filter
             isPopup = true
         }
         val settingsAction = OpenSmartDiffSettingsAction()
         classicToolbar = ActionManager.getInstance().createActionToolbar(
             "SmartDiffOutline",
-            DefaultActionGroup(viewAction, filter, kindsAction, refresh, legendAction, settingsAction, minimiseAction, hideAction),
+            DefaultActionGroup(viewAction, filter, refresh, legendAction, settingsAction, minimiseAction, hideAction),
             true,
         )
         classicToolbar.targetComponent = this
@@ -452,7 +499,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         }
         compactToolbar = ActionManager.getInstance().createActionToolbar(
             "SmartDiffOutlineCompact",
-            DefaultActionGroup(viewAction, filter, kindsAction, legendAction, overflowAction),
+            DefaultActionGroup(viewAction, filter, legendAction, overflowAction),
             true,
         )
         compactToolbar.targetComponent = this
@@ -1209,6 +1256,16 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }
 
     /** One entry of the filter menu: checked while changes of [type] are hidden. */
+    /** Whether a filter of the menu hides rows of this outline (outline/32 R4). */
+    internal fun filterActive(): Boolean {
+        val settings = SmartDiffSettings.getInstance()
+        val types = settings.hiddenChangeTypes.any {
+            (it != ChangeType.COMMENT_ONLY || settings.markCommentOnly) && (it != ChangeType.REWRITE_ONLY || settings.markRewriteOnly)
+        }
+        val kinds = settings.outlineView == OutlineView.REFACTORINGS && settings.hiddenRelationshipKinds.isNotEmpty()
+        return types || kinds || settings.hideReviewed || settings.onlyReviewLater || controller.onlyUnresolvedComments
+    }
+
     private inner class HideAction(private val type: ChangeType) : DumbAwareToggleAction(type.text) {
         override fun isSelected(e: AnActionEvent): Boolean = type in SmartDiffSettings.getInstance().hiddenChangeTypes
         override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setHidden(type, state)
@@ -1425,6 +1482,23 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val COMMENT_MARK_TAG = Any()
         const val MESSAGE = "message"
         const val RELATIONSHIP_KIND_FILTER_ICON_PATH = "/icons/relationshipKindFilter.svg"
+
+        /** The view switcher's name in Keymap and lists; the toolbar shows the view instead (outline/32 R5). */
+        const val VIEW_SWITCHER = "Outline View"
+        const val TREE_VIEW = "Tree"
+        const val REFACTORINGS_VIEW = "Refactorings"
+
+        fun viewText(view: OutlineView): String = if (view == OutlineView.REFACTORINGS) REFACTORINGS_VIEW else TREE_VIEW
+
+        /** The filter menu and its sections (outline/32 R1, R2). */
+        const val FILTER = "Filter"
+        const val FILTER_DESCRIPTION = "Hide types of changes, relationships or reviewed changes from the outline"
+        const val FILTER_ACTIVE = "Filter: some changes are hidden"
+        const val CHANGE_TYPES_SECTION = "Change types"
+        const val LABELS_SECTION = "Labels"
+        const val RELATIONSHIP_KINDS_SECTION = "Relationship kinds"
+        const val REVIEW_STATE_SECTION = "Review state"
+        const val IN_THIS_WINDOW_SECTION = "In this window"
 
         /** The review navigation actions, their group in the context menu, and how long the last message stays (outline/16). */
         const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"

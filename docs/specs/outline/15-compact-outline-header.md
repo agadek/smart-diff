@@ -9,7 +9,7 @@ Status: implemented, 2026-11-30
 ## Requirements
 
 - **R1** "Compact outline header" on the settings page is on by default.
-- **R2** While it is on, the header's first row holds the [engine dropdown](../../GLOSSARY.md#engine-dropdown) when it shows, the view toggle, the [change type filter](../../GLOSSARY.md#change-type-filter), the [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter) in the [refactorings view](../../GLOSSARY.md#refactorings-view), an overflow button, and the help button of the [label legend](20-label-legend.md) while that feature is on.
+- **R2** While it is on, the header's first row holds the [engine dropdown](../../GLOSSARY.md#engine-dropdown) when it shows, the view toggle, the [change type filter](../../GLOSSARY.md#change-type-filter), the [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter) in the [refactorings view](../../GLOSSARY.md#refactorings-view) (one filter button and a view dropdown from [outline/32](32-outline-filter-and-view-switcher.md)), an overflow button, and the help button of the [label legend](20-label-legend.md) while that feature is on.
 - **R3** While it is on, the summary line is on the header's second row, alone, and wraps instead of being cut off when the panel is narrow.
 - **R4** The summary line's text is the same as with the setting off.
 - **R5** Each count of the summary line has the colour its change type has in the rows, and parts with no row colour stay grey.

@@ -90,7 +90,7 @@ class QuietFoldsEditorTest : BasePlatformTestCase() {
         // outline/25-fold-quiet-declarations R2, R3, R15
         val shown = open(history()).awaitResult()
         val filter = shown.outline.panel.classicToolbar.actionGroup.getChildren(null)
-            .single { it.templatePresentation.text == "Hide Change Types" } as DefaultActionGroup
+            .single { it.templatePresentation.text == OutlinePanel.FILTER } as DefaultActionGroup
         val entries = filter.getChildren(null)
         val entry = entries.last() as ToggleAction
         assertEquals(OutlinePanel.FOLD_QUIET_DECLARATIONS, entry.templatePresentation.text)
