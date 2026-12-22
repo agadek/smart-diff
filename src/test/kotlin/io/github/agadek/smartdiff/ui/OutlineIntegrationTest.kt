@@ -2732,7 +2732,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         outline.setOutlineView(OutlineView.CONTAINER_TREE)
         assertTrue("the container tree does not add usage colours", outline.usageHighlights.shown.isEmpty())
-        assertEquals("the container tree is back", "method total → sum()  renamed, 1 usage", rows(outline).single { it.contains("rename candidate") }.trimStart())
+        assertEquals("the container tree is back", "method total → sum()  renamed, 1 usage", rows(outline).single { it.contains("renamed, 1 usage") }.trimStart())
     }
 
     fun `test relationships 06 R13 R14 the change filter and the kind filter work in the refactorings view`() {
