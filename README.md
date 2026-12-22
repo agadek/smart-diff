@@ -43,8 +43,9 @@ only the matching rows, and a help button explains each label.
 
 A declaration whose only edits are ones a formatter or clean-up pass makes, such as other string quotes, numeric
 literals in another form, trailing commas, redundant parentheses or reordered imports, shows as `rewrite-only` instead
-of `changed`. There are rules for Java, Kotlin, Scala, JavaScript and TypeScript, Python, Go, Rust, PHP, and CSS, SCSS and
-Less, each with its own checkbox on the settings page.
+of `changed` when *Mark rewrite-only changes* is on; it is off by default. There are rules for Java, Kotlin, Scala,
+JavaScript and TypeScript, Python, Go, Rust, PHP, and CSS, SCSS and Less, each with its own checkbox on the settings
+page.
 
 ### Refactorings view
 
