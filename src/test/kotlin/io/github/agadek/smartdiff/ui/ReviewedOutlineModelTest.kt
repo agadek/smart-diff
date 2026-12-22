@@ -146,7 +146,7 @@ class ReviewedOutlineModelTest {
 
     @Test
     // outline/12-reviewed-marks R6
-    fun `outline 12 R6 the summary counts hidden nodes and ends with N/M reviewed`() {
+    fun `outline 12 R6 the summary counts hidden nodes and ends with the N over M reviewed progress`() {
         val changed = node("changed", content = Content.CHANGED)
         val added = node("added", presence = Presence.ADDED, old = null, new = TextRange(4, 8))
         val result = result(changed, added)

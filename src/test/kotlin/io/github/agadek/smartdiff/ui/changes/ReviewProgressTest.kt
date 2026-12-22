@@ -61,7 +61,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertTrue(declarations(node).none { it.item.reviewed })
     }
 
-    fun `test R1 R4 R13 R20 one mark shows N/M reviewed and the reviewed label`() {
+    fun `test R1 R4 R13 R20 one mark shows the N over M reviewed progress and the reviewed label`() {
         // changes-tree/09-review-progress R1, R4, R13, R20
         val change = cart()
         val index = summary(change).review!!
