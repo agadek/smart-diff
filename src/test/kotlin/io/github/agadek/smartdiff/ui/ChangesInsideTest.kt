@@ -10,7 +10,9 @@ import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Changes inside quiet declarations (outline/30), without the IDE. */
@@ -79,5 +81,13 @@ class ChangesInsideTest {
     fun `test outline 30 R6 hidden rows do not count`() {
         val item = row(container(mixed), hidden = setOf(ChangeType.ADDED, ChangeType.REMOVED))
         assertEquals("1 change inside", ChangesInside.label(item))
+    }
+
+    @Test
+    fun `test outline 30 R8 find in the outline matches the count`() {
+        val query = OutlineFind.Query.of("changes inside")!!
+        assertTrue(query.matches(row(container(mixed)), quiet = true))
+        val noCount = row(container(listOf(method("d", 65, content = Content.FORMATTING_ONLY))))
+        assertFalse("a quiet class with nothing inside has no count to match", query.matches(noCount, quiet = true))
     }
 }

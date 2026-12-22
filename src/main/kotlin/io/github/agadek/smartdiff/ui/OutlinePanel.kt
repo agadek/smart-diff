@@ -1514,7 +1514,6 @@ internal const val REVIEWED_LABEL = "reviewed"
 /** The label of a row flagged for later (outline/26 R18). */
 internal const val REVIEW_LATER_LABEL = "review later"
 
-/** One label after a row's title. */
 /**
  * One label after a row's title. A [separate] label is drawn after a grey comma, as the change labels are; any other
  * label carries its comma in its own attributes.

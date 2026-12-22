@@ -33,5 +33,5 @@ Status: implemented, 2026-12-22
 | Requirement | Test |
 | --- | --- |
 | R1 | `SmartDiffSettingsTest` default and stored value; `SettingHelpTest` checks the new toggle's help like every other |
-| R2, R3, R4, R5, R6, R8 | `ChangesInsideTest` (pure): a formatting-only class with a changed, an added, a removed and a formatting-only method counts 3 and `rowLabelTexts` has the count after `formatting-only`; one change reads in the singular; a moved class counts; a changed class and a container shown only for its children get none; no behaviour change inside gives none; the change type filter hiding added and removed leaves 1 |
+| R2, R3, R4, R5, R6, R8 | `ChangesInsideTest` (pure): a formatting-only class with a changed, an added, a removed and a formatting-only method counts 3 and `rowLabelTexts` has the count after `formatting-only`; one change reads in the singular; a moved class counts; a changed class and a container shown only for its children get none; no behaviour change inside gives none; the change type filter hiding added and removed leaves 1; find in the outline matches `changes inside` on the counted row and not on a quiet row without a count |
 | R7, R9 | Manual check: turn the setting off and on with the README demo project open and see the outline and the Commit tool window update without a new analysis |
