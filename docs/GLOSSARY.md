@@ -297,7 +297,7 @@ _Avoid_: three-way diff, 3-pane diff
 ### Changed on both sides
 
 A base declaration that each side changed. It is where a merge is most likely to need the reviewer's attention, whether or not the merge window shows a conflict there.
-_Avoid_: conflict, conflicting declaration
+_Avoid_: conflict, conflicting declaration (a [conflicting declaration](#conflicting-declaration) is one that holds a conflict)
 
 ### Same change on both sides
 
@@ -308,6 +308,16 @@ _Avoid_: duplicate change, identical conflict
 
 A declaration changed on both sides with no conflict of the merge window inside it.
 _Avoid_: auto-merged, safe merge
+
+### Conflicting declaration
+
+The innermost declaration of a merge that holds a conflict of the merge window.
+_Avoid_: conflicted method, clash
+
+### Resolved conflict
+
+A conflict of the merge window whose lines in the result pane now hold one side's version, or both sides' versions one after the other.
+_Avoid_: fixed conflict, merged conflict
 
 ## Relationships
 
