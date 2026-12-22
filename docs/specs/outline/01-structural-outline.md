@@ -22,7 +22,7 @@ Status: implemented, 2026-11-05
 - **R12** A file with no reported changes shows "No structural changes".
 - **R13** [Formatting-only](../../GLOSSARY.md#formatting-only) changes are collapsed into a "Formatting-only" group in each container by default.
 - **R14** [Uncertain](../../GLOSSARY.md#uncertain) declarations are listed in an "Uncertain" group at the top level, each with its [candidates](../../GLOSSARY.md#candidate).
-- **R15** A reported [file region](../../GLOSSARY.md#file-region) is shown as a "File region" row.
+- **R15** A reported [file region](../../GLOSSARY.md#file-region) is shown as a "File region" row, titled `imports` when its change is import-only ([outline/25](25-fold-quiet-declarations.md) R29).
 - **R16** [Unanalyzed](../../GLOSSARY.md#unanalyzed) source is listed in an "Unanalyzed" group.
 - **R17** Selecting a row scrolls both sides to the declaration and highlights it.
 - **R18** When the declaration is absent on one side, the outline says "Not present on the old side" or "Not present on the new side".

@@ -1,6 +1,6 @@
 # Refactorings view: details
 
-Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../outline/17-quieter-outline-rows.md), 2026-11-30
+Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../outline/17-quieter-outline-rows.md), 2026-11-30; R21 implemented 2026-12-22
 
 Feature: [Refactorings view](06-refactorings-view.md)
 
@@ -18,8 +18,8 @@ Feature: [Refactorings view](06-refactorings-view.md)
 2 changed · 1 added · 1 extracted             (summary line, same in both views)
 Refactorings
   rename total → sum, 12 usages  high
-    usage  line 40
-    usage  line 52
+    checkout()  line 40
+    refund()  line 52
   extracted describeItems from summarize  high
   moved parse  high
   possible rename load → read  low
@@ -31,9 +31,10 @@ Other changes
 - A row's title names its kinds and both names: `rename total → sum`, `moved parse`, `kind change trait → class Shape`, `extracted describeItems from summarize`, `inlined heading into render`. A combined relationship joins its kinds with `and`, such as `rename and move total → parse`.
 - The row ends with the confidence word `high`, `medium` or `low`. A medium row is prefixed `candidate `, as a rename candidate is shown today; a low row is prefixed `possible `.
 - A rename with grouped reference evidence adds `, 1 usage` or `, 12 usages` after its names. The grouped usages are children of the row.
+- A usage row names the declaration that holds the usage on the new side, by its short name as a note names it, then its lines, such as `checkout()  line 40` (R21). `RefactoringsModel.usageTitle` takes the innermost declaration node of `result.changes` whose new range holds the usage's new range; a usage outside every declaration node reads `usage  line 40`. The row has no note: the symbol it resolves to is its parent row's new name.
 - Low-confidence relationships are listed as `possible …` rows and also under each of their declarations in `Other changes`, so a reader sees the candidate where the added and removed declarations are.
 - `Other changes` has the container tree's rows for every change that is in no shown relationship, plus the labels and notes of an uncertain, unanalyzed or changed declaration that a shown relationship links (R15), so the two views show the same changes. A container that holds such a change stays as a container without labels, as in the container tree.
-- Expanding a relationship shows its evidence: the name pair, shared content, containers, positions and the resolved symbol of each usage. The engine's numeric score stays in the evidence and is not shown as a percentage.
+- Expanding a relationship shows its evidence: the name pair, shared content, containers, positions and the usages, each named by the declaration that holds it (R21). The engine's numeric score stays in the evidence and is not shown as a percentage.
 
 ### Endpoints, selection and colour
 
@@ -75,3 +76,4 @@ Confidence and kinds are words, not colours. The palette only marks usages; it i
 | R17 | `OutlineIntegrationTest` drives the container tree and refactorings view through the controller and panel and asserts the same summary text and hidden count, before and after hiding a change type |
 | R18 | `OutlineIntegrationTest` with the outline toggle and native diff in both views |
 | R19 | `FilteringDiffToolTest` `test outline 06 R19 the relationship kind filter has its own icon` |
+| R21 | `RefactoringsModelTest` `R21 a usage row names the declaration that holds the usage`: the innermost declaration, a class, and a usage outside every declaration |
