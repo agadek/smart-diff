@@ -41,5 +41,6 @@ class QuietDiffType private constructor(val base: TextDiffType) : TextDiffType {
 class QuietDiffChange(index: Int, fragment: LineFragment, isExcluded: Boolean, isSkipped: Boolean) :
     SimpleDiffChange(index, fragment, isExcluded, isSkipped) {
 
-    override fun getDiffType(): TextDiffType = QuietDiffType.of(super.getDiffType())
+    override val diffType: TextDiffType
+        get() = QuietDiffType.of(super.diffType)
 }
