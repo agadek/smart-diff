@@ -20,6 +20,7 @@ import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.Limits
 import io.github.agadek.smartdiff.engine.api.Status
+import io.github.agadek.smartdiff.engine.api.grouped
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import io.github.agadek.smartdiff.merge.JoinedResult
@@ -286,7 +287,7 @@ class MergeOutlineController private constructor(
     private fun finishTimedOut(job: Job) {
         if (job !== running) return
         running = null
-        val reason = if (job.timedOut) "timed out after ${job.timeoutMillis} ms" else "analysis was canceled"
+        val reason = if (job.timedOut) "timed out after ${grouped(job.timeoutMillis)} ms" else "analysis was canceled"
         show(MergeOutlineState.Failed(reason))
     }
 
