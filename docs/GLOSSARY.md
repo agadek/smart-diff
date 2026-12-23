@@ -438,6 +438,16 @@ _Avoid_: change category
 The menu of change types to hide, in the structural outline or in the Changes tree. Both views share one remembered filter.
 _Avoid_: hide filter, outline filter
 
+### Change kind
+
+The kind whose color a change of the SMART Diff viewer is drawn in: added, removed or changed, which need reading, or one of the quiet kinds moved, comment-only, rewrite-only, formatting-only and usages renamed ([outline/41](specs/outline/41-colors-by-kind-of-change.md)).
+_Avoid_: change color, change category
+
+### Word highlight contrast
+
+The number of OKLCH lightness points by which every change kind's word highlights stand out from its line color in the SMART Diff viewer ([outline/41](specs/outline/41-colors-by-kind-of-change.md)).
+_Avoid_: ΔL, delta, highlight strength
+
 ### Relationship kind filter
 
 The menu of relationship kinds to hide in the refactorings view: rename, move, kind change, extraction and inlining.
