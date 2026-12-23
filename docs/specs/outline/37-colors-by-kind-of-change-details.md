@@ -28,7 +28,7 @@ Help texts (settings/02, settings/03):
 - `UNKNOWN` when it has `UNANALYZED`;
 - `MUST_READ` otherwise, a row without labels and a `rename candidate` row included: a rename candidate is a [behaviour change](../../GLOSSARY.md#behaviour-change) whose pairing may be wrong ([ADR 0003](../../adr/0003-conservative-classification.md)), which outline/36 drew grey.
 
-Then each import-only block (`QuietFolds.importTargets`) writes `QUIET(FORMATTING_ONLY)` on its lines. Lines that no row covers stay `MUST_READ` (the byte's zero value). Blank lines are kept in a separate `BitSet`, as `QuietLines` does.
+Then each import-only block (`QuietFolds.importTargets`) writes `QUIET(FORMATTING_ONLY)` on its lines. Lines that no row covers stay `MUST_READ` (the byte's zero value), except blank ones, which get `QUIET(FORMATTING_ONLY)`: a blank line carries no behaviour in any supported language. Blank lines are kept in a separate `BitSet`, as `QuietLines` does.
 
 Unlike outline/36's foldable test, a quiet row needn't have only quiet rows under it: those rows overwrite its lines with their own kinds, which keeps R8 per line.
 
@@ -88,7 +88,7 @@ The display snapshot of `OutlineController` holds `colorChangesByKind` and `word
 
 ### Edge cases
 
-- **A change of only blank lines:** is judged by its blank lines (R5), so blank lines added inside a formatting-only class stay formatting-only, and blank lines between top-level declarations that no row covers are must-read.
+- **A change of only blank lines:** is judged by its blank lines (R5), so blank lines added inside a formatting-only class stay formatting-only, and blank lines between top-level declarations that no row covers are formatting-only.
 - **Excluded changes** (partial commit): the platform draws them with their own excluded style in the gutter; the line color stays the kind's.
 - **The editor's background** is read from `editor.colorsScheme.defaultBackground` each time a highlighter is made, so a per-editor scheme is respected.
 - **Ignoring whitespace in the diff settings:** the platform may still produce inner fragments with whitespace-only parts; they are words like any other.

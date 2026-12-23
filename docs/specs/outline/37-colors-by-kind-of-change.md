@@ -21,7 +21,8 @@ Status: proposed, 2026-12-23
   - a row labelled `added` or `removed` that is one end of a move to or from another file with its body unchanged (`moved unchanged to …`, `moved unchanged from …`) is quiet, of kind moved;
   - an [import-only change](../../GLOSSARY.md#import-only-change)'s import blocks are quiet, of kind formatting-only;
   - a row with `unanalyzed` is *unknown*;
-  - every other line, including one that no row covers, is *must-read*.
+  - a blank line that no row covers is quiet, of kind formatting-only;
+  - every other line, including a non-blank one that no row covers, is *must-read*.
 - **R5** A change of the SMART Diff viewer is judged by its lines apart from blank lines, or by its blank lines when it has no other line.
 - **R6** A change whose judged lines include a must-read line has a kind from its shape: **removed** when it has lines only on the old side, **added** when it has lines only on the new side, **changed** when it has lines on both.
 - **R7** Otherwise, a change with an unknown judged line keeps the diff's own colors, and a change whose judged lines are all quiet takes the highest quiet kind among them, in the order of R4.
