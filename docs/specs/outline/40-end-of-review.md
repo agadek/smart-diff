@@ -8,13 +8,13 @@ Status: implemented, 2026-12-23
 
 ## Requirements
 
-- **R1** "Show what is left at the end of a review", indented under "Review navigation in the outline", is on by default ([settings/01](../settings/01-settings-page.md) R50).
+- **R1** "Show what is left at the end of a review", indented under "Review navigation in the outline", is on by default ([settings/01](../settings/01-settings-page.md) R53).
 - **R2** While it is on, when "Mark Reviewed and Next" finds no change left to stop at, every change of the file, hidden or not, is reviewed or flagged for later, and the diff window has no next file for [review across files](21-review-across-files.md) to go on to, the outline shows the panel above the status line and not the message of outline/16 R4 or outline/26 R26.
-- **R3** The panel's title is `All N changes reviewed`, or `R of N changes reviewed` while some are flagged for later, after `Passed K reviewed files.` when review across files passed files to get there.
+- **R3** The panel's title is `All N changes reviewed`, `The only change is reviewed` when the file has one change, or `R of N changes reviewed` while some are flagged for later, after `Passed K reviewed files.` when review across files passed files to get there. The panel keeps that note while it stays up.
 - **R4** While changes are flagged for later, the panel shows `K flagged for later:` with a "Go to First" link that selects the first shown row with a flagged change.
 - **R5** While the outline knows of unresolved review threads ([outline/29](29-review-thread-details.md)), the panel shows `U unresolved comments:` with a "Go to First" link that selects the first shown row with one, as "Next Unresolved Comment" does.
 - **R6** The panel has a "Copy Structural Summary" link while that action of the outline is enabled, and it copies the same text.
-- **R7** The panel stays up to date while the reviewer marks and flags changes, goes away once a change of the file is neither reviewed nor flagged, and has a close button.
+- **R7** The panel stays up to date while the reviewer marks and flags changes, goes away once a change of the file is neither reviewed nor flagged or "Review navigation in the outline" is switched off, and has a close button.
 - **R8** With the setting off, or while a change the outline hides is unreviewed, the outline shows the one-line message as before this feature.
 
 ## Out of scope
@@ -25,7 +25,7 @@ Status: implemented, 2026-12-23
 
 ## References
 
-- [Details: design and tests](37-end-of-review-details.md)
+- [Details: design and tests](40-end-of-review-details.md)
 - [Review navigation](16-review-navigation.md) R4
 - [Review across files](21-review-across-files.md)
 - [Review buttons](26-review-buttons.md) R26

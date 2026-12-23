@@ -297,7 +297,7 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
                 toggle("Mention hidden unreviewed changes when all shown ones are reviewed")
                     .bindSelected(settings::mentionHiddenUnreviewed)
             }.enabledIf(reviewNavigation.selected)
-            // settings/01 R50, outline/37 R1.
+            // settings/01 R53, outline/40 R1.
             row {
                 toggle("Show what is left at the end of a review")
                     .bindSelected(settings::endOfReviewPanel)

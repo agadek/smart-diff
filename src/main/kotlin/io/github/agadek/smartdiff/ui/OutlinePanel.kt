@@ -444,7 +444,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }.apply { isVisible = false }
     private var legendShownInToolbars = SmartDiffSettings.getInstance().labelLegend
 
-    /** Holds the end-of-review panel over the status line; it never widens the outline's minimum (outline/37 R2). */
+    /** Holds the end-of-review panel over the status line; it never widens the outline's minimum (outline/40 R2). */
     private val endOfReviewHolder = object : JPanel(BorderLayout()) {
         override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
     }.apply { isVisible = false }
@@ -820,7 +820,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         tree.scrollPathToVisible(path)
     }
 
-    /** Selects no row, so a step from the top starts at the first row (outline/37 R5). */
+    /** Selects no row, so a step from the top starts at the first row (outline/40 R5). */
     internal fun clearSelection() = tree.clearSelection()
 
     /** Selects the row that shows [item] as a click does, when the tree shows it (outline/16 R6). */
@@ -1221,30 +1221,36 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         add(JPanel(BorderLayout()).apply { isOpaque = false; add(close, BorderLayout.NORTH) }, BorderLayout.EAST)
     }
 
-    /** The end-of-review panel while it shows (outline/37 R2). */
+    /** The end-of-review panel while it shows (outline/40 R2). */
     internal var endOfReview: JPanel? = null
+        private set
+
+    /** What the shown end-of-review panel says, or null while none is shown. */
+    internal var endOfReviewShown: EndOfReview? = null
         private set
 
     /** Its links, in order, for the tests. */
     internal val endOfReviewLinks: List<ActionLink>
         get() = endOfReview?.let { panel -> UIUtil.findComponentsOfType(panel, ActionLink::class.java) }.orEmpty()
 
-    /** Shows or replaces the end-of-review panel with [state] (outline/37 R2 to R6). */
+    /** Shows or replaces the end-of-review panel with [state] (outline/40 R2 to R6). */
     internal fun showEndOfReview(state: EndOfReview) {
         statusMessage.stop()
         updateStatusLine()
         endOfReview?.let(endOfReviewHolder::remove)
         endOfReview = createEndOfReview(state).also { endOfReviewHolder.add(it, BorderLayout.CENTER) }
+        endOfReviewShown = state
         endOfReviewHolder.isVisible = true
         revalidate()
         repaint()
     }
 
-    /** Takes the end-of-review panel away (outline/37 R7, R8). */
+    /** Takes the end-of-review panel away (outline/40 R7, R8). */
     internal fun hideEndOfReview() {
         val shown = endOfReview ?: return
         endOfReviewHolder.remove(shown)
         endOfReview = null
+        endOfReviewShown = null
         endOfReviewHolder.isVisible = false
         revalidate()
         repaint()
@@ -1758,7 +1764,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                 if (later > 0) ", $later for later" else ""
         const val STATUS_MESSAGE_MILLIS = 3000
 
-        /** The link after each thing left in the end-of-review panel (outline/37 R4, R5). */
+        /** The link after each thing left in the end-of-review panel (outline/40 R4, R5). */
         const val GO_TO_FIRST = "Go to First"
 
         /** The filter menu checkbox and settings page label for outline/11 R2. */

@@ -2,7 +2,7 @@
 
 Status: implemented, 2026-12-23
 
-**Feature:** [End of review](37-end-of-review.md)
+**Feature:** [End of review](40-end-of-review.md)
 
 ## Design
 
@@ -20,15 +20,16 @@ Status: implemented, 2026-12-23
 
 ### Keeping it current (R7)
 
-Each rebuild calls `updateEndOfReview()`: with the panel shown, it is replaced with fresh counts while `nothingLeft()` still holds and taken away otherwise. A mark or flag set from the outline, the trees or another outline of the file rebuilds the rows, so the panel follows. The close button calls `hideEndOfReview()`.
+Each rebuild, and each settings change, calls `updateEndOfReview()`: with the panel shown, it is replaced with fresh counts and the note it showed (`OutlinePanel.endOfReviewShown`) while review navigation and the setting are on and `nothingLeft()` still holds, and taken away otherwise. Neither setting is part of the display snapshot, so the settings change calls it itself. A mark or flag set from the outline, the trees or another outline of the file rebuilds the rows, so the panel follows. The close button calls `hideEndOfReview()`.
 
 ## Tests
 
 | Requirement | Test |
 | --- | --- |
-| R1 | `SmartDiffSettingsTest` `test outline 37 R1 the end-of-review panel is on by default`; `SmartDiffConfigurableTest` `test outline 21 R1 the checkbox is under review navigation and is stored` (position) and `test settings 04 R2 R3 each page holds its settings`; `SettingHelpTest` |
-| R2, R3, R4, R6, R7 | `OutlineIntegrationTest` `test outline 37 R2 R3 R4 R6 R7 the end of a review shows what is left` |
-| R1, R2, R8 | `OutlineIntegrationTest` `test outline 37 R1 R8 with the setting off, or a change hidden and unreviewed, the one line stays` |
-| R5 | `EndOfReviewTest` for the texts; the link runs the tested "Next Unresolved Comment" step from the top |
+| R1 | `SmartDiffSettingsTest` `test outline 40 R1 the end-of-review panel is on by default`; `SmartDiffConfigurableTest` `test outline 21 R1 the checkbox is under review navigation and is stored` (position) and `test settings 04 R2 R3 each page holds its settings`; `SettingHelpTest` |
+| R2, R3, R4, R6, R7 | `OutlineIntegrationTest` `test outline 40 R2 R3 R4 R6 R7 the end of a review shows what is left` |
+| R1, R2, R8 | `OutlineIntegrationTest` `test outline 40 R1 R8 with the setting off, or a change hidden and unreviewed, the one line stays` |
+| R2, R3, R7 | `ReviewAcrossFilesTest` `test outline 40 R2 R3 R7 the panel at the end of the last file keeps the passed files`: no panel while a next file is to go, the `Passed 1 reviewed file.` note in the last file and after a rebuild, and no panel once review navigation is off |
+| R3, R5 | `EndOfReviewTest` for the texts, the single-change title included; `CommentMarksEditorTest` `test outline 40 R5 the end-of-review panel offers the unresolved comment` with a fake GitHub thread: `1 unresolved comment:` and its Go to First selects the row |
 
 The existing outline/16, outline/21 and outline/26 tests turn the setting off and check the one-line message as before.

@@ -12,6 +12,7 @@ import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -39,7 +40,7 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
         super.setUp()
         savedSettings = settings.state
         settings.labelLegendHintShown = true
-        // The end-of-review panel of outline/37 is under test in its own tests; these check the one-line message.
+        // The end-of-review panel of outline/40 is under test in its own tests; these check the one-line message.
         settings.endOfReviewPanel = false
         ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
         // Registered after the plugin's own extension, so the outline is attached when this one runs.
@@ -170,6 +171,37 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
         second.panel.stopStatusMessage()
         mark(second)
         assertEquals("no file after the last one", "All changes reviewed", second.panel.statusLine.text)
+    }
+
+    fun `test outline 40 R2 R3 R7 the panel at the end of the last file keeps the passed files`() {
+        // outline/40-end-of-review R2, R3, R7, R8
+        settings.endOfReviewPanel = true
+        val a = file("A")
+        val b = file("B")
+        val c = file("C")
+        markEverything(b)
+        markEverything(c)
+        val window = Window(a, b, c)
+        val first = window.outline(a)
+        reviewToTheEnd(first)
+        assertNull("R2: a next file is still to go, so no panel", first.panel.endOfReview)
+        assertEquals("All changes reviewed. Press again to go to the next file", first.panel.statusLine.text)
+
+        mark(first)
+        val third = window.outline(c)
+        PlatformTestUtil.waitWithEventsDispatching("no panel in the last file", { third.panel.endOfReview != null }, 10)
+        val title = "Passed 1 reviewed file. All 2 changes reviewed"
+        assertEquals("R3", title, third.panel.endOfReview!!.accessibleContext.accessibleName)
+
+        // R3, R7: a rebuild keeps the note while the panel stays up.
+        settings.quieterOutlineRows = !settings.quieterOutlineRows
+        publishSettings()
+        assertEquals(title, third.panel.endOfReview?.accessibleContext?.accessibleName)
+
+        // R7: switching review navigation off takes the panel away.
+        settings.reviewNavigation = false
+        publishSettings()
+        assertNull(third.panel.endOfReview)
     }
 
     fun `test outline 21 R8 R9 next and previous change cross files`() {
@@ -337,6 +369,9 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
     }
 
     private fun mark(outline: OutlineController) = perform(MARK_AND_NEXT, outline)
+
+    /** Tells open outlines that the settings changed, as the settings page's Apply does. */
+    private fun publishSettings() = ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
 
     private fun perform(id: String, outline: OutlineController) = perform(
         id,

@@ -533,6 +533,8 @@ class OutlineController internal constructor(
         panel.updateStatusLine()
         panel.quietRows = settings.quieterOutlineRows
         pollComments()
+        // outline/40 R7, R8: neither setting of the panel rebuilds the rows, so a shown panel follows them here.
+        updateEndOfReview()
         val newAnalysis = analysisSnapshot(settings)
         val newDisplay = displaySnapshot(settings)
         if (!isOutlineVisible) {
@@ -829,17 +831,17 @@ class OutlineController internal constructor(
         val next = ReviewNavigation.nextUnreviewed(rows, from, ::isToDo)
         when {
             next != null -> panel.selectRow(rows[next].item)
-            // outline/37 R2: at the end of the review, the panel says what is left instead of the one line.
+            // outline/40 R2: at the end of the review, the panel says what is left instead of the one line.
             endOfReview(note = null) -> Unit
             else -> atEnd(ReviewStep.MARK_AND_NEXT, OutlinePanel.allReviewedText(hiddenUnreviewed(), laterCount()))
         }
     }
 
-    /** Whether every change of the file, hidden or not, is reviewed or flagged for later (outline/37 R2). */
+    /** Whether every change of the file, hidden or not, is reviewed or flagged for later (outline/40 R2). */
     private fun nothingLeft(): Boolean =
         reviewed.markable.isNotEmpty() && reviewed.markable.all { it in reviewed.reviewed || it in reviewed.later }
 
-    /** What the end-of-review panel shows for this file now (outline/37 R3 to R6). */
+    /** What the end-of-review panel shows for this file now (outline/40 R3 to R6). */
     private fun endOfReviewState(note: String?): EndOfReview {
         val marks = panel.commentMarks()
         return EndOfReview(
@@ -854,7 +856,7 @@ class OutlineController internal constructor(
 
     /**
      * Shows the end-of-review panel when its setting is on, nothing of the file is left and the diff window has no next
-     * file to go on to; returns whether it did (outline/37 R1, R2).
+     * file to go on to; returns whether it did (outline/40 R1, R2).
      */
     private fun endOfReview(note: String?): Boolean {
         val settings = SmartDiffSettings.getInstance()
@@ -864,25 +866,33 @@ class OutlineController internal constructor(
         return true
     }
 
-    /** Keeps a shown end-of-review panel up to date after a rebuild, and takes it away once a change is left (outline/37 R7). */
+    /**
+     * Keeps a shown end-of-review panel up to date after a rebuild, with the note it showed, and takes it away once a
+     * change is left or its settings are off (outline/40 R3, R7, R8).
+     */
     private fun updateEndOfReview() {
-        if (panel.endOfReview == null) return
-        if (nothingLeft() && SmartDiffSettings.getInstance().endOfReviewPanel) panel.showEndOfReview(endOfReviewState(note = null)) else panel.hideEndOfReview()
+        val shown = panel.endOfReviewShown ?: return
+        val settings = SmartDiffSettings.getInstance()
+        if (settings.reviewNavigation && settings.endOfReviewPanel && nothingLeft()) {
+            panel.showEndOfReview(endOfReviewState(shown.note))
+        } else {
+            panel.hideEndOfReview()
+        }
     }
 
-    /** "Go to First" after the changes flagged for later: selects the first shown row with one (outline/37 R4). */
+    /** "Go to First" after the changes flagged for later: selects the first shown row with one (outline/40 R4). */
     fun goToFirstLater() {
         val rows = panel.changeRows()
         ReviewNavigation.next(rows, null, ::hasFlagged)?.let { panel.selectRow(rows[it].item) }
     }
 
-    /** "Go to First" after the unresolved comments: selects the first shown row with one, as "Next Unresolved Comment" does (outline/37 R5). */
+    /** "Go to First" after the unresolved comments: selects the first shown row with one, as "Next Unresolved Comment" does (outline/40 R5). */
     fun goToFirstUnresolved() {
         panel.clearSelection()
         goToCommentedChange(forward = true, unresolvedOnly = true)
     }
 
-    /** "Copy Structural Summary" in the end-of-review panel, as the outline's action does (outline/37 R6). */
+    /** "Copy Structural Summary" in the end-of-review panel, as the outline's action does (outline/40 R6). */
     fun copyStructuralSummary() {
         val entry = summaryMarkdownEntry() ?: return
         StructuralSummaryCopy.copy(project, SummaryMarkdown.format(listOf(entry)))
@@ -951,7 +961,7 @@ class OutlineController internal constructor(
                 }, modality)
                 return
             }
-            // outline/37 R2: the panel, with the passed files as its note, when the review ends here.
+            // outline/40 R2: the panel, with the passed files as its note, when the review ends here.
             if (!endOfReview(passedText)) {
                 panel.showStatusMessage(listOfNotNull(passedText, OutlinePanel.allReviewedText(hiddenUnreviewed(), laterCount())).joinToString(". "))
             }

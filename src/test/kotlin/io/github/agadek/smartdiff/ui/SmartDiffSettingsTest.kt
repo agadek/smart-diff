@@ -251,8 +251,8 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.reviewAcrossFiles)
     }
 
-    // outline/37-end-of-review R1; settings/01-settings-page R50
-    fun `test outline 37 R1 the end-of-review panel is on by default`() {
+    // outline/40-end-of-review R1; settings/01-settings-page R53
+    fun `test outline 40 R1 the end-of-review panel is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())
         assertTrue(settings.endOfReviewPanel)
         val analysis = settings.analysisRevision

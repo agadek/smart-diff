@@ -193,7 +193,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue(box.isEnabled)
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java)
-            // outline/37 R1: the end-of-review checkbox comes between them.
+            // outline/40 R1: the end-of-review checkbox comes between them.
             val end = findBox(panel, "Show what is left at the end of a review")
             assertEquals("after the hidden changes checkbox", boxes.indexOf(hidden) + 1, boxes.indexOf(end))
             assertEquals("after the end-of-review checkbox", boxes.indexOf(end) + 1, boxes.indexOf(box))

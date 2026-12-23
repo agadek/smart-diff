@@ -120,7 +120,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         savedSettingsOpener = OpenSmartDiffSettingsAction.settingsOpener
         // The one-time notice of outline/20 R9 is under test in its own test only.
         settings.labelLegendHintShown = true
-        // The end-of-review panel of outline/37 is under test in its own tests; these check the one-line message.
+        // The end-of-review panel of outline/40 is under test in its own tests; these check the one-line message.
         settings.endOfReviewPanel = false
         ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
         // Registered after the plugin's own extension, so the outline is attached when this one runs.
@@ -1358,8 +1358,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertSame("marking never compares again", before, (outline.state as OutlineState.Shown).result)
     }
 
-    fun `test outline 37 R2 R3 R4 R6 R7 the end of a review shows what is left`() {
-        // outline/37-end-of-review R1 to R4, R6, R7
+    fun `test outline 40 R2 R3 R4 R6 R7 the end of a review shows what is left`() {
+        // outline/40-end-of-review R1 to R4, R6, R7
         settings.endOfReviewPanel = true
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         val panel = outline.panel
@@ -1397,8 +1397,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertNull("a change is left again", panel.endOfReview)
     }
 
-    fun `test outline 37 R1 R8 with the setting off, or a change hidden and unreviewed, the one line stays`() {
-        // outline/37-end-of-review R1, R2, R8
+    fun `test outline 40 R1 R8 with the setting off, or a change hidden and unreviewed, the one line stays`() {
+        // outline/40-end-of-review R1, R2, R8
         settings.endOfReviewPanel = false
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         val panel = outline.panel
