@@ -1,6 +1,6 @@
 # Quiet changes in the code: details
 
-Status: implemented, 2026-12-23
+Status: implemented, 2026-12-23; to be replaced by [colors by kind of change](37-colors-by-kind-of-change.md) (outline/37), which draws each quiet kind in its own color instead of grey
 
 **Feature:** [Quiet changes in the code](36-quiet-changes-in-code.md)
 

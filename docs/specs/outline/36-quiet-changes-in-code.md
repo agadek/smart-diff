@@ -1,6 +1,6 @@
 # Quiet changes in the code
 
-Status: implemented, 2026-12-23
+Status: implemented, 2026-12-23; to be replaced by [colors by kind of change](37-colors-by-kind-of-change.md) (outline/37), which draws each quiet kind in its own color instead of grey
 
 **Description:** In the [SMART Diff viewer](../../GLOSSARY.md#smart-diff-viewer), each change that lies only on [foldable declarations](../../GLOSSARY.md#foldable-declaration), such as a method that was only moved or reformatted, is drawn in grey instead of the diff's blue, green or grey colours, in both editors, between them and on the scrollbar. Changes that hold a behaviour change keep the diff's own colours. A setting turns it off.
 

@@ -20,6 +20,7 @@ Status: implemented, 2026-12-01
 - **R10** The notice shows once for the IDE installation and never again after it is closed or the legend is opened.
 - **R11** With the setting off, no help button, legend or notice shows, and the header is the same as before this feature.
 - **R12** Changing the setting updates open outlines without reopening the diff and without comparing again.
+- **R13** While "Color changes by kind" is on, the legend shows each change kind's current color, the kinds that need reading first, and a link to the colors ([outline/37](37-colors-by-kind-of-change.md) R18).
 
 ## Out of scope
 
