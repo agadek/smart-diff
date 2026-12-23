@@ -1,6 +1,6 @@
 # Fine-grained differencing
 
-Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17); R24 and R25 2026-11-30
+Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17); R24 and R25 2026-11-30; R26 to R32 proposed, 2026-12-23
 
 **Description:** The [declaration engine](../../GLOSSARY.md#declaration-engine) compares the tokens of each [changed](../../GLOSSARY.md#changed) [declaration](../../GLOSSARY.md#declaration) and reports its [changed runs](../../GLOSSARY.md#changed-run): the tokens that differ once whitespace is compared as for [formatting-only](../../GLOSSARY.md#formatting-only) changes. The [SMART Diff viewer](../../GLOSSARY.md#smart-diff-viewer) highlights those runs inside changed lines instead of the [native diff](../../GLOSSARY.md#native-diff)'s word highlights, so reformatted code inside a changed declaration is not highlighted.
 
@@ -34,11 +34,24 @@ Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, 
 - **R24** The [Tree-sitter engine](../engines/05-tree-sitter.md) reports changed runs for Swift, C#, C and C++ under R2 to R10 and R23, as the declaration engine does for the languages the IDE parses.
 - **R25** A C or C++ declaration or file region whose source that [macro recovery](../../GLOSSARY.md#macro-recovery) read as blank space differs between the two sides has no changed runs.
 
+### Word-level highlights inside long tokens
+
+The SMART Diff viewer and the outline's selection highlight a declaration's *highlighted runs*: its changed runs, compared word by word inside comments and strings (R26 to R29) and without whitespace at their edges (R30). Everything else that reads changed runs keeps reading them unchanged (R31).
+
+- **R26** A changed run whose old and new side are each exactly one word-compared token of the same type, a comment, a string literal or the text part of one, a text block or a docstring, is compared word by word, and only the words that differ are highlighted.
+- **R27** A word is a maximal stretch of letters, digits and `_`, a maximal stretch of whitespace, or any other single character, where letters, digits and whitespace are Unicode ones and a character is one code point. Identifiers, keywords, numbers and operators stay whole tokens.
+- **R28** Words that differ next to each other, or separated only by whitespace, form one highlighted run. Inside a comment any stretch of whitespace equals any other, and a `*` that is the first character of a comment line after its indentation counts as part of the whitespace before it, so a comment that is only re-wrapped, a Javadoc or KDoc comment included, has no highlighted run. A Python docstring compares its whitespace as a comment does, because it is documentation. Inside any other string or text block whitespace is compared exactly, because it is part of the value.
+- **R29** A word-compared token longer than 10 000 characters on either side, or a word comparison with more than 500 removed and added words together, is highlighted whole, as before.
+- **R30** A highlighted run does not start or end with whitespace, unless that side of the run holds only whitespace. In a language whose indentation is significant (Python, Scala 3), a run of whole tokens keeps the indentation after a line break at its edge, because it can be the edit; its line breaks and other whitespace are left out as elsewhere.
+- **R31** Every word the word comparison finds different lies in a highlighted run, apart from whitespace left out at a run's edge under R30, so a declaration's own text outside its highlighted runs, whitespace and comment-line `*` leaders left out, is the same on both sides; the changed runs, which classification, code moves and cross-file moves read, are the same as without R26 to R30, and R19 still holds.
+- **R32** The validation of R21 and R22 is run again with the highlighted runs, and the validation record gives each language's median highlighted share before and after them.
+
 ## Out of scope
 
 - Matching syntax-tree nodes inside a declaration, as GumTree does, and showing an expression as moved.
 - Code moved inside or between declarations, which [moves inside declarations](../../ROADMAP.md#moves-inside-declarations) covers.
 - The unified viewer, [three-sided diffs](../../GLOSSARY.md#three-sided-diff), the merge window and the [line comparison](../../GLOSSARY.md#line-comparison).
+- Joining highlighted runs that only one punctuation token separates; it is decided with the numbers of R32.
 - Leaving rewrites out of the changed runs when an [equivalence rule](../../GLOSSARY.md#equivalence-rule) names them; a rewritten literal stays a changed run.
 - Shipping Difftastic or GumTree with the plugin.
 - The validation of R21 and R22 for the Tree-sitter languages, whose changed runs the [Tree-sitter corpus validation](../../VALIDATION.md) reviews instead.
