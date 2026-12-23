@@ -34,6 +34,27 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 37 R1 the fade checkbox follows the grey checkbox and is on by default`() {
+        // outline/37-reviewed-code-fades R1; settings/01-settings-page R51
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Fade reviewed code in the editors")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Show quiet changes in grey") + 1, boxes.indexOf("Fade reviewed code in the editors"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.fadeReviewedCode)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test engines 04 R1 R21 the checkbox is on by default and is stored`() {
         // engines/04-moved-lines R1, R21
         val configurable = AllSettingsPages()
@@ -528,7 +549,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
                 "Show changes inside quiet declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(
-                "Show change labels in the code", "Fold quiet declarations in the code", "Show quiet changes in grey", "Mark moved code in the editors",
+                "Show change labels in the code", "Fold quiet declarations in the code", "Show quiet changes in grey", "Fade reviewed code in the editors", "Mark moved code in the editors",
                 "Group relationship markers in the editor gutter", "Highlight changed tokens in the SMART Diff viewer",
             ),
             listOf(

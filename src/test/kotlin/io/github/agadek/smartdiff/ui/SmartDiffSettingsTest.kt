@@ -33,6 +33,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/37-reviewed-code-fades R1, R8; settings/01-settings-page R51
+    fun `test outline 37 R1 reviewed code fades by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.fadeReviewedCode)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.fadeReviewedCode = false
+
+        assertFalse(settings.state.fadeReviewedCode)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.fadeReviewedCode)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { fadeReviewedCode = false })
+        assertFalse("a stored false value is read back", settings.fadeReviewedCode)
+    }
+
     fun `test defaults`() {
         settings.loadState(SmartDiffSettings.SettingsState())
 
