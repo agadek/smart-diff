@@ -297,9 +297,10 @@ object CharSets {
      * declaration lies in its changed runs, this text is the same on both sides: a difference here is an edit outside
      * the runs (declarations/10 R22). Each whole-word occurrence of one of [names] outside the runs is written as `§`,
      * so a rename candidate, whose old name the comparison reads as its new name, compares equal when both names are
-     * given on both sides.
+     * given on both sides. With [leaders], a `*` that is the first non-whitespace character of a line is left out as
+     * whitespace is, as a comment line's leader (declarations/10 R28, R31).
      */
-    fun outside(text: CharSequence, own: BitSet, runs: BitSet, names: List<String> = emptyList()): String {
+    fun outside(text: CharSequence, own: BitSet, runs: BitSet, names: List<String> = emptyList(), leaders: Boolean = false): String {
         val named = HashMap<Int, Int>()
         for (name in names.filter { it.isNotEmpty() }) {
             Regex("(?<![\\w$])" + Regex.escape(name) + "(?![\\w$])").findAll(text).forEach { named[it.range.first] = it.range.last + 1 }
@@ -313,10 +314,18 @@ object CharSets {
                 i = own.nextSetBit(end)
                 continue
             }
-            if (!runs[i] && !text[i].isWhitespace()) out.append(text[i])
+            if (!runs[i] && !text[i].isWhitespace() && !(leaders && isLeader(text, i))) out.append(text[i])
             i = own.nextSetBit(i + 1)
         }
         return out.toString()
+    }
+
+    /** Whether [text] at [index] is a `*` with only whitespace before it on its line, after a line break. */
+    private fun isLeader(text: CharSequence, index: Int): Boolean {
+        if (text[index] != '*') return false
+        var i = index - 1
+        while (i >= 0 && text[i] != '\n' && text[i] != '\r' && text[i].isWhitespace()) i--
+        return i >= 0 && (text[i] == '\n' || text[i] == '\r')
     }
 
     /** The median of [values], 0 for none. */

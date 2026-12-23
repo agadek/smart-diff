@@ -1,0 +1,6 @@
+status: ANALYZED
+method clear  changed  2 runs
+  - "/**\n     * Empties the cart and\n     * resets the total.\n     */"  + "/**\n     * Empties the cart\n     * and resets the total.\n     */"
+  - ""The cart was emptied.""  + ""The cart was emptied and reset.""
+  highlighted: 
+    + "and reset"

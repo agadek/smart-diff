@@ -162,6 +162,12 @@ data class ChangeNode(
      */
     val changedRuns: List<RangePair> = emptyList(),
     /**
+     * The changed runs as the SMART Diff viewer and the outline's selection highlight them: compared word by word inside
+     * comments and strings, without whitespace at their edges (declarations/10 R26 to R30). Set whenever
+     * [comparedByTokens] is; everything else reads [changedRuns] (R31).
+     */
+    val highlightedRuns: List<RangePair> = emptyList(),
+    /**
      * Whether the token comparison ran for this node, so a formatting-only node, whose native changes lose their word
      * highlights, can be told from a node over the limits, which keeps them (declarations/10 R12, R13).
      */
