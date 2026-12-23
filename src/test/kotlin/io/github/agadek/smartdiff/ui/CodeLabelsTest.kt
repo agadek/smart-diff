@@ -53,7 +53,7 @@ class CodeLabelsTest {
         // outline/24-labels-in-the-code R2
         val child = row("inner()", Tag.REWRITE_ONLY, old = TextRange(20, 25), new = TextRange(30, 35))
         val targets = CodeLabels.targets(listOf(row("Outer", children = listOf(child))))
-        assertEquals(listOf(CodeLabelTarget(TextRange(20, 25), TextRange(30, 35), "rewrite-only")), targets)
+        assertEquals(listOf(CodeLabelTarget(TextRange(20, 25), TextRange(30, 35), "rewrite-only")), targets.withoutPaths())
     }
 
     @Test
@@ -64,7 +64,7 @@ class CodeLabelsTest {
         assertEquals(
             "the group's declaration row only, not the group or the file region",
             listOf(CodeLabelTarget(TextRange(0, 5), TextRange(10, 15), "formatting-only")),
-            CodeLabels.targets(listOf(group, region)),
+            CodeLabels.targets(listOf(group, region)).withoutPaths(),
         )
     }
 
@@ -74,8 +74,11 @@ class CodeLabelsTest {
         val removed = row("gone()", Tag.REMOVED, Tag.MOVED, new = null, old = TextRange(40, 45))
         val moved = row("moved()", Tag.MOVED, old = TextRange(50, 55), new = TextRange(5, 9))
         assertEquals(
-            listOf(CodeLabelTarget(TextRange(40, 45), null, "moved"), CodeLabelTarget(TextRange(50, 55), TextRange(5, 9), "moved")),
-            CodeLabels.targets(listOf(removed, moved)),
+            listOf(
+                CodeLabelTarget(TextRange(40, 45), null, "moved", kind = CodeLabelKind.MOVE),
+                CodeLabelTarget(TextRange(50, 55), TextRange(5, 9), "moved", kind = CodeLabelKind.MOVE),
+            ),
+            CodeLabels.targets(listOf(removed, moved)).withoutPaths(),
         )
     }
 
@@ -89,8 +92,45 @@ class CodeLabelsTest {
         val item = OutlineItem(ItemKind.CHANGE, "total", listOf(Tag.RENAME_CANDIDATE), node.oldRange, node.newRange, node = node)
         assertEquals(
             listOf(CodeLabelTarget(TextRange(0, 5), TextRange(10, 15), "rename candidate", "sum", "total")),
-            CodeLabels.targets(listOf(item)),
+            CodeLabels.targets(listOf(item)).withoutPaths(),
         )
+    }
+
+    /** The targets without their rows' paths, which compare by identity. */
+    private fun List<CodeLabelTarget>.withoutPaths() = map { it.copy(path = null) }
+
+    @Test
+    fun `test outline 43 R2 a chip is tinted by the kind of change`() {
+        // outline/43-code-label-chips R2
+        assertEquals(CodeLabelKind.QUIET, CodeLabels.kind(row("a()", Tag.FORMATTING_ONLY)))
+        assertEquals(CodeLabelKind.QUIET, CodeLabels.kind(row("a()", Tag.RENAME_CANDIDATE)))
+        assertEquals(CodeLabelKind.MOVE, CodeLabels.kind(row("a()", Tag.MOVED)))
+        assertEquals(CodeLabelKind.MOVE, CodeLabels.kind(row("a()", Tag.COMMENT_ONLY, note = "code moved to b()")))
+        assertEquals(CodeLabelKind.LINK, CodeLabels.kind(row("a()", Tag.ADDED, note = "extracted from summary(Order)")))
+        assertEquals(CodeLabelKind.LINK, CodeLabels.kind(row("a()", Tag.MOVED, note = "code inlined from c()")))
+    }
+
+    @Test
+    fun `test outline 43 R3 R4 the chip drops parameter lists and the tooltip keeps them`() {
+        // outline/43-code-label-chips R3, R4
+        val item = row("summary()", Tag.CHANGED, note = "code extracted to describeItems(Order, StringBuilder)")
+        assertEquals("code extracted to describeItems", CodeLabels.text(item))
+        val target = CodeLabels.targets(listOf(item)).single()
+        assertEquals("code extracted to describeItems(Order, StringBuilder)", target.fullText)
+        assertTrue(CodeLabels.tooltipText(target).startsWith("code extracted to describeItems(Order, StringBuilder)"))
+        assertEquals("a nested list goes too", "from run", CodeLabels.withoutParameters("from run(() -> Unit)"))
+        assertEquals("a generic signature goes too", "inlined into map", CodeLabels.withoutParameters("inlined into map(List<String>)"))
+        assertEquals("a qualified name keeps its container", "extracted from Outer.summary", CodeLabels.withoutParameters("extracted from Outer.summary(Order)"))
+        assertEquals("text without a list stays", "moved, formatting-only", CodeLabels.withoutParameters("moved, formatting-only"))
+    }
+
+    @Test
+    fun `test outline 43 R5 a chip knows its row`() {
+        // outline/43-code-label-chips R5
+        val child = row("inner()", Tag.REWRITE_ONLY, old = TextRange(20, 25), new = TextRange(30, 35))
+        val outer = row("Outer", children = listOf(child))
+        val target = CodeLabels.targets(listOf(outer)).single()
+        assertEquals(listOf(child), target.path!!.find(listOf(outer)).takeLast(1))
     }
 
     private fun header(text: String, name: String?): String {

@@ -13,6 +13,7 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.Inlay
 import com.intellij.openapi.editor.InlayModel
+import com.intellij.openapi.editor.colors.EditorFontType
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
@@ -82,6 +83,34 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
                 labels(editor),
             )
         }
+    }
+
+    fun `test outline 43 R5 clicking a chip selects its row and keeps the caret`() {
+        // outline/43-code-label-chips R5
+        val shown = open(history()).awaitResult()
+        val editor = shown.viewer.editor2
+        val caret = editor.caretModel.offset
+        val chip = inlays(editor).first { (it.renderer as? CodeLabelRenderer)?.text == "moved" }
+        assertNotNull("a chip has a target", shown.outline.codeLabels.targetOf(chip))
+
+        assertTrue(shown.outline.codeLabels.click(chip))
+
+        assertEquals("alpha", (shown.outline.panel.selectedItem()?.node?.subject as? Subject.Declaration)?.name)
+        assertEquals("the caret stays", caret, editor.caretModel.offset)
+        assertFalse("another inlay is not a chip", shown.outline.codeLabels.click(null))
+    }
+
+    fun `test outline 43 R1 R2 a chip is wider than its text by its padding and has its kind`() {
+        // outline/43-code-label-chips R1, R2
+        val shown = open(history()).awaitResult()
+        val editor = shown.viewer.editor2
+        val chip = inlays(editor).first { (it.renderer as? CodeLabelRenderer)?.text == "moved" }
+        val renderer = chip.renderer as CodeLabelRenderer
+        val textWidth = editor.contentComponent.getFontMetrics(editor.colorsScheme.getFont(EditorFontType.PLAIN)).stringWidth("moved")
+        assertTrue("the chip pads its text", CodeLabelRenderer.chipWidth(editor, "moved") > textWidth)
+        assertEquals(CodeLabelKind.MOVE, renderer.target?.kind)
+        val formatted = inlays(editor).first { (it.renderer as? CodeLabelRenderer)?.text == "formatting-only" }
+        assertEquals(CodeLabelKind.QUIET, (formatted.renderer as CodeLabelRenderer).target?.kind)
     }
 
     fun `test outline 24 R6 R15 placing the labels again while they are removed shows each label once`() {

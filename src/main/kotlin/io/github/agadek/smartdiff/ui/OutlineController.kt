@@ -134,7 +134,7 @@ class OutlineController internal constructor(
         }
     }
 
-    internal val codeLabels = CodeLabels(viewer)
+    internal val codeLabels = CodeLabels(viewer, ::revealFromMarker)
 
     /** The review buttons on the declaration under the pointer in the diff editors (outline/26 R37 to R44). */
     internal val editorButtons = EditorReviewButtons(viewer, object : EditorReviewButtons.Target {
