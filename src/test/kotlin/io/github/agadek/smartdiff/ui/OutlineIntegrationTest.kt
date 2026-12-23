@@ -3751,7 +3751,63 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.fireCaretFollow()
 
         assertEquals("moved", outline.panel.selectedItem()?.title)
-        assertNotNull("the old editor was scrolled", outline.navigator.followedTop)
+        assertEquals(
+            "the old side's end sits where the new side's does, one line further up, which is the top",
+            0,
+            outline.navigator.followedTop,
+        )
+        assertEquals("the old editor is at its top", 0, shown.viewer.editor1.scrollingModel.visibleArea.y)
+    }
+
+    fun `test outline 42 R3 the followed ends stay aligned while the caret's editor scrolls`() {
+        // outline/42-follow-moved-code R2, R3, R6
+        val shown = open(history(MOVED_OLD, MOVED_NEW, "Moved.java"))
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+        val old = shown.viewer.editor1
+        val new = shown.viewer.editor2
+        show(old)
+        show(new)
+        val sync = requireNotNull(shown.viewer.syncScrollSupport) { "the native viewer has no synchronized scrolling" }
+        old.scrollingModel.disableAnimation()
+        try {
+            old.scrollingModel.scrollVertically(old.document.getLineNumber(MOVED_OLD.indexOf("int moved()")) * old.lineHeight - old.lineHeight * 2)
+        } finally {
+            old.scrollingModel.enableAnimation()
+        }
+        old.caretModel.moveToOffset(MOVED_OLD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+
+        val item = requireNotNull(outline.panel.selectedItem())
+        assertEquals("method moved()", item.title)
+        val oldFrame = scrollFrame(old, requireNotNull(item.oldRange))
+        val newFrame = scrollFrame(new, requireNotNull(item.newRange))
+        fun aligned() = assertEquals(
+            "the new end keeps the old end's place in view",
+            old.scrollingModel.visibleArea.y - oldFrame.start,
+            new.scrollingModel.visibleArea.y - newFrame.start,
+            1.0,
+        )
+        assertNotNull("R2: the new editor was scrolled", outline.navigator.followedTop)
+        aligned()
+        assertTrue("R3: the pair is held with Synchronize scrolling on", sync.isDuringSyncScroll)
+
+        val before = new.scrollingModel.visibleArea.y
+        old.scrollingModel.disableAnimation()
+        try {
+            old.scrollingModel.scrollVertically(old.scrollingModel.visibleArea.y + old.lineHeight)
+        } finally {
+            old.scrollingModel.enableAnimation()
+        }
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("R3: the new editor follows the scroll", before + old.lineHeight, new.scrollingModel.visibleArea.y)
+        aligned()
+
+        outline.panel.tree.clearSelection()
+        assertNull("R6: clearing the selection ends the follow", outline.navigator.followedTop)
+        assertFalse("R6: and releases the pair", sync.isDuringSyncScroll)
     }
 
     fun `test outline 42 R4 a changed declaration that did not move does not scroll the other editor`() {
@@ -3785,6 +3841,24 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 42 R6 selecting another row ends the follow`() {
+        // outline/42-follow-moved-code R6
+        val shown = open(history(MOVED_OLD, MOVED_NEW, "Moved.java"))
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+        shown.viewer.editor1.caretModel.moveToOffset(MOVED_OLD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+        val followed = requireNotNull(outline.panel.selectedItem())
+        assertEquals("method moved()", followed.title)
+        assertNotNull(outline.navigator.followedTop)
+
+        val other = selectItem(outline) { it !== followed && !it.isGroup }
+
+        assertSame("another row is selected", other, outline.panel.selectedItem())
+        assertNull("its selection ends the follow", outline.navigator.followedTop)
+    }
+
+    fun `test outline 42 R6 clearing the selection ends the follow`() {
         // outline/42-follow-moved-code R6
         maskEngines(MovedEngine())
         val shown = open(movedHistory())

@@ -25,8 +25,9 @@ The setting is display-only: changing it compares nothing again and rebuilds not
 | Requirement | Test |
 | --- | --- |
 | R1 | `SmartDiffSettingsTest` default and stored value; `SmartDiffConfigurableTest` page order and the checkbox; `SettingHelpTest` checks the toggle's help like every other |
-| R2, R3 | `OutlineIntegrationTest`: the caret on the old end selects the moved row, frames both ends and scrolls the new editor one line down, where the new end starts; the caret on the new end scrolls the old editor |
+| R2 | `OutlineIntegrationTest`: the caret on the old end selects the moved row, frames both ends and scrolls the new editor one line down, where the new end starts; the caret on the new end scrolls the old editor to its top, where the old end starts |
+| R3 | `OutlineIntegrationTest` `test outline 42 R3 the followed ends stay aligned while the caret's editor scrolls`: in editors sized like a diff window, the ends are aligned and held with Synchronize scrolling on, and scrolling the caret's editor by a line scrolls the other by the same line and keeps them aligned |
 | R4 | `OutlineIntegrationTest`: a changed method that did not move scrolls nothing |
 | R5 | `OutlineIntegrationTest`: with the setting off the moved row is selected and nothing scrolls |
-| R6 | `OutlineIntegrationTest`: clearing the selection ends the follow |
+| R6 | `OutlineIntegrationTest`: selecting another row ends the follow; clearing the selection ends it, and in the R3 test also releases the held pair |
 | mapping | `FrameScrollSyncTest` covers `FrameScrollMapping` (outline/01 R25) |
