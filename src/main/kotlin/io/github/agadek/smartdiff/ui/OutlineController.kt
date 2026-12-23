@@ -254,6 +254,7 @@ class OutlineController internal constructor(
         val showChangesInside: Boolean,
         val labelsInCode: Boolean,
         val foldQuietDeclarations: Boolean,
+        val quietChangesInCode: Boolean,
     )
 
     private data class AnalysisSnapshot(
@@ -496,6 +497,7 @@ class OutlineController internal constructor(
         settings.showChangesInside,
         settings.labelsInCode,
         settings.foldQuietDeclarations,
+        settings.quietChangesInCode,
     )
 
     private fun analysisSnapshot(settings: SmartDiffSettings): AnalysisSnapshot = AnalysisSnapshot(
@@ -640,6 +642,21 @@ class OutlineController internal constructor(
 
     fun selection(): EngineSelection = EngineRegistry.getInstance(project).select(languageId)
 
+    /** The file's language as the IDE names it, such as `Java`. */
+    internal fun languageName(): String =
+        Language.findLanguageByID(languageId)?.displayName ?: EngineLanguage.displayName(languageId) ?: languageId
+
+    /** Whether "Analyze This File Anyway" raised the limits for this diff window (outline/05 R13). */
+    internal var analyzeAnyway = false
+        private set
+
+    /** Compares again with the limits raised [ANALYZE_ANYWAY_FACTOR] times, for this diff window only (outline/05 R13, R14). */
+    fun analyzeAnyway() {
+        if (disposed) return
+        analyzeAnyway = true
+        refresh()
+    }
+
     /** Cancels any running comparison and starts a new one from the current documents, if the outline is shown. */
     fun refresh() {
         cancel()
@@ -651,7 +668,7 @@ class OutlineController internal constructor(
             // A previous result may have faded native changes; the message below promises the native diff shows every change.
             (viewer as? FilteringDiffViewer)?.hide(HiddenLines.NONE)
             usageHighlights.clear()
-            return show(OutlineState.NoEngine(Language.findLanguageByID(languageId)?.displayName ?: EngineLanguage.displayName(languageId) ?: languageId))
+            return show(OutlineState.NoEngine(languageName()))
         }
 
         val settings = SmartDiffSettings.getInstance()
@@ -660,7 +677,8 @@ class OutlineController internal constructor(
             newText = newDocument.immutableCharSequence,
             languageId = languageId,
             fileName = fileName,
-            limits = settings.limits,
+            // outline/05 R13: "Analyze This File Anyway" raises the limits for this diff window.
+            limits = if (analyzeAnyway) raised(settings.limits) else settings.limits,
             confidence = settings.confidence,
             useStructureViewFallback = settings.useStructureViewFallback,
             detectCodeMoves = settings.detectCodeMoves,
@@ -1143,15 +1161,19 @@ class OutlineController internal constructor(
         editorButtons.show(containerTree)
         // outline/25 R5 to R7, R17 to R21: the foldable declarations of the container tree without the filter, in both views,
         // and the import blocks of an import-only file region change.
-        if (isFoldingQuietDeclarations) {
+        // outline/36 R2: the same declarations and import blocks are drawn grey in the SMART Diff viewer.
+        val greyQuiet = settings.quietChangesInCode && viewer is FilteringDiffViewer
+        val quietTargets = if (isFoldingQuietDeclarations || greyQuiet) {
             val tree = OutlineModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, emptySet(), whitespacePolicy,
                 markCommentOnly, reviewedNodes, false, rewriteOnly,
             )
-            quietFolds.show(QuietFolds.targets(tree) + QuietFolds.importTargets(result.fileRegion))
+            QuietFolds.targets(tree) + QuietFolds.importTargets(result.fileRegion)
         } else {
-            quietFolds.clear()
+            emptyList()
         }
+        if (isFoldingQuietDeclarations) quietFolds.show(quietTargets) else quietFolds.clear()
+        val quietLines = if (greyQuiet) QuietLines.of(quietTargets, request.oldText, request.newText) else QuietLines.NONE
         if (view == OutlineView.REFACTORINGS) {
             usageHighlights.show(result, settings.hiddenRelationshipKinds)
         } else {
@@ -1170,7 +1192,7 @@ class OutlineController internal constructor(
         }
         // declarations/10 R1, R11, R18: the changed runs, built only while the setting is on.
         val runs = if (settings.highlightChangedTokens) ChangedRuns.of(result, request.oldText, request.newText) else ChangedRuns.NONE
-        (viewer as? FilteringDiffViewer)?.hide(HiddenLines.of(result, hidden, request.oldText, request.newText, markCommentOnly, rewriteOnly), runs)
+        (viewer as? FilteringDiffViewer)?.hide(HiddenLines.of(result, hidden, request.oldText, request.newText, markCommentOnly, rewriteOnly), runs, quietLines)
         // Follow once after a result shown when a caret move was skipped while a comparison was pending (R8); ranges stay valid during the reference pass.
         if (!revealApplied && caretFollowPending) followLastCaret(afterResult = true)
         if (settings.linkCrossFileMoves && crossFileRequested !== result) matchCrossFile(request, result)
@@ -1607,3 +1629,13 @@ class OutlineController internal constructor(
             viewer?.component?.getClientProperty(CONTROLLER) as? OutlineController
     }
 }
+
+/** How many times "Analyze This File Anyway" raises each limit (outline/05 R13). */
+internal const val ANALYZE_ANYWAY_FACTOR = 10
+
+/** [limits] raised [ANALYZE_ANYWAY_FACTOR] times, without overflowing (outline/05 R13). */
+internal fun raised(limits: Limits): Limits = Limits(
+    maxChars = (limits.maxChars.toLong() * ANALYZE_ANYWAY_FACTOR).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+    maxDeclarations = (limits.maxDeclarations.toLong() * ANALYZE_ANYWAY_FACTOR).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+    timeoutMillis = limits.timeoutMillis * ANALYZE_ANYWAY_FACTOR,
+)

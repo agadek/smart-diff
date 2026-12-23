@@ -488,6 +488,51 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/36-quiet-changes-in-code R2, R3, R5, R6, R8, R9, R10
+    fun `test the SMART Diff viewer draws a reformatted method in grey`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val shown = open(history(FORMATTED_OLD, FORMATTED_NEW, "Counter.java"))
+            val viewer = shown.viewer as FilteringDiffViewer
+            val outline = shown.awaitResult()
+            fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
+            awaitChanges(viewer) { it.size == 2 && change(3) is QuietDiffChange }
+            // R3, R5, R7: the reformatted b() is grey with its lines and index; the changed a() keeps the diff's type.
+            assertTrue(change(3).diffType is QuietDiffType)
+            assertSame(TextDiffType.MODIFIED, (change(3).diffType as QuietDiffType).base)
+            assertSame(TextDiffType.MODIFIED, change(1).diffType)
+            assertEquals(listOf(1, 3), viewer.diffChanges.map { it.getStartLine(Side.RIGHT) })
+            assertEquals(listOf(0, 1), viewer.diffChanges.map { it.index })
+
+            // R6: hiding formatting-only changes fades the grey change instead.
+            outline.setHidden(ChangeType.FORMATTING_ONLY, true)
+            awaitChanges(viewer) { change(3).isSkipped }
+            assertFalse(change(3) is QuietDiffChange)
+            outline.setHidden(ChangeType.FORMATTING_ONLY, false)
+            awaitChanges(viewer) { change(3) is QuietDiffChange }
+
+            // R9, R10: the setting off draws every change in the diff's colours without comparing again.
+            val before = (outline.state as OutlineState.Shown).result
+            settings.quietChangesInCode = false
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is QuietDiffChange } }
+            assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
+            settings.quietChangesInCode = true
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            awaitChanges(viewer) { change(3) is QuietDiffChange }
+
+            // R8: the outline off leaves no grey change.
+            outline.setOutlineVisible(false)
+            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is QuietDiffChange } }
+            assertTrue(viewer.quietLines.isEmpty)
+        } finally {
+            settings.quietChangesInCode = true
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
     // declarations/10-fine-grained-differencing R11, R12, R14, R15, R16, R18
     fun `test the SMART Diff viewer highlights changed runs in place of the native word highlights`() {
         val diffSettings = DiffSettings.getSettings()
@@ -2370,6 +2415,64 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(emptyList<String>(), rows(outline))
     }
 
+    private fun messageLinks(outline: OutlineController): List<com.intellij.ui.components.ActionLink> =
+        UIUtil.findComponentsOfType(outline.panel.messageLinks, com.intellij.ui.components.ActionLink::class.java)
+
+    fun `test outline 05 R13 R14 a file over the limits can be analyzed anyway once`() {
+        // outline/05-analysis-fallback R13, R14
+        val largest = maxOf(JAVA_OLD.length, JAVA_NEW.length)
+        settings.limits = Limits.DEFAULT.copy(maxChars = largest - 1)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        assertEquals(Status.TOO_LARGE, (outline.state as OutlineState.Shown).result.status)
+        assertEquals(listOf(OutlinePanel.ANALYZE_ANYWAY, OutlinePanel.CHANGE_LIMITS), messageLinks(outline).map { it.text })
+        assertTrue(outline.panel.messageLinks.isVisible)
+
+        var opened = 0
+        outline.panel.limitsOpener = { opened++ }
+        messageLinks(outline).single { it.text == OutlinePanel.CHANGE_LIMITS }.doClick()
+        assertEquals("Change Limits… opens the Analysis page", 1, opened)
+
+        messageLinks(outline).single { it.text == OutlinePanel.ANALYZE_ANYWAY }.doClick()
+        awaitResult(outline) { it.result.status == Status.ANALYZED }
+        assertTrue("the rows are shown", rows(outline).isNotEmpty())
+        assertEquals("the stored limits stay", largest - 1, settings.limits.maxChars)
+    }
+
+    fun `test outline 05 R14 a file still too large offers only the settings`() {
+        // outline/05-analysis-fallback R14
+        settings.limits = Limits.DEFAULT.copy(maxChars = 3)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        messageLinks(outline).single { it.text == OutlinePanel.ANALYZE_ANYWAY }.doClick()
+        awaitResult(outline) { outline.analyzeAnyway && it.result.status == Status.TOO_LARGE }
+        assertTrue("the raised limit is in the reason", outline.panel.message.text.contains("the limit is 30"))
+        assertEquals(listOf(OutlinePanel.CHANGE_LIMITS), messageLinks(outline).map { it.text })
+    }
+
+    fun `test outline 05 R15 a failed analysis offers to report it without the code`() {
+        // outline/05-analysis-fallback R15
+        val engine = ResultEngine().apply {
+            status = Status.FAILED
+            reason = "the engine could not analyze the file"
+        }
+        maskEngines(engine)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        assertEquals(listOf(OutlinePanel.REPORT_PROBLEM), messageLinks(outline).map { it.text })
+        val opened = mutableListOf<String>()
+        outline.panel.browser = { opened += it }
+        messageLinks(outline).single().doClick()
+        val url = opened.single()
+        assertTrue(url, url.startsWith(FallbackReport.ISSUES_URL + "?title="))
+        val decoded = java.net.URLDecoder.decode(url, Charsets.UTF_8)
+        assertTrue(decoded, decoded.contains("the engine could not analyze the file"))
+        assertTrue(decoded, decoded.contains("Java"))
+        assertFalse("no code in the report", decoded.contains("class Greeter"))
+
+        engine.reason = "the old side could not be parsed"
+        outline.refresh()
+        awaitResult(outline) { it.result.fallbackReason == "the old side could not be parsed" }
+        assertEquals("a parse error is the file's problem", emptyList<String>(), messageLinks(outline).map { it.text })
+    }
+
     fun `test a failed comparison shows analysis failed with the reason`() {
         // outline/05-analysis-fallback R4
         val engine = ResultEngine().apply {
@@ -2464,6 +2567,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("timed out after 100 ms", result.fallbackReason)
         assertTrue(outline.panel.message.text, outline.panel.message.text.contains("timed out"))
         assertTrue(engine.canceled)
+        // outline/05-analysis-fallback R13: a timeout offers the same links as a file over the limits.
+        assertEquals(listOf(OutlinePanel.ANALYZE_ANYWAY, OutlinePanel.CHANGE_LIMITS), messageLinks(outline).map { it.text })
     }
 
     fun `test disposing the viewer cancels the comparison and releases the outline`() {

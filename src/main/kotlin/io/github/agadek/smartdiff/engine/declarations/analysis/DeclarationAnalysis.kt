@@ -21,6 +21,8 @@ import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
+import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
+import io.github.agadek.smartdiff.engine.api.grouped
 import io.github.agadek.smartdiff.engine.declarations.model.Declaration
 import io.github.agadek.smartdiff.engine.declarations.model.DeclarationTree
 import io.github.agadek.smartdiff.engine.declarations.model.EquivalenceRuleImpl
@@ -28,7 +30,6 @@ import io.github.agadek.smartdiff.engine.declarations.model.FileRegion
 import io.github.agadek.smartdiff.engine.declarations.model.Token
 import io.github.agadek.smartdiff.engine.declarations.model.TokenKind
 import io.github.agadek.smartdiff.engine.declarations.model.WordComparison
-import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 import java.util.IdentityHashMap
 
 /**
@@ -58,7 +59,7 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
     ): ComparisonResult {
         val largest = maxOf(old.all.size, new.all.size)
         if (largest > maxDeclarations) {
-            return result(Status.TOO_LARGE, reason = "file has $largest declarations, the limit is $maxDeclarations")
+            return result(Status.TOO_LARGE, reason = "file has ${grouped(largest)} declarations, the limit is ${grouped(maxDeclarations)}")
         }
         unparsable(old, "old")?.let { return result(Status.FAILED, reason = it) }
         unparsable(new, "new")?.let { return result(Status.FAILED, reason = it) }
