@@ -1,8 +1,7 @@
 package io.github.agadek.smartdiff.ui
 
-import com.intellij.ide.plugins.PluginManagerCore
+import com.intellij.ide.plugins.PluginManager
 import com.intellij.openapi.application.ApplicationInfo
-import com.intellij.openapi.extensions.PluginId
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -31,13 +30,11 @@ internal object FallbackReport {
 
     fun url(result: ComparisonResult, language: String): String {
         val ide = runCatching { ApplicationInfo.getInstance().let { "${it.fullApplicationName} (${it.build.asString()})" } }.getOrNull()
-        val plugin = runCatching { PluginManagerCore.getPlugin(PluginId.getId(PLUGIN_ID))?.version }.getOrNull()
+        val plugin = runCatching { PluginManager.getPluginByClass(FallbackReport::class.java)?.version }.getOrNull()
         return url(title(language), body(result, language, ide, plugin))
     }
 
     fun url(title: String, body: String): String = "$ISSUES_URL?title=${encode(title)}&body=${encode(body)}"
 
     private fun encode(text: String): String = URLEncoder.encode(text, StandardCharsets.UTF_8).replace("+", "%20")
-
-    private const val PLUGIN_ID = "io.github.agadek.smartdiff"
 }

@@ -2327,11 +2327,11 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
     fun `test outline 05 R14 a file still too large offers only the settings`() {
         // outline/05-analysis-fallback R14
-        settings.limits = Limits.DEFAULT.copy(maxChars = 10)
+        settings.limits = Limits.DEFAULT.copy(maxChars = 3)
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         messageLinks(outline).single { it.text == OutlinePanel.ANALYZE_ANYWAY }.doClick()
         awaitResult(outline) { outline.analyzeAnyway && it.result.status == Status.TOO_LARGE }
-        assertTrue("the raised limit is in the reason", outline.panel.message.text.contains("the limit is 100"))
+        assertTrue("the raised limit is in the reason", outline.panel.message.text.contains("the limit is 30"))
         assertEquals(listOf(OutlinePanel.CHANGE_LIMITS), messageLinks(outline).map { it.text })
     }
 

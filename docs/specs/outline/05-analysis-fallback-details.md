@@ -38,7 +38,7 @@ The messages are one line, centered in the outline panel. The native diff is nev
 
 "Change Limits…" calls `limitsOpener`, which opens `AnalysisSettingsPage` with `ShowSettingsUtil` (a test seam, as `OpenSmartDiffSettingsAction.settingsOpener` is).
 
-"Report a Problem" calls `browser` with `FallbackReport.url`: `https://github.com/agadek/smart-diff/issues/new` with a URL-encoded title, `Analysis failed for a <language> file`, and a body listing the reason, the engine id and version, the language, `ApplicationInfo`'s full name and build, and the plugin's version from `PluginManagerCore`. The request's texts are never read (R15).
+"Report a Problem" calls `browser` with `FallbackReport.url`: `https://github.com/agadek/smart-diff/issues/new` with a URL-encoded title, `Analysis failed for a <language> file`, and a body listing the reason, the engine id and version, the language, `ApplicationInfo`'s full name and build, and the plugin's version from `PluginManager.getPluginByClass`, which is public API. The request's texts are never read (R15).
 
 `grouped` in `SafeComparison.kt` formats a number with `%,d` in `Locale.ROOT`, so the reason reads the same in every locale; `compareSafely` and `DeclarationAnalysis` use it for their `TOO_LARGE` reasons (R16).
 
