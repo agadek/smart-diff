@@ -363,6 +363,17 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         isVisible = false
     }
 
+    /** "Show Key Hints", in the More menu and the status line's context menu (outline/35 R4, R5). */
+    internal val showKeyHintsAction = object : DumbAwareToggleAction(SHOW_KEY_HINTS, SHOW_KEY_HINTS_DESCRIPTION, null) {
+        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().showKeyHints
+        override fun setSelected(e: AnActionEvent, state: Boolean) = setShowKeyHints(state)
+        override fun update(e: AnActionEvent) {
+            super.update(e)
+            e.presentation.isEnabledAndVisible = SmartDiffSettings.getInstance().reviewNavigation
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
     /** While it runs, the status line says that all changes are reviewed (outline/16 R4). */
     internal val statusMessage = Timer(STATUS_MESSAGE_MILLIS) { updateStatusLine() }.apply { isRepeats = false }
 
@@ -492,7 +503,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         classicToolbar.targetComponent = this
         overflowAction = DefaultActionGroup(
             "More",
-            listOf(copySummaryAction, Separator.getInstance(), refresh, settingsAction, Separator.getInstance(), minimiseAction, hideAction),
+            listOf(
+                copySummaryAction, Separator.getInstance(), refresh, settingsAction, showKeyHintsAction, Separator.getInstance(),
+                minimiseAction, hideAction,
+            ),
         ).apply {
             templatePresentation.icon = AllIcons.Actions.More
             isPopup = true
@@ -647,6 +661,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         top.add(noticeHolder, BorderLayout.CENTER)
         add(top, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
+        // outline/35 R5: a right-click on the status line offers to hide the key hints.
+        PopupHandler.installPopupMenu(statusLine, DefaultActionGroup(showKeyHintsAction), "SmartDiffOutlineStatusLine")
         add(JPanel(BorderLayout()).apply {
             add(statusLine, BorderLayout.NORTH)
             add(absence, BorderLayout.SOUTH)
@@ -783,10 +799,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      */
     internal fun showStatusMessage(text: String) {
         updateStatusLine()
-        if (!statusLine.isVisible || controller.isMinimised) {
+        // outline/35 R2: a line hidden only because it has no hints left still takes the message.
+        if (!statusLineShown() || controller.isMinimised) {
             balloonShower(text)
             return
         }
+        statusLine.isVisible = true
         statusLine.text = text
         statusLine.accessibleContext.accessibleName = text
         statusMessage.restart()
@@ -808,7 +826,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     /** Shows the review progress and each action's current shortcut, while the outline shows a change (outline/16 R12 to R14). */
     internal fun updateStatusLine() {
-        val shown = SmartDiffSettings.getInstance().reviewNavigation && hasChangeRows()
+        val shown = statusLineShown()
         statusLine.isVisible = shown
         if (!shown) {
             statusMessage.stop()
@@ -822,7 +840,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val progress = OutlineModel.reviewParts(count, reviewed.markable.size, reviewed.markable.count { it in reviewed.later })
             .ifEmpty { null }?.joinToString(" · ")
         // outline/31 R9: the single keys in place of the actions' names and shortcuts while they are on.
-        val shortcuts = if (OutlineKeys.enabled()) OutlineKeys.statusHints() else REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
+        // outline/35 R2: no keys or shortcuts while the key hints are hidden.
+        val shortcuts = if (!SmartDiffSettings.getInstance().showKeyHints) emptyList()
+        else if (OutlineKeys.enabled()) OutlineKeys.statusHints() else REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
             val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id).ifEmpty { return@mapNotNull null }
             val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: return@mapNotNull null
             "$name $shortcut"
@@ -833,7 +853,21 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         statusLine.foreground = UIUtil.getContextHelpForeground()
         statusLine.text = if (text.isEmpty()) "" else "<html>${escape(text)}</html>"
         statusLine.accessibleContext.accessibleName = text
+        // outline/35 R2: with the hints hidden and nothing else to say, the line takes no room.
+        statusLine.isVisible = text.isNotEmpty()
     }
+
+    /** Whether the outline has a status line at all: review navigation is on and a change is shown (outline/16 R12). */
+    private fun statusLineShown(): Boolean = SmartDiffSettings.getInstance().reviewNavigation && hasChangeRows()
+
+    /** Shows or hides the key hints in every open outline, without comparing again (outline/35 R4 to R7). */
+    internal fun setShowKeyHints(show: Boolean) {
+        val settings = SmartDiffSettings.getInstance()
+        if (settings.showKeyHints == show) return
+        settings.showKeyHints = show
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+    }
+
 
     /** A label whose height follows the panel's width, so a long line wraps (outline/15 R3, outline/16 R13). */
     internal open inner class WrappedLabel : JBLabel() {
@@ -1055,12 +1089,25 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             "<tr><td style='padding-right:16px'>${escape(text)}</td><td><b>${escape(key)}</b></td></tr>"
         }
         val label = JBLabel("<html><table>$rows</table></html>").apply { border = JBUI.Borders.empty(6, 10) }
-        val popup = JBPopupFactory.getInstance().createComponentPopupBuilder(label, null)
+        // outline/35 R6: the popup ends with a link that hides or shows the key hints in the status line.
+        val shown = SmartDiffSettings.getInstance().showKeyHints
+        val toggle = HyperlinkLabel(if (shown) HIDE_KEY_HINTS_LINK else SHOW_KEY_HINTS_LINK).apply {
+            border = JBUI.Borders.empty(0, 10, 8, 10)
+        }
+        val content = JPanel(BorderLayout()).apply {
+            add(label, BorderLayout.CENTER)
+            if (SmartDiffSettings.getInstance().reviewNavigation) add(toggle, BorderLayout.SOUTH)
+        }
+        val popup = JBPopupFactory.getInstance().createComponentPopupBuilder(content, null)
             .setTitle(OutlineKeys.HELP_TITLE)
             .setRequestFocus(false)
             .setCancelOnClickOutside(true)
             .setCancelKeyEnabled(true)
             .createPopup()
+        toggle.addHyperlinkListener {
+            setShowKeyHints(!shown)
+            popup.cancel()
+        }
         keysShower(popup, tree)
     }
 
@@ -1587,6 +1634,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         )
         val REVIEW_NAVIGATION_ACTIONS = listOf("SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange")
         const val ALL_REVIEWED = "All changes reviewed"
+        const val SHOW_KEY_HINTS = "Show Key Hints"
+        const val SHOW_KEY_HINTS_DESCRIPTION = "Show the review keys and shortcuts at the bottom of the outline"
+        const val HIDE_KEY_HINTS_LINK = "Hide key hints"
+        const val SHOW_KEY_HINTS_LINK = "Show key hints"
 
         /** What the outline says when no shown change is left unreviewed, [hidden] are hidden and [later] are flagged (outline/16 R4, R20; outline/26 R26). */
         fun allReviewedText(hidden: Int, later: Int = 0): String =

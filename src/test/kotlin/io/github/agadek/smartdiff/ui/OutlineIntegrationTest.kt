@@ -947,11 +947,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val overflow = panel.overflowAction.childActionsOrStubs.toList()
         // changes-tree/10 R3 adds Copy Structural Summary before the existing actions.
         assertEquals(
-            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", null, "Minimize", "Hide"),
+            // outline/35 R4 adds Show Key Hints after the settings button.
+            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", "Show Key Hints", null, "Minimize", "Hide"),
             overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } },
         )
         assertTrue(overflow[1] is Separator)
-        assertTrue(overflow[4] is Separator)
+        assertTrue(overflow[5] is Separator)
         assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[3] as OpenSmartDiffSettingsAction).templatePresentation.icon)
         assertTrue(
             "every classic action is reachable, as the same instance",
@@ -2172,6 +2173,73 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue("off, the Keymap shortcuts again", line.accessibleContext.accessibleName.startsWith("Mark Reviewed and Next"))
         panel.tree.keyListeners.forEach { it.keyTyped(typed) }
         assertEquals("off, ? opens nothing", 1, popups.size)
+    }
+
+    fun `test outline 35 R2 R3 R4 R7 R9 hiding the key hints keeps the progress and the keys`() {
+        // outline/35-key-hints-toggle R2, R3, R4, R7, R9
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val line = panel.statusLine
+        val hints = OutlineKeys.statusHints().joinToString(" · ")
+        assertTrue(line.isVisible)
+        assertEquals("R9: on, the line is as before", hints, line.accessibleContext.accessibleName)
+
+        val action = panel.overflowAction.childActionsOrStubs.first { it.templatePresentation.text == OutlinePanel.SHOW_KEY_HINTS }
+        assertSame("R4: the More menu's checkbox", panel.showKeyHintsAction, action)
+        val event = TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project))
+        assertTrue((action as com.intellij.openapi.actionSystem.ToggleAction).isSelected(event))
+        action.setSelected(event, false)
+        assertFalse(settings.showKeyHints)
+        assertEquals("R7: the open outline follows", "", line.accessibleContext.accessibleName)
+        assertFalse("R2: with nothing to say, the line takes no room", line.isVisible)
+
+        select(outline, "method hello()  changed")
+        perform(panel.markReviewedAction)
+        panel.updateStatusLine()
+        assertTrue("R2: the progress stays", line.isVisible)
+        assertFalse("R2: no keys", line.accessibleContext.accessibleName.contains(OutlineKeys.Key.NEXT.text + "/"))
+        assertTrue(line.accessibleContext.accessibleName, line.accessibleContext.accessibleName.contains("reviewed"))
+
+        val event2 = KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_J, KeyEvent.CHAR_UNDEFINED)
+        panel.tree.keyListeners.forEach { it.keyPressed(event2) }
+        assertEquals("R3: J still moves", "method bye()  added", panel.selectedItem()?.label)
+
+        action.setSelected(event, true)
+        assertTrue("on again, the hints come back", line.accessibleContext.accessibleName.endsWith(hints))
+    }
+
+    fun `test outline 35 R2 a message shows in a line with no hints`() {
+        // outline/35-key-hints-toggle R2
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val balloons = mutableListOf<String>()
+        panel.balloonShower = { balloons += it }
+        panel.setShowKeyHints(false)
+        assertFalse(panel.statusLine.isVisible)
+        panel.showStatusMessage(OutlinePanel.ALL_REVIEWED)
+        assertTrue("the line shows the message", panel.statusLine.isVisible)
+        assertEquals(OutlinePanel.ALL_REVIEWED, panel.statusLine.text)
+        assertTrue("no balloon", balloons.isEmpty())
+        panel.stopStatusMessage()
+        panel.updateStatusLine()
+        assertFalse("hidden again after the message", panel.statusLine.isVisible)
+    }
+
+    fun `test outline 35 R6 the keys popup's link switches the hints`() {
+        // outline/35-key-hints-toggle R6
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val popups = mutableListOf<com.intellij.ui.popup.AbstractPopup>()
+        panel.keysShower = { popup, _ -> popups += popup as com.intellij.ui.popup.AbstractPopup }
+        panel.showKeys()
+        val link = UIUtil.findComponentsOfType(popups.single().content, com.intellij.ui.HyperlinkLabel::class.java).single()
+        assertEquals(OutlinePanel.HIDE_KEY_HINTS_LINK, link.text)
+        link.doClick()
+        assertFalse(settings.showKeyHints)
+        assertTrue("the popup closes", popups.single().isDisposed)
+
+        panel.showKeys()
+        val next = UIUtil.findComponentsOfType(popups.last().content, com.intellij.ui.HyperlinkLabel::class.java).single()
+        assertEquals(OutlinePanel.SHOW_KEY_HINTS_LINK, next.text)
+        popups.last().cancel()
     }
 
     fun `test outline 20 R3 the legend opens and closes`() {
