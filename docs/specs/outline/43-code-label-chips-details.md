@@ -20,7 +20,7 @@ A mouse motion listener on both editors shows an `IdeTooltip` with `tooltipText(
 
 ### Click (R5)
 
-A mouse listener on both editors handles a press on a chip's inlay: `click(inlay)` passes the target's path to `OutlineController.revealFromMarker`, the moved-code marker's path to the row, and consumes the event so the caret stays (R5). The listeners are added with the labels' width listener and removed with it, so an editor without labels has none.
+A mouse listener on both editors handles a press on a chip's inlay: `click(inlay)` passes the target's path to `OutlineController.revealFromMarker`, the moved-code marker's path to the row, and consumes the event, so the editor does not also place the caret where the chip was pressed. Selecting the row scrolls both editors to it as a row click does, which puts the caret at the declaration's first line (R5). The listeners are added with the labels' width listener and removed with it, so an editor without labels has none.
 
 ## Tests
 
@@ -29,5 +29,5 @@ A mouse listener on both editors handles a press on a chip's inlay: `click(inlay
 | R1, R2 | `CodeLabelsEditorTest` `test outline 43 R1 R2 a chip is wider than its text by its padding and has its kind`; `CodeLabelsTest` `test outline 43 R2 a chip is tinted by the kind of change` |
 | R2 | Manual check: the README demo diff in the light and dark themes and at 200 % scale |
 | R3, R4 | `CodeLabelsTest` `test outline 43 R3 R4 the chip drops parameter lists and the tooltip keeps them` |
-| R5 | `CodeLabelsEditorTest` `test outline 43 R5 clicking a chip selects its row and keeps the caret`; `CodeLabelsTest` `test outline 43 R5 a chip knows its row` |
+| R5 | `CodeLabelsEditorTest` `test outline 43 R5 clicking a chip selects its row and goes to it`; `CodeLabelsTest` `test outline 43 R5 a chip knows its row` |
 | R6 | The outline/24 tests, unchanged apart from comparing targets without their paths |

@@ -85,18 +85,21 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 43 R5 clicking a chip selects its row and keeps the caret`() {
+    fun `test outline 43 R5 clicking a chip selects its row and goes to it`() {
         // outline/43-code-label-chips R5
         val shown = open(history()).awaitResult()
         val editor = shown.viewer.editor2
-        val caret = editor.caretModel.offset
         val chip = inlays(editor).first { (it.renderer as? CodeLabelRenderer)?.text == "moved" }
         assertNotNull("a chip has a target", shown.outline.codeLabels.targetOf(chip))
 
         assertTrue(shown.outline.codeLabels.click(chip))
 
         assertEquals("alpha", (shown.outline.panel.selectedItem()?.node?.subject as? Subject.Declaration)?.name)
-        assertEquals("the caret stays", caret, editor.caretModel.offset)
+        assertEquals(
+            "as a row click, the caret goes to the declaration, not to the chip",
+            editor.document.getLineNumber(shown.outline.panel.selectedItem()!!.newRange!!.start),
+            editor.caretModel.logicalPosition.line,
+        )
         assertFalse("another inlay is not a chip", shown.outline.codeLabels.click(null))
     }
 

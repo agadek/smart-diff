@@ -12,7 +12,7 @@ Status: implemented, 2026-12-23
 - **R2** The chip is tinted by kind: purple when the row's note is about extracted or inlined code, else blue when the row is moved or its note is about moved code, else grey. Each tint has a light and a dark theme colour, and its text stays readable on its fill.
 - **R3** The chip's text leaves out the parameter list after each name it gives, such as `describeItems` for `describeItems(Order, StringBuilder)`; a qualified name keeps its container, such as `Outer.summary`.
 - **R4** Hovering a chip shows a tooltip with the label's full text, parameter lists included and never cut, and says that a click selects its row.
-- **R5** Clicking a chip selects its row in the outline, restoring a minimized outline and closing the find field when the field hides the row, as clicking a moved-code marker does ([outline/13](13-moved-code-markers.md) R7). The click does not move the caret.
+- **R5** Clicking a chip selects its row in the outline, restoring a minimized outline and closing the find field when the field hides the row, as clicking a moved-code marker does ([outline/13](13-moved-code-markers.md) R7). Like a click on the row, it scrolls both editors to the declaration and puts the caret at its first line; the press itself does not place the caret at the chip.
 - **R6** Everything else stays as outline/24 sets it: which declarations get a label, its words and order, the 80-character cut, one label per line, and the setting.
 
 ## Out of scope
