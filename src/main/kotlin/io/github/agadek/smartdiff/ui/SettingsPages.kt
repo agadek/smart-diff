@@ -250,6 +250,12 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::foldQuietDeclarations)
                 .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's filter menu switches it per window.")
         }
+        // settings/01 R51, outline/37 R1.
+        row {
+            toggle("Fade reviewed code in the editors")
+                .bindSelected(settings::fadeReviewedCode)
+                .comment("A declaration marked reviewed in the outline is drawn in grey text with a check mark in the gutter, in both editors of the diff.")
+        }
         lateinit var markMovedCode: Cell<JBCheckBox>
         row {
             markMovedCode = toggle("Mark moved code in the editors")

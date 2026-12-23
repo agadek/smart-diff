@@ -319,6 +319,80 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         assertEquals("Unmark Reviewed (Space)", buttons.tooltipText(RowButtons.Button.REVIEWED, after))
     }
 
+    fun `test outline 37 R2 R3 R5 R7 a reviewed method fades in both editors until it is unmarked`() {
+        // outline/37-reviewed-code-fades R2, R3, R5, R7
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        val fades = outline.reviewedFades
+        assertTrue("nothing fades before a mark (R10)", fades.shown.isEmpty())
+
+        outline.toggleReviewed(item(outline, "method beta()"))
+        val faded = fades.shown
+        assertEquals("one fade on each side", 2, faded.size)
+        val byEditor = faded.associateBy { it.document }
+        val newFade = byEditor.getValue(shown.viewer.editor2.document)
+        val oldFade = byEditor.getValue(shown.viewer.editor1.document)
+        assertEquals("the new side from the doc comment to the end", NEW.indexOf(BETA_NEW) to NEW.indexOf(BETA_NEW) + BETA_NEW.length, newFade.startOffset to newFade.endOffset)
+        assertEquals(OLD.indexOf(BETA_OLD), oldFade.startOffset)
+        assertEquals("grey text", ReviewedFades.FADED, newFade.getTextAttributes(null)?.foregroundColor)
+        assertNull("the diff fill stays", newFade.getTextAttributes(null)?.backgroundColor)
+        assertEquals("method beta(): reviewed", newFade.gutterIconRenderer?.tooltipText)
+        assertEquals(com.intellij.icons.AllIcons.Actions.Checked, newFade.gutterIconRenderer?.icon)
+
+        outline.setHideReviewed(true)
+        assertEquals("a row hidden by Hide Reviewed still fades (R5)", 2, fades.shown.size)
+        outline.setHideReviewed(false)
+
+        outline.toggleReviewed(item(outline, "method beta()"))
+        assertTrue("unmarking removes the fade (R7)", fades.shown.isEmpty())
+        assertTrue("the old fades are disposed", faded.none { it.isValid })
+    }
+
+    fun `test outline 37 R4 a reviewed class fades whole and a reviewed member alone`() {
+        // outline/37-reviewed-code-fades R4
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        outline.toggleReviewed(item(outline, "method inner()"))
+        val member = outline.reviewedFades.shown.filter { it.document === shown.viewer.editor2.document }
+        assertEquals(listOf(NEW.indexOf(INNER_NEW)), member.map { it.startOffset })
+
+        outline.toggleReviewed(item(outline, "class Inner"))
+        val whole = outline.reviewedFades.shown.filter { it.document === shown.viewer.editor2.document }
+        assertEquals("the class is one fade", listOf(NEW.indexOf(CLASS_NEW)), whole.map { it.startOffset })
+    }
+
+    fun `test outline 37 R8 R9 R10 the setting, an edit and hiding the outline remove the fades`() {
+        // outline/37-reviewed-code-fades R8, R9, R10
+        val local = myFixture.addFileToProject("local/Fixture.java", NEW).virtualFile
+        val shown = open(
+            SimpleDiffRequest("local", DiffContents.vcsRevision(project, OLD, "/repo/Fixture.java"), DiffContents.localFile(project, local), "HEAD", "Current"),
+        ).awaitResult()
+        val outline = shown.outline
+        outline.toggleReviewed(item(outline, "method delta()"))
+        assertEquals("an added method fades on the new side only", 1, outline.reviewedFades.shown.size)
+
+        settings.fadeReviewedCode = false
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        assertTrue("the setting off removes it (R8, R10)", outline.reviewedFades.shown.isEmpty())
+        settings.fadeReviewedCode = true
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        assertEquals("the setting on brings it back without a new comparison", 1, outline.reviewedFades.shown.size)
+
+        WriteCommandAction.runWriteCommandAction(project) {
+            shown.viewer.editor2.document.insertString(0, "// edited\n")
+        }
+        assertTrue("an edit removes the fades (R9)", outline.reviewedFades.shown.isEmpty())
+
+        outline.reviewedFades.show(listOf(ReviewedTarget(null, rangeOf(NEW, DELTA), "method delta()")))
+        outline.setOutlineVisible(false)
+        assertTrue("hiding the outline removes them (R9)", outline.reviewedFades.shown.isEmpty())
+    }
+
+    private fun item(outline: OutlineController, title: String): OutlineItem {
+        fun find(items: List<OutlineItem>): OutlineItem? = items.firstNotNullOfOrNull { if (it.title == title) it else find(it.children) }
+        return find((outline.state as OutlineState.Shown).items) ?: error("no row $title in ${rows(outline)}")
+    }
+
     private fun rows(outline: OutlineController): List<String> {
         val out = mutableListOf<String>()
         fun visit(items: List<OutlineItem>) {

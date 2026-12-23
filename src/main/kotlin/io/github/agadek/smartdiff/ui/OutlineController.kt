@@ -128,6 +128,7 @@ class OutlineController internal constructor(
     )
     internal val strip = OutlineStrip { setMinimised(false) }
     internal val usageHighlights = RelationshipHighlights(viewer)
+    internal val reviewedFades = ReviewedFades(viewer)
     internal val movedMarkers = MovedCodeMarkers(viewer, ::revealFromMarker).also { markers ->
         markers.crossFile = { link, e ->
             RelationshipGutterIcon.chooseCrossFileAction(link, e, ::goToCrossFileMove, ::compareCrossFileMove)
@@ -254,6 +255,7 @@ class OutlineController internal constructor(
         val showChangesInside: Boolean,
         val labelsInCode: Boolean,
         val foldQuietDeclarations: Boolean,
+        val fadeReviewedCode: Boolean,
     )
 
     private data class AnalysisSnapshot(
@@ -496,6 +498,7 @@ class OutlineController internal constructor(
         settings.showChangesInside,
         settings.labelsInCode,
         settings.foldQuietDeclarations,
+        settings.fadeReviewedCode,
     )
 
     private fun analysisSnapshot(settings: SmartDiffSettings): AnalysisSnapshot = AnalysisSnapshot(
@@ -606,6 +609,7 @@ class OutlineController internal constructor(
         movedMarkers.clear()
         codeLabels.clear()
         editorButtons.clear()
+        reviewedFades.clear()
         quietFolds.clear()
         (viewer as? FilteringDiffViewer)?.hide(HiddenLines.NONE)
         removeStrip()
@@ -1143,15 +1147,22 @@ class OutlineController internal constructor(
         editorButtons.show(containerTree)
         // outline/25 R5 to R7, R17 to R21: the foldable declarations of the container tree without the filter, in both views,
         // and the import blocks of an import-only file region change.
-        if (isFoldingQuietDeclarations) {
-            val tree = OutlineModel.build(
+        // outline/37 R2: the reviewed rows come from the same tree, so a row hidden by the filter or Hide Reviewed fades too.
+        val fadeReviewed = settings.fadeReviewedCode && reviewedNodes.isNotEmpty()
+        val fullTree = if (isFoldingQuietDeclarations || fadeReviewed) {
+            OutlineModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, emptySet(), whitespacePolicy,
                 markCommentOnly, reviewedNodes, false, rewriteOnly,
             )
-            quietFolds.show(QuietFolds.targets(tree) + QuietFolds.importTargets(result.fileRegion))
+        } else {
+            emptyList()
+        }
+        if (isFoldingQuietDeclarations) {
+            quietFolds.show(QuietFolds.targets(fullTree) + QuietFolds.importTargets(result.fileRegion))
         } else {
             quietFolds.clear()
         }
+        if (fadeReviewed) reviewedFades.show(ReviewedFades.targets(fullTree)) else reviewedFades.clear()
         if (view == OutlineView.REFACTORINGS) {
             usageHighlights.show(result, settings.hiddenRelationshipKinds)
         } else {
@@ -1333,6 +1344,7 @@ class OutlineController internal constructor(
         movedMarkers.clear()
         codeLabels.clear()
         editorButtons.clear()
+        reviewedFades.clear()
         (viewer as? FilteringDiffViewer)?.forgetHidden()
         debounce.restart()
     }
@@ -1350,6 +1362,7 @@ class OutlineController internal constructor(
             movedMarkers.clear()
             codeLabels.clear()
             editorButtons.clear()
+            reviewedFades.clear()
             // outline/25 R14: the folds stay while a new comparison runs, and its result updates them.
             if (state !is OutlineState.Loading) quietFolds.clear()
         }
@@ -1524,6 +1537,7 @@ class OutlineController internal constructor(
         movedMarkers.clear()
         codeLabels.clear()
         editorButtons.clear()
+        reviewedFades.clear()
         quietFolds.clear()
         removeStrip()
         state = OutlineState.Hidden

@@ -82,6 +82,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Fold moved, reformatted and other quiet declarations in the diff editors of a new diff window (outline/25 R1, settings/01 R42). Off by default. */
         var foldQuietDeclarations: Boolean = false
 
+        /** Draw reviewed declarations faded in the diff editors (outline/37 R1, settings/01 R51). */
+        var fadeReviewedCode: Boolean = true
+
         /** Mark outline rows with review threads in a pull or merge request diff (outline/28 R1, settings/01 R44). */
         var reviewCommentMarks: Boolean = true
 
@@ -342,6 +345,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.foldQuietDeclarations
         set(value) = update { foldQuietDeclarations = value }
 
+    /** Whether reviewed declarations are faded in the diff editors (outline/37 R1). Display-only: no new comparison (R8). */
+    var fadeReviewedCode: Boolean
+        get() = current.fadeReviewedCode
+        set(value) = update { fadeReviewedCode = value }
+
     /** Whether rows with review threads get a comment mark in a review diff (outline/28 R1). Display-only: no new comparison (R18). */
     var reviewCommentMarks: Boolean
         get() = current.reviewCommentMarks
@@ -517,6 +525,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.riskiestChangesFirst = old.riskiestChangesFirst
             it.labelsInCode = old.labelsInCode
             it.foldQuietDeclarations = old.foldQuietDeclarations
+            it.fadeReviewedCode = old.fadeReviewedCode
             it.reviewCommentMarks = old.reviewCommentMarks
             it.reviewThreadDetails = old.reviewThreadDetails
             it.markRefactoringOnlyCommits = old.markRefactoringOnlyCommits
