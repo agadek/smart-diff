@@ -56,6 +56,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R46** "Show review thread details in the outline", in the "Interface" group right after "Show review comments in the outline" (R44) and indented under it, is on by default and can be changed only while R44 is on ([outline/29](../outline/29-review-thread-details.md)).
 - **R47** "Show changes inside quiet declarations", right after "Show old and new signature" (R39) in the "Interface" group, is on by default ([outline/30](../outline/30-changes-inside-quiet-declarations.md)).
 - **R48** "Single-key review shortcuts in the outline", on the "Review" page right after "Continue review navigation in the next file" (R37) and not indented, is on by default ([outline/31](../outline/31-outline-review-keys.md)).
+- **R49** "Show key hints at the bottom of the outline", on the "Review" page right after "Single-key review shortcuts in the outline" (R48), is on by default and can be changed only while "Review navigation in the outline" is on ([outline/35](../outline/35-key-hints-toggle.md)).
 
 ## References
 
@@ -83,6 +84,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [Review thread details in the outline](../outline/29-review-thread-details.md) (R46)
 - [Changes inside quiet declarations](../outline/30-changes-inside-quiet-declarations.md) (R47)
 - [Review keys in the outline](../outline/31-outline-review-keys.md) (R48)
+- [Hide and show the key hints](../outline/35-key-hints-toggle.md) (R49)
 - [Extractions across files](../relationships/10-extractions-across-files.md) (R38)
 - [Settings pages](04-settings-pages.md): the child pages that hold these settings
 - [Setting help](02-setting-help.md): the help icon of each checkbox
