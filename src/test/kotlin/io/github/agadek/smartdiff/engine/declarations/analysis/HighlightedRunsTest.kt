@@ -103,6 +103,25 @@ class HighlightedRunsTest {
 
     // declarations/10-fine-grained-differencing R28
     @Test
+    fun `the star of a closing comment moved to its own line is no leader`() {
+        assertEquals(emptyList<Pair<String?, String?>>(), highlighted("/**\n * one two three */\nint a;", "/**\n * one two three\n */\nint a;"))
+        assertEquals(emptyList<Pair<String?, String?>>(), highlighted("/** one two\n * three\n */\nint a;", "/**\n * one two three\n */\nint a;"))
+    }
+
+    // declarations/10-fine-grained-differencing R28
+    @Test
+    fun `whitespace next to punctuation in prose matches none`() {
+        val none = emptyList<Pair<String?, String?>>()
+        assertEquals(none, highlighted("// a,b\nx();", "// a, b\nx();"))
+        assertEquals(none, highlighted("// a, b\nx();", "// a,b\nx();"))
+        assertEquals(none, highlighted("//note\nx();", "// note\nx();"))
+        assertEquals(none, highlighted("def f():\n    \"\"\"See (a).\"\"\"\n", "def f():\n    \"\"\"See ( a ).\"\"\"\n", INDENTATION_SIGNIFICANT, docstrings = true))
+        assertTrue(highlighted("// ab\nx();", "// a b\nx();").isNotEmpty())
+        assertEquals(listOf(null to " "), highlighted("s = \"a,b\";", "s = \"a, b\";"))
+    }
+
+    // declarations/10-fine-grained-differencing R28
+    @Test
     fun `whitespace inside a string is part of its value, inside a docstring it is not`() {
         assertEquals(listOf(" " to "  "), highlighted("s = \"a b\";", "s = \"a  b\";"))
         val old = "def f():\n    \"\"\"One two\n    three.\"\"\"\n"

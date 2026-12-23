@@ -62,7 +62,7 @@ The validation of [declarations/10](specs/declarations/10-fine-grained-differenc
 
 - The median share falls in every language; Python's falls to a third, Kotlin's below the native viewer's, and Java's to 0.1 points above the native viewer's 7.9%.
 - *Missed* (characters every available baseline marks and the highlighted runs do not) rises, as expected when runs narrow: Difftastic and GumTree mark a changed comment or string whole. The last column is the check that settles R22 for every declaration.
-- A first run of this validation found 4 Kotlin declarations whose text outside the runs differed. Three were an engine fault: the word split read every `*` after a line break as a comment leader, so KDoc emphasis at the start of a line counted as whitespace (moshi `fb33dde3a8` `AvlBuilder`, Exposed `203419a22e` `batchInsert` twice). The fourth was the check's own fault: it dropped the `*` of a spread argument at the start of a line (moshi `fb33dde3a8` `COMMON_SUPPRESS`). With both fixed, the table above has none, so this run has no declaration to review by hand (declarations/10 details, Validation (R32)).
+- A first run of this validation found 4 Kotlin declarations whose text outside the runs differed. Three were an engine fault: the word split read every `*` after a line break as a comment leader, so KDoc emphasis at the start of a line counted as whitespace (moshi `fb33dde3a8` `AvlBuilder`, Exposed `203419a22e` `batchInsert` twice). The fourth was the check's own fault: it dropped the `*` of a spread argument at the start of a line (moshi `fb33dde3a8` `COMMON_SUPPRESS`). With both fixed, the table above has none.
 - Difftastic fell back to a line diff for the same 33 files as on 2026-11-23.
 
 ### Analysis time (R29, criterion A6)

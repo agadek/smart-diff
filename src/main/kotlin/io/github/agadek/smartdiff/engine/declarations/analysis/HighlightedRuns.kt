@@ -127,7 +127,21 @@ internal object HighlightedRuns {
         }
         val matches = TokenDiff(oldWords, newWords, equal, cancellation).matches(MAX_WORD_EDITS) ?: return null
         val wordRuns = ContentClassifier.joinRuns(oldWords, newWords, matches)
+            // In prose, whitespace added or removed next to punctuation changes no word (R28).
+            .filterNot { prose && looseSpace(it.old, oldWords) && looseSpace(it.new, newWords) }
         return wordRuns.flatMap { trim(it, oldWords, newWords, indentation = false, null, null) }
+    }
+
+    /**
+     * Whether [range] of [words] is absent or holds only whitespace words that do not stand between two words of
+     * letters and digits, such as the space after a comma (R28).
+     */
+    private fun looseSpace(range: TextRange?, words: List<Pair<Token, TextRange>>): Boolean {
+        if (range == null) return true
+        return covered(words, range).all { index ->
+            words[index].first.kind == TokenKind.WHITESPACE &&
+                !(words.getOrNull(index - 1)?.first?.type == WORD && words.getOrNull(index + 1)?.first?.type == WORD)
+        }
     }
 
     /**
@@ -153,10 +167,11 @@ internal object HighlightedRuns {
                     while (true) {
                         while (j < text.length && isSpace(text.codePointAt(j))) j += Character.charCount(text.codePointAt(j))
                         // A comment line's leader is the one `*` after a line break and its indentation; a second `*`,
-                        // such as KDoc emphasis at the start of the line, is a word (R28).
+                        // such as KDoc emphasis at the start of the line, and the `*` of a closing `*/` are words (R28).
                         val stretch = text.substring(i, j)
                         val lineBreak = maxOf(stretch.lastIndexOf('\n'), stretch.lastIndexOf('\r'))
-                        if (leaders && j < text.length && text[j] == '*' && lineBreak >= 0 && '*' !in stretch.substring(lineBreak)) {
+                        val closing = j + 1 < text.length && text[j + 1] == '/'
+                        if (leaders && j < text.length && text[j] == '*' && !closing && lineBreak >= 0 && '*' !in stretch.substring(lineBreak)) {
                             j++
                             continue
                         }

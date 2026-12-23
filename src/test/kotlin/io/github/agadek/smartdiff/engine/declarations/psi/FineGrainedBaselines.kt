@@ -351,9 +351,12 @@ object CharSets {
         return inside
     }
 
-    /** Whether [text] at [index] is a `*` with only whitespace before it on its line, after a line break. */
+    /**
+     * Whether [text] at [index] is a `*` with only whitespace before it on its line, after a line break, that does not
+     * begin the closing star and slash.
+     */
     private fun isLeader(text: CharSequence, index: Int): Boolean {
-        if (text[index] != '*') return false
+        if (text[index] != '*' || (index + 1 < text.length && text[index + 1] == '/')) return false
         var i = index - 1
         while (i >= 0 && text[i] != '\n' && text[i] != '\r' && text[i].isWhitespace()) i--
         return i >= 0 && (text[i] == '\n' || text[i] == '\r')

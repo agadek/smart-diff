@@ -136,7 +136,7 @@ class FineGrainedBaselinesParsingTest {
     fun `the text outside the runs can leave out comment-line leaders`() {
         val text = "/**\n * a b\n * c\n */ x * y"
         val own = BitSet().apply { set(0, text.length) }
-        assertEquals("/**abc/x*y", CharSets.outside(text, own, BitSet(), leaders = true))
+        assertEquals("/**abc*/x*y", CharSets.outside(text, own, BitSet(), leaders = true))
         assertEquals("/***ab*c*/x*y", CharSets.outside(text, own, BitSet()))
         // A `*` that starts a line of code, such as a spread argument, is no leader.
         val code = "f(\n  *a, \"/*\")\n  *b"
