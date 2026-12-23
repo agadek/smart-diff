@@ -3719,6 +3719,87 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test outline 42 R2 the caret entering moved code scrolls the other editor to its other end`() {
+        // outline/42-follow-moved-code R2, R3
+        maskEngines(MovedEngine())
+        val shown = open(movedHistory())
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+
+        shown.viewer.editor1.caretModel.moveToOffset(MOVED_METHOD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+
+        assertEquals("moved", outline.panel.selectedItem()?.title)
+        assertEquals(
+            "the new side's end sits where the old side's does, one line further down",
+            shown.viewer.editor2.lineHeight,
+            outline.navigator.followedTop,
+        )
+        assertEquals("both ends are framed", 2, outline.navigator.shown.count { it.customRenderer != null })
+    }
+
+    fun `test outline 42 R2 the caret on the new end follows back to the old one`() {
+        // outline/42-follow-moved-code R2
+        maskEngines(MovedEngine())
+        val shown = open(movedHistory())
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+
+        shown.viewer.editor2.caretModel.moveToOffset(MOVED_MARKER_NEW.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+
+        assertEquals("moved", outline.panel.selectedItem()?.title)
+        assertNotNull("the old editor was scrolled", outline.navigator.followedTop)
+    }
+
+    fun `test outline 42 R4 a changed declaration that did not move does not scroll the other editor`() {
+        // outline/42-follow-moved-code R4
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+
+        shown.viewer.editor2.caretModel.moveToOffset(JAVA_NEW.indexOf("String hello()") + 2)
+        outline.fireCaretFollow()
+
+        assertEquals("method hello()  changed", outline.panel.selectedItem()?.label)
+        assertNull(outline.navigator.followedTop)
+    }
+
+    fun `test outline 42 R5 with the setting off moved code is only selected`() {
+        // outline/42-follow-moved-code R5; settings/01 R57
+        settings.followMovedCode = false
+        maskEngines(MovedEngine())
+        val shown = open(movedHistory())
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+
+        shown.viewer.editor1.caretModel.moveToOffset(MOVED_METHOD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+
+        assertEquals("moved", outline.panel.selectedItem()?.title)
+        assertNull(outline.navigator.followedTop)
+    }
+
+    fun `test outline 42 R6 selecting another row ends the follow`() {
+        // outline/42-follow-moved-code R6
+        maskEngines(MovedEngine())
+        val shown = open(movedHistory())
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+        shown.viewer.editor1.caretModel.moveToOffset(MOVED_METHOD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+        assertNotNull(outline.navigator.followedTop)
+
+        outline.panel.tree.clearSelection()
+
+        assertNull(outline.navigator.followedTop)
+    }
+
     fun `test relationships 08 R18 clicking a code move marker selects its row`() {
         // relationships/08-moves-inside-declarations R18, outline/13 R7
         val shown = open(history(CODE_MOVE_OLD, CODE_MOVE_NEW, "OrderService.java"))
