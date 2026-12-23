@@ -2,7 +2,7 @@
 
 Status: proposed, 2026-12-23
 
-**Feature:** [Colors by kind of change](37-colors-by-kind-of-change.md)
+**Feature:** [Colors by kind of change](39-colors-by-kind-of-change.md)
 
 ## Design
 

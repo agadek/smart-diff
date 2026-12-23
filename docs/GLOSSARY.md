@@ -440,12 +440,12 @@ _Avoid_: hide filter, outline filter
 
 ### Change kind
 
-The kind whose color a change of the SMART Diff viewer is drawn in: added, removed or changed, which need reading, or one of the quiet kinds moved, comment-only, rewrite-only, formatting-only and usages renamed ([outline/37](specs/outline/37-colors-by-kind-of-change.md)).
+The kind whose color a change of the SMART Diff viewer is drawn in: added, removed or changed, which need reading, or one of the quiet kinds moved, comment-only, rewrite-only, formatting-only and usages renamed ([outline/39](specs/outline/39-colors-by-kind-of-change.md)).
 _Avoid_: change color, change category
 
 ### Word highlight contrast
 
-The number of OKLCH lightness points by which every change kind's word highlights stand out from its line color in the SMART Diff viewer ([outline/37](specs/outline/37-colors-by-kind-of-change.md)).
+The number of OKLCH lightness points by which every change kind's word highlights stand out from its line color in the SMART Diff viewer ([outline/39](specs/outline/39-colors-by-kind-of-change.md)).
 _Avoid_: ΔL, delta, highlight strength
 
 ### Relationship kind filter
