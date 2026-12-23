@@ -73,6 +73,10 @@ object SettingHelp {
             on = "Moved declarations are marked in the gutter and on the scrollbar of both editors while the outline shows the result.",
             off = "The editors show no moved-code or relationship markers in the gutter or on the scrollbar, as without this feature.",
         ),
+        "Show apply arrows only where you point" to ToggleHelp(
+            on = "In the SMART Diff viewer, a change shows its apply and revert arrows only while the pointer or the caret is on it.",
+            off = "The SMART Diff viewer shows the apply and revert arrows on every change, as the native diff does.",
+        ),
         "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
             on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",

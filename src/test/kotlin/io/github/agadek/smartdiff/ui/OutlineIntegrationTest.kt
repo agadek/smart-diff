@@ -533,6 +533,44 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/44-calmer-divider R2, R3, R4, R5; settings/01 R58
+    fun `test outline 44 the SMART Diff viewer shows apply arrows only on the pointed and the caret change`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val shown = open(history(FORMATTED_OLD, FORMATTED_NEW, "Counter.java"))
+            val viewer = shown.viewer as FilteringDiffViewer
+            shown.awaitResult()
+            awaitChanges(viewer) { it.size == 2 && !viewer.changedRuns.isEmpty }
+            fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
+            fun arrows(line: Int) = viewer.arrowsUi(change(line))!!.arrowCount
+            assertEquals("R2: no change has arrows before the pointer or the caret is on one", listOf(0, 0), listOf(arrows(1), arrows(3)))
+
+            viewer.pointAt(Side.RIGHT, 1)
+            assertEquals("R2: the change under the pointer has both arrows", listOf(2, 0), listOf(arrows(1), arrows(3)))
+            viewer.pointAt(Side.LEFT, change(3).getStartLine(Side.LEFT))
+            assertEquals("R3: pointing at another change moves them, from either editor", listOf(0, 2), listOf(arrows(1), arrows(3)))
+            viewer.pointAt(Side.RIGHT, 0)
+            assertEquals("R3: a line with no change keeps the last pointed change", listOf(0, 2), listOf(arrows(1), arrows(3)))
+
+            viewer.caretMoved(Side.RIGHT, 1)
+            assertEquals("R2: the caret's change has them too", listOf(2, 2), listOf(arrows(1), arrows(3)))
+
+            settings.arrowsWherePointing = false
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            viewer.caretMoved(Side.RIGHT, 0)
+            viewer.pointAt(Side.RIGHT, 1)
+            assertEquals("R5: with the setting off every change has them", listOf(2, 2), listOf(arrows(1), arrows(3)))
+
+            settings.arrowsWherePointing = true
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            assertEquals("R4: turning it on hides the others at once", listOf(2, 0), listOf(arrows(1), arrows(3)))
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
     // declarations/10-fine-grained-differencing R11, R12, R14, R15, R16, R18
     fun `test the SMART Diff viewer highlights changed runs in place of the native word highlights`() {
         val diffSettings = DiffSettings.getSettings()
