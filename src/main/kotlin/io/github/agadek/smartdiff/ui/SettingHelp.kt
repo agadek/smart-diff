@@ -77,6 +77,10 @@ object SettingHelp {
             on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",
         ),
+        "Minimize the outline in narrow diff windows" to ToggleHelp(
+            on = "A diff narrower than about 1600 pixels, such as one on a laptop screen, opens with the outline minimized to the strip at the right edge, which shows how many changes are left to review. Click the strip to open the outline; it then stays open in that window. Wide diffs open as before.",
+            off = "The outline opens docked or minimized as you last left it, whatever the window's width.",
+        ),
         "Compact outline header" to ToggleHelp(
             on = "The outline's summary has its own line under the buttons, and Refresh, Settings, Minimize and Hide are in one \"More\" menu.",
             off = "The outline header is one row with every button and the summary, as before this feature.",

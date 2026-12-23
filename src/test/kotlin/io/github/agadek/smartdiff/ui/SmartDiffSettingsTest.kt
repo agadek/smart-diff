@@ -33,6 +33,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/38-minimised-outline-in-narrow-windows R1; settings/01-settings-page R52
+    fun `test outline 38 R1 a narrow diff minimises the outline by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.minimiseOutlineWhenNarrow)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.minimiseOutlineWhenNarrow = false
+
+        assertFalse(settings.state.minimiseOutlineWhenNarrow)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.minimiseOutlineWhenNarrow)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { minimiseOutlineWhenNarrow = false })
+        assertFalse("a stored false value is read back", settings.minimiseOutlineWhenNarrow)
+    }
+
     fun `test defaults`() {
         settings.loadState(SmartDiffSettings.SettingsState())
 
