@@ -417,6 +417,11 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }.apply { isVisible = false }
     private var legendShownInToolbars = SmartDiffSettings.getInstance().labelLegend
 
+    /** Holds the end-of-review panel over the status line; it never widens the outline's minimum (outline/37 R2). */
+    private val endOfReviewHolder = object : JPanel(BorderLayout()) {
+        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
+    }.apply { isVisible = false }
+
     /** Opens the label legend, while its setting is on (outline/20 R2, R11). */
     internal val legendAction = object : DumbAwareAction(LabelLegend.TITLE, null, AllIcons.Actions.Help) {
         override fun actionPerformed(e: AnActionEvent) = showLegend(e.inputEvent?.component as? JComponent ?: this@OutlinePanel)
@@ -1169,11 +1174,6 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         add(text, BorderLayout.CENTER)
         add(JPanel(BorderLayout()).apply { isOpaque = false; add(close, BorderLayout.NORTH) }, BorderLayout.EAST)
     }
-
-    /** Holds the end-of-review panel over the status line; it never widens the outline's minimum (outline/37 R2). */
-    private val endOfReviewHolder = object : JPanel(BorderLayout()) {
-        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
-    }.apply { isVisible = false }
 
     /** The end-of-review panel while it shows (outline/37 R2). */
     internal var endOfReview: JPanel? = null
