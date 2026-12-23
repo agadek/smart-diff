@@ -85,6 +85,16 @@ class HighlightedRunsTest {
 
     // declarations/10-fine-grained-differencing R28
     @Test
+    fun `only the first star of a comment line is its leader`() {
+        // KDoc emphasis that a re-wrap moves to the start of a line stays a word, so the re-wrap gives no run.
+        val old = "/**\n * the height of\n * *N.left* and *N.right* is\n */\nint a;"
+        val new = "/**\n * the height of *N.left* and\n * *N.right* is\n */\nint a;"
+        assertEquals(emptyList<Pair<String?, String?>>(), highlighted(old, new))
+        assertEquals(listOf(null to "*"), highlighted("/**\n * a\n * b\n */\nint a;", "/**\n * a\n * *b\n */\nint a;"))
+    }
+
+    // declarations/10-fine-grained-differencing R28
+    @Test
     fun `whitespace inside a string is part of its value, inside a docstring it is not`() {
         assertEquals(listOf(" " to "  "), highlighted("s = \"a b\";", "s = \"a  b\";"))
         val old = "def f():\n    \"\"\"One two\n    three.\"\"\"\n"
@@ -218,8 +228,10 @@ class HighlightedRunsTest {
     /** The text outside [runs], without whitespace and comment-line leaders, as the validation's own-text check reads it. */
     private fun outside(text: String, runs: List<TextRange>): String = text.indices
         .filter { i -> runs.none { i >= it.start && i < it.end } && !text[i].isWhitespace() }
-        .filterNot { i -> text[i] == '*' && text.substring(0, i).substringAfterLast('\n').isBlank() && text.substring(0, i).contains('\n') }
+        .filterNot { i -> text[i] == '*' && text.substring(0, i).substringAfterLast('\n').isBlank() && text.substring(0, i).contains('\n') && insideBlockComment(text, i) }
         .map { text[it] }.joinToString("")
+
+    private fun insideBlockComment(text: String, index: Int): Boolean = text.lastIndexOf("/*", index) > text.lastIndexOf("*/", index - 1)
 
     private fun starts(tokens: List<Token>): List<Int> = tokens.runningFold(0) { offset, token -> offset + token.text.length }.dropLast(1)
 

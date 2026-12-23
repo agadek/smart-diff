@@ -138,6 +138,9 @@ class FineGrainedBaselinesParsingTest {
         val own = BitSet().apply { set(0, text.length) }
         assertEquals("/**abc/x*y", CharSets.outside(text, own, BitSet(), leaders = true))
         assertEquals("/***ab*c*/x*y", CharSets.outside(text, own, BitSet()))
+        // A `*` that starts a line of code, such as a spread argument, is no leader.
+        val code = "f(\n  *a, \"/*\")\n  *b"
+        assertEquals("f(*a,\"/*\")*b", CharSets.outside(code, BitSet().apply { set(0, code.length) }, BitSet(), leaders = true))
     }
 
     private fun marked(text: String, set: BitSet): String = text.indices.filter { set[it] }.map { text[it] }.joinToString("")

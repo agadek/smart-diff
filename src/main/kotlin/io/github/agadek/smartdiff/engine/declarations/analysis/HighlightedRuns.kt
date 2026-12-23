@@ -152,8 +152,11 @@ internal object HighlightedRuns {
                 Character.isWhitespace(codePoint) -> {
                     while (true) {
                         while (j < text.length && Character.isWhitespace(text.codePointAt(j))) j += Character.charCount(text.codePointAt(j))
+                        // A comment line's leader is the one `*` after a line break and its indentation; a second `*`,
+                        // such as KDoc emphasis at the start of the line, is a word (R28).
                         val stretch = text.substring(i, j)
-                        if (leaders && j < text.length && text[j] == '*' && (stretch.contains('\n') || stretch.contains('\r'))) {
+                        val lineBreak = maxOf(stretch.lastIndexOf('\n'), stretch.lastIndexOf('\r'))
+                        if (leaders && j < text.length && text[j] == '*' && lineBreak >= 0 && '*' !in stretch.substring(lineBreak)) {
                             j++
                             continue
                         }

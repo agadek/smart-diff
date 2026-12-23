@@ -298,13 +298,15 @@ object CharSets {
      * the runs (declarations/10 R22). Each whole-word occurrence of one of [names] outside the runs is written as `§`,
      * so a rename candidate, whose old name the comparison reads as its new name, compares equal when both names are
      * given on both sides. With [leaders], a `*` that is the first non-whitespace character of a line is left out as
-     * whitespace is, as a comment line's leader (declarations/10 R28, R31).
+     * whitespace is, as a comment line's leader, when it lies inside a block comment (declarations/10 R28, R31): a `*` that
+     * starts a line of code, such as Kotlin's spread operator, is kept.
      */
     fun outside(text: CharSequence, own: BitSet, runs: BitSet, names: List<String> = emptyList(), leaders: Boolean = false): String {
         val named = HashMap<Int, Int>()
         for (name in names.filter { it.isNotEmpty() }) {
             Regex("(?<![\\w$])" + Regex.escape(name) + "(?![\\w$])").findAll(text).forEach { named[it.range.first] = it.range.last + 1 }
         }
+        val comments = if (leaders) blockComments(text) else BitSet()
         val out = StringBuilder()
         var i = own.nextSetBit(0)
         while (i >= 0 && i < text.length) {
@@ -314,10 +316,39 @@ object CharSets {
                 i = own.nextSetBit(end)
                 continue
             }
-            if (!runs[i] && !text[i].isWhitespace() && !(leaders && isLeader(text, i))) out.append(text[i])
+            if (!runs[i] && !text[i].isWhitespace() && !(comments[i] && isLeader(text, i))) out.append(text[i])
             i = own.nextSetBit(i + 1)
         }
         return out.toString()
+    }
+
+    /**
+     * The characters of [text] inside block comments, from the opening slash and star to the closing star and slash.
+     * Line comments and string literals (double, single and triple quotes, with backslash escapes) are skipped, so an
+     * opening inside them starts no comment.
+     */
+    internal fun blockComments(text: CharSequence): BitSet {
+        val inside = BitSet()
+        var i = 0
+        while (i < text.length) {
+            when {
+                text.startsWith("/*", i) -> {
+                    val end = text.indexOf("*/", i + 2).let { if (it < 0) text.length else it + 2 }
+                    inside.set(i, end)
+                    i = end
+                }
+                text.startsWith("//", i) -> i = text.indexOf('\n', i).let { if (it < 0) text.length else it }
+                text.startsWith("\"\"\"", i) -> i = text.indexOf("\"\"\"", i + 3).let { if (it < 0) text.length else it + 3 }
+                text[i] == '"' || text[i] == '\'' -> {
+                    val quote = text[i]
+                    i++
+                    while (i < text.length && text[i] != quote && text[i] != '\n') i += if (text[i] == '\\') 2 else 1
+                    i++
+                }
+                else -> i++
+            }
+        }
+        return inside
     }
 
     /** Whether [text] at [index] is a `*` with only whitespace before it on its line, after a line break. */
