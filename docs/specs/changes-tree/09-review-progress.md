@@ -20,7 +20,7 @@ Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `
 - **R10** The actions are disabled on a file row without a summary, on a file row that shows a reason instead of a summary, and on rows with nothing to mark or unmark.
 - **R11** Space in the tree keeps the platform's meaning and is not bound to the marks.
 - **R12** A mark set in the tree shows in every open outline of the file, and a mark set in an outline shows in every tree of the file, without comparing the file again.
-- **R13** A mark counts in a tree only while the declaration's text in that tree's comparison is the text it was marked on.
+- **R13** A mark counts in a tree only while the declaration's text in that tree's comparison is the text it was marked on; on other text the change is [changed since review](../outline/36-changed-since-review.md) (R6 there).
 - **R14** A tree never removes a mark; only an outline that compares the file again does.
 - **R15** With "Hide Reviewed" on, the tree leaves out reviewed declaration rows as it does a hidden [change type](../../GLOSSARY.md#change-type), and counts them in `N hidden`.
 - **R16** "Hide Reviewed" is in the tree's "Hide Change Types" menu and is the same setting as the outline's.

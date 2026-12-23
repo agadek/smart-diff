@@ -29,7 +29,7 @@ class ReviewIndex internal constructor(
     /** The nodes of [marks] that match a markable node by path and fingerprint (R13); review-later flags are not reviewed (outline/26 R17). */
     fun reviewed(marks: List<ReviewedMark>): Set<ChangeNode> {
         if (marks.isEmpty()) return emptySet()
-        val keys = marks.filterNot { it.isLater }.mapTo(HashSet()) { it.path to it.fingerprint }
+        val keys = marks.filter { it.isReviewed }.mapTo(HashSet()) { it.path to it.fingerprint }
         return markable.filterTo(identitySetOf()) { node -> paths[node] to fingerprints[node] in keys }
     }
 
@@ -38,6 +38,23 @@ class ReviewIndex internal constructor(
         if (marks.none { it.isLater }) return emptySet()
         val keys = marks.filter { it.isLater }.mapTo(HashSet()) { it.path to it.fingerprint }
         return markable.filterTo(identitySetOf()) { node -> paths[node] to fingerprints[node] in keys }
+    }
+
+    /**
+     * The nodes reviewed before their text changed: those with a changed-since-review mark, and the unmarked nodes of a
+     * path whose reviewed mark has other text, as the outline finds them (outline/36 R1, R6).
+     */
+    fun changed(marks: List<ReviewedMark>): Set<ChangeNode> {
+        if (marks.none { !it.isLater }) return emptySet()
+        val keys = marks.mapTo(HashSet()) { it.path to it.fingerprint }
+        val changedKeys = marks.filter { it.isChanged }.mapTo(HashSet()) { it.path to it.fingerprint }
+        val shown = markable.mapTo(HashSet()) { paths[it] to fingerprints[it] }
+        // A reviewed or changed-since-review mark is stale when no node of its path has its text (outline/12 R8).
+        val stalePaths = marks.filter { !it.isLater && it.path to it.fingerprint !in shown }.mapTo(HashSet()) { it.path }
+        return markable.filterTo(identitySetOf()) { node ->
+            val key = paths[node] to fingerprints[node]
+            key in changedKeys || (key !in keys && paths[node] in stalePaths)
+        }
     }
 
     /** A mark for each of [nodes] in [state], as the outline makes them. */
@@ -78,6 +95,8 @@ class ReviewProgress(
     val items: List<OutlineItem>,
     val suffix: String,
     val later: Set<ChangeNode> = emptySet(),
+    /** The nodes reviewed before their text changed (outline/36 R6). */
+    val changed: Set<ChangeNode> = emptySet(),
 ) {
     companion object {
         /**
@@ -88,26 +107,35 @@ class ReviewProgress(
             if (index == null) return ReviewProgress(emptySet(), items, "")
             val reviewed = index.reviewed(marks)
             val later = index.later(marks)
+            val changed = index.changed(marks)
             // outline/26 R29: with nothing flagged, the tree is as without the flag.
-            if (reviewed.isEmpty() && later.isEmpty()) return ReviewProgress(reviewed, items, "")
+            if (reviewed.isEmpty() && later.isEmpty() && changed.isEmpty()) return ReviewProgress(reviewed, items, "")
             val total = index.markable.size
             // R1, R2: `all reviewed` replaces the counts once every markable change is reviewed. outline/26 R31:
             // `K for later` follows the reviewed part, or takes its place.
-            val parts = if (reviewed.size == total) listOf("all reviewed") else OutlineModel.reviewParts(reviewed.size, total, later.size)
+            // outline/36 R6: `C changed since review` follows them.
+            val parts = if (reviewed.size == total) listOf("all reviewed") else OutlineModel.reviewParts(reviewed.size, total, later.size, changed.size)
             val suffix = parts.joinToString("") { " · $it" }
-            return ReviewProgress(reviewed, items.map { copy(it, index.markable, reviewed, later) }, suffix, later)
+            return ReviewProgress(reviewed, items.map { copy(it, index.markable, reviewed, later, changed) }, suffix, later, changed)
         }
 
         /**
          * A copy of [item] and its rows, each reviewed when its markable nodes are all reviewed (R4, R5) and flagged for
          * later when they are all flagged (outline/26 R31).
          */
-        private fun copy(item: OutlineItem, markable: Set<ChangeNode>, reviewed: Set<ChangeNode>, later: Set<ChangeNode>): OutlineItem {
-            val children = item.children.map { copy(it, markable, reviewed, later) }
+        private fun copy(
+            item: OutlineItem,
+            markable: Set<ChangeNode>,
+            reviewed: Set<ChangeNode>,
+            later: Set<ChangeNode>,
+            changed: Set<ChangeNode>,
+        ): OutlineItem {
+            val children = item.children.map { copy(it, markable, reviewed, later, changed) }
             val nodes = nodesOf(item, markable)
             return item.withChildren(children).also {
                 it.reviewed = nodes.isNotEmpty() && nodes.all { node -> node in reviewed }
                 it.later = nodes.isNotEmpty() && nodes.all { node -> node in later }
+                it.changedSinceReview = item.node?.let { node -> node in changed } == true || item.endpoints.any { node -> node in changed }
             }
         }
     }

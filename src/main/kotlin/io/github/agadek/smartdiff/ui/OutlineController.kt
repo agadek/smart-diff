@@ -240,6 +240,7 @@ class OutlineController internal constructor(
         val rewriteOnly: Set<EquivalenceRule>,
         val hideReviewed: Boolean,
         val onlyReviewLater: Boolean,
+        val onlyChangedSinceReview: Boolean,
         val showReviewButtons: Boolean,
         val quieterOutlineRows: Boolean,
         val markMovedCode: Boolean,
@@ -482,6 +483,7 @@ class OutlineController internal constructor(
         settings.rewriteOnlyRules,
         settings.hideReviewed,
         settings.onlyReviewLater,
+        settings.onlyChangedSinceReview,
         settings.showReviewButtons,
         settings.quieterOutlineRows,
         settings.markMovedCode,
@@ -769,6 +771,9 @@ class OutlineController internal constructor(
     /** Shows only the changes flagged for later in every outline, without comparing again (outline/26 R24). */
     fun setOnlyReviewLater(only: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::onlyReviewLater, only)
 
+    /** Shows only the changes that changed since they were reviewed in every outline, without comparing again (outline/36 R5). */
+    fun setOnlyChangedSinceReview(only: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::onlyChangedSinceReview, only)
+
     /** Whether this file has any mark, for the Clear Reviewed Marks action (outline/12 R11). */
     fun hasReviewedMarks(): Boolean = fileKey?.let(marks::hasMarks) ?: localMarks.isNotEmpty()
 
@@ -893,6 +898,14 @@ class OutlineController internal constructor(
         if (!SmartDiffSettings.getInstance().mentionHiddenUnreviewed) return 0
         val shown = identitySetOf(panel.changeRows().filter { it.isChange }.flatMap { reviewed.nodesOf(it.item) })
         return reviewed.markable.count { it !in reviewed.reviewed && it !in reviewed.later && it !in shown }
+    }
+
+    /** Sets the changed-since-review flag of [items] and the rows under them (outline/36 R3). */
+    private fun markChanged(items: List<OutlineItem>) {
+        for (item in items) {
+            item.changedSinceReview = reviewed.isChanged(item)
+            markChanged(item.children)
+        }
     }
 
     /** How many changes of the file are flagged for later (outline/26 R26). */
@@ -1062,13 +1075,20 @@ class OutlineController internal constructor(
         panel.quietRows = quietRows
         reviewed = if (fileKey == null) {
             val applied = ReviewedMarks.applyMarks(localMarks, result, request, whitespacePolicy)
-            if (dropStale && applied.stale.isNotEmpty()) localMarks.removeAll(applied.stale)
+            if (dropStale && applied.stale.isNotEmpty()) {
+                localMarks.removeAll(applied.stale)
+                // outline/36 R1: kept as changed since review, as the stored marks are.
+                localMarks += applied.changedMarks
+            }
             applied
         } else {
             marks.apply(fileKey, result, request, whitespacePolicy, dropStale)
         }
         val reviewedNodes = reviewed.reviewed
         val laterNodes = reviewed.later
+        // outline/36 R5: "Show Only Changed Since Review" shows only those changes, and with "Show Only Unresolved
+        // Comments" too only the changes both keep.
+        val onlyChanged = if (settings.onlyChangedSinceReview) reviewed.changed else null
         // outline/29 R16, R25: with "Show Only Unresolved Comments", the nodes whose rows have unresolved threads in the
         // container tree as it is without that rule; null while it is off or the outline has no thread details.
         val unresolved = if (onlyUnresolvedComments && reviewThreads != null) {
@@ -1083,16 +1103,21 @@ class OutlineController internal constructor(
         }
         hidesWithoutUnresolved = unresolved != null &&
             OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved) > 0
+        val shownOnly = when {
+            onlyChanged == null -> unresolved
+            unresolved == null -> onlyChanged
+            else -> identitySetOf(onlyChanged.filter { it in unresolved })
+        }
         val rows = if (view == OutlineView.REFACTORINGS) {
             RefactoringsModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, hidden,
                 settings.hiddenRelationshipKinds, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly,
-                evidenceInTooltip = quietRows, later = laterNodes, onlyLater = onlyLater, unresolved = unresolved,
+                evidenceInTooltip = quietRows, later = laterNodes, onlyLater = onlyLater, unresolved = shownOnly,
             )
         } else {
             OutlineModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
-                markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved,
+                markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, shownOnly,
             )
         }
         // relationships/09 R10, R11, R24: the notes of this file's cross-file moves, once they are matched for this result.
@@ -1100,15 +1125,17 @@ class OutlineController internal constructor(
         val annotated = CrossFileMoves.annotate(rows, crossFile)
         // outline/23 R2, R8, R11: behaviour changes first inside each container, only while the setting is on.
         val items = if (settings.riskiestChangesFirst) RiskOrder.sort(annotated) else annotated
+        // outline/36 R3: the `changed since review` label on each row whose own change changed since it was reviewed.
+        if (reviewed.changed.isNotEmpty()) markChanged(items)
         val revealApplied = !keepSelection && reveal != null
         shownRequest = request
         show(
             OutlineState.Shown(
                 result,
-                OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved) +
+                OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, shownOnly, reviewed.changed) +
                     listOfNotNull(generatedPart(request, settings)),
                 items,
-                OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved),
+                OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, shownOnly),
                 note,
                 whitespacePolicy,
             ),

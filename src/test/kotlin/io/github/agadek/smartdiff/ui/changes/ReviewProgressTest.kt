@@ -85,16 +85,21 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertEquals(listOf("class Cart  reviewed", "  method total()  changed, reviewed", "  method isEmpty()  added, reviewed"), rows(node))
     }
 
-    fun `test R13 R14 a mark on other text is not counted, and a tree rebuild keeps it`() {
-        // changes-tree/09-review-progress R13, R14
+    fun `test changes-tree 09 R13 outline 36 R6 a mark on other text is changed since review, and a tree rebuild keeps it`() {
+        // changes-tree/09-review-progress R13, R14; outline/36-changed-since-review R6
         val change = cart()
         val index = summary(change).review!!
         val path = index.paths.getValue(index.markable.first { index.paths[it]!!.endsWith("isEmpty()") })
         marks.add(fileKey, listOf(ReviewedMark(fileKey, path, "0".repeat(64))))
 
-        assertEquals("1 changed · 1 added", file(change).summary)
-        assertEquals("1 changed · 1 added", file(change).summary)
-        assertEquals("the stale mark stays", 1, marks.marksFor(fileKey).size)
+        assertEquals("1 changed · 1 added · 1 changed since review", file(change).summary)
+        val node = file(change)
+        assertEquals("1 changed · 1 added · 1 changed since review", node.summary)
+        assertEquals(
+            listOf("class Cart", "  method total()  changed", "  method isEmpty()  added, changed since review"),
+            rows(node),
+        )
+        assertEquals("the stale mark stays", listOf(ReviewedMark.REVIEWED), marks.marksFor(fileKey).map { it.state })
     }
 
     fun `test R15 Hide Reviewed leaves out reviewed rows, counts them and keeps the file row`() {

@@ -445,13 +445,18 @@ _Avoid_: refactoring filter, relationship filter
 
 ### Reviewed mark
 
-A mark the reviewer puts on a change in the structural outline, the Changes tree or a review tree to say they have read it, kept until that declaration's text changes again.
+A mark the reviewer puts on a change in the structural outline, the Changes tree or a review tree to say they have read it, kept until that declaration's text changes again; the change is then [changed since review](#changed-since-review).
 _Avoid_: approved, checked, done
 
 ### Review-later flag
 
 A flag the reviewer puts on a change in the structural outline, the Changes tree or a review tree to come back to it, kept until that declaration's text changes again; a flagged change is not reviewed.
 _Avoid_: bookmark, todo, pending
+
+### Changed since review
+
+A change that had a reviewed mark and whose text has changed since; it is not reviewed, and it keeps this state until it is marked reviewed again or the marks are cleared.
+_Avoid_: stale, outdated, re-review
 
 ### Label legend
 

@@ -44,6 +44,9 @@ internal object LabelLegend {
     /** The entry of the `review later` label, which is not one of [Tag] (outline/26 R18). */
     data object ReviewLaterLabel
 
+    /** The entry of the `changed since review` label, which is not one of [Tag] (outline/36 R3). */
+    data object ChangedSinceReviewLabel
+
     /** The entry of the color [type]'s rows have. */
     data class RowColor(val type: ChangeType)
 
@@ -65,6 +68,10 @@ internal object LabelLegend {
             Entry(
                 ReviewLaterLabel, listOf(RowLabel(REVIEW_LATER_LABEL, SimpleTextAttributes.REGULAR_ATTRIBUTES)),
                 "You flagged this change to review later, and its text has not changed since.", "Review-later flag",
+            ) +
+            Entry(
+                ChangedSinceReviewLabel, listOf(RowLabel(CHANGED_SINCE_REVIEW_LABEL, tagAttributes(Tag.CHANGED), separate = true)),
+                "You reviewed this change, and its text has changed since, so it needs another look.", "Changed since review",
             ) +
             ROW_COLORS.map(::rowColor) +
             RelationshipKind.entries.map(::relationship) +
