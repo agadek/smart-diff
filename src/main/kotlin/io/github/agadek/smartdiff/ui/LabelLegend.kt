@@ -44,7 +44,7 @@ internal object LabelLegend {
     /** The entry of the `review later` label, which is not one of [Tag] (outline/26 R18). */
     data object ReviewLaterLabel
 
-    /** The entry of the `changed since review` label, which is not one of [Tag] (outline/36 R3). */
+    /** The entry of the `changed since review` label, which is not one of [Tag] (outline/38 R3). */
     data object ChangedSinceReviewLabel
 
     /** The entry of the color [type]'s rows have. */

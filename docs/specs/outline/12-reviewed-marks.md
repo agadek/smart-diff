@@ -15,7 +15,7 @@ Status: implemented, 2026-11-16; R17 implemented with [review navigation](16-rev
 - **R5** A container shown only because of changes under it is shown reviewed, as R4 says, when every change row under it is reviewed.
 - **R6** While at least one change of the file is reviewed, the summary line ends with `N/M reviewed`, where M counts every reported change of the file, hidden or not.
 - **R7** With no change of the file reviewed, the outline and the summary line are the same as without this feature.
-- **R8** A mark stays while the declaration's text on both sides is the same as when it was marked, and is dropped once the outline shows it with different text on either side; the change is then [changed since review](36-changed-since-review.md).
+- **R8** A mark stays while the declaration's text on both sides is the same as when it was marked, and is dropped once the outline shows it with different text on either side; the change is then [changed since review](38-changed-since-review.md).
 - **R9** Marks are kept per project when the diff is closed, when the file's other changes are edited and when the IDE restarts.
 - **R10** A diff whose file has no path in the project keeps its marks only while it is open.
 - **R11** "Clear Reviewed Marks" in the context menu unmarks every change of the file.

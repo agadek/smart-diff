@@ -158,8 +158,8 @@ class ReviewedOutlineModelTest {
     }
 
     @Test
-    // outline/36-changed-since-review R3, R4
-    fun `test outline 36 R3 R4 the label and the summary part`() {
+    // outline/38-changed-since-review R3, R4
+    fun `test outline 38 R3 R4 the label and the summary part`() {
         val changed = node("changed", content = Content.CHANGED)
         val added = node("added", presence = Presence.ADDED, old = null, new = TextRange(4, 8))
         val result = result(changed, added)

@@ -2,7 +2,7 @@
 
 Status: implemented, 2026-12-23
 
-**Feature:** [Changed since review](36-changed-since-review.md)
+**Feature:** [Changed since review](38-changed-since-review.md)
 
 ## Design
 
@@ -38,8 +38,8 @@ A changed node is neither reviewed nor flagged, so `OutlineController.isToDo` an
 
 | Requirement | Test |
 | --- | --- |
-| R1, R2 | `ReviewedMarksTest` `test outline 36 R1 R2 a reviewed change whose text changed is kept as changed since review`, `test outline 36 R1 a rebuild reads the change as changed since review without storing it`, `test outline 36 R1 a stale review-later flag does not make a change changed since review` |
-| R3 | `LabelLegendTest` `test outline 20 R4 R5 each label is drawn as the rows draw it`; `ReviewedOutlineModelTest` `test outline 36 R3 R4 the label and the summary part` |
-| R4, R5, R7 | `OutlineIntegrationTest` `test outline 36 R1 R3 R4 R5 R7 an edited reviewed change is changed since review` |
-| R6 | `ReviewProgressTest` `test changes-tree 09 R13 outline 36 R6 a mark on other text is changed since review, and a tree rebuild keeps it` |
+| R1, R2 | `ReviewedMarksTest` `test outline 38 R1 R2 a reviewed change whose text changed is kept as changed since review`, `test outline 38 R1 a rebuild reads the change as changed since review without storing it`, `test outline 38 R1 a stale review-later flag does not make a change changed since review` |
+| R3 | `LabelLegendTest` `test outline 20 R4 R5 each label is drawn as the rows draw it`; `ReviewedOutlineModelTest` `test outline 38 R3 R4 the label and the summary part` |
+| R4, R5, R7 | `OutlineIntegrationTest` `test outline 38 R1 R3 R4 R5 R7 an edited reviewed change is changed since review` |
+| R6 | `ReviewProgressTest` `test changes-tree 09 R13 outline 38 R6 a mark on other text is changed since review, and a tree rebuild keeps it` |
 | R8 | the existing outline/12, outline/26 and changes-tree/09 tests, which have no stale marks and are unchanged |

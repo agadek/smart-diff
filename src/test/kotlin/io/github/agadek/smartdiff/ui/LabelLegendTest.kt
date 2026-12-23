@@ -68,7 +68,7 @@ class LabelLegendTest : BasePlatformTestCase() {
         // outline/26-review-buttons R18
         val later = rowLabels(OutlineItem(ItemKind.CHANGE, "row", later = true), quiet = false).single()
         assertEquals(later.text to later.attributes, entries().single { it.key == LabelLegend.ReviewLaterLabel }.fragments.single().let { it.text to it.attributes })
-        // outline/36-changed-since-review R3
+        // outline/38-changed-since-review R3
         val changed = rowLabels(OutlineItem(ItemKind.CHANGE, "row", changedSinceReview = true), quiet = false).single()
         assertEquals(CHANGED_SINCE_REVIEW_LABEL, changed.text)
         assertEquals(changed.text to changed.attributes, entries().single { it.key == LabelLegend.ChangedSinceReviewLabel }.fragments.single().let { it.text to it.attributes })

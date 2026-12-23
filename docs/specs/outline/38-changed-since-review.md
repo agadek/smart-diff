@@ -25,7 +25,7 @@ Status: implemented, 2026-12-23
 
 ## References
 
-- [Details: design and tests](36-changed-since-review-details.md)
+- [Details: design and tests](38-changed-since-review-details.md)
 - [Reviewed marks](12-reviewed-marks.md) R8
 - [Review buttons](26-review-buttons.md) R17, R23
 - [Review progress in the Changes tree](../changes-tree/09-review-progress.md) R13
