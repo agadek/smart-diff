@@ -42,7 +42,7 @@ The SMART Diff viewer and the outline's selection highlight a declaration's *hig
 - **R27** A word is a maximal stretch of letters, digits and `_`, a maximal stretch of whitespace, or any other single character. Identifiers, keywords, numbers and operators stay whole tokens.
 - **R28** Words that differ next to each other, or separated only by whitespace, form one highlighted run.
 - **R29** A word-compared token longer than 10 000 characters on either side, or a word comparison with more than 500 removed and added words together, is highlighted whole, as before.
-- **R30** A highlighted run does not start or end with whitespace, unless that side of the run holds only whitespace or the language's indentation is significant (Python, Scala 3).
+- **R30** A highlighted run does not start or end with whitespace, unless that side of the run holds only whitespace. In a language whose indentation is significant (Python, Scala 3) this applies only to the words of R26: a run of whole tokens keeps its whitespace there.
 - **R31** Every word the word comparison finds different lies in a highlighted run, apart from whitespace left out at a run's edge under R30, so a declaration's own text outside its highlighted runs, whitespace left out, is the same on both sides; the changed runs, which classification, code moves and cross-file moves read, are the same as without R26 to R30, and R19 still holds.
 - **R32** The validation of R21 and R22 is run again with the highlighted runs, and the validation record gives each language's median highlighted share before and after them.
 
