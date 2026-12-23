@@ -18,26 +18,28 @@ Status: proposed, 2026-12-23
 
 - **R4** While "Color changes by kind" is on and the outline shows a result, each line of each side has the kind of the innermost row of the [container tree](../../GLOSSARY.md#container-tree) without the filter whose range covers it:
   - a row whose labels are all among `moved`, `usages renamed`, `renamed`, `rewrite-only`, `comment-only` and `formatting-only` is *quiet*, of the highest of its labels in this order: moved, then usages renamed (which `renamed` counts as), then rewrite-only, then comment-only, then formatting-only;
+  - a row labelled `added` or `removed` that is one end of a move to or from another file with its body unchanged (`moved unchanged to …`, `moved unchanged from …`) is quiet, of kind moved;
   - an [import-only change](../../GLOSSARY.md#import-only-change)'s import blocks are quiet, of kind formatting-only;
   - a row with `unanalyzed` is *unknown*;
   - every other line, including one that no row covers, is *must-read*.
-- **R5** A change of the SMART Diff viewer whose lines, apart from blank lines, include a must-read line has a kind from its shape: **removed** when it has lines only on the old side, **added** when it has lines only on the new side, **changed** when it has lines on both. A change of only blank lines has a kind from its shape too.
-- **R6** Otherwise, a change with an unknown line keeps the diff's own colors, and a change whose lines are all quiet takes the highest quiet kind among them, in the order of R4.
-- **R7** A line that holds a [behaviour change](../../GLOSSARY.md#behaviour-change) is never drawn in a quiet kind's color: a moved declaration with edits inside it is changed, and so is a change across a quiet and a changed declaration.
+- **R5** A change of the SMART Diff viewer is judged by its lines apart from blank lines, or by its blank lines when it has no other line.
+- **R6** A change whose judged lines include a must-read line has a kind from its shape: **removed** when it has lines only on the old side, **added** when it has lines only on the new side, **changed** when it has lines on both.
+- **R7** Otherwise, a change with an unknown judged line keeps the diff's own colors, and a change whose judged lines are all quiet takes the highest quiet kind among them, in the order of R4.
+- **R8** A line that holds a [behaviour change](../../GLOSSARY.md#behaviour-change) is never drawn in a quiet kind's color: a moved declaration with edits inside it is changed, and so is a change across a quiet and a changed declaration.
 
 ### How a kind is drawn
 
-- **R8** A change is filled with its kind's line color in both editors and in the divider between them, whether or not it has word highlights.
-- **R9** Each word highlight inside a change (the [changed runs](../../GLOSSARY.md#changed-run), or the diff's own word highlights where there are none) is filled with the kind's word color: the line color moved, in OKLCH, the contrast's number of lightness points (hundredths of L) away from the editor background, lighter on a dark background and darker on a light one, with its chroma multiplied by 1 + contrast / 40 and then reduced until the color fits sRGB. At 0 the word color is the line color.
-- **R10** A formatting-only change has no word highlights.
-- **R11** Text keeps its syntax colors on line and word colors: only the background changes.
-- **R12** A change's mark on each editor's scrollbar has its kind's word color, for formatting-only too.
+- **R9** A change is filled with its kind's line color in both editors and in the divider between them, whether or not it has word highlights.
+- **R10** Each word highlight inside a change (the [changed runs](../../GLOSSARY.md#changed-run), or the diff's own word highlights where there are none) is filled with the kind's word color: the line color moved, in OKLCH, the contrast's number of lightness points (hundredths of L) away from the editor background, lighter on a dark background and darker on a light one, with its chroma multiplied by 1 + contrast / 40 and then reduced until the color fits sRGB. At 0 the word color is the line color.
+- **R11** A formatting-only change has no word highlights.
+- **R12** Text keeps its syntax colors on line and word colors: only the background changes.
+- **R13** A change's mark on each editor's scrollbar has its kind's word color, for formatting-only too.
 
 ### Colors
 
-- **R13** Settings | Editor | Color Scheme has a "SMART Diff" page with a group "Diff by kind of change" of eight background colors: Added, Removed, Changed, Moved, Comment-only, Rewrite-only, Formatting-only and Usages renamed.
-- **R14** The page's preview is a short class with one change of each kind, each drawn in its color; clicking a change selects its key.
-- **R15** The default light scheme, the default dark scheme and the schemes based on them have these line colors by default:
+- **R14** Settings | Editor | Color Scheme has a "SMART Diff" page with a group "Diff by kind of change" of eight background colors: Added, Removed, Changed, Moved, Comment-only, Rewrite-only, Formatting-only and Usages renamed.
+- **R15** The page's preview is a short class with one change of each kind, each drawn in its color; clicking a change selects its key.
+- **R16** The default light scheme, the default dark scheme and the schemes based on them have these line colors by default:
 
   | Kind | Dark | Light |
   | --- | --- | --- |
@@ -50,22 +52,23 @@ Status: proposed, 2026-12-23
   | Formatting-only | `#272727` | `#f6f6f6` |
   | Usages renamed | `#3e1416` | `#f2dfd3` |
 
-- **R16** The High contrast scheme takes the diff's own colors by default: Added the inserted color, Removed the deleted color, and every other kind the modified color.
+- **R17** The High contrast scheme takes the diff's own colors by default: Added the inserted color, Removed the deleted color, and every other kind the modified color.
 
 ### Finding the colors
 
-- **R17** The outline header has "Change Colors…", which opens the Color Scheme page of R13: while the [compact outline header](15-compact-outline-header.md) is on, in its overflow menu right after the settings action; while it is off, as a toolbar button with a palette icon right after the Settings button ([outline/10](10-outline-settings-button.md)).
-- **R18** While "Color changes by kind" is on, the [label legend](20-label-legend.md) shows a swatch of the current line color before the entry of each kind (the changed, added and removed row colors and the labels of the quiet kinds), lists the added, removed and changed entries first, then a sub-heading "Can skim" followed by the quiet kinds' entries, and ends with the link "Change colors…", before the documentation link, which opens the Color Scheme page of R13.
+- **R18** The outline header has "Change Colors…", which opens the Color Scheme page of R14: while the [compact outline header](15-compact-outline-header.md) is on, in its overflow menu right after the settings action; while it is off, as a toolbar button with a palette icon right after the Settings button ([outline/10](10-outline-settings-button.md)).
+- **R19** While "Color changes by kind" is on, the [label legend](20-label-legend.md) shows a swatch of the current line color before the entry of each kind (the changed, added and removed row colors and the labels of the quiet kinds), lists the added, removed and changed entries first, then a sub-heading "Can skim" followed by the quiet kinds' entries, and ends with the link "Change colors…", before the documentation link, which opens the Color Scheme page of R14.
 
 ### With other features
 
-- **R19** A change the [change type filter](../../GLOSSARY.md#change-type-filter) fades ([outline/04](04-smart-diff-viewer.md) R5) is faded, whatever its kind.
-- **R20** The outline's selection frame and detail highlights, and the per-rename colors of usage marks ([relationships/06](../relationships/06-refactorings-view.md) R12), are drawn on top of the kind colors.
-- **R21** A change keeps its lines, its order in next and previous change and its gutter actions.
-- **R22** Changing a color, the contrast or "Color changes by kind" updates open diffs without comparing the file again.
-- **R23** Nothing is colored by kind while an edit is compared again, while the outline is off, or while the outline shows no result: the diff's own colors show.
-- **R24** With "Color changes by kind" off, the SMART Diff viewer draws every change in the diff's own colors, as before outline/36, and the legend shows no swatches.
-- **R25** The native side-by-side viewer, the unified viewer, the merge window and three-sided diffs draw every change as before this feature.
+- **R20** A change the [change type filter](../../GLOSSARY.md#change-type-filter) fades ([outline/04](04-smart-diff-viewer.md) R5) is faded, whatever its kind.
+- **R21** The outline's selection frame and detail highlights, and the per-rename colors of usage marks ([relationships/06](../relationships/06-refactorings-view.md) R12), are drawn on top of the kind colors.
+- **R22** A change keeps its lines, its order in next and previous change and its gutter actions, Ctrl+click append on a change with lines on both sides included.
+- **R23** Changing a color, the contrast or "Color changes by kind" updates open diffs without comparing the file again.
+- **R24** While an edit is compared again, the changes on the edited lines show the diff's own colors and every other change keeps its kind until the new result. Nothing is colored by kind while the outline is off, or while the outline shows no result: the diff's own colors show.
+- **R25** With "Color changes by kind" off, the SMART Diff viewer draws every change in the diff's own colors, as before outline/36, and the legend shows no swatches.
+- **R26** The native side-by-side viewer, the unified viewer, the merge window and three-sided diffs draw every change as before this feature.
+- **R27** Each of the eight kinds is also named without color: by its label in the outline, in the code ([outline/24](24-labels-in-the-code.md)) or in the label legend, and by the same words in its color key.
 
 ## Out of scope
 
