@@ -933,13 +933,6 @@ class OutlineController internal constructor(
         return ToolbarCount(markable.size, markable.count { it in reviewed.reviewed })
     }
 
-    /** Whether "Next Change" or "Previous Change" has a change row to go to from the selection (outline/46 R3). */
-    internal fun canGoToChange(forward: Boolean): Boolean {
-        val rows = panel.changeRows()
-        val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
-        return (if (forward) ReviewNavigation.next(rows, from) else ReviewNavigation.previous(rows, from)) != null
-    }
-
     /** Selects the next or previous change row, as a click does (outline/16 R5, R6). */
     fun goToChange(forward: Boolean) {
         val rows = panel.changeRows()

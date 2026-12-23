@@ -67,7 +67,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Go on into the next or previous file of the diff window at the end of a file (outline/21 R1, settings/01 R37). */
         var reviewAcrossFiles: Boolean = true
 
-        /** Count the outline's changes in the diff toolbar and step through them with its arrows (outline/46 R1, settings/01 R60). */
+        /** Count the outline's changes in the diff toolbar (outline/46 R1, settings/01 R60). */
         var outlineCountInToolbar: Boolean = true
 
         /** Open a find field with the Find shortcut in the outline (outline/18 R1, settings/01 R32). */
@@ -285,8 +285,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         set(value) = update { mentionHiddenUnreviewed = value }
 
     /**
-     * Whether the SMART Diff viewer's toolbar counts the outline's changes and its arrows step through them (outline/46
-     * R1). Display-only.
+     * Whether the SMART Diff viewer's toolbar counts the outline's changes (outline/46 R1). Display-only.
      */
     var outlineCountInToolbar: Boolean
         get() = current.outlineCountInToolbar

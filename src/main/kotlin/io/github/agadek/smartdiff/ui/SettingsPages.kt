@@ -313,7 +313,7 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
         row {
             toggle("Count the outline's changes in the toolbar")
                 .bindSelected(settings::outlineCountInToolbar)
-                .comment("In the SMART Diff viewer, the toolbar counts the changes the outline lists, and its up and down arrows step through them as \"Next Change\" does.")
+                .comment("In the SMART Diff viewer, the toolbar counts the changes the outline lists, with the line blocks in grey after them.")
         }
         // settings/01 R48, outline/31 R1.
         row {

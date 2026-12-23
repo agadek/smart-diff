@@ -5,7 +5,6 @@ import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.requests.DiffRequest
 import com.intellij.diff.tools.simple.SimpleDiffChange
 import com.intellij.diff.tools.simple.SimpleDiffViewer
-import com.intellij.diff.tools.util.PrevNextDifferenceIterable
 import com.intellij.diff.tools.util.base.HighlightPolicy
 import com.intellij.diff.util.Side
 import com.intellij.openapi.util.IconLoader
@@ -123,10 +122,6 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         val count = OutlineController.of(this)?.toolbarCount() ?: return super.getStatusTextMessage()
         return count.label(diffChanges.count { !it.isSkipped && !it.isExcluded })
     }
-
-    /** The toolbar's up and down arrows step through the outline's changes while it counts them (outline/46 R3). */
-    override fun getDifferenceIterable(): PrevNextDifferenceIterable? =
-        super.getDifferenceIterable()?.let { native -> OutlineStepping({ OutlineController.of(this) }, native) }
 
     /** Updates the toolbar's count after the outline or its reviewed marks changed (outline/46 R4). */
     internal fun outlineChanged() = statusPanel.update()

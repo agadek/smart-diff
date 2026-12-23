@@ -533,8 +533,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    // outline/46-toolbar-count R2, R3, R4, R5; settings/01 R60
-    fun `test outline 46 the SMART Diff viewer's toolbar counts and steps through the outline's changes`() {
+    // outline/46-toolbar-count R2, R3, R4; settings/01 R60
+    fun `test outline 46 the SMART Diff viewer's toolbar counts the outline's changes`() {
         val diffSettings = DiffSettings.getSettings()
         val savedOrder = diffSettings.diffToolsOrder
         try {
@@ -556,21 +556,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             outline.markSelected(true)
             val reviewed = outline.reviewed.markable.count { it in outline.reviewed.reviewed }
             assertTrue("a change is marked", reviewed > 0)
-            assertTrue("R4: marking a change updates the count", viewer.statusText()!!.contains("$reviewed/$changes reviewed"))
-
-            val rows = outline.panel.changeRows().filter { it.isChange }
-            outline.panel.selectRow(rows[0].item)
-            val arrows = viewer.differenceIterable!!
-            assertEquals("R3: the arrows know where the outline's changes are", rows.size > 1, arrows.canGoNext())
-            if (rows.size > 1) {
-                arrows.goNext()
-                assertSame("R3: the down arrow selects the next change row", rows[1].item, outline.panel.selectedItem())
-            }
+            assertTrue("R3: marking a change updates the count", viewer.statusText()!!.contains("$reviewed/$changes reviewed"))
 
             settings.outlineCountInToolbar = false
             ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
-            assertTrue("R5: with the setting off the toolbar counts the differences", viewer.statusText()!!.contains("2"))
-            assertFalse("R5: with the setting off it does not count the outline's changes", viewer.statusText()!!.contains("change"))
+            assertTrue("R4: with the setting off the toolbar counts the differences", viewer.statusText()!!.contains("2"))
+            assertFalse("R4: with the setting off it does not count the outline's changes", viewer.statusText()!!.contains("change"))
         } finally {
             settings.outlineCountInToolbar = true
             diffSettings.diffToolsOrder = savedOrder
