@@ -105,6 +105,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
         /** Run the review actions with single keys while the outline has the focus (outline/31 R1, settings/01 R48). */
         var singleKeyReview: Boolean = true
+
+        /** Show the review keys and shortcuts in the outline's status line (outline/35 R1, settings/01 R49). */
+        var showKeyHints: Boolean = true
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
         var markMovedCode: Boolean = true
 
@@ -317,6 +320,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var singleKeyReview: Boolean
         get() = current.singleKeyReview
         set(value) = update { singleKeyReview = value }
+
+    /** Whether the outline's status line shows the review keys and shortcuts; a display setting (outline/35 R1, R7). */
+    var showKeyHints: Boolean
+        get() = current.showKeyHints
+        set(value) = update { showKeyHints = value }
     /** Whether the editors show moved-code markers (outline/13 R1). Display-only: no new comparison (R12). */
     var markMovedCode: Boolean
         get() = current.markMovedCode
@@ -525,6 +533,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.onlyReviewLater = old.onlyReviewLater
             it.showReviewButtons = old.showReviewButtons
             it.singleKeyReview = old.singleKeyReview
+            it.showKeyHints = old.showKeyHints
             it.markMovedCode = old.markMovedCode
             it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.linkCrossFileMoves = old.linkCrossFileMoves

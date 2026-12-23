@@ -303,6 +303,12 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::singleKeyReview)
                 .comment("While the outline has the focus, Shift+Space, J, K, L, C, N and E run the review actions; ? lists them.")
         }
+        // settings/01 R49, outline/35 R1.
+        row {
+            toggle("Show key hints at the bottom of the outline")
+                .bindSelected(settings::showKeyHints)
+                .comment("The review keys or shortcuts at the bottom of the outline. \"Show Key Hints\" in the outline's More menu, or a right-click on the line, switches them too.")
+        }.enabledIf(reviewNavigation.selected)
         // settings/01 R43, outline/26 R1.
         row {
             toggle("Show review buttons on changes")
