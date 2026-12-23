@@ -8,7 +8,7 @@ Status: implemented, 2026-12-23
 
 ### When to minimize
 
-`OutlineController.start` watches the splitter that holds the editors and the outline. The first time the splitter has a width while it is on screen, from a resize or from being shown, the controller calls `diffShown(width)` and stops watching (R2). A diff that never shows, such as one in a headless test, is never minimized for its width.
+`OutlineController.start` watches the splitter that holds the editors and the outline. The first time the splitter has a width while it is on screen, from a resize, from being shown, or already when the controller starts, the controller calls `diffShown(width)` and stops watching (R2). A diff that never shows, such as one in a headless test, is never minimized for its width.
 
 `diffShown` minimizes only when the setting is on, the outline is visible and open, the diff was not opened to show a row, the window has not kept the outline open (R4), and the width is above 0 and below `JBUI.scale(1600)` (R2, R3, R8). It sets `isMinimised` and `isMinimisedForWidth` without writing `outlineMinimised`, so the remembered state stays as it was (R5).
 
@@ -20,7 +20,7 @@ Status: implemented, 2026-12-23
 
 ### The strip's number
 
-`OutlineStrip.show(detail, count)` sets the restore button's text to the count, below the icon in the small font, `99+` above 99 (R6). `OutlineController.stripCount` counts `OutlineModel.markableNodes` that are not in the reviewed set, for an analyzed or partial result only. The strip is updated with every state the outline shows, so a mark, which rebuilds from the kept result, updates it without a new comparison (R7).
+`OutlineStrip.show(detail, count)` sets the restore button's text to the count, below the icon in the small font, `99+` above 99 (R6). While the outline is minimised, `OutlineController.stripCount` counts `OutlineModel.markableNodes` that are not in the reviewed set, for an analyzed or partial result only. The strip is updated with every state the outline shows, so a mark, which rebuilds from the kept result, updates it without a new comparison (R7).
 
 ## Tests
 

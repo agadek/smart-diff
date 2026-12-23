@@ -604,6 +604,8 @@ class OutlineController internal constructor(
         shownListener = HierarchyListener { if (it.changeFlags and HierarchyEvent.SHOWING_CHANGED.toLong() != 0L) check() }
         splitter.addComponentListener(resized)
         splitter.addHierarchyListener(shownListener)
+        // A splitter that already shows with a width gets no event to decide on.
+        check()
     }
 
     /**
@@ -1587,6 +1589,8 @@ class OutlineController internal constructor(
      * without an analyzed result or with nothing left (outline/38 R6).
      */
     private fun stripCount(state: OutlineState): Int? {
+        // Counted only while the strip shows; applyVisibility updates it when the outline is minimised later.
+        if (!isMinimised) return null
         val shown = state as? OutlineState.Shown ?: return null
         if (shown.result.status != Status.ANALYZED && shown.result.status != Status.PARTIAL) return null
         val request = shownRequest ?: return null
