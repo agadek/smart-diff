@@ -12,7 +12,7 @@ This feature replaces outline/36's mechanism rather than adding a second one: `Q
 
 The stored field stays `SettingsState.quietChangesInCode` (default `true`), so the value saved by outline/36's checkbox carries over without a migration step (R1); its accessor is renamed `colorChangesByKind`. A new field `wordHighlightContrast: Int = 10` is read through a clamp to 0..40, so a hand-edited value out of range can't break drawing (R2). Both are display-only: no new comparison.
 
-On the "In the Code" page, the toggle "Color changes by kind" replaces "Show quiet changes in grey" in the same row ([settings/01](../settings/01-settings-page.md) R50). Under it, indented and `enabledIf` the toggle: a `spinner(0..40)` labelled "Word highlight contrast:" with the suffix "lightness points" (settings/01 R51), and an `ActionLink` "Change colors…" (settings/01 R52) that opens Settings | Editor | Color Scheme | SMART Diff with `ShowSettingsUtil.showSettingsDialog` and the page's configurable id, through an opener replaceable in tests as `OpenSmartDiffSettingsAction.settingsOpener` is.
+On the "In the Code" page, the toggle "Color changes by kind" replaces "Show quiet changes in grey" in the same row ([settings/01](../settings/01-settings-page.md) R54). Under it, indented and `enabledIf` the toggle: a `spinner(0..40)` labelled "Word highlight contrast:" with the suffix "lightness points" (settings/01 R55), and an `ActionLink` "Change colors…" (settings/01 R56) that opens Settings | Editor | Color Scheme | SMART Diff with `ShowSettingsUtil.showSettingsDialog` and the page's configurable id, through an opener replaceable in tests as `OpenSmartDiffSettingsAction.settingsOpener` is.
 
 Help texts (settings/02, settings/03):
 
