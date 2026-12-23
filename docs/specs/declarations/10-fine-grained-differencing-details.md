@@ -1,6 +1,6 @@
 # Fine-grained differencing: details
 
-Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17); R24 and R25 2026-11-30; R26 to R32 proposed, 2026-12-23
+Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17); R24 and R25 2026-11-30; R26 to R32 2026-12-23 (the validation of R32 in [VALIDATION.md](../../VALIDATION.md#2026-12-23-highlighted-runs-against-difftastic-and-gumtree))
 
 **Feature:** [Fine-grained differencing](10-fine-grained-differencing.md)
 

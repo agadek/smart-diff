@@ -37,6 +37,50 @@ The Tree-sitter languages have their own run, with the same list format and the 
 
 Its report is written to `build/reports/smartdiff-treesitter-validation/`.
 
+## 2026-12-23: highlighted runs against Difftastic and GumTree
+
+The validation of [declarations/10](specs/declarations/10-fine-grained-differencing.md) R32: the [2026-11-23 run](#2026-11-23-fine-grained-differencing-against-difftastic-and-gumtree) repeated with the *highlighted runs* of engine `smartdiff.declarations` **30**, which compare comments, strings, text blocks and docstrings word by word (R26 to R31). **R22 still passes:** no declaration of the run has an edit outside its highlighted runs.
+
+### Tools, corpus and command
+
+- Difftastic **0.72.0** and GumTree **4.1.0**, run as on 2026-11-23; GumTree has no Scala parser.
+- Corpus: the same 2026-11-04 pins and selection as on 2026-11-23 (the last 40, zio 80, non-merge commits touching `*.java *.kt *.scala *.py`, plus the 30 Python commits of [validation/fine-grained-python-commits.txt](validation/fine-grained-python-commits.txt)): 450 commits, 390 of them with measured declarations.
+- `./gradlew fineGrainedBaselines -Psmartdiff.fineGrained.corpus=<list>`; it ran in 10.5 minutes.
+- The own-text check now leaves out a comment line's leading `*` as whitespace, since R28 compares comments that way, but only inside block comments: a `*` that starts a line of code, such as Kotlin's spread operator, still counts.
+
+### Results
+
+1540 modified files with **3552** declarations (3546 on 2026-11-23; the engine's newer versions pair a few more). Shares are medians over declarations, as before; the native, Difftastic and GumTree columns barely move, so the change is ours.
+
+| Language | Files | Declarations | Ours (2026-11-23 → now) | Native | Difftastic | GumTree | Missed > 0 | Ours > every baseline | Text outside runs differs |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Java | 349 | 770 | 10.3% → **8.0%** | 7.9% | 10.3% | 9.4% | 239 | 5 | 0 |
+| Kotlin | 552 | 1593 | 3.0% → **0.8%** | 1.3% | 2.6% | 7.8% | 611 | 193 | 0 |
+| Scala 2 | 412 | 743 | 3.7% → **2.9%** | 2.9% | 3.8% | not supported | 250 | 64 | 0 |
+| Scala 3 | 185 | 382 | 7.9% → **4.0%** | 3.9% | 8.9% | not supported | 180 | 8 | 0 |
+| Python | 42 | 64 | 16.0% → **5.6%** | 4.3% | 16.0% | 36.6% | 33 | 2 | 0 |
+
+- The median share falls in every language; Python's falls to a third, Kotlin's below the native viewer's, and Java's to 0.1 points above the native viewer's 7.9%.
+- *Missed* (characters every available baseline marks and the highlighted runs do not) rises, as expected when runs narrow: Difftastic and GumTree mark a changed comment or string whole. The last column is the check that settles R22 for every declaration.
+- A first run of this validation found 4 Kotlin declarations whose text outside the runs differed. Three were an engine fault: the word split read every `*` after a line break as a comment leader, so KDoc emphasis at the start of a line counted as whitespace (moshi `fb33dde3a8` `AvlBuilder`, Exposed `203419a22e` `batchInsert` twice). The fourth was the check's own fault: it dropped the `*` of a spread argument at the start of a line (moshi `fb33dde3a8` `COMMON_SUPPRESS`). With both fixed, the table above has none.
+- Difftastic fell back to a line diff for the same 33 files as on 2026-11-23.
+
+### Analysis time (R29, criterion A6)
+
+The median, over three alternating runs, of the analysis time of each language's files with the word comparison of R26 on and off:
+
+| Language | On | Off | Growth |
+| --- | --- | --- | --- |
+| Java | 6051 ms | 5943 ms | +1.8% |
+| Kotlin | 5695 ms | 5567 ms | +2.3% |
+| Scala 2 | 22081 ms | 21950 ms | +0.6% |
+| Scala 3 | 8856 ms | 8781 ms | +0.9% |
+| Python | 671 ms | 663 ms | +1.2% |
+
+### What it changed
+
+The engine fix to comment leaders (declarations/10 R28) and the fix to the own-text check, both with tests.
+
 ## 2026-12-21: the last three relationship recall misses
 
 The [roadmap's relationship recall item](ROADMAP.md#relationship-recall) recovers the three misses left by the [2026-11-28 run](#2026-11-28-short-extraction-helpers-and-label-fixes). The engine is `smartdiff.declarations` **29**, with three rules:
