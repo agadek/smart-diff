@@ -55,13 +55,23 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         private set
 
     /**
-     * Fades the changes on [lines] and highlights [runs] from now on, comparing the sides again if that changes
-     * anything. Every caller that clears the hidden lines clears the runs too (declarations/10 R16).
+     * The lines whose changes are drawn in grey (outline/36 R2). Read by the comparison on a pooled thread; replaced on
+     * the event dispatch thread.
      */
-    fun hide(lines: HiddenLines, runs: ChangedRuns = ChangedRuns.NONE) {
-        if (lines == hiddenLines && runs == changedRuns) return
+    @Volatile
+    var quietLines: QuietLines = QuietLines.NONE
+        private set
+
+    /**
+     * Fades the changes on [lines], highlights [runs] and draws the changes on [quiet] in grey from now on, comparing
+     * the sides again if that changes anything. Every caller that clears the hidden lines clears the runs and the quiet
+     * lines too (declarations/10 R16, outline/36 R8).
+     */
+    fun hide(lines: HiddenLines, runs: ChangedRuns = ChangedRuns.NONE, quiet: QuietLines = QuietLines.NONE) {
+        if (lines == hiddenLines && runs == changedRuns && quiet == quietLines) return
         hiddenLines = lines
         changedRuns = runs
+        quietLines = quiet
         rediff()
     }
 
@@ -72,12 +82,14 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     fun forgetHidden() {
         hiddenLines = HiddenLines.NONE
         changedRuns = ChangedRuns.NONE
+        quietLines = QuietLines.NONE
     }
 
     override fun apply(changes: List<SimpleDiffChange>?, isContentsEqual: Boolean): Runnable {
         val lines = hiddenLines
         val runs = changedRuns.takeIf { highlightsByWord() } ?: ChangedRuns.NONE
-        if (changes == null || (lines.isEmpty && runs.isEmpty)) return super.apply(changes, isContentsEqual)
+        val quiet = quietLines
+        if (changes == null || (lines.isEmpty && runs.isEmpty && quiet.isEmpty)) return super.apply(changes, isContentsEqual)
         val filtered = changes.map { change ->
             val hidden = lines.covers(
                 change.getStartLine(Side.LEFT), change.getEndLine(Side.LEFT),
@@ -88,8 +100,16 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
             // map, for example after the document changed, keeps the native one.
             val fragment = runs.fragment(change.fragment) ?: change.fragment
             val skipped = change.isSkipped || hidden
-            if (fragment === change.fragment && skipped == change.isSkipped) change
-            else SimpleDiffChange(change.index, fragment, change.isExcluded, skipped)
+            // outline/36 R3 to R6: a quiet change keeps its lines, index and actions and is drawn grey, unless it is faded.
+            val grey = !skipped && quiet.covers(
+                change.getStartLine(Side.LEFT), change.getEndLine(Side.LEFT),
+                change.getStartLine(Side.RIGHT), change.getEndLine(Side.RIGHT),
+            )
+            when {
+                grey -> QuietDiffChange(change.index, fragment, change.isExcluded, skipped)
+                fragment === change.fragment && skipped == change.isSkipped -> change
+                else -> SimpleDiffChange(change.index, fragment, change.isExcluded, skipped)
+            }
         }
         return super.apply(filtered, isContentsEqual)
     }
