@@ -83,6 +83,14 @@ class HighlightedRunsTest {
         assertEquals(listOf("*" to null), highlighted("// a * b\nx();", "// a b\nx();"))
     }
 
+    // declarations/10-fine-grained-differencing R27, R28
+    @Test
+    fun `a no-break space is whitespace`() {
+        assertEquals(emptyList<Pair<String?, String?>>(), highlighted("// a\u00A0b\nx();", "// a b\nx();"))
+        assertEquals(emptyList<Pair<String?, String?>>(), highlighted("// a\u202Fb\u2007c\nx();", "// a b c\nx();"))
+        assertEquals(listOf("\u00A0" to " "), highlighted("s = \"a\u00A0b\";", "s = \"a b\";"))
+    }
+
     // declarations/10-fine-grained-differencing R28
     @Test
     fun `only the first star of a comment line is its leader`() {

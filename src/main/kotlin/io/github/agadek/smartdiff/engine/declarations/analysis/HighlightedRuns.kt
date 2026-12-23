@@ -149,9 +149,9 @@ internal object HighlightedRuns {
                     kind = TokenKind.OTHER
                     type = WORD
                 }
-                Character.isWhitespace(codePoint) -> {
+                isSpace(codePoint) -> {
                     while (true) {
-                        while (j < text.length && Character.isWhitespace(text.codePointAt(j))) j += Character.charCount(text.codePointAt(j))
+                        while (j < text.length && isSpace(text.codePointAt(j))) j += Character.charCount(text.codePointAt(j))
                         // A comment line's leader is the one `*` after a line break and its indentation; a second `*`,
                         // such as KDoc emphasis at the start of the line, is a word (R28).
                         val stretch = text.substring(i, j)
@@ -175,6 +175,9 @@ internal object HighlightedRuns {
         }
         return words
     }
+
+    /** Unicode whitespace, no-break spaces included (R27). */
+    private fun isSpace(codePoint: Int): Boolean = Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)
 
     private fun isWordCharacter(codePoint: Int): Boolean = codePoint == '_'.code || Character.isLetterOrDigit(codePoint) ||
         Character.getType(codePoint).let { it == Character.NON_SPACING_MARK.toInt() || it == Character.COMBINING_SPACING_MARK.toInt() }
@@ -200,10 +203,10 @@ internal object HighlightedRuns {
     private fun trimSide(range: TextRange, tokens: List<Pair<Token, TextRange>>, indentation: Boolean, source: Source?): List<TextRange> {
         val covered = covered(tokens, range)
         // An empty token, such as Python's STATEMENT_BREAK, is no edge of the run's text.
-        val isSpace = { index: Int -> tokens[index].first.kind == TokenKind.WHITESPACE || tokens[index].second.length == 0 }
-        val first = covered.indexOfFirst { !isSpace(it) }
+        val isEdgeSpace = { index: Int -> tokens[index].first.kind == TokenKind.WHITESPACE || tokens[index].second.length == 0 }
+        val first = covered.indexOfFirst { !isEdgeSpace(it) }
         if (first < 0) return listOf(range)
-        val last = covered.indexOfLast { !isSpace(it) }
+        val last = covered.indexOfLast { !isEdgeSpace(it) }
         val core = TextRange(tokens[covered[first]].second.start, tokens[covered[last]].second.end)
         if (!indentation) return listOf(core)
         val pieces = mutableListOf<TextRange>()
