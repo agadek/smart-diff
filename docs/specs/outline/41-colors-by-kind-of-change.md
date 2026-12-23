@@ -79,7 +79,7 @@ Status: proposed, 2026-12-23
 
 ## References
 
-- [Details: design and tests](39-colors-by-kind-of-change-details.md)
+- [Details: design and tests](41-colors-by-kind-of-change-details.md)
 - [Quiet changes in the code](36-quiet-changes-in-code.md), whose grey this replaces
 - [SMART Diff viewer](04-smart-diff-viewer.md), [label legend](20-label-legend.md), [compact outline header](15-compact-outline-header.md), [fine-grained differencing](../declarations/10-fine-grained-differencing.md)
 - [Settings page](../settings/01-settings-page.md) R50, R51, R52
