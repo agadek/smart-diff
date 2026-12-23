@@ -84,6 +84,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
         /** Draw the changes of foldable declarations in grey in the SMART Diff viewer (outline/36 R1, settings/01 R50). */
         var quietChangesInCode: Boolean = true
+        /** Draw reviewed declarations faded in the diff editors (outline/37 R1, settings/01 R51). */
+        var fadeReviewedCode: Boolean = true
 
         /** Mark outline rows with review threads in a pull or merge request diff (outline/28 R1, settings/01 R44). */
         var reviewCommentMarks: Boolean = true
@@ -364,6 +366,10 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var quietChangesInCode: Boolean
         get() = current.quietChangesInCode
         set(value) = update { quietChangesInCode = value }
+    /** Whether reviewed declarations are faded in the diff editors (outline/37 R1). Display-only: no new comparison (R8). */
+    var fadeReviewedCode: Boolean
+        get() = current.fadeReviewedCode
+        set(value) = update { fadeReviewedCode = value }
 
     /** Whether rows with review threads get a comment mark in a review diff (outline/28 R1). Display-only: no new comparison (R18). */
     var reviewCommentMarks: Boolean
@@ -541,6 +547,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.labelsInCode = old.labelsInCode
             it.foldQuietDeclarations = old.foldQuietDeclarations
             it.quietChangesInCode = old.quietChangesInCode
+            it.fadeReviewedCode = old.fadeReviewedCode
             it.reviewCommentMarks = old.reviewCommentMarks
             it.reviewThreadDetails = old.reviewThreadDetails
             it.markRefactoringOnlyCommits = old.markRefactoringOnlyCommits

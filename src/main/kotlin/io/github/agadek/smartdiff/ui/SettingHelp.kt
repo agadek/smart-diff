@@ -138,6 +138,10 @@ object SettingHelp {
             on = "In the SMART Diff viewer, the changes of a declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, and of a block of imports whose change only adds, removes or reorders imports, are drawn in grey in both editors, between them and on the scrollbar. Changed, added and removed code keeps the diff colours. A change type the outline's filter hides is still faded.",
             off = "The SMART Diff viewer draws every change in the diff colours, as before this feature.",
         ),
+        "Fade reviewed code in the editors" to ToggleHelp(
+            on = "A declaration marked reviewed in the outline, or a class whose changes are all reviewed, is drawn in grey text in both editors of the diff, with a check mark in the gutter at its first line. Its diff colours stay, and it comes back in full colour once its mark is dropped.",
+            off = "Reviewed declarations look the same as the others in the editors, as before this feature. The outline still shows their check marks.",
+        ),
         "Show review buttons on changes" to ToggleHelp(
             on = "While the pointer is over a change in the outline, the row shows a Mark as Reviewed button and a Review Later button at its right edge. A flag for later is shown as `review later`, and \"Show Only Review Later\" in the outline's filter menu shows only flagged changes.",
             off = "Rows show no buttons, as before this feature. Space, the context menu and the filter menu still mark and flag changes.",
