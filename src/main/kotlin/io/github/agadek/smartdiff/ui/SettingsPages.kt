@@ -256,6 +256,12 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::quietChangesInCode)
                 .comment("In the SMART Diff viewer, a declaration that was only moved, reformatted, renamed or changed in comments is drawn in grey instead of the diff colours.")
         }
+        // settings/01 R51, outline/37 R1.
+        row {
+            toggle("Fade reviewed code in the editors")
+                .bindSelected(settings::fadeReviewedCode)
+                .comment("A declaration marked reviewed in the outline is drawn in grey text with a check mark in the gutter, in both editors of the diff.")
+        }
         lateinit var markMovedCode: Cell<JBCheckBox>
         row {
             markMovedCode = toggle("Mark moved code in the editors")
