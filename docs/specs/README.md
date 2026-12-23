@@ -136,8 +136,9 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [33 A shorter outline context menu](outline/33-shorter-outline-context-menu.md) | implemented, 2026-12-22 |
 | [34 Consistent action names](outline/34-consistent-action-names.md) | implemented, 2026-12-22 |
 | [35 Hide and show the key hints](outline/35-key-hints-toggle.md) | implemented, 2026-12-23 |
-| [36 Quiet changes in the code](outline/36-quiet-changes-in-code.md) | implemented, 2026-12-23 |
+| [36 Quiet changes in the code](outline/36-quiet-changes-in-code.md) | implemented, 2026-12-23; to be replaced by 41 |
 | [37 Reviewed code fades in the editors](outline/37-reviewed-code-fades.md) | implemented, 2026-12-23 |
+| [41 Colors by kind of change](outline/41-colors-by-kind-of-change.md) | proposed, 2026-12-23 |
 | [44 A calmer divider](outline/44-calmer-divider.md) | implemented, 2026-12-23 |
 
 ## Changes tree
