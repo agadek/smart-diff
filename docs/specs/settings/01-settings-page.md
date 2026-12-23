@@ -57,8 +57,11 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R47** "Show changes inside quiet declarations", right after "Show old and new signature" (R39) in the "Interface" group, is on by default ([outline/30](../outline/30-changes-inside-quiet-declarations.md)).
 - **R48** "Single-key review shortcuts in the outline", on the "Review" page right after "Continue review navigation in the next file" (R37) and not indented, is on by default ([outline/31](../outline/31-outline-review-keys.md)).
 - **R49** "Show key hints at the bottom of the outline", on the "Review" page right after "Single-key review shortcuts in the outline" (R48), is on by default and can be changed only while "Review navigation in the outline" is on ([outline/35](../outline/35-key-hints-toggle.md)).
-- **R50** "Show quiet changes in grey", on the "In the Code" page right after "Fold quiet declarations in the code" (R42), is on by default ([outline/36](../outline/36-quiet-changes-in-code.md)).
-- **R51** "Fade reviewed code in the editors", on the "In the Code" page after "Show quiet changes in grey" (R50), is on by default ([outline/37](../outline/37-reviewed-code-fades.md)).
+- **R50** *(retired)* "Show quiet changes in grey" ([outline/36](../outline/36-quiet-changes-in-code.md)) is replaced by "Color changes by kind" (R54).
+- **R51** "Fade reviewed code in the editors", on the "In the Code" page after "Color changes by kind" and the rows indented under it (R54 to R56), is on by default ([outline/37](../outline/37-reviewed-code-fades.md)).
+- **R54** "Color changes by kind", on the "In the Code" page right after "Fold quiet declarations in the code" (R42), is on by default and keeps the stored value of "Show quiet changes in grey", which it replaces ([outline/41](../outline/41-colors-by-kind-of-change.md)).
+- **R55** "Word highlight contrast", indented under "Color changes by kind" and enabled only while it is on, is a number from 0 to 40, 10 by default ([outline/41](../outline/41-colors-by-kind-of-change.md)).
+- **R56** Under "Word highlight contrast", the link "Change colors…" opens Settings | Editor | Color Scheme | SMART Diff ([outline/41](../outline/41-colors-by-kind-of-change.md)).
 - **R60** "Count the outline's changes in the toolbar", on the "Review" page right after the settings indented under "Review navigation in the outline" (R30), is on by default ([outline/46](../outline/46-toolbar-count.md)).
 
 ## References
@@ -88,8 +91,9 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [Changes inside quiet declarations](../outline/30-changes-inside-quiet-declarations.md) (R47)
 - [Review keys in the outline](../outline/31-outline-review-keys.md) (R48)
 - [Hide and show the key hints](../outline/35-key-hints-toggle.md) (R49)
-- [Quiet changes in the code](../outline/36-quiet-changes-in-code.md) (R50)
+- [Quiet changes in the code](../outline/36-quiet-changes-in-code.md) (R50, retired for outline/41)
 - [Reviewed code fades in the editors](../outline/37-reviewed-code-fades.md) (R51)
+- [Colors by kind of change](../outline/41-colors-by-kind-of-change.md) (R54, R55, R56)
 - [One count in the toolbar](../outline/46-toolbar-count.md) (R60)
 - [Extractions across files](../relationships/10-extractions-across-files.md) (R38)
 - [Settings pages](04-settings-pages.md): the child pages that hold these settings
