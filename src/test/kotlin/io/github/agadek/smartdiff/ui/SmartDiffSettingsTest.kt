@@ -325,6 +325,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.quietChangesInCode)
     }
 
+    // outline/47-side-titles R1; settings/01-settings-page R61
+    fun `test outline 47 R1 labelling the sides Before and After is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.sideTitleTags)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.sideTitleTags = false
+
+        assertFalse(settings.state.sideTitleTags)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.sideTitleTags)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { sideTitleTags = false })
+        assertFalse("a stored false value is read back", settings.sideTitleTags)
+    }
+
     // changes-tree/12-refactoring-only-commits R18; settings/01-settings-page R45
     fun `test changes-tree 12 R18 marking refactoring-only commits is on by default and rebuilds the trees`() {
         settings.loadState(SmartDiffSettings.SettingsState())

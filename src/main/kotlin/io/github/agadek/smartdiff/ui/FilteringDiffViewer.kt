@@ -9,6 +9,7 @@ import com.intellij.diff.tools.util.base.HighlightPolicy
 import com.intellij.diff.util.Side
 import com.intellij.openapi.util.IconLoader
 import javax.swing.Icon
+import javax.swing.JComponent
 
 /**
  * The "Side-by-side viewer (SMART Diff)" in the diff's viewer list (technical specification §10): IntelliJ's own
@@ -113,6 +114,9 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         }
         return super.apply(filtered, isContentsEqual)
     }
+
+    /** The side titles, after a "Before" and an "After" tag while the setting is on (outline/47 R2). */
+    override fun createTitles(): List<JComponent?> = SideTitles.tag(super.createTitles())
 
     /**
      * Whether the viewer highlights words or characters; any other policy is left as the native viewer shows it

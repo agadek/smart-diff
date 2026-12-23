@@ -73,6 +73,10 @@ object SettingHelp {
             on = "Moved declarations are marked in the gutter and on the scrollbar of both editors while the outline shows the result.",
             off = "The editors show no moved-code or relationship markers in the gutter or on the scrollbar, as without this feature.",
         ),
+        "Label the sides Before and After" to ToggleHelp(
+            on = "In the SMART Diff viewer, the titles above the code start with \"Before\" on the left and \"After\" on the right, so it is clear which side is the old code.",
+            off = "The titles above the code are the platform's own, as in the native diff.",
+        ),
         "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
             on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",
