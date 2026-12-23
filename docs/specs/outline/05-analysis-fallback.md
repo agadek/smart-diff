@@ -22,8 +22,8 @@ Status: implemented, 2026-11-04; R13 to R16 implemented, 2026-12-23
 - **R12** A comparison the engine reports as unsupported shows `Not supported` with the reason, and no outline rows.
 - **R13** Under a `Too large to analyze` message, or an `Analysis failed` message whose reason is a timeout, the outline shows two links: "Analyze This File Anyway", which compares the file again with each limit ten times higher, for this diff window only and without changing the settings, and "Change Limits…", which opens the "Analysis" settings page.
 - **R14** Once "Analyze This File Anyway" was used in a diff window, a file that is still over the raised limits shows only "Change Limits…".
-- **R15** Under any other `Analysis failed` message, except one whose reason is that a side could not be parsed, the outline shows a "Report a Problem" link that opens a new issue on the plugin's GitHub repository with the reason, the engine, the language, the IDE and the plugin version filled in, and never any of the file's text.
-- **R16** Sizes and limits in a reason are written with thousands separators, such as `file has 1,200,000 characters, the limit is 1,048,576`.
+- **R15** Under any other `Analysis failed` message, except one whose reason is that a side could not be parsed, the outline shows a "Report a Problem" link that opens a new issue on the plugin's GitHub repository with the reason as the message shows it, on one line and at most 300 characters, the engine, the language, the IDE and the plugin version filled in, and none of the file's text otherwise.
+- **R16** Sizes, limits and timeouts in a reason are written with thousands separators, such as `file has 1,200,000 characters, the limit is 1,048,576` or `timed out after 10,000 ms`.
 
 ## Out of scope
 

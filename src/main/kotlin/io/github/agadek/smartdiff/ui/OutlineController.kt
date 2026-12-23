@@ -640,7 +640,6 @@ class OutlineController internal constructor(
 
     fun selection(): EngineSelection = EngineRegistry.getInstance(project).select(languageId)
 
-    /** Cancels any running comparison and starts a new one from the current documents, if the outline is shown. */
     /** The file's language as the IDE names it, such as `Java`. */
     internal fun languageName(): String =
         Language.findLanguageByID(languageId)?.displayName ?: EngineLanguage.displayName(languageId) ?: languageId
@@ -656,6 +655,7 @@ class OutlineController internal constructor(
         refresh()
     }
 
+    /** Cancels any running comparison and starts a new one from the current documents, if the outline is shown. */
     fun refresh() {
         cancel()
         if (disposed || !isOutlineVisible) return

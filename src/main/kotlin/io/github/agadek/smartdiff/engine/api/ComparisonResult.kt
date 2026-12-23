@@ -42,7 +42,7 @@ data class ComparisonResult(
 
         /** A failed result for a comparison over its time limit, with the reason the outline and Changes tree show. */
         fun timedOut(engine: ComparisonEngine, timeoutMillis: Long): ComparisonResult =
-            failed(engine, "$TIMEOUT_REASON after $timeoutMillis ms")
+            failed(engine, "$TIMEOUT_REASON after ${grouped(timeoutMillis)} ms")
 
         /**
          * A failed result for a comparison whose engine threw; [detail] is the exception's message or error. The reason

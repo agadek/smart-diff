@@ -1,5 +1,8 @@
 package io.github.agadek.smartdiff.ui
 
+import io.github.agadek.smartdiff.engine.api.Cancellation
+import io.github.agadek.smartdiff.engine.api.ComparisonEngine
+import io.github.agadek.smartdiff.engine.api.ComparisonRequest
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.Status
@@ -12,12 +15,33 @@ import java.net.URLDecoder
 
 class FallbackReportTest {
 
+    private object TimeoutEngine : ComparisonEngine {
+        override val id = EngineId("e")
+        override val displayName = "e"
+        override val version = "1"
+        override fun supports(languageId: String) = true
+        override fun compare(request: ComparisonRequest, cancellation: Cancellation): ComparisonResult = error("not compared")
+    }
+
     @Test
     fun `outline 05 R16 limits and sizes are written with thousands separators`() {
         // outline/05-analysis-fallback R16
         assertEquals("1,200,000", grouped(1_200_000))
         assertEquals("1,048,576", grouped(1024 * 1024))
         assertEquals("10", grouped(10))
+        assertEquals("a timeout is grouped too", "timed out after 10,000 ms", ComparisonResult.timedOut(TimeoutEngine, 10_000).fallbackReason)
+    }
+
+    @Test
+    fun `outline 05 R15 a long multi-line reason is one line of at most 300 characters`() {
+        // outline/05-analysis-fallback R15
+        val reason = "engine x failed: unexpected token\n" + "    val secret = 1\n".repeat(40)
+        val result = ComparisonResult(EngineId("e"), "1", Status.FAILED, fallbackReason = reason)
+        val line = FallbackReport.body(result, "Kotlin", null, null).lines().single { it.startsWith("- Reason: ") }.removePrefix("- Reason: ")
+        assertEquals(FallbackReport.REASON_LIMIT, line.length)
+        assertTrue(line, line.startsWith("engine x failed: unexpected token val secret = 1"))
+        assertTrue(line.endsWith("…"))
+        assertEquals("a short reason is kept", "timed out", FallbackReport.oneLine("timed out"))
     }
 
     @Test

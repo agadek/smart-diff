@@ -38,9 +38,9 @@ The messages are one line, centered in the outline panel. The native diff is nev
 
 "Change Limits…" calls `limitsOpener`, which opens `AnalysisSettingsPage` with `ShowSettingsUtil` (a test seam, as `OpenSmartDiffSettingsAction.settingsOpener` is).
 
-"Report a Problem" calls `browser` with `FallbackReport.url`: `https://github.com/agadek/smart-diff/issues/new` with a URL-encoded title, `Analysis failed for a <language> file`, and a body listing the reason, the engine id and version, the language, `ApplicationInfo`'s full name and build, and the plugin's version read from its own `META-INF/plugin.xml`, since the platform's lookups by id or class are internal API. The request's texts are never read (R15).
+"Report a Problem" calls `browser` with `FallbackReport.url`: `https://github.com/agadek/smart-diff/issues/new` with a URL-encoded title, `Analysis failed for a <language> file`, and a body listing the reason, the engine id and version, the language, `ApplicationInfo`'s full name and build, and the plugin's version read from its own `META-INF/plugin.xml`, since the platform's lookups by id or class are internal API. The request's texts are never read. An engine that threw gives the reason `engine X failed: <message>`, and an exception message can quote source text, so `FallbackReport.oneLine` joins the reason's lines with spaces and cuts it to `REASON_LIMIT` (300) characters, ending in `…`; the report carries that and none of the file's text otherwise (R15).
 
-`grouped` in `SafeComparison.kt` formats a number with `%,d` in `Locale.ROOT`, so the reason reads the same in every locale; `compareSafely` and `DeclarationAnalysis` use it for their `TOO_LARGE` reasons (R16).
+`grouped` in `SafeComparison.kt` formats a number with `%,d` in `Locale.ROOT`, so the reason reads the same in every locale; `compareSafely` and `DeclarationAnalysis` use it for their `TOO_LARGE` reasons, and a `Long` overload groups the milliseconds of `ComparisonResult.timedOut` and the merge outline's `timed out after … ms` reason (R16).
 
 ### Failure behavior
 
@@ -62,5 +62,5 @@ A comparison that is canceled by a timeout reaches the panel as `FAILED` with th
 | R12 | `OutlineIntegrationTest` `test an unsupported result shows not supported with the reason`: `Not supported`, the reason, and no outline rows |
 | R13 | `OutlineIntegrationTest` `test outline 05 R13 R14 a file over the limits can be analyzed anyway once`: both links, Change Limits… calls the opener, Analyze This File Anyway shows the rows and leaves the stored limits; `test a comparison over the time limit is canceled and shown as failed` checks the links after a timeout |
 | R14 | `OutlineIntegrationTest` `test outline 05 R14 a file still too large offers only the settings`: the raised limit is in the reason and only Change Limits… is left |
-| R15 | `OutlineIntegrationTest` `test outline 05 R15 a failed analysis offers to report it without the code`: the link, the issue URL with the reason and language and without the code, and no link for a parse error; `FallbackReportTest` checks the body and the encoding |
-| R16 | `FallbackReportTest`: `1,200,000` and `1,048,576` |
+| R15 | `OutlineIntegrationTest` `test outline 05 R15 a failed analysis offers to report it without the code`: the link, the issue URL with the reason and language and without the code, and no link for a parse error; `FallbackReportTest` checks the body, the encoding and a long multi-line reason cut to one line of 300 characters |
+| R16 | `FallbackReportTest`: `1,200,000`, `1,048,576` and `timed out after 10,000 ms` |
