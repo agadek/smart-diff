@@ -535,6 +535,7 @@ class OutlineController internal constructor(
         panel.updateStatusLine()
         panel.quietRows = settings.quieterOutlineRows
         pollComments()
+        (viewer as? FilteringDiffViewer)?.outlineChanged()
         val newAnalysis = analysisSnapshot(settings)
         val newDisplay = displaySnapshot(settings)
         if (!isOutlineVisible) {
@@ -919,6 +920,25 @@ class OutlineController internal constructor(
 
     /** How many changes of the file are flagged for later (outline/26 R26). */
     private fun laterCount(): Int = reviewed.markable.count { it in reviewed.later }
+
+    /**
+     * The toolbar's count: how many changes the outline lists and how many of them are reviewed, counted as the summary
+     * counts them; null while the setting is off or the outline lists no change row (outline/46 R2, R5).
+     */
+    internal fun toolbarCount(): ToolbarCount? {
+        if (disposed || !SmartDiffSettings.getInstance().outlineCountInToolbar) return null
+        if (state !is OutlineState.Shown || !panel.hasChangeRows()) return null
+        val markable = reviewed.markable
+        if (markable.isEmpty()) return null
+        return ToolbarCount(markable.size, markable.count { it in reviewed.reviewed })
+    }
+
+    /** Whether "Next Change" or "Previous Change" has a change row to go to from the selection (outline/46 R3). */
+    internal fun canGoToChange(forward: Boolean): Boolean {
+        val rows = panel.changeRows()
+        val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
+        return (if (forward) ReviewNavigation.next(rows, from) else ReviewNavigation.previous(rows, from)) != null
+    }
 
     /** Selects the next or previous change row, as a click does (outline/16 R5, R6). */
     fun goToChange(forward: Boolean) {
@@ -1390,6 +1410,7 @@ class OutlineController internal constructor(
         }
         this.state = state
         panel.show(state)
+        (viewer as? FilteringDiffViewer)?.outlineChanged()
         strip.show(stripDetail(state))
         // A file whose outline shows no result stops a step from the file before (outline/21 R5).
         if (state !is OutlineState.Shown && state !is OutlineState.Loading) stopPendingStep()

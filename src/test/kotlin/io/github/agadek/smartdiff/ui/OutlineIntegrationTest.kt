@@ -533,6 +533,50 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/46-toolbar-count R2, R3, R4, R5; settings/01 R60
+    fun `test outline 46 the SMART Diff viewer's toolbar counts and steps through the outline's changes`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val shown = open(history(FORMATTED_OLD, FORMATTED_NEW, "Counter.java"))
+            val viewer = shown.viewer as FilteringDiffViewer
+            val outline = shown.awaitResult()
+            awaitChanges(viewer) { it.size == 2 }
+            val changes = outline.reviewed.markable.size
+            assertTrue("the outline lists changes", changes > 0)
+            val grey = ColorUtil.toHtmlColor(UIUtil.getContextHelpForeground())
+            assertEquals(
+                "R2: the outline's changes, then the line blocks in grey",
+                "<html>${ToolbarCount.plural(changes, "change")}&nbsp;&nbsp;<font color=\"$grey\">2 line blocks</font></html>",
+                viewer.statusText(),
+            )
+
+            outline.panel.selectRow(outline.panel.changeRows().first { it.isChange }.item)
+            outline.markSelected(true)
+            val reviewed = outline.reviewed.markable.count { it in outline.reviewed.reviewed }
+            assertTrue("a change is marked", reviewed > 0)
+            assertTrue("R4: marking a change updates the count", viewer.statusText()!!.contains("$reviewed/$changes reviewed"))
+
+            val rows = outline.panel.changeRows().filter { it.isChange }
+            outline.panel.selectRow(rows[0].item)
+            val arrows = viewer.differenceIterable!!
+            assertEquals("R3: the arrows know where the outline's changes are", rows.size > 1, arrows.canGoNext())
+            if (rows.size > 1) {
+                arrows.goNext()
+                assertSame("R3: the down arrow selects the next change row", rows[1].item, outline.panel.selectedItem())
+            }
+
+            settings.outlineCountInToolbar = false
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            assertTrue("R5: with the setting off the toolbar counts the differences", viewer.statusText()!!.contains("2"))
+            assertFalse("R5: with the setting off it does not count the outline's changes", viewer.statusText()!!.contains("change"))
+        } finally {
+            settings.outlineCountInToolbar = true
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
     // declarations/10-fine-grained-differencing R11, R12, R14, R15, R16, R18
     fun `test the SMART Diff viewer highlights changed runs in place of the native word highlights`() {
         val diffSettings = DiffSettings.getSettings()

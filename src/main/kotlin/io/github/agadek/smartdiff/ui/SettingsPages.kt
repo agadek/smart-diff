@@ -309,6 +309,12 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
                     .bindSelected(settings::reviewAcrossFiles)
             }.enabledIf(reviewNavigation.selected)
         }
+        // settings/01 R60, outline/46 R1.
+        row {
+            toggle("Count the outline's changes in the toolbar")
+                .bindSelected(settings::outlineCountInToolbar)
+                .comment("In the SMART Diff viewer, the toolbar counts the changes the outline lists, and its up and down arrows step through them as \"Next Change\" does.")
+        }
         // settings/01 R48, outline/31 R1.
         row {
             toggle("Single-key review shortcuts in the outline")

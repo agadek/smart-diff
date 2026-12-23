@@ -97,6 +97,10 @@ object SettingHelp {
             on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Next\" passes files whose changes are all reviewed and selects the first unreviewed change.",
             off = "The review actions stop at the end of each file. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
+        "Count the outline's changes in the toolbar" to ToggleHelp(
+            on = "While the outline lists changes, the SMART Diff viewer's toolbar says \"13 changes · 2/13 reviewed\" with the line blocks in grey after it, and its up and down arrows select the next or previous change of the outline.",
+            off = "The toolbar counts the differences and its arrows step through the line blocks, as in the native diff.",
+        ),
         "Single-key review shortcuts in the outline" to ToggleHelp(
             on = "While the outline has the focus, Shift+Space marks the change reviewed and goes to the next unreviewed one, J and K step through the changes, L flags the change for later, C comments on it, N and Shift+N go to the next and previous unresolved comment, E expands the declaration and ? lists the keys.",
             off = "In the outline, only Space (toggle the reviewed mark) and Enter (go to the code) work without a modifier; the Ctrl+Alt+Shift shortcuts work either way.",
