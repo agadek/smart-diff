@@ -424,6 +424,27 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 36 R1 the grey checkbox follows the fold checkbox and is on by default`() {
+        // outline/36-quiet-changes-in-code R1; settings/01-settings-page R50
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Show quiet changes in grey")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Fold quiet declarations in the code") + 1, boxes.indexOf("Show quiet changes in grey"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.quietChangesInCode)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 24 R1 the checkbox is on its page`() {
         // outline/24-labels-in-the-code R1; settings/01-settings-page R41
         val configurable = AllSettingsPages()
@@ -525,7 +546,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
                 "Show changes inside quiet declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(
-                "Show change labels in the code", "Fold quiet declarations in the code", "Mark moved code in the editors",
+                "Show change labels in the code", "Fold quiet declarations in the code", "Show quiet changes in grey", "Mark moved code in the editors",
                 "Group relationship markers in the editor gutter", "Highlight changed tokens in the SMART Diff viewer",
             ),
             listOf(

@@ -85,6 +85,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Fold moved, reformatted and other quiet declarations in the diff editors of a new diff window (outline/25 R1, settings/01 R42). Off by default. */
         var foldQuietDeclarations: Boolean = false
 
+        /** Draw the changes of foldable declarations in grey in the SMART Diff viewer (outline/36 R1, settings/01 R50). */
+        var quietChangesInCode: Boolean = true
+
         /** Mark outline rows with review threads in a pull or merge request diff (outline/28 R1, settings/01 R44). */
         var reviewCommentMarks: Boolean = true
 
@@ -358,6 +361,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.foldQuietDeclarations
         set(value) = update { foldQuietDeclarations = value }
 
+    /** Whether the SMART Diff viewer draws quiet changes in grey (outline/36 R1). Display-only: no new comparison (R9). */
+    var quietChangesInCode: Boolean
+        get() = current.quietChangesInCode
+        set(value) = update { quietChangesInCode = value }
+
     /** Whether rows with review threads get a comment mark in a review diff (outline/28 R1). Display-only: no new comparison (R18). */
     var reviewCommentMarks: Boolean
         get() = current.reviewCommentMarks
@@ -534,6 +542,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.riskiestChangesFirst = old.riskiestChangesFirst
             it.labelsInCode = old.labelsInCode
             it.foldQuietDeclarations = old.foldQuietDeclarations
+            it.quietChangesInCode = old.quietChangesInCode
             it.reviewCommentMarks = old.reviewCommentMarks
             it.reviewThreadDetails = old.reviewThreadDetails
             it.markRefactoringOnlyCommits = old.markRefactoringOnlyCommits

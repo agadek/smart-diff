@@ -57,6 +57,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R47** "Show changes inside quiet declarations", right after "Show old and new signature" (R39) in the "Interface" group, is on by default ([outline/30](../outline/30-changes-inside-quiet-declarations.md)).
 - **R48** "Single-key review shortcuts in the outline", on the "Review" page right after "Continue review navigation in the next file" (R37) and not indented, is on by default ([outline/31](../outline/31-outline-review-keys.md)).
 - **R49** "Show key hints at the bottom of the outline", on the "Review" page right after "Single-key review shortcuts in the outline" (R48), is on by default and can be changed only while "Review navigation in the outline" is on ([outline/35](../outline/35-key-hints-toggle.md)).
+- **R50** "Show quiet changes in grey", on the "In the Code" page right after "Fold quiet declarations in the code" (R42), is on by default ([outline/36](../outline/36-quiet-changes-in-code.md)).
 - **R52** "Minimize the outline in narrow diff windows", first on the "Outline" page, is on by default ([outline/38](../outline/38-minimised-outline-in-narrow-windows.md)).
 
 ## References
@@ -86,6 +87,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [Changes inside quiet declarations](../outline/30-changes-inside-quiet-declarations.md) (R47)
 - [Review keys in the outline](../outline/31-outline-review-keys.md) (R48)
 - [Hide and show the key hints](../outline/35-key-hints-toggle.md) (R49)
+- [Quiet changes in the code](../outline/36-quiet-changes-in-code.md) (R50)
 - [Minimized outline in narrow windows](../outline/38-minimised-outline-in-narrow-windows.md) (R52)
 - [Extractions across files](../relationships/10-extractions-across-files.md) (R38)
 - [Settings pages](04-settings-pages.md): the child pages that hold these settings

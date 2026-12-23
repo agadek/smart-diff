@@ -489,6 +489,51 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/36-quiet-changes-in-code R2, R3, R5, R6, R8, R9, R10
+    fun `test the SMART Diff viewer draws a reformatted method in grey`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val shown = open(history(FORMATTED_OLD, FORMATTED_NEW, "Counter.java"))
+            val viewer = shown.viewer as FilteringDiffViewer
+            val outline = shown.awaitResult()
+            fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
+            awaitChanges(viewer) { it.size == 2 && change(3) is QuietDiffChange }
+            // R3, R5, R7: the reformatted b() is grey with its lines and index; the changed a() keeps the diff's type.
+            assertTrue(change(3).diffType is QuietDiffType)
+            assertSame(TextDiffType.MODIFIED, (change(3).diffType as QuietDiffType).base)
+            assertSame(TextDiffType.MODIFIED, change(1).diffType)
+            assertEquals(listOf(1, 3), viewer.diffChanges.map { it.getStartLine(Side.RIGHT) })
+            assertEquals(listOf(0, 1), viewer.diffChanges.map { it.index })
+
+            // R6: hiding formatting-only changes fades the grey change instead.
+            outline.setHidden(ChangeType.FORMATTING_ONLY, true)
+            awaitChanges(viewer) { change(3).isSkipped }
+            assertFalse(change(3) is QuietDiffChange)
+            outline.setHidden(ChangeType.FORMATTING_ONLY, false)
+            awaitChanges(viewer) { change(3) is QuietDiffChange }
+
+            // R9, R10: the setting off draws every change in the diff's colours without comparing again.
+            val before = (outline.state as OutlineState.Shown).result
+            settings.quietChangesInCode = false
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is QuietDiffChange } }
+            assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
+            settings.quietChangesInCode = true
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            awaitChanges(viewer) { change(3) is QuietDiffChange }
+
+            // R8: the outline off leaves no grey change.
+            outline.setOutlineVisible(false)
+            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is QuietDiffChange } }
+            assertTrue(viewer.quietLines.isEmpty)
+        } finally {
+            settings.quietChangesInCode = true
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
     // declarations/10-fine-grained-differencing R11, R12, R14, R15, R16, R18
     fun `test the SMART Diff viewer highlights changed runs in place of the native word highlights`() {
         val diffSettings = DiffSettings.getSettings()
