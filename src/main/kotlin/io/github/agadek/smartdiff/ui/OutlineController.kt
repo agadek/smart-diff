@@ -789,7 +789,7 @@ class OutlineController internal constructor(
     /** Shows only the changes flagged for later in every outline, without comparing again (outline/26 R24). */
     fun setOnlyReviewLater(only: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::onlyReviewLater, only)
 
-    /** Shows only the changes that changed since they were reviewed in every outline, without comparing again (outline/38 R5). */
+    /** Shows only the changes that changed since they were reviewed in every outline, without comparing again (outline/39 R5). */
     fun setOnlyChangedSinceReview(only: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::onlyChangedSinceReview, only)
 
     /** Whether this file has any mark, for the Clear Reviewed Marks action (outline/12 R11). */
@@ -918,7 +918,7 @@ class OutlineController internal constructor(
         return reviewed.markable.count { it !in reviewed.reviewed && it !in reviewed.later && it !in shown }
     }
 
-    /** Sets the changed-since-review flag of [items] and the rows under them (outline/38 R3). */
+    /** Sets the changed-since-review flag of [items] and the rows under them (outline/39 R3). */
     private fun markChanged(items: List<OutlineItem>) {
         for (item in items) {
             item.changedSinceReview = reviewed.isChanged(item)
@@ -1095,7 +1095,7 @@ class OutlineController internal constructor(
             val applied = ReviewedMarks.applyMarks(localMarks, result, request, whitespacePolicy)
             if (dropStale && applied.stale.isNotEmpty()) {
                 localMarks.removeAll(applied.stale)
-                // outline/38 R1: kept as changed since review, as the stored marks are.
+                // outline/39 R1: kept as changed since review, as the stored marks are.
                 localMarks += applied.changedMarks
             }
             applied
@@ -1104,7 +1104,7 @@ class OutlineController internal constructor(
         }
         val reviewedNodes = reviewed.reviewed
         val laterNodes = reviewed.later
-        // outline/38 R5: "Show Only Changed Since Review" shows only those changes, and with "Show Only Unresolved
+        // outline/39 R5: "Show Only Changed Since Review" shows only those changes, and with "Show Only Unresolved
         // Comments" too only the changes both keep.
         val onlyChanged = if (settings.onlyChangedSinceReview) reviewed.changed else null
         // outline/29 R16, R25: with "Show Only Unresolved Comments", the nodes whose rows have unresolved threads in the
@@ -1143,7 +1143,7 @@ class OutlineController internal constructor(
         val annotated = CrossFileMoves.annotate(rows, crossFile)
         // outline/23 R2, R8, R11: behaviour changes first inside each container, only while the setting is on.
         val items = if (settings.riskiestChangesFirst) RiskOrder.sort(annotated) else annotated
-        // outline/38 R3: the `changed since review` label on each row whose own change changed since it was reviewed.
+        // outline/39 R3: the `changed since review` label on each row whose own change changed since it was reviewed.
         if (reviewed.changed.isNotEmpty()) markChanged(items)
         val revealApplied = !keepSelection && reveal != null
         shownRequest = request

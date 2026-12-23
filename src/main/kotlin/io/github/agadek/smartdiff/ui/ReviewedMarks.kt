@@ -22,7 +22,7 @@ import java.util.IdentityHashMap
 
 /**
  * One stored mark: the file, the declaration path, the text it was marked on, when, and whether it is a reviewed mark or
- * a review-later flag (outline/12, outline/26 R16, R17), or a note that a reviewed change has changed since (outline/38).
+ * a review-later flag (outline/12, outline/26 R16, R17), or a note that a reviewed change has changed since (outline/39).
  * A mark stored before the flag existed has no state and loads as reviewed.
  */
 class ReviewedMark(
@@ -40,7 +40,7 @@ class ReviewedMark(
         const val REVIEWED = "REVIEWED"
         const val LATER = "LATER"
 
-        /** A change that was reviewed and whose text has changed since; it is not reviewed (outline/38 R1, R2). */
+        /** A change that was reviewed and whose text has changed since; it is not reviewed (outline/39 R1, R2). */
         const val CHANGED = "CHANGED"
     }
 }
@@ -74,7 +74,7 @@ internal fun nodesOf(item: OutlineItem, markable: Set<ChangeNode>): Set<ChangeNo
 /**
  * The marks that apply to one shown result, and the identity of every node a mark can be put on. [stale] holds marks
  * whose path matches a shown node with different text; they are removed before the result is shown (outline/12 R8), and
- * [changedMarks] take the place of the reviewed ones among them (outline/38 R1).
+ * [changedMarks] take the place of the reviewed ones among them (outline/39 R1).
  */
 class Reviewed(
     val reviewed: Set<ChangeNode>,
@@ -84,12 +84,12 @@ class Reviewed(
     val stale: List<ReviewedMark> = emptyList(),
     /** The nodes flagged for later; never one of [reviewed] (outline/26 R17). */
     val later: Set<ChangeNode> = emptySet(),
-    /** The nodes reviewed before their text changed; never one of [reviewed] or [later] (outline/38 R1, R2). */
+    /** The nodes reviewed before their text changed; never one of [reviewed] or [later] (outline/39 R1, R2). */
     val changed: Set<ChangeNode> = emptySet(),
-    /** The changed-since-review marks to store for [changed] nodes that have none yet (outline/38 R1). */
+    /** The changed-since-review marks to store for [changed] nodes that have none yet (outline/39 R1). */
     val changedMarks: List<ReviewedMark> = emptyList(),
 ) {
-    /** Whether the row's own change, or one its relationship links, changed since it was reviewed (outline/38 R3). */
+    /** Whether the row's own change, or one its relationship links, changed since it was reviewed (outline/39 R3). */
     fun isChanged(item: OutlineItem): Boolean =
         item.node?.let { it in changed } == true || item.endpoints.any { it in changed }
 
@@ -186,7 +186,7 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         val reviewed = applyMarks(marks, result, request, whitespacePolicy)
         if (dropStale && reviewed.stale.isNotEmpty()) {
             removeExact(fileKey, reviewed.stale)
-            // outline/38 R1: a reviewed change whose text changed is kept as changed since review.
+            // outline/39 R1: a reviewed change whose text changed is kept as changed since review.
             if (reviewed.changedMarks.isNotEmpty()) {
                 replace(current.marks + reviewed.changedMarks.map { ReviewedMark(fileKey, it.path, it.fingerprint, it.markedAt, it.state) })
             }
@@ -366,7 +366,7 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
             val stale = marks.filter { mark ->
                 byPath[mark.path]?.let { mark.fingerprint !in it } == true
             }
-            // outline/38 R1: a stale reviewed or changed-since-review mark makes the unmarked nodes of its path changed
+            // outline/39 R1: a stale reviewed or changed-since-review mark makes the unmarked nodes of its path changed
             // since review; a stale review-later flag is only dropped (outline/12 R8).
             val now = System.currentTimeMillis()
             val changedMarks = stale.filterNot { it.isLater }.mapTo(LinkedHashSet()) { it.path }.flatMap { path ->

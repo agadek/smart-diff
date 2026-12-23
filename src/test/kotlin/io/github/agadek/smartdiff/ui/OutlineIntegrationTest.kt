@@ -3645,7 +3645,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         PlatformTestUtil.waitWithEventsDispatching(
             "a fresh comparison drops the mark", { ReviewedMarks.getInstance(project).marksFor(key).none { it.isReviewed } }, 10,
         )
-        // outline/38 R1: the dropped mark leaves the change changed since review.
+        // outline/39 R1: the dropped mark leaves the change changed since review.
         assertEquals(listOf(ReviewedMark.CHANGED), ReviewedMarks.getInstance(project).marksFor(key).map { it.state })
         awaitResult(first) { !it.summary.contains("reviewed") }
         assertFalse("the first outline loses the mark too: ${rows(first)}", rows(first).any { it.contains("reviewed") })
@@ -3677,8 +3677,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue("the other mark stays: ${rows(outline)}", rows(outline).any { it == "  method b()  changed, reviewed" })
     }
 
-    fun `test outline 38 R1 R3 R4 R5 R7 an edited reviewed change is changed since review`() {
-        // outline/38-changed-since-review R1, R2, R3, R4, R5, R7
+    fun `test outline 39 R1 R3 R4 R5 R7 an edited reviewed change is changed since review`() {
+        // outline/39-changed-since-review R1, R2, R3, R4, R5, R7
         settings.reviewNavigation = true
         val old = "class Edit {\n    int a() { return 1; }\n    int b() { return 2; }\n}\n"
         val new = "class Edit {\n    int a() { return 3; }\n    int b() { return 4; }\n}\n"

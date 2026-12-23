@@ -42,7 +42,7 @@ class ReviewIndex internal constructor(
 
     /**
      * The nodes reviewed before their text changed: those with a changed-since-review mark, and the unmarked nodes of a
-     * path whose reviewed mark has other text, as the outline finds them (outline/38 R1, R6).
+     * path whose reviewed mark has other text, as the outline finds them (outline/39 R1, R6).
      */
     fun changed(marks: List<ReviewedMark>): Set<ChangeNode> {
         if (marks.none { !it.isLater }) return emptySet()
@@ -95,7 +95,7 @@ class ReviewProgress(
     val items: List<OutlineItem>,
     val suffix: String,
     val later: Set<ChangeNode> = emptySet(),
-    /** The nodes reviewed before their text changed (outline/38 R6). */
+    /** The nodes reviewed before their text changed (outline/39 R6). */
     val changed: Set<ChangeNode> = emptySet(),
 ) {
     companion object {
@@ -113,7 +113,7 @@ class ReviewProgress(
             val total = index.markable.size
             // R1, R2: `all reviewed` replaces the counts once every markable change is reviewed. outline/26 R31:
             // `K for later` follows the reviewed part, or takes its place.
-            // outline/38 R6: `C changed since review` follows them.
+            // outline/39 R6: `C changed since review` follows them.
             val parts = if (reviewed.size == total) listOf("all reviewed") else OutlineModel.reviewParts(reviewed.size, total, later.size, changed.size)
             val suffix = parts.joinToString("") { " · $it" }
             return ReviewProgress(reviewed, items.map { copy(it, index.markable, reviewed, later, changed) }, suffix, later, changed)

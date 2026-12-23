@@ -95,7 +95,7 @@ class QuietFoldsEditorTest : BasePlatformTestCase() {
         val entry = entries.last() as ToggleAction
         assertEquals(OutlinePanel.FOLD_QUIET_DECLARATIONS, entry.templatePresentation.text)
         assertTrue("after a separator", entries[entries.size - 2] is Separator)
-        // outline/38 R5: "Show Only Changed Since Review" follows "Show Only Unresolved Comments".
+        // outline/39 R5: "Show Only Changed Since Review" follows "Show Only Unresolved Comments".
         assertEquals(OutlinePanel.ONLY_CHANGED_SINCE_REVIEW, entries[entries.size - 3].templatePresentation.text)
         // outline/29 R15: "Show Only Unresolved Comments" follows "Show Only Review Later".
         assertEquals(OutlinePanel.ONLY_UNRESOLVED_COMMENTS, entries[entries.size - 4].templatePresentation.text)

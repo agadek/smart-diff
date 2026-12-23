@@ -144,7 +144,7 @@ class OutlineItem(
     val crossFileLinks: List<CrossFileLink> = emptyList(),
     /** Whether every markable node of this row and its children is flagged for later (outline/26 R18, R19). */
     var later: Boolean = false,
-    /** Whether this row's own change was reviewed and its text has changed since (outline/38 R3). */
+    /** Whether this row's own change was reviewed and its text has changed since (outline/39 R3). */
     var changedSinceReview: Boolean = false,
 ) {
     /** The first of [crossFileLinks], or null. */
@@ -443,7 +443,7 @@ object OutlineModel {
 
     /**
      * The `N/M reviewed`, `K for later` and `C changed since review` parts: each only while its count is above 0, in this
-     * order, each in the place of those before it that are left out (outline/12 R6, outline/26 R20, R28, R29, outline/38 R4).
+     * order, each in the place of those before it that are left out (outline/12 R6, outline/26 R20, R28, R29, outline/39 R4).
      */
     fun reviewParts(reviewed: Int, markable: Int, later: Int, changed: Int = 0): List<String> = listOfNotNull(
         if (reviewed > 0) "$reviewed/$markable reviewed" else null,

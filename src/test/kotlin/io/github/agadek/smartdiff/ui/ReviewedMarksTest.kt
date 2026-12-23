@@ -83,13 +83,13 @@ class ReviewedMarksTest : BasePlatformTestCase() {
 
         assertTrue(applied.reviewed.isEmpty())
         assertTrue(
-            "editing back does not bring the mark back; only a changed-since-review mark is left (outline/38 R1)",
+            "editing back does not bring the mark back; only a changed-since-review mark is left (outline/39 R1)",
             service.marksFor("src/A.java").none { it.isReviewed },
         )
     }
 
-    fun `test outline 38 R1 R2 a reviewed change whose text changed is kept as changed since review`() {
-        // outline/38-changed-since-review R1, R2
+    fun `test outline 39 R1 R2 a reviewed change whose text changed is kept as changed since review`() {
+        // outline/39-changed-since-review R1, R2
         val path = ReviewedMarks.paths(result)[node]!!
         service.add("src/A.java", listOf(ReviewedMark(path = path, fingerprint = "old", markedAt = 1)))
 
@@ -110,8 +110,8 @@ class ReviewedMarksTest : BasePlatformTestCase() {
         assertEquals(listOf(ReviewedMark.REVIEWED), service.marksFor("src/A.java").map { it.state })
     }
 
-    fun `test outline 38 R1 a rebuild reads the change as changed since review without storing it`() {
-        // outline/38-changed-since-review R1; outline/12 R8 (dropStale false)
+    fun `test outline 39 R1 a rebuild reads the change as changed since review without storing it`() {
+        // outline/39-changed-since-review R1; outline/12 R8 (dropStale false)
         val path = ReviewedMarks.paths(result)[node]!!
         val mark = ReviewedMark(path = path, fingerprint = "old", markedAt = 1)
         service.add("src/A.java", listOf(mark))
@@ -122,8 +122,8 @@ class ReviewedMarksTest : BasePlatformTestCase() {
         assertEquals("the reviewed mark is kept for the other text", listOf(ReviewedMark.REVIEWED), service.marksFor("src/A.java").map { it.state })
     }
 
-    fun `test outline 38 R1 a stale review-later flag does not make a change changed since review`() {
-        // outline/38-changed-since-review R1
+    fun `test outline 39 R1 a stale review-later flag does not make a change changed since review`() {
+        // outline/39-changed-since-review R1
         val path = ReviewedMarks.paths(result)[node]!!
         val flag = ReviewedMark(path = path, fingerprint = "old", state = ReviewedMark.LATER)
         val applied = ReviewedMarks.applyMarks(listOf(flag), result, request, WhitespacePolicy.INSIGNIFICANT)

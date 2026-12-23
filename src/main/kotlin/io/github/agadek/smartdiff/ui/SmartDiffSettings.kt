@@ -103,7 +103,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show only changes flagged for later (outline/26 R24). Off by default. */
         var onlyReviewLater: Boolean = false
 
-        /** Show only changes whose text changed since they were reviewed (outline/38 R5). Off by default. */
+        /** Show only changes whose text changed since they were reviewed (outline/39 R5). Off by default. */
         var onlyChangedSinceReview: Boolean = false
 
         /** Show the review buttons on the change row under the pointer (outline/26 R1, settings/01 R43). */

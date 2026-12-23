@@ -85,8 +85,8 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertEquals(listOf("class Cart  reviewed", "  method total()  changed, reviewed", "  method isEmpty()  added, reviewed"), rows(node))
     }
 
-    fun `test changes-tree 09 R13 outline 38 R6 a mark on other text is changed since review, and a tree rebuild keeps it`() {
-        // changes-tree/09-review-progress R13, R14; outline/38-changed-since-review R6
+    fun `test changes-tree 09 R13 outline 39 R6 a mark on other text is changed since review, and a tree rebuild keeps it`() {
+        // changes-tree/09-review-progress R13, R14; outline/39-changed-since-review R6
         val change = cart()
         val index = summary(change).review!!
         val path = index.paths.getValue(index.markable.first { index.paths[it]!!.endsWith("isEmpty()") })

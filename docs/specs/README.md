@@ -137,7 +137,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [34 Consistent action names](outline/34-consistent-action-names.md) | implemented, 2026-12-22 |
 | [35 Hide and show the key hints](outline/35-key-hints-toggle.md) | implemented, 2026-12-23 |
 | [36 Quiet changes in the code](outline/36-quiet-changes-in-code.md) | implemented, 2026-12-23 |
-| [38 Changed since review](outline/38-changed-since-review.md) | implemented, 2026-12-23 |
+| [39 Changed since review](outline/39-changed-since-review.md) | implemented, 2026-12-23 |
 
 ## Changes tree
 

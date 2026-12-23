@@ -1461,7 +1461,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** The filter menu's "Show Only Changed Since Review" checkbox, after "Show Only Unresolved Comments" (outline/38 R5). */
+    /** The filter menu's "Show Only Changed Since Review" checkbox, after "Show Only Unresolved Comments" (outline/39 R5). */
     private inner class OnlyChangedSinceReviewAction : DumbAwareToggleAction(ONLY_CHANGED_SINCE_REVIEW) {
         override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().onlyChangedSinceReview
         override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setOnlyChangedSinceReview(state)
@@ -1780,7 +1780,7 @@ internal const val REVIEWED_MARK = "✓"
 /** The label of a row flagged for later (outline/26 R18). */
 internal const val REVIEW_LATER_LABEL = "review later"
 
-/** The label of a reviewed change whose text has changed since (outline/38 R3). */
+/** The label of a reviewed change whose text has changed since (outline/39 R3). */
 internal const val CHANGED_SINCE_REVIEW_LABEL = "changed since review"
 
 /**
