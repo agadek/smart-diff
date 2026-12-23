@@ -107,6 +107,9 @@ internal class LineIndex(private val text: CharSequence) {
         for (i in text.indices) if (text[i] == '\n') add(i + 1)
     }.toIntArray()
 
+    /** The number of lines, the last one included even when it is empty. */
+    val lineCount: Int get() = starts.size
+
     fun line(offset: Int): Int {
         val i = starts.binarySearch(offset)
         return if (i >= 0) i else -i - 2
@@ -117,8 +120,14 @@ internal class LineIndex(private val text: CharSequence) {
      * whitespace touches the line before it; an empty range marks nothing.
      */
     fun mark(range: TextRange, lines: BitSet) {
+        val span = lines(range) ?: return
+        lines.set(span.first, span.last + 1)
+    }
+
+    /** The lines [mark] marks for [range], or null when it marks none. */
+    fun lines(range: TextRange): IntRange? {
         val start = if (range.start < text.length && text[range.start] == '\n') range.start + 1 else range.start
-        if (start >= range.end) return
-        lines.set(line(start), line(range.end - 1) + 1)
+        if (start >= range.end) return null
+        return line(start)..line(range.end - 1)
     }
 }

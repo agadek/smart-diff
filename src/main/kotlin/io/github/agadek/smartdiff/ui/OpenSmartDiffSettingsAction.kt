@@ -32,3 +32,20 @@ class OpenSmartDiffSettingsAction : DumbAwareAction(
         }
     }
 }
+
+/** Opens Settings | Editor | Color Scheme | SMART Diff, the colors of the change kinds (outline/41 R18). */
+class OpenColorSettingsAction : DumbAwareAction(
+    "Change Colors…",
+    "Change SMART Diff colors",
+    AllIcons.Actions.Colors,
+) {
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+    override fun update(e: AnActionEvent) {
+        e.presentation.isEnabledAndVisible = true
+    }
+
+    override fun actionPerformed(e: AnActionEvent) {
+        KindColors.opener(e.dataContext)
+    }
+}

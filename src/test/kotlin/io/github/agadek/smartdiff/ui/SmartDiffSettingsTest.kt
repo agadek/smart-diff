@@ -307,22 +307,34 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.labelsInCode)
     }
 
-    // outline/36-quiet-changes-in-code R1, R9; settings/01-settings-page R50
-    fun `test outline 36 R1 quiet changes are grey by default`() {
+    // outline/41-colors-by-kind-of-change R1, R2, R23; settings/01-settings-page R54, R55
+    fun `test outline 41 R1 R2 colors by kind are on by default and the contrast is 10`() {
         settings.loadState(SmartDiffSettings.SettingsState())
-        assertTrue(settings.quietChangesInCode)
+        assertTrue(settings.colorChangesByKind)
+        assertEquals(10, settings.wordHighlightContrast)
         val analysis = settings.analysisRevision
         val tree = settings.treeRevision
 
-        settings.quietChangesInCode = false
+        settings.colorChangesByKind = false
+        settings.wordHighlightContrast = 25
 
-        assertFalse(settings.state.quietChangesInCode)
+        assertFalse("the stored value of outline/36's setting", settings.state.quietChangesInCode)
+        assertEquals(25, settings.state.wordHighlightContrast)
         assertEquals("it does not compare files again", analysis, settings.analysisRevision)
         assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
         settings.showOutline = !settings.showOutline
-        assertFalse("changing another setting keeps it", settings.quietChangesInCode)
+        assertFalse("changing another setting keeps it", settings.colorChangesByKind)
+        assertEquals(25, settings.wordHighlightContrast)
+        // R1: a user who turned "Show quiet changes in grey" off finds this off.
         settings.loadState(SmartDiffSettings.SettingsState().apply { quietChangesInCode = false })
-        assertFalse("a stored false value is read back", settings.quietChangesInCode)
+        assertFalse("a stored false value is read back", settings.colorChangesByKind)
+        // R2: a stored value out of range is read as its nearest bound.
+        settings.loadState(SmartDiffSettings.SettingsState().apply { wordHighlightContrast = 99 })
+        assertEquals(40, settings.wordHighlightContrast)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { wordHighlightContrast = -5 })
+        assertEquals(0, settings.wordHighlightContrast)
+        settings.wordHighlightContrast = 41
+        assertEquals(40, settings.state.wordHighlightContrast)
     }
 
     // changes-tree/12-refactoring-only-commits R18; settings/01-settings-page R45

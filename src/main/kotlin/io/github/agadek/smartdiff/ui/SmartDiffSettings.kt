@@ -82,8 +82,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Fold moved, reformatted and other quiet declarations in the diff editors of a new diff window (outline/25 R1, settings/01 R42). Off by default. */
         var foldQuietDeclarations: Boolean = false
 
-        /** Draw the changes of foldable declarations in grey in the SMART Diff viewer (outline/36 R1, settings/01 R50). */
+        /**
+         * Draw each change in the SMART Diff viewer in the color of its kind (outline/41 R1, settings/01 R54). The name is
+         * that of outline/36's "Show quiet changes in grey", whose stored value it takes over.
+         */
         var quietChangesInCode: Boolean = true
+
+        /** How far a changed word's color is from its line's, in lightness points (outline/41 R2, settings/01 R55). */
+        var wordHighlightContrast: Int = DEFAULT_WORD_HIGHLIGHT_CONTRAST
         /** Draw reviewed declarations faded in the diff editors (outline/37 R1, settings/01 R51). */
         var fadeReviewedCode: Boolean = true
 
@@ -355,10 +361,18 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.foldQuietDeclarations
         set(value) = update { foldQuietDeclarations = value }
 
-    /** Whether the SMART Diff viewer draws quiet changes in grey (outline/36 R1). Display-only: no new comparison (R9). */
-    var quietChangesInCode: Boolean
+    /** Whether the SMART Diff viewer colors changes by kind (outline/41 R1). Display-only: no new comparison (R23). */
+    var colorChangesByKind: Boolean
         get() = current.quietChangesInCode
         set(value) = update { quietChangesInCode = value }
+
+    /**
+     * The word highlight contrast, 0 to 40 lightness points; a stored value out of range is read as its nearest bound
+     * (outline/41 R2). Display-only: no new comparison (R23).
+     */
+    var wordHighlightContrast: Int
+        get() = current.wordHighlightContrast.coerceIn(0, WordColor.MAX_CONTRAST)
+        set(value) = update { wordHighlightContrast = value.coerceIn(0, WordColor.MAX_CONTRAST) }
     /** Whether reviewed declarations are faded in the diff editors (outline/37 R1). Display-only: no new comparison (R8). */
     var fadeReviewedCode: Boolean
         get() = current.fadeReviewedCode
@@ -540,6 +554,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.labelsInCode = old.labelsInCode
             it.foldQuietDeclarations = old.foldQuietDeclarations
             it.quietChangesInCode = old.quietChangesInCode
+            it.wordHighlightContrast = old.wordHighlightContrast
             it.fadeReviewedCode = old.fadeReviewedCode
             it.reviewCommentMarks = old.reviewCommentMarks
             it.reviewThreadDetails = old.reviewThreadDetails
@@ -606,6 +621,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     }
 
     companion object {
+        /** The default word highlight contrast, in lightness points (outline/41 R2). */
+        const val DEFAULT_WORD_HIGHLIGHT_CONTRAST = 10
+
         /** The registry key that sets [confidence] in a running IDE; plugin.xml declares it with the default `0.82,0.7`. */
         const val CONFIDENCE_KEY = "smartdiff.relationships.confidence"
 

@@ -1,0 +1,10 @@
+<list>
+  <option name="SMARTDIFF_KIND_ADDED" baseAttributes="DIFF_INSERTED"/>
+  <option name="SMARTDIFF_KIND_REMOVED" baseAttributes="DIFF_DELETED"/>
+  <option name="SMARTDIFF_KIND_CHANGED" baseAttributes="DIFF_MODIFIED"/>
+  <option name="SMARTDIFF_KIND_MOVED" baseAttributes="DIFF_MODIFIED"/>
+  <option name="SMARTDIFF_KIND_COMMENT_ONLY" baseAttributes="DIFF_MODIFIED"/>
+  <option name="SMARTDIFF_KIND_REWRITE_ONLY" baseAttributes="DIFF_MODIFIED"/>
+  <option name="SMARTDIFF_KIND_FORMATTING_ONLY" baseAttributes="DIFF_MODIFIED"/>
+  <option name="SMARTDIFF_KIND_USAGES_RENAMED" baseAttributes="DIFF_MODIFIED"/>
+</list>

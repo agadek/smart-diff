@@ -488,8 +488,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    // outline/36-quiet-changes-in-code R2, R3, R5, R6, R8, R9, R10
-    fun `test the SMART Diff viewer draws a reformatted method in grey`() {
+    // outline/41-colors-by-kind-of-change R4, R6, R7, R9, R10, R11, R20, R22, R23, R24, R25
+    fun `test the SMART Diff viewer colors each change by its kind`() {
         val diffSettings = DiffSettings.getSettings()
         val savedOrder = diffSettings.diffToolsOrder
         try {
@@ -498,37 +498,44 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             val viewer = shown.viewer as FilteringDiffViewer
             val outline = shown.awaitResult()
             fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
-            awaitChanges(viewer) { it.size == 2 && change(3) is QuietDiffChange }
-            // R3, R5, R7: the reformatted b() is grey with its lines and index; the changed a() keeps the diff's type.
-            assertTrue(change(3).diffType is QuietDiffType)
-            assertSame(TextDiffType.MODIFIED, (change(3).diffType as QuietDiffType).base)
-            assertSame(TextDiffType.MODIFIED, change(1).diffType)
+            fun kind(line: Int) = (change(line) as? KindDiffChange)?.kind
+            awaitChanges(viewer) { it.size == 2 && kind(3) == ChangeKind.FORMATTING_ONLY }
+            // R4, R6, R22: the reformatted b() is formatting-only and the changed a() changed, with their lines and index.
+            assertEquals(ChangeKind.CHANGED, kind(1))
+            assertSame(KindDiffType.of(ChangeKind.FORMATTING_ONLY, settings.wordHighlightContrast), change(3).diffType)
             assertEquals(listOf(1, 3), viewer.diffChanges.map { it.getStartLine(Side.RIGHT) })
             assertEquals(listOf(0, 1), viewer.diffChanges.map { it.index })
+            // R9, R10: the platform draws no words of its own; the kind's words come from the change.
+            assertEquals(emptyList<Any>(), change(1).fragment.innerFragments)
+            assertTrue((change(1) as KindDiffChange).words.isNotEmpty())
 
-            // R6: hiding formatting-only changes fades the grey change instead.
+            // R20: hiding formatting-only changes fades that change instead.
             outline.setHidden(ChangeType.FORMATTING_ONLY, true)
             awaitChanges(viewer) { change(3).isSkipped }
-            assertFalse(change(3) is QuietDiffChange)
+            assertNull(kind(3))
             outline.setHidden(ChangeType.FORMATTING_ONLY, false)
-            awaitChanges(viewer) { change(3) is QuietDiffChange }
+            awaitChanges(viewer) { kind(3) == ChangeKind.FORMATTING_ONLY }
 
-            // R9, R10: the setting off draws every change in the diff's colours without comparing again.
+            // R23: a new contrast and the setting off redraw without comparing again.
             val before = (outline.state as OutlineState.Shown).result
-            settings.quietChangesInCode = false
+            settings.wordHighlightContrast = 20
             ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
-            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is QuietDiffChange } }
+            awaitChanges(viewer) { (change(1) as? KindDiffChange)?.contrast == 20 }
+            settings.colorChangesByKind = false
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is KindDiffChange } }
             assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
-            settings.quietChangesInCode = true
+            settings.colorChangesByKind = true
             ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
-            awaitChanges(viewer) { change(3) is QuietDiffChange }
+            awaitChanges(viewer) { kind(3) == ChangeKind.FORMATTING_ONLY }
 
-            // R8: the outline off leaves no grey change.
+            // R24: the outline off leaves no kind.
             outline.setOutlineVisible(false)
-            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is QuietDiffChange } }
-            assertTrue(viewer.quietLines.isEmpty)
+            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is KindDiffChange } }
+            assertTrue(viewer.kindLines.isEmpty)
         } finally {
-            settings.quietChangesInCode = true
+            settings.colorChangesByKind = true
+            settings.wordHighlightContrast = SmartDiffSettings.DEFAULT_WORD_HIGHLIGHT_CONTRAST
             diffSettings.diffToolsOrder = savedOrder
         }
     }
@@ -947,12 +954,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val overflow = panel.overflowAction.childActionsOrStubs.toList()
         // changes-tree/10 R3 adds Copy Structural Summary before the existing actions.
         assertEquals(
-            // outline/35 R4 adds Show Key Hints after the settings button.
-            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", "Show Key Hints", null, "Minimize", "Hide"),
+            // outline/35 R4 adds Show Key Hints after the settings button, outline/41 R18 Change Colors… right after it.
+            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", "Change Colors…", "Show Key Hints", null, "Minimize", "Hide"),
             overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } },
         )
         assertTrue(overflow[1] is Separator)
-        assertTrue(overflow[5] is Separator)
+        assertTrue(overflow[6] is Separator)
         assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[3] as OpenSmartDiffSettingsAction).templatePresentation.icon)
         assertTrue(
             "every classic action is reachable, as the same instance",
@@ -1108,7 +1115,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse(panel.compactHeader.isVisible)
 
         assertEquals(
-            listOf("Outline View", "Filter", "Refresh", "SMART Diff Settings", "Minimize", "Hide"),
+            listOf("Outline View", "Filter", "Refresh", "SMART Diff Settings", "Change Colors…", "Minimize", "Hide"),
             actionsOf(panel.classicToolbar).filter { it !== panel.legendAction || isShown(it) }.map { it.templatePresentation.text },
         )
         assertEquals("1 changed · 1 added", panel.summary.text)
@@ -3155,6 +3162,29 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val action = findAction(outline.panel, "SMART Diff Settings") as OpenSmartDiffSettingsAction
         assertEquals(AllIcons.General.GearPlain, action.templatePresentation.icon)
         assertEquals("Open Settings | Tools | SMART Diff", action.templatePresentation.description)
+    }
+
+    fun `test outline 41 R18 Change Colors opens the color page from either header`() {
+        // outline/41-colors-by-kind-of-change R18
+        val calls = mutableListOf<Any>()
+        val savedOpener = KindColors.opener
+        KindColors.opener = { calls += it }
+        try {
+            val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            val classic = actionsOf(outline.panel.classicToolbar)
+            val colors = classic[classic.indexOfFirst { it is OpenSmartDiffSettingsAction } + 1]
+            assertTrue("right after Settings in the classic toolbar", colors is OpenColorSettingsAction)
+            assertEquals(AllIcons.Actions.Colors, colors.templatePresentation.icon)
+            val overflow = outline.panel.overflowAction.childActionsOrStubs.toList()
+            assertSame("the same action in the overflow menu", colors, overflow[overflow.indexOfFirst { it is OpenSmartDiffSettingsAction } + 1])
+            val event = TestActionEvent.createTestEvent(colors, SimpleDataContext.getProjectContext(project))
+            colors.update(event)
+            assertTrue(event.presentation.isEnabledAndVisible)
+            colors.actionPerformed(event)
+            assertEquals(1, calls.size)
+        } finally {
+            KindColors.opener = savedOpener
+        }
     }
 
     fun `test outline 10 R2 the button opens the SMART Diff settings`() {

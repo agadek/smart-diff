@@ -1,6 +1,6 @@
 # Colors by kind of change: details
 
-Status: proposed, 2026-12-23
+Status: implemented, 2026-12-23
 
 **Feature:** [Colors by kind of change](41-colors-by-kind-of-change.md)
 
