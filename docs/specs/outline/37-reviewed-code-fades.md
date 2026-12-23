@@ -8,7 +8,7 @@ Status: implemented, 2026-12-23
 
 ## Requirements
 
-- **R1** "Fade reviewed code in the editors", on the "In the Code" settings page after "Fold quiet declarations in the code", is on by default.
+- **R1** "Fade reviewed code in the editors", on the "In the Code" settings page after "Show quiet changes in grey", is on by default.
 - **R2** While it is on, each change row of the [container tree](../../GLOSSARY.md#container-tree) without the filter that is shown reviewed ([outline/12](12-reviewed-marks.md) R4, R5) has its range drawn in grey text in each editor where it has a range.
 - **R3** A faded declaration has a check mark in the gutter of each editor at its first line that is not blank, whose tooltip names the row and says `reviewed`.
 - **R4** A container shown reviewed is faded whole, and a reviewed row inside a container that is not shown reviewed is faded alone.

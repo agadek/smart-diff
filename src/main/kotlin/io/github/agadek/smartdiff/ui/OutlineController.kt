@@ -255,6 +255,7 @@ class OutlineController internal constructor(
         val showChangesInside: Boolean,
         val labelsInCode: Boolean,
         val foldQuietDeclarations: Boolean,
+        val quietChangesInCode: Boolean,
         val fadeReviewedCode: Boolean,
     )
 
@@ -498,6 +499,7 @@ class OutlineController internal constructor(
         settings.showChangesInside,
         settings.labelsInCode,
         settings.foldQuietDeclarations,
+        settings.quietChangesInCode,
         settings.fadeReviewedCode,
     )
 
@@ -1163,9 +1165,11 @@ class OutlineController internal constructor(
         editorButtons.show(containerTree)
         // outline/25 R5 to R7, R17 to R21: the foldable declarations of the container tree without the filter, in both views,
         // and the import blocks of an import-only file region change.
+        // outline/36 R2: the same declarations and import blocks are drawn grey in the SMART Diff viewer.
+        val greyQuiet = settings.quietChangesInCode && viewer is FilteringDiffViewer
         // outline/37 R2: the reviewed rows come from the same tree, so a row hidden by the filter or Hide Reviewed fades too.
         val fadeReviewed = settings.fadeReviewedCode && reviewedNodes.isNotEmpty()
-        val fullTree = if (isFoldingQuietDeclarations || fadeReviewed) {
+        val fullTree = if (isFoldingQuietDeclarations || greyQuiet || fadeReviewed) {
             OutlineModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, emptySet(), whitespacePolicy,
                 markCommentOnly, reviewedNodes, false, rewriteOnly,
@@ -1173,11 +1177,13 @@ class OutlineController internal constructor(
         } else {
             emptyList()
         }
-        if (isFoldingQuietDeclarations) {
-            quietFolds.show(QuietFolds.targets(fullTree) + QuietFolds.importTargets(result.fileRegion))
+        val quietTargets = if (isFoldingQuietDeclarations || greyQuiet) {
+            QuietFolds.targets(fullTree) + QuietFolds.importTargets(result.fileRegion)
         } else {
-            quietFolds.clear()
+            emptyList()
         }
+        if (isFoldingQuietDeclarations) quietFolds.show(quietTargets) else quietFolds.clear()
+        val quietLines = if (greyQuiet) QuietLines.of(quietTargets, request.oldText, request.newText) else QuietLines.NONE
         if (fadeReviewed) reviewedFades.show(ReviewedFades.targets(fullTree)) else reviewedFades.clear()
         if (view == OutlineView.REFACTORINGS) {
             usageHighlights.show(result, settings.hiddenRelationshipKinds)
@@ -1197,7 +1203,7 @@ class OutlineController internal constructor(
         }
         // declarations/10 R1, R11, R18: the changed runs, built only while the setting is on.
         val runs = if (settings.highlightChangedTokens) ChangedRuns.of(result, request.oldText, request.newText) else ChangedRuns.NONE
-        (viewer as? FilteringDiffViewer)?.hide(HiddenLines.of(result, hidden, request.oldText, request.newText, markCommentOnly, rewriteOnly), runs)
+        (viewer as? FilteringDiffViewer)?.hide(HiddenLines.of(result, hidden, request.oldText, request.newText, markCommentOnly, rewriteOnly), runs, quietLines)
         // Follow once after a result shown when a caret move was skipped while a comparison was pending (R8); ranges stay valid during the reference pass.
         if (!revealApplied && caretFollowPending) followLastCaret(afterResult = true)
         if (settings.linkCrossFileMoves && crossFileRequested !== result) matchCrossFile(request, result)

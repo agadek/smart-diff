@@ -82,6 +82,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Fold moved, reformatted and other quiet declarations in the diff editors of a new diff window (outline/25 R1, settings/01 R42). Off by default. */
         var foldQuietDeclarations: Boolean = false
 
+        /** Draw the changes of foldable declarations in grey in the SMART Diff viewer (outline/36 R1, settings/01 R50). */
+        var quietChangesInCode: Boolean = true
         /** Draw reviewed declarations faded in the diff editors (outline/37 R1, settings/01 R51). */
         var fadeReviewedCode: Boolean = true
 
@@ -353,6 +355,10 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.foldQuietDeclarations
         set(value) = update { foldQuietDeclarations = value }
 
+    /** Whether the SMART Diff viewer draws quiet changes in grey (outline/36 R1). Display-only: no new comparison (R9). */
+    var quietChangesInCode: Boolean
+        get() = current.quietChangesInCode
+        set(value) = update { quietChangesInCode = value }
     /** Whether reviewed declarations are faded in the diff editors (outline/37 R1). Display-only: no new comparison (R8). */
     var fadeReviewedCode: Boolean
         get() = current.fadeReviewedCode
@@ -533,6 +539,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.riskiestChangesFirst = old.riskiestChangesFirst
             it.labelsInCode = old.labelsInCode
             it.foldQuietDeclarations = old.foldQuietDeclarations
+            it.quietChangesInCode = old.quietChangesInCode
             it.fadeReviewedCode = old.fadeReviewedCode
             it.reviewCommentMarks = old.reviewCommentMarks
             it.reviewThreadDetails = old.reviewThreadDetails

@@ -250,6 +250,12 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::foldQuietDeclarations)
                 .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's filter menu switches it per window.")
         }
+        // settings/01 R50, outline/36 R1.
+        row {
+            toggle("Show quiet changes in grey")
+                .bindSelected(settings::quietChangesInCode)
+                .comment("In the SMART Diff viewer, a declaration that was only moved, reformatted, renamed or changed in comments is drawn in grey instead of the diff colours.")
+        }
         // settings/01 R51, outline/37 R1.
         row {
             toggle("Fade reviewed code in the editors")

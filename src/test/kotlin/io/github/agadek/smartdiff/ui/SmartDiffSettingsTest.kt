@@ -307,6 +307,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.labelsInCode)
     }
 
+    // outline/36-quiet-changes-in-code R1, R9; settings/01-settings-page R50
+    fun `test outline 36 R1 quiet changes are grey by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.quietChangesInCode)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.quietChangesInCode = false
+
+        assertFalse(settings.state.quietChangesInCode)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.quietChangesInCode)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { quietChangesInCode = false })
+        assertFalse("a stored false value is read back", settings.quietChangesInCode)
+    }
+
     // changes-tree/12-refactoring-only-commits R18; settings/01-settings-page R45
     fun `test changes-tree 12 R18 marking refactoring-only commits is on by default and rebuilds the trees`() {
         settings.loadState(SmartDiffSettings.SettingsState())
