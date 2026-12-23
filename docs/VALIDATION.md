@@ -45,7 +45,7 @@ The validation of [declarations/10](specs/declarations/10-fine-grained-differenc
 
 - Difftastic **0.72.0** and GumTree **4.1.0**, run as on 2026-11-23; GumTree has no Scala parser.
 - Corpus: the same 2026-11-04 pins and selection as on 2026-11-23 (the last 40, zio 80, non-merge commits touching `*.java *.kt *.scala *.py`, plus the 30 Python commits of [validation/fine-grained-python-commits.txt](validation/fine-grained-python-commits.txt)): 450 commits, 390 of them with measured declarations.
-- `./gradlew fineGrainedBaselines -Psmartdiff.fineGrained.corpus=<list>`; it ran in 10.5 minutes.
+- `./gradlew fineGrainedBaselines -Psmartdiff.fineGrained.corpus=<list>`; it ran in 10.4 minutes. The numbers below are from the run on the final engine, after the fixes to closing comment stars and to whitespace next to punctuation (R28); its shares and counts equal the run before those fixes.
 - The own-text check now leaves out a comment line's leading `*` as whitespace, since R28 compares comments that way, but only inside block comments: a `*` that starts a line of code, such as Kotlin's spread operator, still counts.
 
 ### Results
@@ -65,17 +65,25 @@ The validation of [declarations/10](specs/declarations/10-fine-grained-differenc
 - A first run of this validation found 4 Kotlin declarations whose text outside the runs differed. Three were an engine fault: the word split read every `*` after a line break as a comment leader, so KDoc emphasis at the start of a line counted as whitespace (moshi `fb33dde3a8` `AvlBuilder`, Exposed `203419a22e` `batchInsert` twice). The fourth was the check's own fault: it dropped the `*` of a spread argument at the start of a line (moshi `fb33dde3a8` `COMMON_SUPPRESS`). With both fixed, the table above has none.
 - Difftastic fell back to a line diff for the same 33 files as on 2026-11-23.
 
+### Manual review
+
+As on 2026-11-23, `review.md` lists per language the 30 declarations with the most missed characters, then the largest gap between our share and the nearer baseline's. Each was checked against its old and new source, and against `git diff -w` of its commit for comments, strings and docstrings; [validation/fine-grained-review-2026-12-23.md](validation/fine-grained-review-2026-12-23.md) lists all 150 with their shares, classification and a note:
+
+- **135 baseline noise**: mostly a comment, docstring or string that Difftastic and GumTree mark whole while the runs mark only the changed words, or nothing for a pure re-wrap (attrs `f38b8a3f16`, whose `.. deprecated::` notice was only re-wrapped, and the KDoc re-wrapped by moshi's ktfmt migration); the rest are declarations moved in their file, which the engine pairs by name.
+- **15 alignment difference**: Myers matched a different equal token than a baseline did; both cover the edit.
+- No **real edit outside the runs**, so the review confirms R22. The flask `bfc8f98387` rows, *agreement* on 2026-11-23, are now baseline noise: their docstring gained a `versionchanged:: 3.2` note, which the runs mark word by word.
+
 ### Analysis time (R29, criterion A6)
 
 The median, over three alternating runs, of the analysis time of each language's files with the word comparison of R26 on and off:
 
 | Language | On | Off | Growth |
 | --- | --- | --- | --- |
-| Java | 6051 ms | 5943 ms | +1.8% |
-| Kotlin | 5695 ms | 5567 ms | +2.3% |
-| Scala 2 | 22081 ms | 21950 ms | +0.6% |
-| Scala 3 | 8856 ms | 8781 ms | +0.9% |
-| Python | 671 ms | 663 ms | +1.2% |
+| Java | 6070 ms | 5980 ms | +1.5% |
+| Kotlin | 5722 ms | 5617 ms | +1.9% |
+| Scala 2 | 21636 ms | 21632 ms | +0.0% |
+| Scala 3 | 8672 ms | 8652 ms | +0.2% |
+| Python | 689 ms | 667 ms | +3.3% |
 
 ### What it changed
 
