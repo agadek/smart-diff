@@ -193,7 +193,10 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue(box.isEnabled)
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java)
-            assertEquals("after the hidden changes checkbox", boxes.indexOf(hidden) + 1, boxes.indexOf(box))
+            // outline/37 R1: the end-of-review checkbox comes between them.
+            val end = findBox(panel, "Show what is left at the end of a review")
+            assertEquals("after the hidden changes checkbox", boxes.indexOf(hidden) + 1, boxes.indexOf(end))
+            assertEquals("after the end-of-review checkbox", boxes.indexOf(end) + 1, boxes.indexOf(box))
             assertTrue("after review navigation", boxes.indexOf(navigation) < boxes.indexOf(box))
 
             navigation.isSelected = false
@@ -509,7 +512,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             ),
             listOf(
                 "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed",
-                "Continue review navigation in the next file", "Single-key review shortcuts in the outline", "Show key hints at the bottom of the outline",
+                "Show what is left at the end of a review", "Continue review navigation in the next file", "Single-key review shortcuts in the outline", "Show key hints at the bottom of the outline",
                 "Show review buttons on changes", "Show review comments in the outline",
                 "Show review thread details in the outline",
             ),

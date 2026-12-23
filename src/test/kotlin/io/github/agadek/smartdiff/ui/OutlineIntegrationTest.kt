@@ -120,6 +120,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         savedSettingsOpener = OpenSmartDiffSettingsAction.settingsOpener
         // The one-time notice of outline/20 R9 is under test in its own test only.
         settings.labelLegendHintShown = true
+        // The end-of-review panel of outline/37 is under test in its own tests; these check the one-line message.
+        settings.endOfReviewPanel = false
         ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
         // Registered after the plugin's own extension, so the outline is attached when this one runs.
         val extension = object : DiffExtension() {
@@ -1309,6 +1311,65 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         panel.updateStatusLine()
         assertTrue(panel.statusLine.text, panel.statusLine.text.startsWith("<html>2/2 reviewed · "))
         assertSame("marking never compares again", before, (outline.state as OutlineState.Shown).result)
+    }
+
+    fun `test outline 37 R2 R3 R4 R6 R7 the end of a review shows what is left`() {
+        // outline/37-end-of-review R1 to R4, R6, R7
+        settings.endOfReviewPanel = true
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        panel.balloonShower = { fail("no balloon: the panel says it") }
+        select(outline, "method hello()  changed")
+        outline.flagSelected(true)
+        select(outline, "method bye()  added")
+        perform("SmartDiff.MarkReviewedAndNext", outline)
+
+        assertNotNull("R2: nothing is left, so the panel shows", panel.endOfReview)
+        assertEquals("R3", "1 of 2 changes reviewed", panel.endOfReview!!.accessibleContext.accessibleName)
+        assertEquals(listOf(OutlinePanel.GO_TO_FIRST, "Copy Structural Summary"), panel.endOfReviewLinks.map { it.text })
+        assertFalse("the one-line message is not shown", panel.statusLine.text.contains(OutlinePanel.ALL_REVIEWED))
+
+        // R4: Go to First selects the flagged change.
+        panel.endOfReviewLinks.first().doClick()
+        assertEquals("method hello()  changed, review later", panel.selectedItem()?.label)
+
+        // R6: Copy Structural Summary copies the file's summary.
+        val copied = mutableListOf<String>()
+        val writer = StructuralSummaryCopy.clipboardWriter
+        StructuralSummaryCopy.clipboardWriter = { copied += it }
+        try {
+            panel.endOfReviewLinks.last().doClick()
+        } finally {
+            StructuralSummaryCopy.clipboardWriter = writer
+        }
+        assertTrue(copied.toString(), copied.single().isNotBlank())
+
+        // R7: marking the flagged change keeps the panel up to date; unmarking a change takes it away.
+        panel.markReviewedAction.actionPerformed(TestActionEvent.createTestEvent(panel.markReviewedAction))
+        assertEquals("All 2 changes reviewed", panel.endOfReview?.accessibleContext?.accessibleName)
+        assertEquals(listOf("Copy Structural Summary"), panel.endOfReviewLinks.map { it.text })
+        panel.unmarkReviewedAction.actionPerformed(TestActionEvent.createTestEvent(panel.unmarkReviewedAction))
+        assertNull("a change is left again", panel.endOfReview)
+    }
+
+    fun `test outline 37 R1 R8 with the setting off, or a change hidden and unreviewed, the one line stays`() {
+        // outline/37-end-of-review R1, R2, R8
+        settings.endOfReviewPanel = false
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        select(outline, "method hello()  changed")
+        repeat(2) { perform("SmartDiff.MarkReviewedAndNext", outline) }
+        assertNull(panel.endOfReview)
+        assertEquals(OutlinePanel.ALL_REVIEWED, panel.statusLine.text)
+
+        settings.endOfReviewPanel = true
+        outline.clearReviewedMarks()
+        outline.setHidden(ChangeType.ADDED, true)
+        select(outline, "method hello()  changed")
+        perform("SmartDiff.MarkReviewedAndNext", outline)
+        assertNull("a hidden change is still unreviewed", panel.endOfReview)
+        assertEquals("All shown changes reviewed (1 hidden)", panel.statusLine.text)
+        outline.setHidden(ChangeType.ADDED, false)
     }
 
     fun `test outline 16 R4 the last message shows for a while and in a balloon without a status line`() {

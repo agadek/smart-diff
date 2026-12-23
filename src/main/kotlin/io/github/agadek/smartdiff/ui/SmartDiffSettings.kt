@@ -67,6 +67,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Go on into the next or previous file of the diff window at the end of a file (outline/21 R1, settings/01 R37). */
         var reviewAcrossFiles: Boolean = true
 
+        /** Show what is left at the end of a review in place of the one-line message (outline/37 R1, settings/01 R50). */
+        var endOfReviewPanel: Boolean = true
+
         /** Open a find field with the Find shortcut in the outline (outline/18 R1, settings/01 R32). */
         var findInOutline: Boolean = true
 
@@ -279,6 +282,10 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var reviewAcrossFiles: Boolean
         get() = current.reviewAcrossFiles
         set(value) = update { reviewAcrossFiles = value }
+
+    var endOfReviewPanel: Boolean
+        get() = current.endOfReviewPanel
+        set(value) = update { endOfReviewPanel = value }
 
     /**
      * Whether the Find shortcut opens a find field in the outline (outline/18 R1). Display-only: applying it updates open
@@ -520,6 +527,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.reviewNavigation = old.reviewNavigation
             it.mentionHiddenUnreviewed = old.mentionHiddenUnreviewed
             it.reviewAcrossFiles = old.reviewAcrossFiles
+            it.endOfReviewPanel = old.endOfReviewPanel
             it.findInOutline = old.findInOutline
             it.labelLegend = old.labelLegend
             it.riskiestChangesFirst = old.riskiestChangesFirst

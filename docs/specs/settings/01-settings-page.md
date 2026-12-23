@@ -57,6 +57,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R47** "Show changes inside quiet declarations", right after "Show old and new signature" (R39) in the "Interface" group, is on by default ([outline/30](../outline/30-changes-inside-quiet-declarations.md)).
 - **R48** "Single-key review shortcuts in the outline", on the "Review" page right after "Continue review navigation in the next file" (R37) and not indented, is on by default ([outline/31](../outline/31-outline-review-keys.md)).
 - **R49** "Show key hints at the bottom of the outline", on the "Review" page right after "Single-key review shortcuts in the outline" (R48), is on by default and can be changed only while "Review navigation in the outline" is on ([outline/35](../outline/35-key-hints-toggle.md)).
+- **R50** "Show what is left at the end of a review", indented under "Review navigation in the outline" between "Mention hidden unreviewed changes when all shown ones are reviewed" (R36) and "Continue review navigation in the next file" (R37), is on by default and is enabled only while review navigation is on ([outline/37](../outline/37-end-of-review.md)).
 
 ## References
 
@@ -85,6 +86,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [Changes inside quiet declarations](../outline/30-changes-inside-quiet-declarations.md) (R47)
 - [Review keys in the outline](../outline/31-outline-review-keys.md) (R48)
 - [Hide and show the key hints](../outline/35-key-hints-toggle.md) (R49)
+- [End of review](../outline/37-end-of-review.md) (R50)
 - [Extractions across files](../relationships/10-extractions-across-files.md) (R38)
 - [Settings pages](04-settings-pages.md): the child pages that hold these settings
 - [Setting help](02-setting-help.md): the help icon of each checkbox

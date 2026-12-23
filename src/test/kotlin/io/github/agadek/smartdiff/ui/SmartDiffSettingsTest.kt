@@ -251,6 +251,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.reviewAcrossFiles)
     }
 
+    // outline/37-end-of-review R1; settings/01-settings-page R50
+    fun `test outline 37 R1 the end-of-review panel is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.endOfReviewPanel)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.endOfReviewPanel = false
+
+        assertFalse(settings.state.endOfReviewPanel)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.endOfReviewPanel)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { endOfReviewPanel = false })
+        assertFalse("a stored false value is read back", settings.endOfReviewPanel)
+    }
+
     // relationships/09-moves-across-files R1, R24, R25; settings/01-settings-page R38
     fun `test relationships 09 R1 cross-file moves are on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

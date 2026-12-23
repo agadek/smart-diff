@@ -97,6 +97,10 @@ object SettingHelp {
             on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Next\" passes files whose changes are all reviewed and selects the first unreviewed change.",
             off = "The review actions stop at the end of each file. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
+        "Show what is left at the end of a review" to ToggleHelp(
+            on = "When \"Mark Reviewed and Next\" finds nothing left to review, a panel under the outline says so and offers the changes flagged for later, the unresolved comments and \"Copy Structural Summary\".",
+            off = "The outline shows \"All changes reviewed\" in the status line for a moment, as before this feature. Enabled only while $REVIEW_NAVIGATION is on.",
+        ),
         "Single-key review shortcuts in the outline" to ToggleHelp(
             on = "While the outline has the focus, Shift+Space marks the change reviewed and goes to the next unreviewed one, J and K step through the changes, L flags the change for later, C comments on it, N and Shift+N go to the next and previous unresolved comment, E expands the declaration and ? lists the keys.",
             off = "In the outline, only Space (toggle the reviewed mark) and Enter (go to the code) work without a modifier; the Ctrl+Alt+Shift shortcuts work either way.",

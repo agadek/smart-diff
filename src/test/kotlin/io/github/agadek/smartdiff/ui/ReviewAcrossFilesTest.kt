@@ -39,6 +39,8 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
         super.setUp()
         savedSettings = settings.state
         settings.labelLegendHintShown = true
+        // The end-of-review panel of outline/37 is under test in its own tests; these check the one-line message.
+        settings.endOfReviewPanel = false
         ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
         // Registered after the plugin's own extension, so the outline is attached when this one runs.
         val extension = object : DiffExtension() {

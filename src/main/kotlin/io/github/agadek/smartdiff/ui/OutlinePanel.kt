@@ -38,8 +38,10 @@ import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.awt.RelativePoint
+import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
+import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
@@ -60,6 +62,7 @@ import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Graphics
+import java.awt.GridLayout
 import java.awt.Point
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
@@ -664,7 +667,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         // outline/35 R5: a right-click on the status line offers to hide the key hints.
         PopupHandler.installPopupMenu(statusLine, DefaultActionGroup(showKeyHintsAction), "SmartDiffOutlineStatusLine")
         add(JPanel(BorderLayout()).apply {
-            add(statusLine, BorderLayout.NORTH)
+            add(endOfReviewHolder, BorderLayout.NORTH)
+            add(statusLine, BorderLayout.CENTER)
             add(absence, BorderLayout.SOUTH)
         }, BorderLayout.SOUTH)
     }
@@ -783,6 +787,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         }
         tree.scrollPathToVisible(path)
     }
+
+    /** Selects no row, so a step from the top starts at the first row (outline/37 R5). */
+    internal fun clearSelection() = tree.clearSelection()
 
     /** Selects the row that shows [item] as a click does, when the tree shows it (outline/16 R6). */
     internal fun selectRow(item: OutlineItem) {
@@ -1160,6 +1167,63 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val close = InplaceButton(IconButton("Close", AllIcons.Actions.Close, AllIcons.Actions.CloseHovered)) { dismissLegendNotice() }
         close.accessibleContext.accessibleName = "Close"
         add(text, BorderLayout.CENTER)
+        add(JPanel(BorderLayout()).apply { isOpaque = false; add(close, BorderLayout.NORTH) }, BorderLayout.EAST)
+    }
+
+    /** Holds the end-of-review panel over the status line; it never widens the outline's minimum (outline/37 R2). */
+    private val endOfReviewHolder = object : JPanel(BorderLayout()) {
+        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
+    }.apply { isVisible = false }
+
+    /** The end-of-review panel while it shows (outline/37 R2). */
+    internal var endOfReview: JPanel? = null
+        private set
+
+    /** Its links, in order, for the tests. */
+    internal val endOfReviewLinks: List<ActionLink>
+        get() = endOfReview?.let { panel -> UIUtil.findComponentsOfType(panel, ActionLink::class.java) }.orEmpty()
+
+    /** Shows or replaces the end-of-review panel with [state] (outline/37 R2 to R6). */
+    internal fun showEndOfReview(state: EndOfReview) {
+        statusMessage.stop()
+        updateStatusLine()
+        endOfReview?.let(endOfReviewHolder::remove)
+        endOfReview = createEndOfReview(state).also { endOfReviewHolder.add(it, BorderLayout.CENTER) }
+        endOfReviewHolder.isVisible = true
+        revalidate()
+        repaint()
+    }
+
+    /** Takes the end-of-review panel away (outline/37 R7, R8). */
+    internal fun hideEndOfReview() {
+        val shown = endOfReview ?: return
+        endOfReviewHolder.remove(shown)
+        endOfReview = null
+        endOfReviewHolder.isVisible = false
+        revalidate()
+        repaint()
+    }
+
+    /** The panel in the look of the legend notice: the title, a line for each thing left with its link, and the copy link. */
+    private fun createEndOfReview(state: EndOfReview) = JPanel(BorderLayout()).apply {
+        background = JBUI.CurrentTheme.Banner.SUCCESS_BACKGROUND
+        border = JBUI.Borders.empty(4, 6)
+        accessibleContext.accessibleName = state.title
+        val lines = JPanel(GridLayout(0, 1, 0, JBUI.scale(2))).apply { isOpaque = false }
+        lines.add(JBLabel(state.title).apply { font = JBFont.label().asBold() })
+        fun line(text: String, link: String, action: () -> Unit) {
+            lines.add(JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
+                isOpaque = false
+                add(JBLabel("$text "))
+                add(ActionLink(link) { action() })
+            })
+        }
+        if (state.later > 0) line(EndOfReview.laterText(state.later), GO_TO_FIRST) { controller.goToFirstLater() }
+        if (state.unresolved > 0) line(EndOfReview.unresolvedText(state.unresolved), GO_TO_FIRST) { controller.goToFirstUnresolved() }
+        if (state.canCopy) lines.add(ActionLink(copySummaryAction.templatePresentation.text) { controller.copyStructuralSummary() })
+        val close = InplaceButton(IconButton("Close", AllIcons.Actions.Close, AllIcons.Actions.CloseHovered)) { hideEndOfReview() }
+        close.accessibleContext.accessibleName = "Close"
+        add(lines, BorderLayout.CENTER)
         add(JPanel(BorderLayout()).apply { isOpaque = false; add(close, BorderLayout.NORTH) }, BorderLayout.EAST)
     }
 
@@ -1644,6 +1708,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             (if (hidden > 0) "All shown changes reviewed ($hidden hidden)" else ALL_REVIEWED) +
                 if (later > 0) ", $later for later" else ""
         const val STATUS_MESSAGE_MILLIS = 3000
+
+        /** The link after each thing left in the end-of-review panel (outline/37 R4, R5). */
+        const val GO_TO_FIRST = "Go to First"
 
         /** The filter menu checkbox and settings page label for outline/11 R2. */
         const val MARK_COMMENT_ONLY = "Mark Comment-Only Changes"
