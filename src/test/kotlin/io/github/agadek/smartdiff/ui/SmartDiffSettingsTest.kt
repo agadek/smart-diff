@@ -440,6 +440,22 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.showOldSignature)
     }
 
+    // outline/35-key-hints-toggle R1, R7; settings/01-settings-page R49
+    fun `test outline 35 R1 key hints are shown by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.showKeyHints)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.showKeyHints = false
+
+        assertFalse(settings.state.showKeyHints)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the trees", tree, settings.treeRevision)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { showKeyHints = false })
+        assertFalse("a stored false value is read back", settings.showKeyHints)
+    }
+
     // outline/31-outline-review-keys R1, R10; settings/01-settings-page R48
     fun `test outline 31 R1 single-key review shortcuts are on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

@@ -902,11 +902,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val overflow = panel.overflowAction.childActionsOrStubs.toList()
         // changes-tree/10 R3 adds Copy Structural Summary before the existing actions.
         assertEquals(
-            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", null, "Minimize", "Hide"),
+            // outline/35 R4 adds Show Key Hints after the settings button.
+            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", "Show Key Hints", null, "Minimize", "Hide"),
             overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } },
         )
         assertTrue(overflow[1] is Separator)
-        assertTrue(overflow[4] is Separator)
+        assertTrue(overflow[5] is Separator)
         assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[3] as OpenSmartDiffSettingsAction).templatePresentation.icon)
         assertTrue(
             "every classic action is reachable, as the same instance",
@@ -2129,6 +2130,73 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("off, ? opens nothing", 1, popups.size)
     }
 
+    fun `test outline 35 R2 R3 R4 R7 R9 hiding the key hints keeps the progress and the keys`() {
+        // outline/35-key-hints-toggle R2, R3, R4, R7, R9
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val line = panel.statusLine
+        val hints = OutlineKeys.statusHints().joinToString(" · ")
+        assertTrue(line.isVisible)
+        assertEquals("R9: on, the line is as before", hints, line.accessibleContext.accessibleName)
+
+        val action = panel.overflowAction.childActionsOrStubs.first { it.templatePresentation.text == OutlinePanel.SHOW_KEY_HINTS }
+        assertSame("R4: the More menu's checkbox", panel.showKeyHintsAction, action)
+        val event = TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project))
+        assertTrue((action as com.intellij.openapi.actionSystem.ToggleAction).isSelected(event))
+        action.setSelected(event, false)
+        assertFalse(settings.showKeyHints)
+        assertEquals("R7: the open outline follows", "", line.accessibleContext.accessibleName)
+        assertFalse("R2: with nothing to say, the line takes no room", line.isVisible)
+
+        select(outline, "method hello()  changed")
+        perform(panel.markReviewedAction)
+        panel.updateStatusLine()
+        assertTrue("R2: the progress stays", line.isVisible)
+        assertFalse("R2: no keys", line.accessibleContext.accessibleName.contains(OutlineKeys.Key.NEXT.text + "/"))
+        assertTrue(line.accessibleContext.accessibleName, line.accessibleContext.accessibleName.contains("reviewed"))
+
+        val event2 = KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_J, KeyEvent.CHAR_UNDEFINED)
+        panel.tree.keyListeners.forEach { it.keyPressed(event2) }
+        assertEquals("R3: J still moves", "method bye()  added", panel.selectedItem()?.label)
+
+        action.setSelected(event, true)
+        assertTrue("on again, the hints come back", line.accessibleContext.accessibleName.endsWith(hints))
+    }
+
+    fun `test outline 35 R2 a message shows in a line with no hints`() {
+        // outline/35-key-hints-toggle R2
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val balloons = mutableListOf<String>()
+        panel.balloonShower = { balloons += it }
+        panel.setShowKeyHints(false)
+        assertFalse(panel.statusLine.isVisible)
+        panel.showStatusMessage(OutlinePanel.ALL_REVIEWED)
+        assertTrue("the line shows the message", panel.statusLine.isVisible)
+        assertEquals(OutlinePanel.ALL_REVIEWED, panel.statusLine.text)
+        assertTrue("no balloon", balloons.isEmpty())
+        panel.stopStatusMessage()
+        panel.updateStatusLine()
+        assertFalse("hidden again after the message", panel.statusLine.isVisible)
+    }
+
+    fun `test outline 35 R6 the keys popup's link switches the hints`() {
+        // outline/35-key-hints-toggle R6
+        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
+        val popups = mutableListOf<com.intellij.ui.popup.AbstractPopup>()
+        panel.keysShower = { popup, _ -> popups += popup as com.intellij.ui.popup.AbstractPopup }
+        panel.showKeys()
+        val link = UIUtil.findComponentsOfType(popups.single().content, com.intellij.ui.HyperlinkLabel::class.java).single()
+        assertEquals(OutlinePanel.HIDE_KEY_HINTS_LINK, link.text)
+        link.doClick()
+        assertFalse(settings.showKeyHints)
+        assertTrue("the popup closes", popups.single().isDisposed)
+
+        panel.showKeys()
+        val next = UIUtil.findComponentsOfType(popups.last().content, com.intellij.ui.HyperlinkLabel::class.java).single()
+        assertEquals(OutlinePanel.SHOW_KEY_HINTS_LINK, next.text)
+        popups.last().cancel()
+    }
+
     fun `test outline 20 R3 the legend opens and closes`() {
         // outline/20-label-legend R3
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
@@ -2302,6 +2370,64 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(emptyList<String>(), rows(outline))
     }
 
+    private fun messageLinks(outline: OutlineController): List<com.intellij.ui.components.ActionLink> =
+        UIUtil.findComponentsOfType(outline.panel.messageLinks, com.intellij.ui.components.ActionLink::class.java)
+
+    fun `test outline 05 R13 R14 a file over the limits can be analyzed anyway once`() {
+        // outline/05-analysis-fallback R13, R14
+        val largest = maxOf(JAVA_OLD.length, JAVA_NEW.length)
+        settings.limits = Limits.DEFAULT.copy(maxChars = largest - 1)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        assertEquals(Status.TOO_LARGE, (outline.state as OutlineState.Shown).result.status)
+        assertEquals(listOf(OutlinePanel.ANALYZE_ANYWAY, OutlinePanel.CHANGE_LIMITS), messageLinks(outline).map { it.text })
+        assertTrue(outline.panel.messageLinks.isVisible)
+
+        var opened = 0
+        outline.panel.limitsOpener = { opened++ }
+        messageLinks(outline).single { it.text == OutlinePanel.CHANGE_LIMITS }.doClick()
+        assertEquals("Change Limits… opens the Analysis page", 1, opened)
+
+        messageLinks(outline).single { it.text == OutlinePanel.ANALYZE_ANYWAY }.doClick()
+        awaitResult(outline) { it.result.status == Status.ANALYZED }
+        assertTrue("the rows are shown", rows(outline).isNotEmpty())
+        assertEquals("the stored limits stay", largest - 1, settings.limits.maxChars)
+    }
+
+    fun `test outline 05 R14 a file still too large offers only the settings`() {
+        // outline/05-analysis-fallback R14
+        settings.limits = Limits.DEFAULT.copy(maxChars = 3)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        messageLinks(outline).single { it.text == OutlinePanel.ANALYZE_ANYWAY }.doClick()
+        awaitResult(outline) { outline.analyzeAnyway && it.result.status == Status.TOO_LARGE }
+        assertTrue("the raised limit is in the reason", outline.panel.message.text.contains("the limit is 30"))
+        assertEquals(listOf(OutlinePanel.CHANGE_LIMITS), messageLinks(outline).map { it.text })
+    }
+
+    fun `test outline 05 R15 a failed analysis offers to report it without the code`() {
+        // outline/05-analysis-fallback R15
+        val engine = ResultEngine().apply {
+            status = Status.FAILED
+            reason = "the engine could not analyze the file"
+        }
+        maskEngines(engine)
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        assertEquals(listOf(OutlinePanel.REPORT_PROBLEM), messageLinks(outline).map { it.text })
+        val opened = mutableListOf<String>()
+        outline.panel.browser = { opened += it }
+        messageLinks(outline).single().doClick()
+        val url = opened.single()
+        assertTrue(url, url.startsWith(FallbackReport.ISSUES_URL + "?title="))
+        val decoded = java.net.URLDecoder.decode(url, Charsets.UTF_8)
+        assertTrue(decoded, decoded.contains("the engine could not analyze the file"))
+        assertTrue(decoded, decoded.contains("Java"))
+        assertFalse("no code in the report", decoded.contains("class Greeter"))
+
+        engine.reason = "the old side could not be parsed"
+        outline.refresh()
+        awaitResult(outline) { it.result.fallbackReason == "the old side could not be parsed" }
+        assertEquals("a parse error is the file's problem", emptyList<String>(), messageLinks(outline).map { it.text })
+    }
+
     fun `test a failed comparison shows analysis failed with the reason`() {
         // outline/05-analysis-fallback R4
         val engine = ResultEngine().apply {
@@ -2396,6 +2522,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("timed out after 100 ms", result.fallbackReason)
         assertTrue(outline.panel.message.text, outline.panel.message.text.contains("timed out"))
         assertTrue(engine.canceled)
+        // outline/05-analysis-fallback R13: a timeout offers the same links as a file over the limits.
+        assertEquals(listOf(OutlinePanel.ANALYZE_ANYWAY, OutlinePanel.CHANGE_LIMITS), messageLinks(outline).map { it.text })
     }
 
     fun `test disposing the viewer cancels the comparison and releases the outline`() {

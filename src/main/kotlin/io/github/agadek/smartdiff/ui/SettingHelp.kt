@@ -101,6 +101,10 @@ object SettingHelp {
             on = "While the outline has the focus, Shift+Space marks the change reviewed and goes to the next unreviewed one, J and K step through the changes, L flags the change for later, C comments on it, N and Shift+N go to the next and previous unresolved comment, E expands the declaration and ? lists the keys.",
             off = "In the outline, only Space (toggle the reviewed mark) and Enter (go to the code) work without a modifier; the Ctrl+Alt+Shift shortcuts work either way.",
         ),
+        "Show key hints at the bottom of the outline" to ToggleHelp(
+            on = "The status line under the outline lists the review keys, such as Shift+Space next unreviewed, J/K move, L later and ? keys, after the review progress.",
+            off = "The status line shows only the review progress and messages; the keys keep working and ? still lists them. Enabled only while $REVIEW_NAVIGATION is on.",
+        ),
         "Find in the outline" to ToggleHelp(
             on = "The Find shortcut with the focus in the outline opens a field that keeps only the rows whose text matches.",
             off = "The Find shortcut in the outline does what it did before this feature, and no find field opens.",

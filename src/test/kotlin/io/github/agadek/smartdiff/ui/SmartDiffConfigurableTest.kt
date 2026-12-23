@@ -353,6 +353,33 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 35 R1 R8 the key hints checkbox follows the single-key checkbox and is stored`() {
+        // outline/35-key-hints-toggle R1, R8; settings/01-settings-page R49
+        val configurable = ReviewSettingsPage()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Show key hints at the bottom of the outline")
+            assertTrue("the checkbox starts on", box.isSelected)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(
+                "after the single-key checkbox",
+                boxes.indexOf("Single-key review shortcuts in the outline") + 1,
+                boxes.indexOf("Show key hints at the bottom of the outline"),
+            )
+            findBox(panel, "Review navigation in the outline").isSelected = false
+            assertFalse("R8: tied to review navigation", box.isEnabled)
+            findBox(panel, "Review navigation in the outline").isSelected = true
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.showKeyHints)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 26 R1 the checkbox is on its page`() {
         // outline/26-review-buttons R1; settings/01-settings-page R43
         val configurable = AllSettingsPages()
@@ -503,7 +530,8 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             ),
             listOf(
                 "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed",
-                "Continue review navigation in the next file", "Single-key review shortcuts in the outline", "Show review buttons on changes", "Show review comments in the outline",
+                "Continue review navigation in the next file", "Single-key review shortcuts in the outline", "Show key hints at the bottom of the outline",
+                "Show review buttons on changes", "Show review comments in the outline",
                 "Show review thread details in the outline",
             ),
             listOf(

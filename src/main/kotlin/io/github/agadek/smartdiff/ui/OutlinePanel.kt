@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
+import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionToolbar
 import com.intellij.openapi.actionSystem.ActionUpdateThread
@@ -14,6 +15,7 @@ import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ex.ComboBoxAction
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.keymap.KeymapUtil
+import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
@@ -30,14 +32,15 @@ import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.HyperlinkLabel
 import com.intellij.ui.InplaceButton
+import com.intellij.ui.JBColor
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
-import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.awt.RelativePoint
+import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
@@ -60,6 +63,8 @@ import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Graphics
+import java.awt.GridBagConstraints
+import java.awt.GridBagLayout
 import java.awt.Point
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
@@ -126,7 +131,30 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     /** The buttons of the row under the pointer (outline/26 R1 to R15); set once the tree exists. */
     private var rowButtons: RowButtons? = null
-    internal val message = JBLabel("", SwingConstants.CENTER)
+    internal val message = WrappedLabel().apply { horizontalAlignment = SwingConstants.CENTER }
+
+    /** The links under a fallback message, such as "Analyze This File Anyway" (outline/05 R13 to R15). */
+    internal val messageLinks = JPanel(FlowLayout(FlowLayout.CENTER, 16, 0)).apply { isOpaque = false }
+
+    /** The message card: the message, then its links, centred in the outline (outline/05). */
+    private val messageCard = JPanel(GridBagLayout()).apply {
+        add(
+            JPanel(BorderLayout()).apply {
+                isOpaque = false
+                add(message, BorderLayout.NORTH)
+                add(messageLinks, BorderLayout.SOUTH)
+            },
+            GridBagConstraints().apply { fill = GridBagConstraints.HORIZONTAL; weightx = 1.0 },
+        )
+    }
+
+    /** Opens the Analysis settings page; replaced in tests so no modal dialog is shown (outline/05 R13). */
+    internal var limitsOpener: () -> Unit = {
+        ShowSettingsUtil.getInstance().showSettingsDialog(controller.project, AnalysisSettingsPage::class.java)
+    }
+
+    /** Opens a URL in the browser; replaced in tests (outline/05 R15). */
+    internal var browser: (String) -> Unit = { BrowserUtil.browse(it) }
 
     /** Says which side the selected item is absent from (§10). */
     internal val absence = JBLabel()
@@ -363,6 +391,17 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         isVisible = false
     }
 
+    /** "Show Key Hints", in the More menu and the status line's context menu (outline/35 R4, R5). */
+    internal val showKeyHintsAction = object : DumbAwareToggleAction(SHOW_KEY_HINTS, SHOW_KEY_HINTS_DESCRIPTION, null) {
+        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().showKeyHints
+        override fun setSelected(e: AnActionEvent, state: Boolean) = setShowKeyHints(state)
+        override fun update(e: AnActionEvent) {
+            super.update(e)
+            e.presentation.isEnabledAndVisible = SmartDiffSettings.getInstance().reviewNavigation
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
     /** While it runs, the status line says that all changes are reviewed (outline/16 R4). */
     internal val statusMessage = Timer(STATUS_MESSAGE_MILLIS) { updateStatusLine() }.apply { isRepeats = false }
 
@@ -492,7 +531,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         classicToolbar.targetComponent = this
         overflowAction = DefaultActionGroup(
             "More",
-            listOf(copySummaryAction, Separator.getInstance(), refresh, settingsAction, Separator.getInstance(), minimiseAction, hideAction),
+            listOf(
+                copySummaryAction, Separator.getInstance(), refresh, settingsAction, showKeyHintsAction, Separator.getInstance(),
+                minimiseAction, hideAction,
+            ),
         ).apply {
             templatePresentation.icon = AllIcons.Actions.More
             isPopup = true
@@ -628,7 +670,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         absence.border = JBUI.Borders.empty(2, 6)
 
         body.add(scrollPane, TREE)
-        body.add(message, MESSAGE)
+        body.add(messageCard, MESSAGE)
         findCount.foreground = UIUtil.getContextHelpForeground()
         findCount.border = JBUI.Borders.emptyLeft(6)
         findField.textEditor.accessibleContext.accessibleName = "Find in the outline"
@@ -647,6 +689,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         top.add(noticeHolder, BorderLayout.CENTER)
         add(top, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
+        // outline/35 R5: a right-click on the status line offers to hide the key hints.
+        PopupHandler.installPopupMenu(statusLine, DefaultActionGroup(showKeyHintsAction), "SmartDiffOutlineStatusLine")
         add(JPanel(BorderLayout()).apply {
             add(statusLine, BorderLayout.NORTH)
             add(absence, BorderLayout.SOUTH)
@@ -783,10 +827,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      */
     internal fun showStatusMessage(text: String) {
         updateStatusLine()
-        if (!statusLine.isVisible || controller.isMinimised) {
+        // outline/35 R2: a line hidden only because it has no hints left still takes the message.
+        if (!statusLineShown() || controller.isMinimised) {
             balloonShower(text)
             return
         }
+        statusLine.isVisible = true
         statusLine.text = text
         statusLine.accessibleContext.accessibleName = text
         statusMessage.restart()
@@ -808,7 +854,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     /** Shows the review progress and each action's current shortcut, while the outline shows a change (outline/16 R12 to R14). */
     internal fun updateStatusLine() {
-        val shown = SmartDiffSettings.getInstance().reviewNavigation && hasChangeRows()
+        val shown = statusLineShown()
         statusLine.isVisible = shown
         if (!shown) {
             statusMessage.stop()
@@ -822,7 +868,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val progress = OutlineModel.reviewParts(count, reviewed.markable.size, reviewed.markable.count { it in reviewed.later })
             .ifEmpty { null }?.joinToString(" · ")
         // outline/31 R9: the single keys in place of the actions' names and shortcuts while they are on.
-        val shortcuts = if (OutlineKeys.enabled()) OutlineKeys.statusHints() else REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
+        // outline/35 R2: no keys or shortcuts while the key hints are hidden.
+        val shortcuts = if (!SmartDiffSettings.getInstance().showKeyHints) emptyList()
+        else if (OutlineKeys.enabled()) OutlineKeys.statusHints() else REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
             val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id).ifEmpty { return@mapNotNull null }
             val name = ActionManager.getInstance().getAction(id)?.templatePresentation?.text ?: return@mapNotNull null
             "$name $shortcut"
@@ -833,7 +881,21 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         statusLine.foreground = UIUtil.getContextHelpForeground()
         statusLine.text = if (text.isEmpty()) "" else "<html>${escape(text)}</html>"
         statusLine.accessibleContext.accessibleName = text
+        // outline/35 R2: with the hints hidden and nothing else to say, the line takes no room.
+        statusLine.isVisible = text.isNotEmpty()
     }
+
+    /** Whether the outline has a status line at all: review navigation is on and a change is shown (outline/16 R12). */
+    private fun statusLineShown(): Boolean = SmartDiffSettings.getInstance().reviewNavigation && hasChangeRows()
+
+    /** Shows or hides the key hints in every open outline, without comparing again (outline/35 R4 to R7). */
+    internal fun setShowKeyHints(show: Boolean) {
+        val settings = SmartDiffSettings.getInstance()
+        if (settings.showKeyHints == show) return
+        settings.showKeyHints = show
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+    }
+
 
     /** A label whose height follows the panel's width, so a long line wraps (outline/15 R3, outline/16 R13). */
     internal open inner class WrappedLabel : JBLabel() {
@@ -970,7 +1032,23 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     private fun showFallback(title: String, state: OutlineState.Shown) {
         val reason = state.result.fallbackReason?.let { ": $it" } ?: ""
-        showMessage("$title$reason. The native diff shows every change.")
+        showMessage("$title$reason. The native diff shows every change.", fallbackLinks(state.result))
+    }
+
+    /** The links under a fallback message (outline/05 R13 to R15). */
+    private fun fallbackLinks(result: ComparisonResult): List<Pair<String, () -> Unit>> {
+        val timedOut = result.status == Status.FAILED && result.fallbackReason?.startsWith(ComparisonResult.TIMEOUT_REASON) == true
+        return when {
+            result.status == Status.TOO_LARGE || timedOut -> buildList {
+                // R14: once is enough; a second refusal points to the settings only.
+                if (!controller.analyzeAnyway) add(ANALYZE_ANYWAY to { controller.analyzeAnyway() })
+                add(CHANGE_LIMITS to { limitsOpener() })
+            }
+            // R15: a file that could not be parsed is the file's problem, not the plugin's.
+            result.status == Status.FAILED && result.fallbackReason?.contains("could not be parsed") != true ->
+                listOf(REPORT_PROBLEM to { browser(FallbackReport.url(result, controller.languageName())) })
+            else -> emptyList()
+        }
     }
 
     private fun showSummary(parts: List<SummaryPart>) {
@@ -978,11 +1056,14 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         compactSummary.show(parts)
     }
 
-    private fun showMessage(text: String) {
+    private fun showMessage(text: String, links: List<Pair<String, () -> Unit>> = emptyList()) {
         showSummary(emptyList())
         setTree(emptyList())
         message.text = "<html><div style='text-align:center'>${escape(text)}</div></html>"
         message.accessibleContext.accessibleName = text
+        messageLinks.removeAll()
+        links.forEach { (label, run) -> messageLinks.add(ActionLink(label) { run() }) }
+        messageLinks.isVisible = links.isNotEmpty()
         showCard(MESSAGE)
     }
 
@@ -1055,12 +1136,25 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             "<tr><td style='padding-right:16px'>${escape(text)}</td><td><b>${escape(key)}</b></td></tr>"
         }
         val label = JBLabel("<html><table>$rows</table></html>").apply { border = JBUI.Borders.empty(6, 10) }
-        val popup = JBPopupFactory.getInstance().createComponentPopupBuilder(label, null)
+        // outline/35 R6: the popup ends with a link that hides or shows the key hints in the status line.
+        val shown = SmartDiffSettings.getInstance().showKeyHints
+        val toggle = HyperlinkLabel(if (shown) HIDE_KEY_HINTS_LINK else SHOW_KEY_HINTS_LINK).apply {
+            border = JBUI.Borders.empty(0, 10, 8, 10)
+        }
+        val content = JPanel(BorderLayout()).apply {
+            add(label, BorderLayout.CENTER)
+            if (SmartDiffSettings.getInstance().reviewNavigation) add(toggle, BorderLayout.SOUTH)
+        }
+        val popup = JBPopupFactory.getInstance().createComponentPopupBuilder(content, null)
             .setTitle(OutlineKeys.HELP_TITLE)
             .setRequestFocus(false)
             .setCancelOnClickOutside(true)
             .setCancelKeyEnabled(true)
             .createPopup()
+        toggle.addHyperlinkListener {
+            setShowKeyHints(!shown)
+            popup.cancel()
+        }
         keysShower(popup, tree)
     }
 
@@ -1548,6 +1642,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** Tags the fragment of a row's comment mark (outline/28 R13). */
         val COMMENT_MARK_TAG = Any()
         const val MESSAGE = "message"
+        const val ANALYZE_ANYWAY = "Analyze This File Anyway"
+        const val CHANGE_LIMITS = "Change Limits…"
+        const val REPORT_PROBLEM = "Report a Problem"
 
         /** The view switcher's name in Keymap and lists; the toolbar shows the view instead (outline/32 R5). */
         const val VIEW_SWITCHER = "Outline View"
@@ -1587,6 +1684,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         )
         val REVIEW_NAVIGATION_ACTIONS = listOf("SmartDiff.MarkReviewedAndNext", "SmartDiff.NextChange", "SmartDiff.PreviousChange")
         const val ALL_REVIEWED = "All changes reviewed"
+        const val SHOW_KEY_HINTS = "Show Key Hints"
+        const val SHOW_KEY_HINTS_DESCRIPTION = "Show the review keys and shortcuts at the bottom of the outline"
+        const val HIDE_KEY_HINTS_LINK = "Hide key hints"
+        const val SHOW_KEY_HINTS_LINK = "Show key hints"
 
         /** What the outline says when no shown change is left unreviewed, [hidden] are hidden and [later] are flagged (outline/16 R4, R20; outline/26 R26). */
         fun allReviewedText(hidden: Int, later: Int = 0): String =
