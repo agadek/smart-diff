@@ -1,10 +1,10 @@
 # Analysis fallback states
 
-Status: implemented, 2026-11-04
+Status: implemented, 2026-11-04; R13 to R16 implemented, 2026-12-23
 
 **Description:** When a comparison cannot be analyzed, or its language has no [comparison engine](../../GLOSSARY.md#comparison-engine), the [structural outline](../../GLOSSARY.md#structural-outline) says why and the [native diff](../../GLOSSARY.md#native-diff) stays available.
 
-**Use case:** A reviewer opens a diff of a YAML file, or of a Java file over the size limit, and wants to know why there are no outline rows. They still read and edit the change in the native diff, which is never taken away.
+**Use case:** A reviewer opens a diff of a YAML file, or of a Java file over the size limit, and wants to know why there are no outline rows. They still read and edit the change in the native diff, which is never taken away. When the file is only a little over a limit, they analyze it anyway from the message, or open the limits in the settings, and when the analysis fails they report it in one click.
 
 ## Requirements
 
@@ -20,10 +20,16 @@ Status: implemented, 2026-11-04
 - **R10** A fallback state never says that two versions behave the same.
 - **R11** The outline toggle and the setting that opens the outline automatically keep their usual behavior in each state.
 - **R12** A comparison the engine reports as unsupported shows `Not supported` with the reason, and no outline rows.
+- **R13** Under a `Too large to analyze` message, or an `Analysis failed` message whose reason is a timeout, the outline shows two links: "Analyze This File Anyway", which compares the file again with each limit ten times higher, for this diff window only and without changing the settings, and "Change Limits…", which opens the "Analysis" settings page.
+- **R14** Once "Analyze This File Anyway" was used in a diff window, a file that is still over the raised limits shows only "Change Limits…".
+- **R15** Under any other `Analysis failed` message, except one whose reason is that a side could not be parsed, the outline shows a "Report a Problem" link that opens a new issue on the plugin's GitHub repository with the reason, the engine, the language, the IDE and the plugin version filled in, and never any of the file's text.
+- **R16** Sizes and limits in a reason are written with thousands separators, such as `file has 1,200,000 characters, the limit is 1,048,576`.
 
 ## Out of scope
 
-- A retry button in the outline. The user can refresh the comparison or change the analysis limits in the settings.
+- A plain retry button: Refresh in the outline's header compares again with the same limits.
+- An "install the language's plugin" link: without the language's plugin, the IDE opens the file as plain text and the outline uses the moved-lines comparison instead.
+- Links in the Changes tree's `not analyzed` reasons.
 - A separate overview of files that were not analyzed.
 - Changing the native diff when a file cannot be analyzed.
 

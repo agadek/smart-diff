@@ -641,6 +641,21 @@ class OutlineController internal constructor(
     fun selection(): EngineSelection = EngineRegistry.getInstance(project).select(languageId)
 
     /** Cancels any running comparison and starts a new one from the current documents, if the outline is shown. */
+    /** The file's language as the IDE names it, such as `Java`. */
+    internal fun languageName(): String =
+        Language.findLanguageByID(languageId)?.displayName ?: EngineLanguage.displayName(languageId) ?: languageId
+
+    /** Whether "Analyze This File Anyway" raised the limits for this diff window (outline/05 R13). */
+    internal var analyzeAnyway = false
+        private set
+
+    /** Compares again with the limits raised [ANALYZE_ANYWAY_FACTOR] times, for this diff window only (outline/05 R13, R14). */
+    fun analyzeAnyway() {
+        if (disposed) return
+        analyzeAnyway = true
+        refresh()
+    }
+
     fun refresh() {
         cancel()
         if (disposed || !isOutlineVisible) return
@@ -651,7 +666,7 @@ class OutlineController internal constructor(
             // A previous result may have faded native changes; the message below promises the native diff shows every change.
             (viewer as? FilteringDiffViewer)?.hide(HiddenLines.NONE)
             usageHighlights.clear()
-            return show(OutlineState.NoEngine(Language.findLanguageByID(languageId)?.displayName ?: EngineLanguage.displayName(languageId) ?: languageId))
+            return show(OutlineState.NoEngine(languageName()))
         }
 
         val settings = SmartDiffSettings.getInstance()
@@ -660,7 +675,8 @@ class OutlineController internal constructor(
             newText = newDocument.immutableCharSequence,
             languageId = languageId,
             fileName = fileName,
-            limits = settings.limits,
+            // outline/05 R13: "Analyze This File Anyway" raises the limits for this diff window.
+            limits = if (analyzeAnyway) raised(settings.limits) else settings.limits,
             confidence = settings.confidence,
             useStructureViewFallback = settings.useStructureViewFallback,
             detectCodeMoves = settings.detectCodeMoves,
@@ -1607,3 +1623,13 @@ class OutlineController internal constructor(
             viewer?.component?.getClientProperty(CONTROLLER) as? OutlineController
     }
 }
+
+/** How many times "Analyze This File Anyway" raises each limit (outline/05 R13). */
+internal const val ANALYZE_ANYWAY_FACTOR = 10
+
+/** [limits] raised [ANALYZE_ANYWAY_FACTOR] times, without overflowing (outline/05 R13). */
+internal fun raised(limits: Limits): Limits = Limits(
+    maxChars = (limits.maxChars.toLong() * ANALYZE_ANYWAY_FACTOR).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+    maxDeclarations = (limits.maxDeclarations.toLong() * ANALYZE_ANYWAY_FACTOR).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+    timeoutMillis = limits.timeoutMillis * ANALYZE_ANYWAY_FACTOR,
+)

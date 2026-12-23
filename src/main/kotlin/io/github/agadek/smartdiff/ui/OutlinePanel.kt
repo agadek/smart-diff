@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
+import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionToolbar
 import com.intellij.openapi.actionSystem.ActionUpdateThread
@@ -14,6 +15,7 @@ import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ex.ComboBoxAction
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.keymap.KeymapUtil
+import com.intellij.openapi.options.ShowSettingsUtil
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
@@ -30,14 +32,15 @@ import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.HyperlinkLabel
 import com.intellij.ui.InplaceButton
+import com.intellij.ui.JBColor
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
-import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.awt.RelativePoint
+import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
@@ -60,6 +63,8 @@ import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Graphics
+import java.awt.GridBagConstraints
+import java.awt.GridBagLayout
 import java.awt.Point
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
@@ -126,7 +131,30 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     /** The buttons of the row under the pointer (outline/26 R1 to R15); set once the tree exists. */
     private var rowButtons: RowButtons? = null
-    internal val message = JBLabel("", SwingConstants.CENTER)
+    internal val message = WrappedLabel().apply { horizontalAlignment = SwingConstants.CENTER }
+
+    /** The links under a fallback message, such as "Analyze This File Anyway" (outline/05 R13 to R15). */
+    internal val messageLinks = JPanel(FlowLayout(FlowLayout.CENTER, 16, 0)).apply { isOpaque = false }
+
+    /** The message card: the message, then its links, centred in the outline (outline/05). */
+    private val messageCard = JPanel(GridBagLayout()).apply {
+        add(
+            JPanel(BorderLayout()).apply {
+                isOpaque = false
+                add(message, BorderLayout.NORTH)
+                add(messageLinks, BorderLayout.SOUTH)
+            },
+            GridBagConstraints().apply { fill = GridBagConstraints.HORIZONTAL; weightx = 1.0 },
+        )
+    }
+
+    /** Opens the Analysis settings page; replaced in tests so no modal dialog is shown (outline/05 R13). */
+    internal var limitsOpener: () -> Unit = {
+        ShowSettingsUtil.getInstance().showSettingsDialog(controller.project, AnalysisSettingsPage::class.java)
+    }
+
+    /** Opens a URL in the browser; replaced in tests (outline/05 R15). */
+    internal var browser: (String) -> Unit = { BrowserUtil.browse(it) }
 
     /** Says which side the selected item is absent from (§10). */
     internal val absence = JBLabel()
@@ -628,7 +656,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         absence.border = JBUI.Borders.empty(2, 6)
 
         body.add(scrollPane, TREE)
-        body.add(message, MESSAGE)
+        body.add(messageCard, MESSAGE)
         findCount.foreground = UIUtil.getContextHelpForeground()
         findCount.border = JBUI.Borders.emptyLeft(6)
         findField.textEditor.accessibleContext.accessibleName = "Find in the outline"
@@ -970,7 +998,23 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     private fun showFallback(title: String, state: OutlineState.Shown) {
         val reason = state.result.fallbackReason?.let { ": $it" } ?: ""
-        showMessage("$title$reason. The native diff shows every change.")
+        showMessage("$title$reason. The native diff shows every change.", fallbackLinks(state.result))
+    }
+
+    /** The links under a fallback message (outline/05 R13 to R15). */
+    private fun fallbackLinks(result: ComparisonResult): List<Pair<String, () -> Unit>> {
+        val timedOut = result.status == Status.FAILED && result.fallbackReason?.startsWith(ComparisonResult.TIMEOUT_REASON) == true
+        return when {
+            result.status == Status.TOO_LARGE || timedOut -> buildList {
+                // R14: once is enough; a second refusal points to the settings only.
+                if (!controller.analyzeAnyway) add(ANALYZE_ANYWAY to { controller.analyzeAnyway() })
+                add(CHANGE_LIMITS to { limitsOpener() })
+            }
+            // R15: a file that could not be parsed is the file's problem, not the plugin's.
+            result.status == Status.FAILED && result.fallbackReason?.contains("could not be parsed") != true ->
+                listOf(REPORT_PROBLEM to { browser(FallbackReport.url(result, controller.languageName())) })
+            else -> emptyList()
+        }
     }
 
     private fun showSummary(parts: List<SummaryPart>) {
@@ -978,11 +1022,14 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         compactSummary.show(parts)
     }
 
-    private fun showMessage(text: String) {
+    private fun showMessage(text: String, links: List<Pair<String, () -> Unit>> = emptyList()) {
         showSummary(emptyList())
         setTree(emptyList())
         message.text = "<html><div style='text-align:center'>${escape(text)}</div></html>"
         message.accessibleContext.accessibleName = text
+        messageLinks.removeAll()
+        links.forEach { (label, run) -> messageLinks.add(ActionLink(label) { run() }) }
+        messageLinks.isVisible = links.isNotEmpty()
         showCard(MESSAGE)
     }
 
@@ -1548,6 +1595,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** Tags the fragment of a row's comment mark (outline/28 R13). */
         val COMMENT_MARK_TAG = Any()
         const val MESSAGE = "message"
+        const val ANALYZE_ANYWAY = "Analyze This File Anyway"
+        const val CHANGE_LIMITS = "Change Limits…"
+        const val REPORT_PROBLEM = "Report a Problem"
 
         /** The view switcher's name in Keymap and lists; the toolbar shows the view instead (outline/32 R5). */
         const val VIEW_SWITCHER = "Outline View"

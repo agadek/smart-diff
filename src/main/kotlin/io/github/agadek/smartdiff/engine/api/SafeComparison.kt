@@ -10,7 +10,7 @@ import java.util.concurrent.CancellationException
 fun compareSafely(engine: ComparisonEngine, request: ComparisonRequest, cancellation: Cancellation): ComparisonResult {
     val largest = maxOf(request.oldText.length, request.newText.length)
     if (largest > request.limits.maxChars) {
-        return ComparisonResult.tooLarge(engine, "file has $largest characters, the limit is ${request.limits.maxChars}")
+        return ComparisonResult.tooLarge(engine, "file has ${grouped(largest)} characters, the limit is ${grouped(request.limits.maxChars)}")
     }
     return try {
         engine.compare(request, cancellation)
@@ -22,3 +22,6 @@ fun compareSafely(engine: ComparisonEngine, request: ComparisonRequest, cancella
         ComparisonResult.threw(engine, "stack overflow")
     }
 }
+
+/** [n] with thousands separators, the same in every locale, such as `1,200,000` (outline/05 R16). */
+fun grouped(n: Int): String = String.format(java.util.Locale.ROOT, "%,d", n)
