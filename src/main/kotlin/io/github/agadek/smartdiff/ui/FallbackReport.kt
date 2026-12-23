@@ -1,6 +1,5 @@
 package io.github.agadek.smartdiff.ui
 
-import com.intellij.ide.plugins.PluginManager
 import com.intellij.openapi.application.ApplicationInfo
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import java.net.URLEncoder
@@ -30,9 +29,22 @@ internal object FallbackReport {
 
     fun url(result: ComparisonResult, language: String): String {
         val ide = runCatching { ApplicationInfo.getInstance().let { "${it.fullApplicationName} (${it.build.asString()})" } }.getOrNull()
-        val plugin = runCatching { PluginManager.getPluginByClass(FallbackReport::class.java)?.version }.getOrNull()
+        val plugin = pluginVersion()
         return url(title(language), body(result, language, ide, plugin))
     }
+
+    /**
+     * The plugin's version from its own `META-INF/plugin.xml`, which the build fills in; the platform's lookups by plugin
+     * id or class are internal API.
+     */
+    internal fun pluginVersion(): String? = runCatching {
+        FallbackReport::class.java.classLoader.getResources("META-INF/plugin.xml").asSequence()
+            .map { it.readText() }
+            .firstOrNull { it.contains("<id>io.github.agadek.smartdiff</id>") }
+            ?.let { VERSION.find(it)?.groupValues?.get(1)?.trim() }
+    }.getOrNull()
+
+    private val VERSION = Regex("<version>([^<]+)</version>")
 
     fun url(title: String, body: String): String = "$ISSUES_URL?title=${encode(title)}&body=${encode(body)}"
 
