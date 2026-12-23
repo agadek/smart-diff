@@ -1,6 +1,6 @@
 # Colors by kind of change: details
 
-Status: planned
+Status: proposed, 2026-12-23
 
 **Feature:** [Colors by kind of change](37-colors-by-kind-of-change.md)
 
@@ -12,20 +12,20 @@ This feature replaces outline/36's mechanism rather than adding a second one: `Q
 
 The stored field stays `SettingsState.quietChangesInCode` (default `true`), so the value saved by outline/36's checkbox carries over without a migration step (R1); its accessor is renamed `colorChangesByKind`. A new field `wordHighlightContrast: Int = 10` is read through a clamp to 0..40, so a hand-edited value out of range can't break drawing (R2). Both are display-only: no new comparison.
 
-On the "In the Code" page, the toggle "Color changes by kind" replaces "Show quiet changes in grey" in the same row ([settings/01](../settings/01-settings-page.md) R50). Under it, indented and `enabledIf` the toggle: a `spinner(0..40)` labelled "Word highlight contrast:" with the suffix "lightness points" (settings/01 R51), and an `ActionLink` "Edit colors in Color Scheme…" (settings/01 R52) that opens Settings | Editor | Color Scheme | SMART Diff with `ShowSettingsUtil.showSettingsDialog` and the page's configurable id, through an opener replaceable in tests as `OpenSmartDiffSettingsAction.settingsOpener` is.
+On the "In the Code" page, the toggle "Color changes by kind" replaces "Show quiet changes in grey" in the same row ([settings/01](../settings/01-settings-page.md) R50). Under it, indented and `enabledIf` the toggle: a `spinner(0..40)` labelled "Word highlight contrast:" with the suffix "lightness points" (settings/01 R51), and an `ActionLink` "Change colors…" (settings/01 R52) that opens Settings | Editor | Color Scheme | SMART Diff with `ShowSettingsUtil.showSettingsDialog` and the page's configurable id, through an opener replaceable in tests as `OpenSmartDiffSettingsAction.settingsOpener` is.
 
 Help texts (settings/02, settings/03):
 
-- "Color changes by kind", on: "Draws each change in the SMART Diff viewer in the color of its kind: added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. Changed, added and removed code is strong; the quiet kinds are pale. A change type the outline's filter hides is still faded." Off: "The SMART Diff viewer draws every change in the diff colors, as before this feature." Example: the preview text of R14, small, in the current theme.
+- "Color changes by kind", on: "Draws each change in the SMART Diff viewer in the color of its kind: added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. Changed, added and removed code is strong; the quiet kinds are faint. A change type the outline's filter hides is still faded." Off: "The SMART Diff viewer draws every change in the diff colors, as before this feature." Example: the preview text of R14, small, in the current theme.
 - "Word highlight contrast": "How much lighter (dark theme) or darker (light theme) a changed word is than its line. Higher is easier to spot; above 10, text on highlights can get hard to read in dark themes." Example: one changed line at the current value.
 
 ### Line kinds (R4)
 
 `KindLines.of(items, fileRegion, oldText, newText)` walks the container tree without the filter, the same tree outline/36 used, outermost rows first, and for each row of kind `CHANGE` or `FILE_REGION` with a range writes the row's line kind on every line of its range in a per-side `ByteArray` (one byte per line), so an inner row overwrites the rows around it. The row's line kind is:
 
-- `QUIET(k)` when all its labels are in `FOLDABLE_TAGS ∪ {USAGES_RENAMED}`, with `k` the highest of its labels by `QuietKind` order: `MOVED` > `USAGES_RENAMED` (also for `RENAMED` and `RENAME_CANDIDATE`) > `REWRITE_ONLY` > `COMMENT_ONLY` > `FORMATTING_ONLY`;
+- `QUIET(k)` when all its labels are in `FOLDABLE_TAGS ∪ {USAGES_RENAMED}` without `RENAME_CANDIDATE`, with `k` the highest of its labels by `QuietKind` order: `MOVED` > `USAGES_RENAMED` (also for `RENAMED`) > `REWRITE_ONLY` > `COMMENT_ONLY` > `FORMATTING_ONLY`;
 - `UNKNOWN` when it has `UNANALYZED`;
-- `MUST_READ` otherwise, a row without labels included.
+- `MUST_READ` otherwise, a row without labels and a `rename candidate` row included: a rename candidate is a [behaviour change](../../GLOSSARY.md#behaviour-change) whose pairing may be wrong ([ADR 0003](../../adr/0003-conservative-classification.md)), which outline/36 drew grey.
 
 Then each import-only block (`QuietFolds.importTargets`) writes `QUIET(FORMATTING_ONLY)` on its lines. Lines that no row covers stay `MUST_READ` (the byte's zero value). Blank lines are kept in a separate `BitSet`, as `QuietLines` does.
 
@@ -75,9 +75,11 @@ Defaults come from `additionalTextAttributes` files: `colorSchemes/SmartDiffDefa
 
 ### Finding the colors (R17, R18)
 
-`OpenColorSettingsAction`, a `DumbAwareAction` "Change Colors…", goes into the compact header's overflow group right after `OpenSmartDiffSettingsAction` (R17; [outline/15](15-compact-outline-header.md) R6 lists it). It is enabled in every outline state, as the settings action is.
+One name everywhere: the action is "Change Colors…", in title case as IDE actions are, and the links of R3 and R18 say the same words, "Change colors…", in sentence case as links are.
 
-`LabelLegend.entries` gains, per entry, an optional `KindColors` key: the row colors of changed, added and removed and the labels `moved`, `usages renamed`, `renamed`, `rename candidate`, `rewrite-only`, `comment-only` and `formatting-only`. While the setting is on, the panel draws a 10×10 swatch of the key's current background color from `EditorColorsManager.getInstance().globalScheme` before the label, puts the added, removed and changed entries first and the quiet ones after a "Can skim" sub-heading, and adds the `HyperlinkLabel` "Change colors…" before "More in the documentation" (R18; [outline/20](20-label-legend.md) R13). The legend is built when it opens, so it shows the current colors.
+`OpenColorSettingsAction`, a `DumbAwareAction` "Change Colors…" with the tooltip "Change SMART Diff colors" and the icon `AllIcons.Actions.Colors`, goes into the compact header's overflow group right after `OpenSmartDiffSettingsAction` ([outline/15](15-compact-outline-header.md) R6 lists it) and into the classic toolbar group right after it ([outline/10](10-outline-settings-button.md) R12), so it is reachable whichever header shows and whether or not the legend is on (R17). It is enabled in every outline state, as the settings action is.
+
+`LabelLegend.entries` gains, per entry, an optional `KindColors` key: the row colors of changed, added and removed and the labels `moved`, `usages renamed`, `renamed`, `rewrite-only`, `comment-only` and `formatting-only`. While the setting is on, the panel draws a 10×10 swatch of the key's current background color from `EditorColorsManager.getInstance().globalScheme` before the label, lists the added, removed and changed entries first, then a "Can skim" sub-heading followed by the quiet kinds' entries, and adds the `HyperlinkLabel` "Change colors…" before "More in the documentation" (R18; [outline/20](20-label-legend.md) R13). The legend is built when it opens, so it shows the current colors.
 
 ### Updates (R22 to R25)
 
@@ -95,8 +97,8 @@ The display snapshot of `OutlineController` holds `colorChangesByKind` and `word
 | Requirement | Test |
 | --- | --- |
 | R1, R2 | `SmartDiffSettingsTest`: defaults, the outline/36 value carried over, the contrast clamped; `SmartDiffConfigurableTest`: order and indentation on "In the Code", the spinner enabled only while the toggle is on; `SettingHelpTest` as for every setting |
-| R3, R17 | `SmartDiffConfigurableTest` and `OutlineIntegrationTest`: the link and the menu entry call the replaceable opener with the color page |
-| R4 to R7 | `KindLinesTest` (pure): innermost row wins, label order, rename labels as usages renamed, import blocks, unanalyzed, uncovered lines, blank lines, a change across a quiet and a changed row, a moved row with a changed row inside |
+| R3, R17 | `SmartDiffConfigurableTest` and `OutlineIntegrationTest`: the link, the overflow menu entry and the classic toolbar button call the replaceable opener with the color page |
+| R4 to R7 | `KindLinesTest` (pure): innermost row wins, label order, `renamed` as usages renamed, `rename candidate` as must-read, import blocks, unanalyzed, uncovered lines, blank lines, a change across a quiet and a changed row, a moved row with a changed row inside |
 | R8, R10, R12 | `KindDiffTypeTest` (pure): line color for fill and ignored, word color for the marker, one instance per kind |
 | R9 | `WordColorTest` (pure): the UX design's table at 10 within 1 per channel, contrast 0 is the line color, lighter on dark and darker on light, always in sRGB, a few contrasts from 0 to 40 |
 | R13, R14, R15, R16 | `KindColorsTest`: the page lists eight keys, its demo text has one tag per key, the Default and Darcula schemes give the table's colors, High contrast gives the diff colors |
@@ -106,7 +108,8 @@ The display snapshot of `OutlineController` holds `colorChangesByKind` and `word
 
 Manual check (C5 of the acceptance criteria): screenshots of a fixture with every kind in the default light and dark themes, the Color Scheme page, the "In the Code" page and the legend.
 
-## Open questions
+## Decisions
 
-- `renamed` and `rename candidate` rows take the usages renamed color (R4): they are renames too, and outline/36 drew them grey. A product owner or UX designer may prefer changed for `rename candidate`, which is not confirmed.
-- Import-only blocks take formatting-only, the color closest to outline/36's grey.
+- `renamed` rows take the usages renamed color (R4): a confirmed rename. Accepted by the product owner and the UX designer, 2026-12-23.
+- `rename candidate` rows are must-read (R4, R7): the glossary counts a rename candidate as a behaviour change, so a quiet color would break R7. This changes outline/36, which drew them grey. From the UX designer's review, 2026-12-23.
+- Import-only blocks take formatting-only (R4), the color closest to outline/36's grey. Accepted by the product owner, 2026-12-23.

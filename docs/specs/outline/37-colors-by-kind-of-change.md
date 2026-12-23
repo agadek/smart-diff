@@ -1,6 +1,6 @@
 # Colors by kind of change
 
-Status: planned
+Status: proposed, 2026-12-23
 
 **Description:** In the [SMART Diff viewer](../../GLOSSARY.md#smart-diff-viewer), each change is drawn in the color of its [change kind](../../GLOSSARY.md#change-kind): added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. The three kinds that need reading (added, removed, changed) get strong colors; the five quiet kinds get one calmer family close to the editor background, so the reader sees "must read" versus "can skim" before reading which kind it is. Every color is a key of the color scheme, and one number, the word highlight contrast, sets how much a changed word stands out from its line for every kind. This replaces the single grey of [quiet changes in the code](36-quiet-changes-in-code.md).
 
@@ -12,12 +12,12 @@ Status: planned
 
 - **R1** "Color changes by kind", on the "In the Code" settings page in the place of outline/36's "Show quiet changes in grey", is on by default. It takes over the stored value of "Show quiet changes in grey", so a user who turned that off finds this off.
 - **R2** "[Word highlight contrast](../../GLOSSARY.md#word-highlight-contrast)", indented under "Color changes by kind" and enabled only while it is on, is a whole number of lightness points from 0 to 40, 10 by default.
-- **R3** Under "Word highlight contrast", the link "Edit colors in Color Scheme…" opens Settings | Editor | Color Scheme | SMART Diff.
+- **R3** Under "Word highlight contrast", the link "Change colors…" opens Settings | Editor | Color Scheme | SMART Diff.
 
 ### Which kind a change is
 
 - **R4** While "Color changes by kind" is on and the outline shows a result, each line of each side has the kind of the innermost row of the [container tree](../../GLOSSARY.md#container-tree) without the filter whose range covers it:
-  - a row whose labels are all among `moved`, `usages renamed`, `renamed`, `rename candidate`, `rewrite-only`, `comment-only` and `formatting-only` is *quiet*, of the highest of its labels in this order: moved, then usages renamed (which `renamed` and `rename candidate` count as), then rewrite-only, then comment-only, then formatting-only;
+  - a row whose labels are all among `moved`, `usages renamed`, `renamed`, `rewrite-only`, `comment-only` and `formatting-only` is *quiet*, of the highest of its labels in this order: moved, then usages renamed (which `renamed` counts as), then rewrite-only, then comment-only, then formatting-only;
   - an [import-only change](../../GLOSSARY.md#import-only-change)'s import blocks are quiet, of kind formatting-only;
   - a row with `unanalyzed` is *unknown*;
   - every other line, including one that no row covers, is *must-read*.
@@ -54,8 +54,8 @@ Status: planned
 
 ### Finding the colors
 
-- **R17** While the [compact outline header](15-compact-outline-header.md) is on, its overflow menu has "Change Colors…" right after the settings action; it opens the Color Scheme page of R13.
-- **R18** While "Color changes by kind" is on, the [label legend](20-label-legend.md) shows a swatch of the current line color before the entry of each kind (the changed, added and removed row colors and the labels of the quiet kinds), lists the added, removed and changed entries before the quiet ones under a sub-heading "Can skim", and ends with the link "Change colors…", before the documentation link, which opens the Color Scheme page of R13.
+- **R17** The outline header has "Change Colors…", which opens the Color Scheme page of R13: while the [compact outline header](15-compact-outline-header.md) is on, in its overflow menu right after the settings action; while it is off, as a toolbar button with a palette icon right after the Settings button ([outline/10](10-outline-settings-button.md)).
+- **R18** While "Color changes by kind" is on, the [label legend](20-label-legend.md) shows a swatch of the current line color before the entry of each kind (the changed, added and removed row colors and the labels of the quiet kinds), lists the added, removed and changed entries first, then a sub-heading "Can skim" followed by the quiet kinds' entries, and ends with the link "Change colors…", before the documentation link, which opens the Color Scheme page of R13.
 
 ### With other features
 

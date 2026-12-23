@@ -19,6 +19,7 @@ Status: implemented, 2026-11-15; R10 implemented with the [compact outline heade
 - **R9** Closing the settings with Cancel leaves the outline, its selection and the editors as they were.
 - **R10** While "Compact outline header" is on, the button of the two-sided outline is in the compact header's overflow menu, right after Refresh, instead of the toolbar ([outline/15](15-compact-outline-header.md)).
 - **R11** While "Show label legend and first-run hint" is on, the help button of the [label legend](20-label-legend.md) is between the refresh action and the Settings button of the two-sided outline's toolbar.
+- **R12** With the compact outline header off, the toolbar has a "Change Colors…" button right after the Settings button ([outline/37](37-colors-by-kind-of-change.md) R17).
 
 ## Out of scope
 

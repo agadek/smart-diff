@@ -59,7 +59,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R49** "Show key hints at the bottom of the outline", on the "Review" page right after "Single-key review shortcuts in the outline" (R48), is on by default and can be changed only while "Review navigation in the outline" is on ([outline/35](../outline/35-key-hints-toggle.md)).
 - **R50** "Color changes by kind", on the "In the Code" page right after "Fold quiet declarations in the code" (R42), is on by default and keeps the stored value of "Show quiet changes in grey", which it replaces ([outline/37](../outline/37-colors-by-kind-of-change.md); before it, [outline/36](../outline/36-quiet-changes-in-code.md)).
 - **R51** "Word highlight contrast", indented under "Color changes by kind" and enabled only while it is on, is a number from 0 to 40, 10 by default ([outline/37](../outline/37-colors-by-kind-of-change.md)).
-- **R52** Under "Word highlight contrast", the link "Edit colors in Color Scheme…" opens Settings | Editor | Color Scheme | SMART Diff ([outline/37](../outline/37-colors-by-kind-of-change.md)).
+- **R52** Under "Word highlight contrast", the link "Change colors…" opens Settings | Editor | Color Scheme | SMART Diff ([outline/37](../outline/37-colors-by-kind-of-change.md)).
 
 ## References
 
