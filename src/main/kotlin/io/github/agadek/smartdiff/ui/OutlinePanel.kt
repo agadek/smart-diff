@@ -467,7 +467,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val filterActions = listOf(Separator(CHANGE_TYPES_SECTION)) + ChangeType.entries.map(::HideAction) +
             Separator(LABELS_SECTION) + MarkCommentOnlyAction() + MarkRewriteOnlyAction() +
             kindsAction +
-            Separator(REVIEW_STATE_SECTION) + HideReviewedAction() + OnlyReviewLaterAction() + OnlyChangedSinceReviewAction() + OnlyUnresolvedCommentsAction() +
+            Separator(REVIEW_STATE_SECTION) + HideReviewedAction() + OnlyReviewLaterAction() + OnlyUnresolvedCommentsAction() + OnlyChangedSinceReviewAction() +
             Separator(IN_THIS_WINDOW_SECTION) + FoldQuietDeclarationsAction()
         val filter = object : DefaultActionGroup(FILTER, filterActions) {
             // outline/32 R4: a dot on the icon and a tooltip while anything hides rows.
@@ -1367,7 +1367,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** The filter menu's "Show Only Changed Since Review" checkbox, after "Show Only Review Later" (outline/36 R5). */
+    /** The filter menu's "Show Only Changed Since Review" checkbox, after "Show Only Unresolved Comments" (outline/36 R5). */
     private inner class OnlyChangedSinceReviewAction : DumbAwareToggleAction(ONLY_CHANGED_SINCE_REVIEW) {
         override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().onlyChangedSinceReview
         override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setOnlyChangedSinceReview(state)
