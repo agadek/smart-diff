@@ -546,7 +546,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                     .filter { it.name == SideTitles.TAG_NAME }
                     .map { tag ->
                         val title = UIUtil.findComponentsOfType(tag.parent as JComponent, JBLabel::class.java).filter { it !== tag }
-                        tag.text to title.joinToString(" ") { it.text }
+                        tag.text to title.joinToString(" ") { it.text ?: "" }
                     }
             val shown = open(history(FORMATTED_OLD, FORMATTED_NEW, "Counter.java"))
             assertTrue(shown.viewer is FilteringDiffViewer)
