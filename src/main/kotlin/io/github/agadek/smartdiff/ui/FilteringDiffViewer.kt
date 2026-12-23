@@ -152,9 +152,12 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         pointAt(side, editor.xyToLogicalPosition(e.mouseEvent.point).line)
     }
 
-    /** The pointer is on [line] of [side]: that line's change, if any, shows its arrows (outline/44 R2, R3). */
+    /**
+     * The pointer is on [line] of [side]: that line's change shows its arrows; on a line with no change the last pointed
+     * change keeps them, so the pointer can travel to the arrows (outline/44 R2, R3).
+     */
     internal fun pointAt(side: Side, line: Int) {
-        val change = changeAt(side, line)
+        val change = changeAt(side, line) ?: return
         if (change === pointedChange) return
         val previous = pointedChange
         pointedChange = change
