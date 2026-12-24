@@ -1,6 +1,6 @@
 # Label legend: details
 
-Status: implemented, 2026-12-01
+Status: implemented, 2026-12-01; amended 2026-12-24
 
 **Feature:** [Label legend](20-label-legend.md)
 
@@ -8,7 +8,7 @@ Status: implemented, 2026-12-01
 
 ### The button (R2)
 
-A `DumbAwareAction` "What the Labels Mean", icon `AllIcons.Actions.Help`, tooltip "What the labels mean" and no description, which the tooltip would show as a second, identical line. With the [compact outline header](15-compact-outline-header.md) on, it is in the compact toolbar before the overflow button; with it off, in the classic toolbar before Settings. Its `update` hides it while this feature's setting is off (R11).
+A `DumbAwareAction` "What the Labels Mean", icon `AllIcons.Actions.Help`, tooltip "What the labels mean" and no description, which the tooltip would show as a second, identical line. It is in the header's toolbar before the overflow button ([outline/15](15-compact-outline-header.md) R2). Its `update` hides it while this feature's setting is off (R11).
 
 ### The legend (R3 to R8)
 
@@ -23,25 +23,25 @@ The entries are keyed by the same enums and constants the renderer uses (`Tag`, 
 
 The last line is a `HyperlinkLabel` "More in the documentation" that calls `BrowserUtil.browse` with the project README's feature section URL on GitHub (R8). The plugin itself makes no network request.
 
-### The first-run notice (R9, R10)
+### The dot (R9, R10)
 
-A banner in the look of an editor notification (`JBUI.CurrentTheme.Banner.INFO_BACKGROUND`; `EditorNotificationPanel` itself has one line, which a narrow outline cuts off) added under the whole header, above the [find field](18-find-in-outline.md) and the rows, with the text "New to SMART Diff?", the link "See what the labels mean" that opens the legend, and a close icon, the link on a line of its own (R9). The unanalyzed banner belongs to the header and stays above it. The notice has no minimum width of its own, so it never widens the outline. It shows once an outline has reached `OutlineState.Shown` with at least one row while `SettingsState.labelLegendHintShown` is false, and then stays through later comparisons. Closing it or opening the legend (from anywhere) sets `labelLegendHintShown = true` in the application-level settings, which removes the notice from every open outline (R10). `labelLegendHintShown` is a hidden setting, not a checkbox.
+While `SettingsState.labelLegendHintShown` is false, the help action's `update` sets `DotIcon.HELP`, the help icon with the dot that the filter button uses, and the tooltip "New to SMART Diff? See what the labels mean". Opening the legend, from anywhere, sets the value in the application-level settings and publishes the settings change, which refreshes the toolbar of every open outline (R10). `labelLegendHintShown` is a hidden setting, not a checkbox.
 
 ### Setting (R1, R11, R12)
 
-`SettingsState.labelLegend = true`, checkbox "Show label legend and first-run hint" in the "Interface" group (settings/01 R34). Off: the action is hidden and the notice is not added (R11). Switching updates open outlines' toolbars and notices without comparing (R12).
+`SettingsState.labelLegend = true`, checkbox "Show label legend and first-run hint" in the "Interface" group (settings/01 R34). Off: the action is hidden (R11). Switching updates open outlines' toolbars without comparing (R12).
 
 ## Tests
 
 | Requirement | Check |
 | --- | --- |
 | R1 | `SmartDiffSettingsTest` `test outline 20 R1 the legend is on by default`; `SmartDiffConfigurableTest` `test outline 20 R1 the legend checkbox is in the Interface group and is stored` |
-| R2, R11 | `OutlineIntegrationTest` `test outline 20 R2 R11 the help button shows only while the setting is on`, in both header variants; `test outline 15 R8 row 1 fits the minimum width` with the button |
+| R2, R11 | `OutlineIntegrationTest` `test outline 20 R2 R11 the help button shows only while the setting is on`; `test outline 15 R8 row 1 fits the minimum width` with the button |
 | R3 | `OutlineIntegrationTest` `test outline 20 R3 the legend opens and closes` |
 | R4, R5, R6 | `LabelLegendTest`: every `Tag`, `RelationshipKind` and `Confidence` has an entry; colours listed; opt-in marked while off |
 | R7 | `LabelLegendTest` `test outline 20 R7 each entry names a dictionary heading`: reads `docs/GLOSSARY.md` and checks every entry's term against its `###` headings |
 | R8 | `LabelLegendTest` `test outline 20 R8 the documentation link` (URL, no request made) |
-| R9, R10 | `OutlineIntegrationTest` `test outline 20 R9 R10 the notice shows once` |
+| R9, R10 | `OutlineIntegrationTest` `test outline 20 R9 R10 a dot points to the legend until it was opened` |
 | R12 | `OutlineIntegrationTest` `test outline 20 R12 switching does not compare again` |
 
-Manual check: a fresh sandbox IDE shows the notice on the first diff; the legend in light and dark themes; the notice doesn't come back after closing it.
+Manual check: a fresh sandbox IDE shows the dot on the first diff; the legend in light and dark themes; the dot doesn't come back once the legend was opened.

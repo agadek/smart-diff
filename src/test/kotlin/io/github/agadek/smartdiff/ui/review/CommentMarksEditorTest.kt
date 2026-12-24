@@ -500,7 +500,7 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
         (outline.panel.tree.emptyText.wrappedFragmentsIterable.first() as SimpleColoredComponent).getCharSequence(false).toString()
 
     private fun onlyUnresolvedEntry(outline: OutlineController): ToggleAction {
-        val filter = outline.panel.classicToolbar.actionGroup.getChildren(null)
+        val filter = outline.panel.toolbar.actionGroup.getChildren(null)
             .single { it.templatePresentation.text == OutlinePanel.FILTER } as DefaultActionGroup
         return filter.getChildren(null).single { it.templatePresentation.text == OutlinePanel.ONLY_UNRESOLVED_COMMENTS } as ToggleAction
     }

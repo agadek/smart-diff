@@ -45,7 +45,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals(boxes.indexOf("Minimize the outline in narrow diff windows") + 1, boxes.indexOf("Compact outline header"))
+            assertEquals(boxes.indexOf("Minimize the outline in narrow diff windows") + 1, boxes.indexOf("Quieter outline rows"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -106,35 +106,6 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 15 R1 the compact header checkbox is on by default and stored`() {
-        // outline/15-compact-outline-header R1; settings/01-settings-page R29
-        val configurable = AllSettingsPages()
-        try {
-            val panel = configurable.createComponent()!!
-            configurable.reset()
-            val box = findBox(panel, "Compact outline header")
-            assertTrue("the checkbox starts on", box.isSelected)
-            assertFalse(configurable.isModified)
-
-            box.isSelected = false
-            assertTrue("isModified follows the checkbox", configurable.isModified)
-            configurable.apply()
-            assertFalse("applying stores the setting", settings.compactOutlineHeader)
-        } finally {
-            configurable.disposeUIResources()
-        }
-
-        settings.loadState(SmartDiffSettings.SettingsState().apply { compactOutlineHeader = false })
-        val reopened = AllSettingsPages()
-        try {
-            val panel = reopened.createComponent()!!
-            reopened.reset()
-            assertFalse("the checkbox reads the stored value", findBox(panel, "Compact outline header").isSelected)
-        } finally {
-            reopened.disposeUIResources()
-        }
-    }
-
     fun `test outline 17 R1 the quieter rows checkbox is on by default and stored`() {
         // outline/17-quieter-outline-rows R1; settings/01-settings-page R31
         val configurable = AllSettingsPages()
@@ -145,7 +116,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals("the settings are in task order", boxes.indexOf("Compact outline header") + 1, boxes.indexOf("Quieter outline rows"))
+            assertEquals("the settings are in task order", boxes.indexOf("Minimize the outline in narrow diff windows") + 1, boxes.indexOf("Quieter outline rows"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -667,7 +638,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         val expected = listOf(
             listOf("Show structural outline automatically", "Show label legend and first-run hint"),
             listOf(
-                "Minimize the outline in narrow diff windows", "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
+                "Minimize the outline in narrow diff windows", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
                 "Show changes inside minor declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(

@@ -56,7 +56,7 @@ class TreeSitterOutlineTest : BasePlatformTestCase() {
         assertEquals(EngineId("smartdiff.treesitter"), result.engineId)
         assertEquals(Status.ANALYZED, result.status)
         assertTrue(result.changes.any { it.isReported })
-        assertTrue(outline.panel.summary.text, outline.panel.summary.text.endsWith("· tree-sitter"))
+        assertTrue(outline.panel.summary.fullText, outline.panel.summary.fullText.endsWith("· tree-sitter"))
     }
 
     fun `test engines 05 R1 with the setting off a Swift file is compared as without Tree-sitter`() {

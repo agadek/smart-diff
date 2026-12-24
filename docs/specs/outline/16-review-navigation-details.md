@@ -50,7 +50,7 @@ They are checked like outline/02 R12: a test asks the default keymap, each bundl
 
 ### Status line (R12, R13)
 
-A `JBLabel` under the tree (above the existing `absence` label), small font, context-help colour. It wraps as the compact header's summary does ([outline/15](15-compact-outline-header-details.md)), so it never widens the outline, and it is updated when the keymap changes. It is visible while the setting is on and the outline shows at least one change row, and hidden in fallback states, `Comparing…` and an outline with no change rows (R12). It shows `N/M reviewed` from the same counts the summary uses (outline/12 R6), then for each action with a shortcut `Name ⌨` using `KeymapUtil.getFirstKeyboardShortcutText(actionId)`, so a user's own shortcut shows (R13). With no change reviewed it shows only the shortcuts; with the setting off it is not visible (R14). It is not part of the minimized strip.
+A `JBLabel` under the tree, small font, context-help colour. It takes one line and leaves out hints that have no room ([outline/53](53-roomier-outline-details.md)), so it never widens the outline, and it is updated when the keymap changes. It is visible while the setting is on and the outline shows at least one change row, and hidden in fallback states, `Comparing…` and an outline with no change rows (R12). It shows `N/M reviewed` from the same counts the summary uses (outline/12 R6), then for each action with a shortcut `Name ⌨` using `KeymapUtil.getFirstKeyboardShortcutText(actionId)`, so a user's own shortcut shows (R13). With no change reviewed it shows only the shortcuts; with the setting off it is not visible (R14). It is not part of the minimized strip.
 
 ### Setting (R1, R14, R15)
 

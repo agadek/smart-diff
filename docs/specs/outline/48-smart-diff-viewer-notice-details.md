@@ -18,7 +18,7 @@ The platform's diff window is a `DiffRequestProcessor`. Its viewer list calls th
 
 `OutlineController.viewerNoticeText()` picks the wording from "Color changes by kind", "Label the sides Before and After" and `SideTitles.leftIsEarlier` for the diff's change, or null for no notice (R8). A settings change swaps the notice when its text changes.
 
-`OutlinePanel.showViewerNotice` puts the notice, in the look of the legend notice, into its own holder under the legend notice's. Like that one it never widens the outline's minimum.
+`OutlinePanel.showViewerNotice` puts the notice, in the look of an editor notification, into a holder under the header. It never widens the outline's minimum.
 
 ## Tests
 

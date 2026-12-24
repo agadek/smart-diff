@@ -1,6 +1,6 @@
 # Review keys in the outline
 
-Status: implemented, 2026-12-22
+Status: implemented, 2026-12-22; R9 amended 2026-12-24
 
 **Description:** While the [structural outline](../../GLOSSARY.md#structural-outline) has the focus, single keys run the review actions: Shift+Space marks the change reviewed and goes to the next unreviewed one, J and K step through the changes, L flags the change for later, C comments on it, N and Shift+N go to the next and previous unresolved comment, E expands the declaration, and `?` lists the keys. The status line shows them in one short line. A setting turns them off.
 
@@ -16,7 +16,7 @@ Status: implemented, 2026-12-22
 - **R6** `?` typed in the tree opens a popup that lists Space, Enter and every key of R2 with what it does.
 - **R7** The keys change nothing in Keymap, and the actions' own shortcuts keep working everywhere.
 - **R8** While the setting is on, the [review buttons'](26-review-buttons.md) tooltips name L and C instead of the actions' Keymap shortcuts.
-- **R9** While the setting and [review navigation](16-review-navigation.md) are on, the status line shows the single keys, as `Shift+Space next unreviewed · J/K move · L later · ? keys`, in place of the actions' names and shortcuts.
+- **R9** While the setting and [review navigation](16-review-navigation.md) are on, the status line shows the single keys, as `Shift+Space next unreviewed · J/K move · L later · ? keys`, in place of the actions' names and shortcuts. Those with no room are left out, `? keys` last ([outline/53](53-roomier-outline.md) R4).
 - **R10** Changing the setting updates open outlines without reopening the diff and without comparing again.
 - **R11** With the setting off, Space and Enter work as before, the other keys do nothing in the tree, and the tooltips and the status line are the same as before this feature.
 - **R12** While review navigation is off, Shift+Space toggles the selected row's reviewed mark, as Space does.

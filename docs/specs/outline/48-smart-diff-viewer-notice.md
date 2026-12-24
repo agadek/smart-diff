@@ -27,4 +27,4 @@ Status: implemented, 2026-12-24
 
 - [Details: design and tests](48-smart-diff-viewer-notice-details.md)
 - [SMART Diff viewer](04-smart-diff-viewer.md)
-- [Label legend](20-label-legend.md), whose notice this one sits beside
+- [Label legend](20-label-legend.md)
