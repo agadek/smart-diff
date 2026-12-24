@@ -4703,7 +4703,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             settings.smartDiffViewerNoticeDone = emptySet()
             diffSettings.diffToolsOrder = listOf(SimpleDiffTool::class.java.canonicalName) + savedOrder
             val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
-            assertFalse("the native viewer is the default", shown.viewer is FilteringDiffViewer)
+            assertFalse("the native viewer comes first in the saved order", shown.viewer is FilteringDiffViewer)
             val outline = shown.awaitResult()
             assertNotNull("R1: the notice shows in the native viewer", outline.panel.viewerNotice)
             assertEquals(
@@ -4749,6 +4749,40 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             assertEquals(setOf("ChangesView"), settings.smartDiffViewerNoticeDone)
             val later = openAt("ChangesView", history(JAVA_OLD, JAVA_NEW, "Later.java")).awaitResult()
             assertNull("R4: a new diff of the place has none", later.panel.viewerNotice)
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/48-smart-diff-viewer-notice R8
+    fun `test outline 48 R8 the notice names only what the viewer would add`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            settings.smartDiffViewerNoticeDone = emptySet()
+            diffSettings.diffToolsOrder = listOf(SimpleDiffTool::class.java.canonicalName) + savedOrder
+            val both = "See changes colored by kind, with Before and After titles."
+            val colors = "See changes colored by kind."
+            fun text(outline: OutlineController) = outline.panel.viewerNotice?.accessibleContext?.accessibleName
+            val files = open(history(JAVA_OLD, JAVA_NEW, "Files.java")).awaitResult()
+            assertEquals("Compare Files gets no tags, so the notice does not promise them", colors, text(files))
+            val commit = open(changeHistory(JAVA_OLD, JAVA_NEW, "Commit.java")).awaitResult()
+            assertEquals(both, text(commit))
+
+            fun applySettings(colorsOn: Boolean, tagsOn: Boolean) {
+                settings.colorChangesByKind = colorsOn
+                settings.sideTitleTags = tagsOn
+                ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            }
+            applySettings(colorsOn = true, tagsOn = false)
+            assertEquals(colors, text(commit))
+            applySettings(colorsOn = false, tagsOn = true)
+            assertEquals("See Before and After titles above the code.", text(commit))
+            assertNull("nothing to add without a change and without the colors", files.panel.viewerNotice)
+            applySettings(colorsOn = false, tagsOn = false)
+            assertNull(commit.panel.viewerNotice)
+            applySettings(colorsOn = true, tagsOn = true)
+            assertEquals("it comes back with the settings", both, text(commit))
         } finally {
             diffSettings.diffToolsOrder = savedOrder
         }

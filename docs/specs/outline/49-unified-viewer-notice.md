@@ -4,7 +4,7 @@ Status: implemented, 2026-12-24
 
 **Description:** The [structural outline](../../GLOSSARY.md#structural-outline) needs two sides. In the unified viewer, where it cannot show, a thin strip at the diff's right edge says so and switches to the [SMART Diff viewer](04-smart-diff-viewer.md) in one click.
 
-**Use case:** A reviewer on a laptop picks the unified viewer to get the full width. The outline, its labels and its review buttons disappear without a word, and it looks as if SMART Diff stopped working. With this feature a strip at the right edge says `The outline needs a side-by-side viewer`, and "Switch to side-by-side" brings the outline back.
+**Use case:** A reviewer on a laptop picks the unified viewer to get the full width, or opens a file's history, where the IDE starts with the unified viewer. The outline, its labels and its review buttons disappear without a word, and it looks as if SMART Diff stopped working. With this feature a strip at the right edge says `The outline needs a side-by-side viewer`, and "Switch to side-by-side" brings the outline back.
 
 ## Requirements
 

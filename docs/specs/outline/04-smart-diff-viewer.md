@@ -9,7 +9,7 @@ Status: implemented, 2026-10-22
 ## Requirements
 
 - **R1** "Side-by-side viewer (SMART Diff)" is offered in the diff's viewer list.
-- **R2** The native viewers keep their order, so the native side-by-side viewer stays the default.
+- **R2** The plugin leaves the IDE's viewer order alone. The viewer the reviewer picked for a kind of diff stays first, and so do the IDE's own defaults: the native side-by-side viewer in the Git log, and the unified viewer in a file's history and the Local Changes preview. For the other kinds the IDE has no default and lists viewers from plugins first, so the SMART Diff viewer opens there.
 - **R3** The IDE remembers the chosen viewer for each kind of diff.
 - **R4** The viewer works as the native side-by-side viewer, except for faded changes.
 - **R5** A change is faded when all its lines on both sides belong to changes the filter hides.

@@ -98,7 +98,7 @@ internal object ViewerSwitch {
             try {
                 switch.invoke(processor, tool)
             } catch (e: InvocationTargetException) {
-                // The window's own failure while it shows the request again; the plugin's part worked.
+                // The window's own failure while it shows the request again; the plugin's part worked, so the switch stays on.
                 LOG.warn("The diff window could not switch its viewer (outline/48)", e.targetException)
             } catch (e: ReflectiveOperationException) {
                 ApiGuard.turnOff(GuardedFeature.VIEWER_SWITCH, e)

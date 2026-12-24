@@ -1245,12 +1245,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         add(JPanel(BorderLayout()).apply { isOpaque = false; add(close, BorderLayout.NORTH) }, BorderLayout.EAST)
     }
 
-    /** Shows or takes away the notice about the SMART Diff viewer (outline/48 R1). */
-    internal fun showViewerNotice(show: Boolean) {
-        if (show == (viewerNotice != null)) return
+    /** Shows the notice about the SMART Diff viewer with [text], or takes it away for null (outline/48 R1, R8). */
+    internal fun showViewerNotice(text: String?) {
+        if (text == viewerNotice?.accessibleContext?.accessibleName) return
         viewerNotice?.let(viewerNoticeHolder::remove)
-        viewerNotice = if (show) createViewerNotice().also { viewerNoticeHolder.add(it, BorderLayout.CENTER) } else null
-        viewerNoticeHolder.isVisible = show
+        viewerNotice = text?.let { createViewerNotice(it).also { notice -> viewerNoticeHolder.add(notice, BorderLayout.CENTER) } }
+        viewerNoticeHolder.isVisible = text != null
         revalidate()
         repaint()
     }
@@ -1260,11 +1260,11 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         get() = viewerNotice?.let { UIUtil.findComponentsOfType(it, HyperlinkLabel::class.java) }.orEmpty()
 
     /** In the look of the legend notice, with its two links on a line of their own (outline/48 R1). */
-    private fun createViewerNotice() = JPanel(BorderLayout()).apply {
+    private fun createViewerNotice(text: String) = JPanel(BorderLayout()).apply {
         name = VIEWER_NOTICE_NAME
         background = JBUI.CurrentTheme.Banner.INFO_BACKGROUND
         border = JBUI.Borders.empty(4, 6)
-        accessibleContext.accessibleName = VIEWER_NOTICE
+        accessibleContext.accessibleName = text
         val links = JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
             isOpaque = false
             add(HyperlinkLabel(VIEWER_NOTICE_SWITCH).apply { addHyperlinkListener { controller.switchToSmartDiffViewer() } })
@@ -1273,7 +1273,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                 addHyperlinkListener { controller.dismissViewerNotice() }
             })
         }
-        add(JBLabel("<html>$VIEWER_NOTICE</html>"), BorderLayout.NORTH)
+        add(JBLabel("<html>$text</html>"), BorderLayout.NORTH)
         add(links, BorderLayout.SOUTH)
     }
 
@@ -1770,8 +1770,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val LEGEND_TOOLTIP = "What the labels mean"
         const val LEGEND_NOTICE = "New to SMART Diff?"
 
-        /** The notice about the SMART Diff viewer and its links (outline/48 R1). */
-        const val VIEWER_NOTICE = "See changes colored by kind, with Before and After titles."
+        /** What the notice about the SMART Diff viewer says for what the viewer would add, or null for nothing (outline/48 R8). */
+        fun viewerNoticeText(colors: Boolean, titles: Boolean): String? = when {
+            colors && titles -> "See changes colored by kind, with Before and After titles."
+            colors -> "See changes colored by kind."
+            titles -> "See Before and After titles above the code."
+            else -> null
+        }
+
+        /** The notice's links (outline/48 R1). */
         const val VIEWER_NOTICE_SWITCH = "Switch to SMART Diff viewer"
         const val VIEWER_NOTICE_NOT_NOW = "Not now"
         const val VIEWER_NOTICE_NAME = "smartdiff.outline.viewerNotice"

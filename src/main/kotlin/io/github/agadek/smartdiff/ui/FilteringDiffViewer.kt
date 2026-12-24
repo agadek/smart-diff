@@ -9,7 +9,6 @@ import com.intellij.diff.tools.simple.SimpleDiffChange
 import com.intellij.diff.tools.simple.SimpleDiffChangeUi
 import com.intellij.diff.tools.simple.SimpleDiffViewer
 import com.intellij.diff.tools.util.base.HighlightPolicy
-import com.intellij.diff.util.DiffUserDataKeys
 import com.intellij.diff.util.DiffUserDataKeysEx
 import com.intellij.diff.util.DiffUtil
 import com.intellij.diff.util.Side
@@ -299,7 +298,7 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
      * version (outline/47 R2, R6).
      */
     override fun createTitles(): List<JComponent?> =
-        SideTitles.tag(super.createTitles(), SideTitles.leftIsEarlier(myRequest.change(), myContext.getUserData(DiffUserDataKeys.PLACE)))
+        SideTitles.tag(super.createTitles(), SideTitles.leftIsEarlier(myRequest.change(), project))
 
     /**
      * The toolbar's count: while the outline lists changes and the setting is on, the outline's changes and reviewed

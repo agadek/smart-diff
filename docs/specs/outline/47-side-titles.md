@@ -13,13 +13,12 @@ Status: implemented, 2026-12-23; tags only where the left side is the earlier ve
 - **R3** A side without a title, as when the diff hides its titles, gets no tag.
 - **R4** The setting applies to the diffs opened after it changes. With the setting off the titles are the platform's own.
 - **R5** The native side-by-side viewer, the unified viewer and the merge window are unchanged.
-- **R6** The left side is the earlier version in a diff of a version control change, such as in Local Changes, the Commit tool window, the Git log, a file's history, the shelf or a pull request, except a diff that names no place and compares with the working copy, such as Compare with Branch or Compare with Revision, whose left side may be the newer one. Any other diff, such as Compare Files or a comparison with the clipboard, keeps the platform's titles.
+- **R6** The left side is the earlier version in a diff of a version control change, such as in Local Changes, the Commit tool window, the Git log, a file's history, the shelf or a pull request. When the right side is the working copy, the left side must be the revision the file's local change starts from: Compare with Branch and Compare with Revision open another revision, which may be the newer one, and get no tags. Any other diff, such as Compare Files or a comparison with the clipboard, keeps the platform's titles.
 
 ## Out of scope
 
-- Tagging a comparison with the working copy that names no place, even when its left side is older, such as Compare with Revision: the diff does not say which side is newer.
+- Tagging a comparison of the working copy with a revision other than the one its local change starts from, even when that revision is older, as Compare with Revision often is: the diff does not say which side is newer.
 - Labeling the sides Left and Right where the tags do not show.
-
 - Rewriting the platform's titles, for example to show the commit subject, or the path once with `old/Path.java → new/Path.java` for a renamed or moved file. The titles come from the code that opens the diff, such as the Git plugin, in many forms; the tags leave them as they are.
 - Updating the titles of diffs already open when the setting changes.
 

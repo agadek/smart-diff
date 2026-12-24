@@ -507,16 +507,26 @@ class OutlineController internal constructor(
     private val viewerSwitch: ViewerSwitch.Switch? by lazy { ViewerSwitch.of(context) }
 
     /**
-     * Whether the outline shows the notice about the SMART Diff viewer (outline/48 R1, R4 to R7): in the native
-     * side-by-side viewer, while the outline is open, the window can switch, and the notice is not done for its place.
+     * What the notice about the SMART Diff viewer says, or null while it does not show (outline/48 R1, R4 to R8): it
+     * shows in the native side-by-side viewer, while the outline is open, the window can switch, the notice is not done
+     * for its place, and the viewer would add something the settings leave on.
      */
-    internal fun viewerNoticeWanted(): Boolean =
+    internal fun viewerNoticeText(): String? {
+        if (!viewerNoticeOpen()) return null
+        val settings = SmartDiffSettings.getInstance()
+        return OutlinePanel.viewerNoticeText(
+            colors = settings.colorChangesByKind,
+            titles = settings.sideTitleTags && SideTitles.leftIsEarlier(change, project),
+        )
+    }
+
+    private fun viewerNoticeOpen(): Boolean =
         !disposed && viewer is SimpleDiffViewer && viewer !is FilteringDiffViewer && isOutlineVisible && !isMinimised &&
             ViewerSwitch.place(context) !in SmartDiffSettings.getInstance().smartDiffViewerNoticeDone &&
             viewerSwitch != null
 
-    /** Shows or hides the notice as [viewerNoticeWanted] says. */
-    internal fun updateViewerNotice() = panel.showViewerNotice(viewerNoticeWanted())
+    /** Shows or hides the notice as [viewerNoticeText] says. */
+    internal fun updateViewerNotice() = panel.showViewerNotice(viewerNoticeText())
 
     /** Shows this diff in the SMART Diff viewer, whose outline then marks the place done (outline/48 R2). */
     fun switchToSmartDiffViewer() {

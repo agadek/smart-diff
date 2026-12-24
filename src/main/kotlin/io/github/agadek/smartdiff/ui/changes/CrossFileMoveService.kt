@@ -95,37 +95,50 @@ class CrossFileMoveService(private val project: Project) : Disposable {
     }
 
     /**
-     * The changes of the local change list that holds [change], or the file at [filePath] (R4). `ChangeListManager` is
-     * not resolvable from the plugin's dependencies in 2026.3 although it is still present, so it is called by
-     * reflection through the loaders [ChangesDiff] uses; null when it cannot be reached or holds no such change.
+     * The changes of the local change list that holds [change], or the file at [filePath] (R4); null when the local
+     * changes cannot be reached or hold no such change.
      */
-    private fun localChangeList(change: Change?, filePath: String?): List<Change>? {
-        for (loader in ChangesDiff.classLoaders()) {
-            try {
-                val managerClass = Class.forName(CHANGE_LIST_MANAGER, false, loader)
-                val manager = managerClass.getMethod("getInstance", Project::class.java).invoke(null, project) ?: return null
-                val own = change ?: filePath?.let { path ->
-                    LocalFileSystem.getInstance().findFileByPath(path)?.let { file ->
-                        managerClass.getMethod("getChange", com.intellij.openapi.vfs.VirtualFile::class.java).invoke(manager, file) as? Change
-                    }
-                } ?: return null
-                val getChangeList = managerClass.getMethod("getChangeList", Change::class.java)
-                val list = getChangeList.invoke(manager, own) ?: return null
-                // The declared type's method, as the list's own class may not be public.
-                val changes = getChangeList.returnType.getMethod("getChanges").invoke(list) as? Collection<*> ?: return null
-                return changes.filterIsInstance<Change>()
-            } catch (e: ClassNotFoundException) {
-                // The next loader may see the class.
-            } catch (e: ReflectiveOperationException) {
-                return null
-            } catch (e: LinkageError) {
-                // The next loader may see a compatible copy.
+    private fun localChangeList(change: Change?, filePath: String?): List<Change>? = withLocalChanges(project) { managerClass, manager ->
+        val own = change ?: filePath?.let { path ->
+            LocalFileSystem.getInstance().findFileByPath(path)?.let { file ->
+                managerClass.getMethod("getChange", com.intellij.openapi.vfs.VirtualFile::class.java).invoke(manager, file) as? Change
             }
-        }
-        return null
+        } ?: return@withLocalChanges null
+        val getChangeList = managerClass.getMethod("getChangeList", Change::class.java)
+        val list = getChangeList.invoke(manager, own) ?: return@withLocalChanges null
+        // The declared type's method, as the list's own class may not be public.
+        val changes = getChangeList.returnType.getMethod("getChanges").invoke(list) as? Collection<*>
+        changes?.filterIsInstance<Change>()
     }
 
     companion object {
+        /** The local change of [file], or null when it has none or the local changes cannot be reached (outline/47 R6). */
+        internal fun localChange(project: Project, file: FilePath): Change? = withLocalChanges(project) { managerClass, manager ->
+            managerClass.getMethod("getChange", FilePath::class.java).invoke(manager, file) as? Change
+        }
+
+        /**
+         * Runs [read] with `ChangeListManager` and [project]'s instance of it. The class is not resolvable from the
+         * plugin's dependencies in 2026.3 although it is still present, so it is called by reflection through the
+         * loaders [ChangesDiff] uses; null when it cannot be reached.
+         */
+        private fun <T> withLocalChanges(project: Project, read: (Class<*>, Any) -> T?): T? {
+            for (loader in ChangesDiff.classLoaders()) {
+                try {
+                    val managerClass = Class.forName(CHANGE_LIST_MANAGER, false, loader)
+                    val manager = managerClass.getMethod("getInstance", Project::class.java).invoke(null, project) ?: return null
+                    return read(managerClass, manager)
+                } catch (e: ClassNotFoundException) {
+                    // The next loader may see the class.
+                } catch (e: ReflectiveOperationException) {
+                    return null
+                } catch (e: LinkageError) {
+                    // The next loader may see a compatible copy.
+                }
+            }
+            return null
+        }
+
         /**
          * The change set among [sets] and its index of the diff's own file (R3 to R5). A set that holds [change] itself
          * comes first. A file is matched by its path only when the diff gives no change or [isLocal] says its change is
