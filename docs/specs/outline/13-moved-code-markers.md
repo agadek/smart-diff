@@ -13,7 +13,7 @@ Status: implemented, 2026-11-16; R14 implemented with the [relationship gutter m
 - **R3** A declaration that the [change type filter](../../GLOSSARY.md#change-type-filter) or the [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter) hides has no marker.
 - **R4** The marker's icon is the same on both sides and is shown in the gutter next to the line numbers, without changing the diff's own colours or the line text.
 - **R5** The icon's tooltip names the declaration and the line on the other side, as `Moved from line N` on the [new side](../../GLOSSARY.md#new-side) and `Moved to line N` on the [old side](../../GLOSSARY.md#old-side), with N counted from 1.
-- **R6** Each marker also adds a mark on that editor's scrollbar at the declaration's lines, in one colour for all moved-code markers.
+- **R6** Each marker also adds a mark on that editor's scrollbar at the declaration's lines, in one colour for all moved-code markers, the hue of the moved [change kind](../../GLOSSARY.md#change-kind) ([outline/51](51-one-color-per-kind.md) R5).
 - **R7** Clicking a marker's icon selects the declaration's row in the outline, which frames it on both sides and scrolls the other editor to it as selecting the row does.
 - **R8** Clicking a marker while the outline is minimized shows the full panel and selects the row.
 - **R9** Hiding the outline removes every marker, and showing it again adds them back with the result.

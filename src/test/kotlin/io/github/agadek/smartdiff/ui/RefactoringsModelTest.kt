@@ -1,6 +1,5 @@
 package io.github.agadek.smartdiff.ui
 
-import com.intellij.ui.JBColor
 import io.github.agadek.smartdiff.engine.api.Candidate
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
@@ -308,7 +307,6 @@ class RefactoringsModelTest {
         assertEquals(6, colours.values.distinct().size)
         val usages = RefactoringsModel.usageHighlights(result)
         assertEquals("every usage has its rename's colour", listOf(0, 1, 2, 3, 4, 5, 0), usages.map { it.colour })
-        assertEquals(RelationshipPalette.SIZE, listOf(0, 1, 2, 3, 4, 5).map(RelationshipPalette::colour).distinct().size)
     }
 
     @Test
@@ -458,18 +456,6 @@ class RefactoringsModelTest {
             listOf("rename early → early  high", "rename middle → middle  high", "rename late → late  high"),
             refactorings(result).children.map { it.label },
         )
-    }
-
-    @Test
-    fun `R12 the light and dark palettes each have six distinct colours`() {
-        try {
-            JBColor.setDark(false)
-            assertEquals(RelationshipPalette.SIZE, (0 until RelationshipPalette.SIZE).map { RelationshipPalette.colour(it).rgb }.distinct().size)
-            JBColor.setDark(true)
-            assertEquals(RelationshipPalette.SIZE, (0 until RelationshipPalette.SIZE).map { RelationshipPalette.colour(it).rgb }.distinct().size)
-        } finally {
-            JBColor.setDark(false)
-        }
     }
 
     @Test

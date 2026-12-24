@@ -5,22 +5,19 @@ import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.markup.CustomHighlighterRenderer
 import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.ui.ColorUtil
-import com.intellij.ui.JBColor
 import com.intellij.ui.scale.JBUIScale
 import java.awt.BasicStroke
-import java.awt.Color
 import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.RenderingHints
+import io.github.agadek.smartdiff.ui.MarkerColors
 
 /** The rounded frame the merge outline draws around a selected declaration, in a three-sided diff or the merge window. */
 internal object MergeOutlineFrame : CustomHighlighterRenderer {
-    val COLOR: Color = JBColor(Color(0xE0, 0x7B, 0x00), Color(0xF2, 0xA0, 0x3D))
-
-    /** Draws [highlighter] as this frame, with a full-width error stripe mark in the frame's color. */
-    fun install(highlighter: RangeHighlighter) {
+    /** Draws [highlighter] of [editor] as this frame, with a full-width error stripe mark in the frame's color. */
+    fun install(editor: Editor, highlighter: RangeHighlighter) {
         highlighter.customRenderer = this
-        highlighter.setErrorStripeMarkColor(COLOR)
+        highlighter.setErrorStripeMarkColor(MarkerColors.frame(editor.colorsScheme))
         highlighter.isThinErrorStripeMark = false
     }
 
@@ -39,9 +36,10 @@ internal object MergeOutlineFrame : CustomHighlighterRenderer {
         val g2 = g.create() as Graphics2D
         try {
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-            g2.color = ColorUtil.withAlpha(COLOR, 0.12)
+            val color = MarkerColors.frame(editor.colorsScheme)
+            g2.color = ColorUtil.withAlpha(color, 0.12)
             g2.fillRoundRect(x, top, width, bottom - top - 1, arc, arc)
-            g2.color = COLOR
+            g2.color = color
             g2.stroke = BasicStroke(JBUIScale.scale(2f))
             g2.drawRoundRect(x, top, width, bottom - top - 1, arc, arc)
         } finally {

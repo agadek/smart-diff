@@ -1,10 +1,10 @@
 # Colors by kind of change
 
-Status: implemented, 2026-12-23
+Status: implemented, 2026-12-23; R14 to R17 amended 2026-12-24
 
 **Description:** In the [SMART Diff viewer](../../GLOSSARY.md#smart-diff-viewer), each change is drawn in the color of its [change kind](../../GLOSSARY.md#change-kind): added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. The three kinds that need reading (added, removed, changed) get strong colors; the five quiet kinds get one calmer family close to the editor background, so the reader sees "must read" versus "can skim" before reading which kind it is. Every color is a key of the color scheme, and one number, the word highlight contrast, sets how much a changed word stands out from its line for every kind. This replaces the single grey of [quiet changes in the code](36-quiet-changes-in-code.md).
 
-**Use case:** A reviewer opens a pull request diff in the SMART Diff viewer. A method whose logic changed is blue, a new method green, a removed one red; a moved method is a faint violet and a reformatted one barely off the background. The eye goes to blue, green and red first. When the reviewer finds the dark theme's highlights hard to read, one number in the settings softens every word highlight at once; a link next to it opens the colors.
+**Use case:** A reviewer opens a pull request diff in the SMART Diff viewer. A method whose logic changed is blue, a new method green, a removed one red; a moved method is a faint violet and a reformatted one a beige barely off the background. The eye goes to blue, green and red first. When the reviewer finds the dark theme's highlights hard to read, one number in the settings softens every word highlight at once; a link next to it opens the colors.
 
 ## Requirements
 
@@ -38,7 +38,7 @@ Status: implemented, 2026-12-23
 
 ### Colors
 
-- **R14** Settings | Editor | Color Scheme has a "SMART Diff" page with a group "Diff by kind of change" of eight background colors: Added, Removed, Changed, Moved, Comment-only, Rewrite-only, Formatting-only and Usages renamed.
+- **R14** Settings | Editor | Color Scheme has a "SMART Diff" page with a group "Diff by kind of change" of eight background colors: Added, Removed, Changed, Moved, Comment-only, Rewrite-only, Formatting-only and Usages renamed. Its second group is [outline/51](51-one-color-per-kind.md) R8.
 - **R15** The page's preview is a short class with one change of each kind, each drawn in its color; clicking a change selects its key.
 - **R16** The light scheme (Default, and the schemes based on it such as the New UI's Light), the New UI's dark scheme (Dark) and the classic dark scheme (Darcula), and the schemes based on them, have these line colors by default:
 
@@ -48,12 +48,14 @@ Status: implemented, 2026-12-23
   | Removed | `#5d1f0b` | `#4f1c04` | `#ffc1b7` |
   | Changed | `#0d2f70` | `#081761` | `#b7d2ff` |
   | Moved | `#2a1935` | `#2c1d37` | `#ffe0ff` |
-  | Comment-only | `#2e1c00` | `#261300` | `#e4eab0` |
-  | Rewrite-only | `#003042` | `#03304a` | `#c2e1ed` |
-  | Formatting-only | `#292929` | `#373737` | `#f0f0f0` |
-  | Usages renamed | `#3e1416` | `#2d0a16` | `#f2dfd3` |
+  | Comment-only | `#2d281c` | `#39331f` | `#f3ecdc` |
+  | Rewrite-only | `#2d281c` | `#39331f` | `#f3ecdc` |
+  | Formatting-only | `#2d281c` | `#39331f` | `#f3ecdc` |
+  | Usages renamed | `#2d281c` | `#39331f` | `#f3ecdc` |
 
-- **R17** The High contrast scheme takes the diff's own colors by default: Added the inserted color, Removed the deleted color, and every other kind the modified color.
+  Comment-only, rewrite-only, formatting-only and usages renamed share one beige, since the label names the kind and no quiet kind may look like a changed one; each keeps its own key, so a user can tell them apart by color.
+
+- **R17** The High contrast scheme takes the diff's own colors by default: Added the inserted color, Removed the deleted color and Changed the modified color. Moved is `#3d1a4a` and the other quiet kinds are `#332d17`, so nothing quiet is blue.
 
 ### Finding the colors
 

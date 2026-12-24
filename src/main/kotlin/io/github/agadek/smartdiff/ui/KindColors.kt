@@ -46,6 +46,10 @@ object KindColors {
     fun line(kind: ChangeKind, scheme: EditorColorsScheme = EditorColorsManager.getInstance().globalScheme): Color? =
         scheme.getAttributes(key(kind))?.backgroundColor
 
+    /** The line color of [kind] in [scheme], or the diff's own color when the scheme has none (outline/41 R9, R17). */
+    fun fill(kind: ChangeKind, scheme: EditorColorsScheme = EditorColorsManager.getInstance().globalScheme): Color =
+        line(kind, scheme) ?: KindDiffType.base(kind).getColor(null)
+
     /**
      * Opens Settings | Editor | Color Scheme | SMART Diff from [context], in the open settings dialog when there is one;
      * replaced in tests so no dialog is shown (R3, R18, R19).
@@ -53,7 +57,10 @@ object KindColors {
     internal var opener: (DataContext) -> Unit = { context -> ColorAndFontOptions.selectOrEditColor(context, null, PAGE) }
 }
 
-/** Settings | Editor | Color Scheme | SMART Diff: the eight colors of the change kinds and a preview of each (R14, R15). */
+/**
+ * Settings | Editor | Color Scheme | SMART Diff: the eight colors of the change kinds, those of the labels and markers
+ * (outline/51 R8), and a preview of each (R14, R15).
+ */
 class SmartDiffColorSettingsPage : ColorSettingsPage {
 
     override fun getDisplayName(): String = KindColors.PAGE
@@ -62,23 +69,29 @@ class SmartDiffColorSettingsPage : ColorSettingsPage {
 
     override fun getHighlighter(): SyntaxHighlighter = PlainSyntaxHighlighter()
 
-    override fun getAttributeDescriptors(): Array<AttributesDescriptor> = ChangeKind.entries.map {
-        AttributesDescriptor("${KindColors.GROUP}//${KindColors.displayName(it)}", KindColors.key(it))
-    }.toTypedArray()
+    override fun getAttributeDescriptors(): Array<AttributesDescriptor> = (
+        ChangeKind.entries.map { AttributesDescriptor("${KindColors.GROUP}//${KindColors.displayName(it)}", KindColors.key(it)) } +
+            MarkerColors.PAGE_KEYS.map { (name, key) -> AttributesDescriptor("${MarkerColors.GROUP}//$name", key) }
+        ).toTypedArray()
 
     override fun getColorDescriptors(): Array<ColorDescriptor> = ColorDescriptor.EMPTY_ARRAY
 
     override fun getAdditionalHighlightingTagToDescriptorMap(): Map<String, TextAttributesKey> =
-        ChangeKind.entries.associate { tag(it) to KindColors.key(it) }
+        ChangeKind.entries.associate { tag(it) to KindColors.key(it) } + MarkerColors.PAGE_KEYS.associate { (_, key) -> tag(key) to key }
 
     override fun getDemoText(): String = DEMO
 
     companion object {
         internal fun tag(kind: ChangeKind): String = kind.name.lowercase()
 
+        /** The preview tag of a label's or marker's key. */
+        internal fun tag(key: TextAttributesKey): String = key.externalName.removePrefix("SMARTDIFF_").lowercase()
+
+        private fun wrap(key: TextAttributesKey, text: String) = "<${tag(key)}>$text</${tag(key)}>"
+
         private fun wrap(kind: ChangeKind, text: String) = "<${tag(kind)}>$text</${tag(kind)}>"
 
-        /** A short class with one change of each kind, each in its color (R15). */
+        /** A short class with one change of each kind and one use of each label or marker, each in its color (R15; outline/51 R8). */
         internal val DEMO: String = """
             |class Cart {
             |${wrap(ChangeKind.CHANGED, "    int total() { return items.sum() + shipping; }  // changed")}
@@ -90,6 +103,12 @@ class SmartDiffColorSettingsPage : ColorSettingsPage {
             |${wrap(ChangeKind.FORMATTING_ONLY, "    void  reset( ) { }  // formatting-only")}
             |${wrap(ChangeKind.USAGES_RENAMED, "    int weight() { return totalWeight(items); }  // usages renamed")}
             |}
+            |
+            |int price() { … }  ${wrap(MarkerColors.RELATED, "extracted from total")}  ${wrap(MarkerColors.BADGE, "3")}
+            |${wrap(MarkerColors.FRAME, "int selected() { … }")}
+            |${wrap(MarkerColors.REVIEWED, "int reviewed() { … }")}
+            |int again() { … }  ${wrap(MarkerColors.CHANGED_SINCE_REVIEW, "▲ changed since review")}
+            |${(0 until MarkerColors.USAGES).joinToString(" ") { wrap(MarkerColors.usage(it), "renamed${it + 1}") }}
         """.trimMargin()
     }
 }

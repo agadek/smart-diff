@@ -111,7 +111,7 @@ internal class MergeOutlineNavigator(private val viewer: ThreesideTextDiffViewer
 
     private fun frame(editor: Editor, range: TextRange) {
         val highlighter = add(editor, range, null, HighlighterTargetArea.LINES_IN_RANGE)
-        MergeOutlineFrame.install(highlighter)
+        MergeOutlineFrame.install(editor, highlighter)
         frames += highlighter
     }
 

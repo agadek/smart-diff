@@ -89,7 +89,7 @@
         <!-- The merge window runs no DiffExtension: this tool lets the platform's text merge tool create the viewer and
              attaches the outline beside it (ADR 0007). -->
         <diff.merge.MergeTool order="first" implementation="io.github.agadek.smartdiff.ui.merge.MergeOutlineTool"/>
-        <!-- outline/41 R14 to R17: the colors of the change kinds in the SMART Diff viewer. -->
+        <!-- outline/41 R14 to R17, outline/51 R8: the colors of the change kinds, labels and markers. -->
         <colorSettingsPage implementation="io.github.agadek.smartdiff.ui.SmartDiffColorSettingsPage"/>
         <additionalTextAttributes scheme="Default" file="colorSchemes/SmartDiffDefault.xml"/>
         <additionalTextAttributes scheme="Darcula" file="colorSchemes/SmartDiffDarcula.xml"/>

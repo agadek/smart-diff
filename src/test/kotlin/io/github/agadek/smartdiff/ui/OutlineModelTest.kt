@@ -57,7 +57,7 @@ class OutlineModelTest {
         assertEquals(text, OutlineModel.summary(result, hidden, reviewed = reviewed))
         assertEquals(text, parts.joinToString(" · ") { it.text })
         assertEquals(
-            mapOf("1 changed" to Tag.CHANGED, "1 added" to Tag.ADDED, "1 removed" to Tag.REMOVED),
+            mapOf("1 changed" to Tag.CHANGED, "1 added" to Tag.ADDED, "1 removed" to Tag.REMOVED, "1 moved" to Tag.MOVED, "1 formatting-only" to Tag.FORMATTING_ONLY),
             parts.filter { it.tag != null }.associate { it.text to it.tag },
         )
         assertEquals(listOf(SummaryPart("No structural changes")), OutlineModel.summaryParts(result()))
@@ -102,7 +102,7 @@ class OutlineModelTest {
         for (quiet in listOf(false, true)) assertEquals(expected, fragments(item, quiet).map { it.first })
         assertEquals("the text and its attributes are the same", fragments(item, false).toString(), fragments(item, true).toString())
         assertEquals(item.label, fragments(item, true).joinToString("") { it.first }.removePrefix("✓ ") + ", reviewed")
-        assertEquals(SimpleTextAttributes.GRAYED_ATTRIBUTES, fragments(item, true).last().second)
+        assertEquals(LabelColors.secondary(), fragments(item, true).last().second.fgColor)
     }
 
     @Test

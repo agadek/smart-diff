@@ -22,6 +22,7 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -99,8 +100,9 @@ class ReviewedOutlineModelTest {
         val item = build(result(changed), identitySetOf(changed)).single()
         val parts = fragments(item)
 
-        assertEquals("✓ " to SimpleTextAttributes.GRAYED_ATTRIBUTES, parts[0])
-        assertEquals("method change()" to SimpleTextAttributes.GRAYED_ATTRIBUTES, parts[1])
+        val grey = readableOn(SimpleColoredComponent(), SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        assertEquals("✓ " to grey, parts[0])
+        assertEquals("method change()" to grey, parts[1])
         assertTrue(parts.none { it.first.contains("reviewed") })
     }
 
@@ -274,7 +276,7 @@ class ReviewedOutlineModelTest {
         assertEquals("method change()  changed, review later", item.label)
         val parts = fragments(item)
         assertEquals("method change()", parts.first().first)
-        assertFalse(parts.first().second == SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        assertNull("not greyed", parts.first().second.fgColor)
         assertTrue(parts.any { it.first.contains("review later") })
     }
 

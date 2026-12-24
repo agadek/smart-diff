@@ -8,8 +8,6 @@ import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.editor.markup.HighlighterTargetArea
 import com.intellij.openapi.editor.markup.RangeHighlighter
-import com.intellij.openapi.editor.markup.TextAttributes
-import com.intellij.ui.JBColor
 import io.github.agadek.smartdiff.engine.api.TextRange
 import javax.swing.Icon
 
@@ -51,10 +49,10 @@ internal class ReviewedFades(private val viewer: FrameDiffTool.DiffViewer) {
         while (start < end && text[start].isWhitespace()) start++
         if (start >= end) return
         val highlighter = editor.markupModel.addRangeHighlighter(
+            MarkerColors.REVIEWED,
             start,
             end,
             LAYER,
-            TextAttributes().apply { foregroundColor = FADED },
             HighlighterTargetArea.EXACT_RANGE,
         )
         highlighter.gutterIconRenderer = ReviewedGutterIcon(title)
@@ -74,9 +72,6 @@ internal class ReviewedFades(private val viewer: FrameDiffTool.DiffViewer) {
     companion object {
         /** Above syntax and diff highlights, below the selection, so a selection still shows (R2). */
         const val LAYER = HighlighterLayer.SELECTION - 1
-
-        /** The faded text colour, readable on the editor background in light and dark themes (R6). */
-        val FADED: JBColor = JBColor(0x9A9DA3, 0x6F737A)
 
         private val MARKABLE = setOf(ItemKind.CHANGE, ItemKind.FILE_REGION, ItemKind.CODE_MOVE)
 

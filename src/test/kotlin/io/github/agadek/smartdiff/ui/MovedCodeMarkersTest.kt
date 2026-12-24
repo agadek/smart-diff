@@ -14,7 +14,6 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
-import com.intellij.ui.JBColor
 import com.intellij.ui.LayeredIcon
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ChangeNode
@@ -173,7 +172,7 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
         val markers = shown.outline.movedMarkers.shown
 
         assertEquals(8, markers.size)
-        assertTrue("one colour for every mark", markers.all { it.getErrorStripeMarkColor(null) == MovedCodeMarkers.MOVED_MARK })
+        assertTrue("one colour for every mark", markers.all { it.getErrorStripeMarkColor(null) == MarkerColors.movedMark(shown.viewer.editor2.colorsScheme) })
         assertTrue("the marks are thin", markers.all { it.isThinErrorStripeMark })
     }
 
@@ -240,7 +239,7 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
                 icon.paintIcon(null, g, 0, 0)
                 g.dispose()
                 val colors = (0 until image.width).flatMap { x -> (0 until image.height).map { y -> image.getRGB(x, y) } }.toSet()
-                assertTrue("the badge is drawn at scale $scale", RelationshipCountIcon.BACKGROUND.rgb in colors)
+                assertTrue("the badge is drawn at scale $scale", MarkerColors.badgeBackground().rgb in colors)
                 // At the smallest size the strokes are thinner than a pixel, so they blend with the badge.
                 val brightest = colors.maxOf { java.awt.Color(it, true).let { c -> if (c.alpha == 255) c.red + c.green + c.blue else 0 } }
                 assertTrue("the number is drawn on it: $brightest at scale $scale", brightest > if (scale == 1) 500 else 700)
@@ -249,8 +248,8 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
             assertTrue("the text fits the badge", metrics.stringWidth(icon.text) <= icon.iconWidth)
         }
         for (dark in listOf(false, true)) {
-            fun value(color: JBColor) = if (dark) color.darkVariant else java.awt.Color(color.rgb)
-            assertTrue("readable in both themes", com.intellij.ui.ColorUtil.getContrast(value(RelationshipCountIcon.FOREGROUND), value(RelationshipCountIcon.BACKGROUND)) >= 4.5)
+            val scheme = com.intellij.openapi.editor.colors.EditorColorsManager.getInstance().getScheme(if (dark) "Darcula" else "Default")!!
+            assertTrue("readable in both themes", ReadableColor.contrast(MarkerColors.badgeForeground(scheme), MarkerColors.badgeBackground(scheme)) >= 4.5)
         }
     }
 
@@ -310,7 +309,7 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
         fun marks(): List<List<Any?>> {
             val shown = open(history(), extra = true).awaitResult()
             return listOf(shown.viewer.editor1, shown.viewer.editor2).flatMap { editor ->
-                editor.markupModel.allHighlighters.filter { it.getErrorStripeMarkColor(null) == MovedCodeMarkers.MOVED_MARK }
+                editor.markupModel.allHighlighters.filter { it.getErrorStripeMarkColor(null) == MarkerColors.movedMark(editor.colorsScheme) }
                     .map { listOf(it.startOffset, it.endOffset, it.isThinErrorStripeMark, it.errorStripeTooltip) }.sortedBy { it.toString() }
             }
         }

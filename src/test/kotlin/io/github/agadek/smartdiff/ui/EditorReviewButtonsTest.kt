@@ -334,8 +334,8 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         val oldFade = byEditor.getValue(shown.viewer.editor1.document)
         assertEquals("the new side from the doc comment to the end", NEW.indexOf(BETA_NEW) to NEW.indexOf(BETA_NEW) + BETA_NEW.length, newFade.startOffset to newFade.endOffset)
         assertEquals(OLD.indexOf(BETA_OLD), oldFade.startOffset)
-        assertEquals("grey text", ReviewedFades.FADED, newFade.getTextAttributes(null)?.foregroundColor)
-        assertNull("the diff fill stays", newFade.getTextAttributes(null)?.backgroundColor)
+        assertEquals("grey text", MarkerColors.REVIEWED, newFade.textAttributesKey)
+        assertNull("the diff fill stays", newFade.getTextAttributes(shown.viewer.editor2.colorsScheme)?.backgroundColor)
         assertEquals("method beta(): reviewed", newFade.gutterIconRenderer?.tooltipText)
         assertEquals(com.intellij.icons.AllIcons.Actions.Checked, newFade.gutterIconRenderer?.icon)
 
