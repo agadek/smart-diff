@@ -293,8 +293,12 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     private fun withoutWords(fragment: LineFragment): LineFragment =
         if (fragment.innerFragments == null) fragment else LineFragmentImpl(fragment, emptyList())
 
-    /** The side titles, after a "Before" and an "After" tag while the setting is on (outline/47 R2). */
-    override fun createTitles(): List<JComponent?> = SideTitles.tag(super.createTitles())
+    /**
+     * The side titles, after a "Before" and an "After" tag while the setting is on and the left side is the earlier
+     * version (outline/47 R2, R6).
+     */
+    override fun createTitles(): List<JComponent?> =
+        SideTitles.tag(super.createTitles(), SideTitles.leftIsEarlier(myRequest.change(), project))
 
     /**
      * The toolbar's count: while the outline lists changes and the setting is on, the outline's changes and reviewed

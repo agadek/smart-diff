@@ -113,6 +113,15 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Whether the notice about the label legend was closed or the legend opened; not on the settings page (outline/20 R10). */
         var labelLegendHintShown: Boolean = false
 
+        /** Whether the reviewer has used an outline once; not on the settings page (outline/38 R9). */
+        var outlineUsed: Boolean = false
+
+        /**
+         * The diff places, comma-separated, where the notice about the SMART Diff viewer is done: dismissed, or the viewer
+         * shown there; not on the settings page (outline/48 R4, R5).
+         */
+        var smartDiffViewerNoticeDone: String = ""
+
         /** Leave reviewed changes out of the outline (outline/12 R12). Off by default. */
         var hideReviewed: Boolean = false
 
@@ -347,6 +356,16 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var labelLegendHintShown: Boolean
         get() = current.labelLegendHintShown
         set(value) = update { labelLegendHintShown = value }
+
+    /** Whether the reviewer has used an outline once, after which narrow diffs minimise it (outline/38 R9). */
+    var outlineUsed: Boolean
+        get() = current.outlineUsed
+        set(value) = update { outlineUsed = value }
+
+    /** The diff places where the notice about the SMART Diff viewer no longer shows (outline/48 R4, R5). */
+    var smartDiffViewerNoticeDone: Set<String>
+        get() = current.smartDiffViewerNoticeDone.split(',').map { it.trim() }.filterTo(LinkedHashSet()) { it.isNotEmpty() }
+        set(value) = update { smartDiffViewerNoticeDone = value.filter { it.isNotBlank() && ',' !in it }.joinToString(",") }
 
     /** Whether the outline leaves reviewed changes out; a display setting for outline/10 R5 (outline/12 R12). */
     var hideReviewed: Boolean
@@ -618,6 +637,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.reviewThreadDetails = old.reviewThreadDetails
             it.markRefactoringOnlyCommits = old.markRefactoringOnlyCommits
             it.labelLegendHintShown = old.labelLegendHintShown
+            it.outlineUsed = old.outlineUsed
+            it.smartDiffViewerNoticeDone = old.smartDiffViewerNoticeDone
             it.hideReviewed = old.hideReviewed
             it.onlyReviewLater = old.onlyReviewLater
             it.onlyChangedSinceReview = old.onlyChangedSinceReview

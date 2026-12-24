@@ -33,6 +33,7 @@ enum class GuardedFeature(val displayName: String, val api: String) {
     REVIEW_THREADS_GITLAB("merge request thread details in the outline", "the GitLab plugin's discussion view models"),
     REVIEW_THREAD_TEXT("the review thread previews' comment text", "the GitHub or GitLab plugin's comment body view models"),
     DECLARATION_CHECKBOX("hiding the commit checkbox on declaration rows", "the Changes tree's key that hides a row's checkbox"),
+    VIEWER_SWITCH("switching to the SMART Diff viewer from the outline", "the diff window's private viewer switch"),
 }
 
 /**

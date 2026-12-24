@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.diff.DiffContext
 import com.intellij.diff.FrameDiffTool
+import com.intellij.diff.tools.simple.SimpleDiffViewer
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.diff.util.DiffUtil
 import com.intellij.lang.Language
@@ -495,9 +496,61 @@ class OutlineController internal constructor(
         if (newDocument !== oldDocument) newDocument.addDocumentListener(listener, this)
         oldEditor?.caretModel?.addCaretListener(caretListener(CaretSide.OLD), this)
         newEditor?.caretModel?.addCaretListener(caretListener(CaretSide.NEW), this)
+        // outline/48 R5: once the SMART Diff viewer shows a diff of a place, the notice is done there.
+        if (viewer is FilteringDiffViewer) markViewerNoticeDone()
         applyVisibility()
         if (isOutlineVisible) refresh()
         commentWatch.start()
+    }
+
+    /** The diff window's viewer switch, looked up once; null when it has none (outline/48 R6). */
+    private val viewerSwitch: ViewerSwitch.Switch? by lazy { ViewerSwitch.of(context) }
+
+    /**
+     * What the notice about the SMART Diff viewer says, or null while it does not show (outline/48 R1, R4 to R8): it
+     * shows in the native side-by-side viewer, while the outline is open, the window can switch, the notice is not done
+     * for its place, and the viewer would add something the settings leave on.
+     */
+    internal fun viewerNoticeText(): String? {
+        if (!viewerNoticeOpen()) return null
+        val settings = SmartDiffSettings.getInstance()
+        return OutlinePanel.viewerNoticeText(
+            colors = settings.colorChangesByKind,
+            titles = settings.sideTitleTags && SideTitles.leftIsEarlier(change, project),
+        )
+    }
+
+    private fun viewerNoticeOpen(): Boolean =
+        !disposed && viewer is SimpleDiffViewer && viewer !is FilteringDiffViewer && isOutlineVisible && !isMinimised &&
+            ViewerSwitch.place(context) !in SmartDiffSettings.getInstance().smartDiffViewerNoticeDone &&
+            viewerSwitch != null
+
+    /** Shows or hides the notice as [viewerNoticeText] says. */
+    internal fun updateViewerNotice() = panel.showViewerNotice(viewerNoticeText())
+
+    /** Shows this diff in the SMART Diff viewer, whose outline then marks the place done (outline/48 R2). */
+    fun switchToSmartDiffViewer() {
+        val tool = ViewerSwitch.tool(FilteringDiffTool::class.java) ?: return
+        viewerSwitch?.switchTo(tool)
+    }
+
+    /** "Not now": the notice no longer shows in this place, in any open outline (outline/48 R4). */
+    fun dismissViewerNotice() {
+        markViewerNoticeDone()
+        updateViewerNotice()
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+    }
+
+    private fun markViewerNoticeDone() {
+        val settings = SmartDiffSettings.getInstance()
+        val place = ViewerSwitch.place(context)
+        if (place !in settings.smartDiffViewerNoticeDone) settings.smartDiffViewerNoticeDone = settings.smartDiffViewerNoticeDone + place
+    }
+
+    /** The reviewer used the outline: from now on narrow diffs may start with it minimised (outline/38 R9). */
+    internal fun outlineUsed() {
+        val settings = SmartDiffSettings.getInstance()
+        if (!settings.outlineUsed) settings.outlineUsed = true
     }
 
     private fun displaySnapshot(settings: SmartDiffSettings): DisplaySnapshot = DisplaySnapshot(
@@ -556,6 +609,7 @@ class OutlineController internal constructor(
         panel.useCompactHeader(settings.compactOutlineHeader)
         panel.setFindEnabled(settings.findInOutline)
         panel.updateLegend()
+        updateViewerNotice()
         panel.updateStatusLine()
         panel.quietRows = settings.quieterOutlineRows
         pollComments()
@@ -598,6 +652,8 @@ class OutlineController internal constructor(
         if (disposed || !isOutlineVisible || minimised == isMinimised) return
         // outline/38 R4: restoring an outline minimised for the width keeps it open in this window.
         if (!minimised && isMinimisedForWidth) context.putUserData(OutlineVisibility.KEPT_OPEN, true)
+        // outline/38 R9: restoring the panel from its strip is a use of the outline.
+        if (!minimised) outlineUsed()
         isMinimisedForWidth = false
         isMinimised = minimised
         SmartDiffSettings.getInstance().outlineMinimised = minimised
@@ -635,6 +691,8 @@ class OutlineController internal constructor(
     internal fun diffShown(width: Int) {
         if (disposed || reveal != null || !isOutlineVisible || isMinimised) return
         if (!SmartDiffSettings.getInstance().minimiseOutlineWhenNarrow) return
+        // outline/38 R9: until the reviewer has used an outline, it opens in full, so a new user sees it.
+        if (!SmartDiffSettings.getInstance().outlineUsed) return
         if (context.getUserData(OutlineVisibility.KEPT_OPEN) == true) return
         if (width <= 0 || width >= JBUI.scale(NARROW_WIDTH)) return
         isMinimised = true
@@ -665,6 +723,7 @@ class OutlineController internal constructor(
             removeStrip()
             splitter.secondComponent = panel
         }
+        updateViewerNotice()
         splitter.revalidate()
         splitter.repaint()
         viewer.component.revalidate()
@@ -1114,6 +1173,8 @@ class OutlineController internal constructor(
      */
     private fun setState(item: OutlineItem, set: Boolean, state: String) {
         shownRequest ?: return
+        // outline/38 R9: a mark set or removed is a use of the outline.
+        outlineUsed()
         val nodes = reviewed.nodesOf(item)
         if (nodes.isEmpty()) return
         val entries = nodes.mapNotNull { node ->
