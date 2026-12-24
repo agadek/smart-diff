@@ -3,10 +3,14 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.diff.DiffContext
 import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.requests.DiffRequest
+import com.intellij.diff.fragments.LineFragment
+import com.intellij.diff.fragments.LineFragmentImpl
 import com.intellij.diff.tools.simple.SimpleDiffChange
 import com.intellij.diff.tools.simple.SimpleDiffChangeUi
 import com.intellij.diff.tools.simple.SimpleDiffViewer
 import com.intellij.diff.tools.util.base.HighlightPolicy
+import com.intellij.diff.util.DiffUserDataKeysEx
+import com.intellij.diff.util.DiffUtil
 import com.intellij.diff.util.Side
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Editor
@@ -66,35 +70,66 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         private set
 
     /**
-     * The lines whose changes are drawn in grey (outline/36 R2). Read by the comparison on a pooled thread; replaced on
-     * the event dispatch thread.
+     * The kind of every line, whose color each change is drawn in (outline/41 R4 to R8). Read by the comparison on a
+     * pooled thread; replaced on the event dispatch thread.
      */
     @Volatile
-    var quietLines: QuietLines = QuietLines.NONE
+    var kindLines: KindLines = KindLines.NONE
+        private set
+
+    /** The word highlight contrast the kinds are drawn with (outline/41 R10). */
+    @Volatile
+    var wordHighlightContrast: Int = SmartDiffSettings.DEFAULT_WORD_HIGHLIGHT_CONTRAST
         private set
 
     /**
-     * Fades the changes on [lines], highlights [runs] and draws the changes on [quiet] in grey from now on, comparing
-     * the sides again if that changes anything. Every caller that clears the hidden lines clears the runs and the quiet
-     * lines too (declarations/10 R16, outline/36 R8).
+     * Fades the changes on [lines], highlights [runs] and draws each change in the color of its kind in [kinds] at
+     * [contrast] from now on, comparing the sides again if that changes anything. Every caller that clears the hidden
+     * lines clears the runs and the kinds too (declarations/10 R16, outline/41 R24).
      */
-    fun hide(lines: HiddenLines, runs: ChangedRuns = ChangedRuns.NONE, quiet: QuietLines = QuietLines.NONE) {
-        if (lines == hiddenLines && runs == changedRuns && quiet == quietLines) return
+    fun hide(
+        lines: HiddenLines,
+        runs: ChangedRuns = ChangedRuns.NONE,
+        kinds: KindLines = KindLines.NONE,
+        contrast: Int = wordHighlightContrast,
+    ) {
+        if (lines == hiddenLines && runs == changedRuns && kinds == kindLines && contrast == wordHighlightContrast) return
         hiddenLines = lines
         changedRuns = runs
-        quietLines = quiet
+        kindLines = kinds
+        wordHighlightContrast = contrast
         rediff()
     }
 
     /**
      * Forgets the hidden lines and the changed runs without comparing again, for an edit that makes them stale; the
-     * edit's own rediff shows every change with the native word highlights (declarations/10 R16).
+     * edit's own rediff shows every change with the native word highlights (declarations/10 R16). The kinds stay, with
+     * the edited lines unknown and the lines after them moved with [edit], so the changes away from it keep their colors
+     * (outline/41 R24); without [edit] they are dropped too.
      */
-    fun forgetHidden() {
+    fun forgetHidden(edit: LineEdit? = null) {
         hiddenLines = HiddenLines.NONE
         changedRuns = ChangedRuns.NONE
-        quietLines = QuietLines.NONE
+        kindLines = edit?.let { kindLines.edited(it.newSide, it.startLine, it.oldEndLine, it.newEndLine) } ?: KindLines.NONE
     }
+
+    /** Lines `[startLine, oldEndLine)` of one side replaced with `[startLine, newEndLine)`. */
+    data class LineEdit(val newSide: Boolean, val startLine: Int, val oldEndLine: Int, val newEndLine: Int)
+
+    /**
+     * Redraws the changes in the current colors, for a changed color scheme: highlighters keep the colors they were made
+     * with (outline/41 R23).
+     */
+    fun recolor() {
+        if (!kindLines.isEmpty) rediff()
+    }
+
+    /** Whether [side]'s editor can be edited, for a [KindDiffChangeUi]'s accept operations (outline/41 R22). */
+    internal fun editable(side: Side): Boolean = isEditable(side)
+
+    /** Whether this is a diff of local changes, whose left accept action is "Revert", as in the platform. */
+    internal fun forLocalChanges(): Boolean =
+        DiffUtil.isUserDataFlagSet(DiffUserDataKeysEx.LAST_REVISION_WITH_LOCAL, context) && !isEditable(Side.LEFT) && isEditable(Side.RIGHT)
 
     /** Disposed with the viewer; holds the listeners of the calmer divider (outline/44). */
     private val arrowsDisposable = Disposer.newDisposable("SMART Diff apply arrows")
@@ -136,7 +171,12 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         super.onDispose()
     }
 
-    override fun createUi(change: SimpleDiffChange): SimpleDiffChangeUi = ArrowsChangeUi(this, change).also { changeUis[change] = it }
+    /**
+     * A change colored by its kind draws its kind's words and its own apply operations (outline/41 R10, R22); every change
+     * shows its arrows only where the pointer or the caret is (outline/44 R2).
+     */
+    override fun createUi(change: SimpleDiffChange): SimpleDiffChangeUi =
+        (if (change is KindDiffChange) KindDiffChangeUi(this, change) else ArrowsChangeUi(this, change)).also { changeUis[change] = it }
 
     /** Whether [change] shows its apply arrows now (outline/44 R2, R5). */
     internal fun showsArrows(change: SimpleDiffChange): Boolean =
@@ -215,25 +255,27 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     override fun apply(changes: List<SimpleDiffChange>?, isContentsEqual: Boolean): Runnable {
         val lines = hiddenLines
         val runs = changedRuns.takeIf { highlightsByWord() } ?: ChangedRuns.NONE
-        val quiet = quietLines
-        if (changes == null || (lines.isEmpty && runs.isEmpty && quiet.isEmpty)) return afterApply(super.apply(changes, isContentsEqual))
+        val kinds = kindLines
+        val contrast = wordHighlightContrast
+        if (changes == null || (lines.isEmpty && runs.isEmpty && kinds.isEmpty)) return afterApply(super.apply(changes, isContentsEqual))
         val filtered = changes.map { change ->
-            val hidden = lines.covers(
-                change.getStartLine(Side.LEFT), change.getEndLine(Side.LEFT),
-                change.getStartLine(Side.RIGHT), change.getEndLine(Side.RIGHT),
-            )
+            val oldStart = change.getStartLine(Side.LEFT)
+            val oldEnd = change.getEndLine(Side.LEFT)
+            val newStart = change.getStartLine(Side.RIGHT)
+            val newEnd = change.getEndLine(Side.RIGHT)
+            val hidden = lines.covers(oldStart, oldEnd, newStart, newEnd)
             // declarations/10 R11 to R14: the same lines and offsets, so index, next and previous change, the gutter
             // actions and fading are as before; only the word highlights come from the runs. A fragment the runs cannot
             // map, for example after the document changed, keeps the native one.
             val fragment = runs.fragment(change.fragment) ?: change.fragment
             val skipped = change.isSkipped || hidden
-            // outline/36 R3 to R6: a quiet change keeps its lines, index and actions and is drawn grey, unless it is faded.
-            val grey = !skipped && quiet.covers(
-                change.getStartLine(Side.LEFT), change.getEndLine(Side.LEFT),
-                change.getStartLine(Side.RIGHT), change.getEndLine(Side.RIGHT),
-            )
+            // outline/41 R9, R20, R22: a change of a kind keeps its lines, index and actions and is drawn in the kind's
+            // colors, unless it is faded.
+            val kind = if (skipped) null else kinds.kindOf(oldStart, oldEnd, newStart, newEnd)
             when {
-                grey -> QuietDiffChange(change.index, fragment, change.isExcluded, skipped)
+                kind != null -> KindDiffChange(
+                    change.index, withoutWords(fragment), change.isExcluded, skipped, kind, contrast, fragment.innerFragments,
+                )
                 fragment === change.fragment && skipped == change.isSkipped -> change
                 else -> SimpleDiffChange(change.index, fragment, change.isExcluded, skipped)
             }
@@ -246,6 +288,10 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         applied.run()
         findArrowChangesAgain()
     }
+
+    /** [fragment] with an empty, non-null list of inner fragments, so the platform draws no words of its own (R10). */
+    private fun withoutWords(fragment: LineFragment): LineFragment =
+        if (fragment.innerFragments == null) fragment else LineFragmentImpl(fragment, emptyList())
 
     /** The side titles, after a "Before" and an "After" tag while the setting is on (outline/47 R2). */
     override fun createTitles(): List<JComponent?> = SideTitles.tag(super.createTitles())
@@ -280,13 +326,18 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
  * A change's highlights with its apply and revert arrows only while [FilteringDiffViewer.showsArrows] holds for it
  * (outline/44 R2). The arrows are the platform's own gutter operations, installed and disposed as a whole.
  */
-internal class ArrowsChangeUi(private val owner: FilteringDiffViewer, change: SimpleDiffChange) : SimpleDiffChangeUi(owner, change) {
+internal open class ArrowsChangeUi(private val owner: FilteringDiffViewer, change: SimpleDiffChange) : SimpleDiffChangeUi(owner, change) {
 
     private var installed = false
 
     override fun doInstallActionHighlighters() {
         installed = true
-        if (owner.showsArrows(myChange)) super.doInstallActionHighlighters()
+        if (owner.showsArrows(myChange)) installArrows()
+    }
+
+    /** Adds the change's apply and revert arrows: the platform's own, unless a subclass draws its own (outline/41 R22). */
+    protected open fun installArrows() {
+        super.doInstallActionHighlighters()
     }
 
     override fun destroyHighlighter() {
@@ -305,7 +356,7 @@ internal class ArrowsChangeUi(private val owner: FilteringDiffViewer, change: Si
         if (!installed || !myChange.isValid || myChange.isDestroyed) return
         val show = owner.showsArrows(myChange)
         if (show && myOperations.isEmpty()) {
-            super.doInstallActionHighlighters()
+            installArrows()
         } else if (!show && myOperations.isNotEmpty()) {
             myOperations.forEach { it.dispose() }
             myOperations.clear()

@@ -34,7 +34,8 @@ class LabelLegendTest : BasePlatformTestCase() {
     private fun entries() = LabelLegend.entries(settings)
 
     fun `test outline 20 R4 R5 every label, relationship, confidence word and row colour has one entry`() {
-        // outline/20-label-legend R4, R5
+        // outline/20-label-legend R4, R5; with "Color changes by kind" off, the entries keep this order (outline/41 R25).
+        settings.colorChangesByKind = false
         val expected: List<Any> = Tag.entries + LabelLegend.ReviewedLabel + LabelLegend.ReviewLaterLabel + LabelLegend.ROW_COLORS.map { LabelLegend.RowColor(it) } +
             RelationshipKind.entries + Confidence.entries
         assertEquals(expected, entries().map { it.key })
@@ -79,6 +80,7 @@ class LabelLegendTest : BasePlatformTestCase() {
 
     fun `test outline 20 R6 opt-in labels are marked while their setting is off`() {
         // outline/20-label-legend R6
+        settings.colorChangesByKind = false
         fun optIn() = entries().filter { it.optIn }.map { it.key }
         assertEquals(listOf(Tag.COMMENT_ONLY, Tag.REWRITE_ONLY), optIn())
         settings.markCommentOnly = true
@@ -100,6 +102,7 @@ class LabelLegendTest : BasePlatformTestCase() {
 
     fun `test outline 20 R8 the documentation link`() {
         // outline/20-label-legend R8
+        settings.colorChangesByKind = false
         val opened = mutableListOf<String>()
         val panel = LabelLegend.panel(settings) { opened += it }
         val link = UIUtil.findComponentsOfType(panel, HyperlinkLabel::class.java).single()
@@ -114,4 +117,66 @@ class LabelLegendTest : BasePlatformTestCase() {
         val explanations = UIUtil.findComponentsOfType(panel, JLabel::class.java).map { it.text }
         assertTrue(explanations.containsAll(entries().map { it.explanation }))
     }
+
+    fun `test outline 41 R19 R25 swatches, the kinds that need reading first and the colors link`() {
+        // outline/41-colors-by-kind-of-change R19, R25
+        val strong = entries().take(3)
+        assertEquals(listOf(ChangeKind.ADDED, ChangeKind.REMOVED, ChangeKind.CHANGED), strong.map { it.kind })
+        assertTrue(strong.all { it.key is LabelLegend.RowColor })
+        val quiet = entries().drop(3).takeWhile { it.kind?.quiet == true }
+        assertEquals(listOf(Tag.MOVED, Tag.RENAMED, Tag.USAGES_RENAMED, Tag.REWRITE_ONLY, Tag.COMMENT_ONLY, Tag.FORMATTING_ONLY), quiet.map { it.key })
+        assertTrue("every quiet entry is listed after them", entries().drop(3 + quiet.size).none { it.kind?.quiet == true })
+
+        val opened = mutableListOf<String>()
+        val savedOpener = KindColors.opener
+        KindColors.opener = { opened += "colors" }
+        try {
+            val panel = LabelLegend.panel(settings) {}
+            val lines = UIUtil.findComponentsOfType(panel, SimpleColoredComponent::class.java)
+            val swatched = lines.filter { it.icon != null }.map { it.getCharSequence(false).toString() }
+            assertEquals("one swatch per kind entry", entries().count { it.kind != null }, swatched.size)
+            val swatches = lines.mapNotNull { it.icon as? Swatch }
+            assertEquals("every swatch is a bordered swatch", swatched.size, swatches.size)
+            for (swatch in swatches) assertFalse("a swatch's border differs from its fill", swatch.border.rgb == swatch.color.rgb)
+            // The border is at least 3:1 against the light popups (New UI, classic) and the dark ones (Dark, Darcula, its popups).
+            for (background in listOf(0xf7f8fa, 0xffffff, 0xf2f2f2)) assertTrue(contrast(Swatch.LIGHT_BORDER, background) >= 3.0)
+            for (background in listOf(0x2b2d30, 0x1e1f22, 0x2b2b2b, 0x3c3f41)) assertTrue(contrast(Swatch.DARK_BORDER, background) >= 3.0)
+            val labels = UIUtil.findComponentsOfType(panel, JLabel::class.java).map { it.text }
+            assertTrue(LabelLegend.CAN_SKIM in labels)
+            val links = UIUtil.findComponentsOfType(panel, HyperlinkLabel::class.java)
+            assertEquals(listOf(LabelLegend.CHANGE_COLORS, LabelLegend.DOCUMENTATION), links.map { it.text })
+            links.first().doClick()
+            assertEquals(listOf("colors"), opened)
+        } finally {
+            KindColors.opener = savedOpener
+        }
+
+        // R25: with the setting off, no swatches, no sub-heading and no colors link.
+        settings.colorChangesByKind = false
+        val off = LabelLegend.panel(settings) {}
+        assertTrue(UIUtil.findComponentsOfType(off, SimpleColoredComponent::class.java).none { it.icon != null })
+        assertFalse(LabelLegend.CAN_SKIM in UIUtil.findComponentsOfType(off, JLabel::class.java).map { it.text })
+        assertEquals(1, UIUtil.findComponentsOfType(off, HyperlinkLabel::class.java).size)
+    }
+
+    fun `test outline 41 R27 every kind is named by a legend entry and its color key`() {
+        // outline/41-colors-by-kind-of-change R27
+        val labels = entries().map { it.label }.toSet()
+        for (kind in ChangeKind.entries) {
+            assertTrue("${kind.label} is a legend label", kind.label in labels)
+            assertEquals(kind.label, KindColors.displayName(kind).lowercase())
+        }
+    }
+
+    /** The WCAG contrast ratio of two sRGB colors. */
+    private fun contrast(a: Int, b: Int): Double {
+        fun luminance(rgb: Int): Double {
+            fun channel(shift: Int) = ((rgb shr shift) and 0xff) / 255.0
+            fun linear(c: Double) = if (c <= 0.04045) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+            return 0.2126 * linear(channel(16)) + 0.7152 * linear(channel(8)) + 0.0722 * linear(channel(0))
+        }
+        val (high, low) = listOf(luminance(a), luminance(b)).sortedDescending()
+        return (high + 0.05) / (low + 0.05)
+    }
 }
+

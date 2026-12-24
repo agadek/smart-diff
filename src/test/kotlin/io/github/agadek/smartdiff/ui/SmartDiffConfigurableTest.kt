@@ -11,6 +11,7 @@ import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import javax.swing.JComponent
+import javax.swing.JSpinner
 
 /** The settings page entry for the line comparison (engines/04). */
 class SmartDiffConfigurableTest : BasePlatformTestCase() {
@@ -65,7 +66,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals(boxes.indexOf("Show quiet changes in grey") + 1, boxes.indexOf("Fade reviewed code in the editors"))
+            assertEquals(boxes.indexOf("Color changes by kind") + 1, boxes.indexOf("Fade reviewed code in the editors"))
 
             box.isSelected = false
             assertTrue("isModified follows the checkbox", configurable.isModified)
@@ -530,23 +531,38 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 36 R1 the grey checkbox follows the fold checkbox and is on by default`() {
-        // outline/36-quiet-changes-in-code R1; settings/01-settings-page R50
+    fun `test outline 41 R1 to R3 the kind checkbox, its contrast and the colors link`() {
+        // outline/41-colors-by-kind-of-change R1, R2, R3; settings/01-settings-page R54, R55, R56
         val configurable = AllSettingsPages()
+        val savedOpener = KindColors.opener
+        var opened = 0
+        KindColors.opener = { opened++ }
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
-            val box = findBox(panel, "Show quiet changes in grey")
+            val box = findBox(panel, CodeSettingsPage.COLOR_BY_KIND)
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals(boxes.indexOf("Fold quiet declarations in the code") + 1, boxes.indexOf("Show quiet changes in grey"))
+            assertEquals(boxes.indexOf("Fold quiet declarations in the code") + 1, boxes.indexOf(CodeSettingsPage.COLOR_BY_KIND))
 
+            val spinner = UIUtil.findComponentsOfType(panel, JSpinner::class.java).single()
+            assertEquals(10, spinner.value)
+            assertTrue(spinner.isEnabled)
+            val link = UIUtil.findComponentsOfType(panel, ActionLink::class.java).single { it.text == CodeSettingsPage.CHANGE_COLORS }
+            link.doClick()
+            assertEquals("the link opens the colors", 1, opened)
+
+            spinner.value = 30
             box.isSelected = false
+            assertFalse("the contrast is enabled only while the checkbox is on", spinner.isEnabled)
+            assertFalse(link.isEnabled)
             assertTrue("isModified follows the checkbox", configurable.isModified)
             configurable.apply()
-            assertFalse("applying stores the setting", settings.quietChangesInCode)
+            assertFalse("applying stores the setting", settings.colorChangesByKind)
+            assertEquals(30, settings.wordHighlightContrast)
         } finally {
+            KindColors.opener = savedOpener
             configurable.disposeUIResources()
         }
     }
@@ -652,7 +668,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
                 "Show changes inside quiet declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(
-                "Show change labels in the code", "Fold quiet declarations in the code", "Show quiet changes in grey", "Fade reviewed code in the editors", "Mark moved code in the editors",
+                "Show change labels in the code", "Fold quiet declarations in the code", "Color changes by kind", "Fade reviewed code in the editors", "Mark moved code in the editors",
                 "Group relationship markers in the editor gutter", "Follow moved code in the editors", "Label the sides Before and After", "Highlight changed tokens in the SMART Diff viewer", "Show apply arrows only where you point",
             ),
             listOf(

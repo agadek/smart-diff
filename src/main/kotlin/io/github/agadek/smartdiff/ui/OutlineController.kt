@@ -241,7 +241,8 @@ class OutlineController internal constructor(
     /** The comparison behind the shown result, kept to rebuild the rows when the filter changes; null when none is shown. */
     private var shownRequest: ComparisonRequest? = null
     private var disposed = false
-    private val debounce = Timer(DEBOUNCE_MILLIS) { refresh() }.apply { isRepeats = false }
+    /** Compares again once the document has been still for [DEBOUNCE_MILLIS]; stopped by tests that hold the result. */
+    internal val debounce = Timer(DEBOUNCE_MILLIS) { refresh() }.apply { isRepeats = false }
 
     private data class DisplaySnapshot(
         val hiddenChangeTypes: Set<ChangeType>,
@@ -264,7 +265,8 @@ class OutlineController internal constructor(
         val showChangesInside: Boolean,
         val labelsInCode: Boolean,
         val foldQuietDeclarations: Boolean,
-        val quietChangesInCode: Boolean,
+        val colorChangesByKind: Boolean,
+        val wordHighlightContrast: Int,
         val fadeReviewedCode: Boolean,
     )
 
@@ -462,7 +464,14 @@ class OutlineController internal constructor(
             appBus.connect(this)
                 .subscribe(SmartDiffSettings.CHANGED, SmartDiffSettings.Listener { settingsChanged() })
             appBus.connect(this)
-                .subscribe(EditorColorsManager.TOPIC, EditorColorsListener { panel.updateSummaryColors() })
+                .subscribe(
+                    EditorColorsManager.TOPIC,
+                    EditorColorsListener {
+                        panel.updateSummaryColors()
+                        // outline/41 R23: highlighters keep the colors they were made with.
+                        (viewer as? FilteringDiffViewer)?.recolor()
+                    },
+                )
             appBus.connect(this)
                 .subscribe(
                     KeymapManagerListener.TOPIC,
@@ -478,7 +487,7 @@ class OutlineController internal constructor(
 
         }
         val listener = object : DocumentListener {
-            override fun documentChanged(event: DocumentEvent) = documentChanged()
+            override fun documentChanged(event: DocumentEvent) { onDocumentChanged(event) }
         }
         oldDocument.addDocumentListener(listener, this)
         if (newDocument !== oldDocument) newDocument.addDocumentListener(listener, this)
@@ -510,7 +519,8 @@ class OutlineController internal constructor(
         settings.showChangesInside,
         settings.labelsInCode,
         settings.foldQuietDeclarations,
-        settings.quietChangesInCode,
+        settings.colorChangesByKind,
+        settings.wordHighlightContrast,
         settings.fadeReviewedCode,
     )
 
@@ -1230,11 +1240,11 @@ class OutlineController internal constructor(
         editorButtons.show(containerTree)
         // outline/25 R5 to R7, R17 to R21: the foldable declarations of the container tree without the filter, in both views,
         // and the import blocks of an import-only file region change.
-        // outline/36 R2: the same declarations and import blocks are drawn grey in the SMART Diff viewer.
-        val greyQuiet = settings.quietChangesInCode && viewer is FilteringDiffViewer
+        // outline/41 R4: the same tree without the filter gives each line of the SMART Diff viewer its kind.
+        val byKind = settings.colorChangesByKind && viewer is FilteringDiffViewer
         // outline/37 R2: the reviewed rows come from the same tree, so a row hidden by the filter or Hide Reviewed fades too.
         val fadeReviewed = settings.fadeReviewedCode && reviewedNodes.isNotEmpty()
-        val fullTree = if (isFoldingQuietDeclarations || greyQuiet || fadeReviewed) {
+        val fullTree = if (isFoldingQuietDeclarations || byKind || fadeReviewed) {
             OutlineModel.build(
                 result, request.oldText, request.newText, settings.formattingOnlyInline, emptySet(), whitespacePolicy,
                 markCommentOnly, reviewedNodes, false, rewriteOnly,
@@ -1242,13 +1252,17 @@ class OutlineController internal constructor(
         } else {
             emptyList()
         }
-        val quietTargets = if (isFoldingQuietDeclarations || greyQuiet) {
-            QuietFolds.targets(fullTree) + QuietFolds.importTargets(result.fileRegion)
+        if (isFoldingQuietDeclarations) {
+            quietFolds.show(QuietFolds.targets(fullTree) + QuietFolds.importTargets(result.fileRegion))
         } else {
-            emptyList()
+            quietFolds.clear()
         }
-        if (isFoldingQuietDeclarations) quietFolds.show(quietTargets) else quietFolds.clear()
-        val quietLines = if (greyQuiet) QuietLines.of(quietTargets, request.oldText, request.newText) else QuietLines.NONE
+        // outline/41 R4: a move to or from another file with its body unchanged is moved, so the rows carry their links.
+        val kindLines = if (byKind) {
+            KindLines.of(CrossFileMoves.annotate(fullTree, crossFile), result.fileRegion, request.oldText, request.newText)
+        } else {
+            KindLines.NONE
+        }
         if (fadeReviewed) reviewedFades.show(ReviewedFades.targets(fullTree)) else reviewedFades.clear()
         if (view == OutlineView.REFACTORINGS) {
             usageHighlights.show(result, settings.hiddenRelationshipKinds)
@@ -1268,7 +1282,7 @@ class OutlineController internal constructor(
         }
         // declarations/10 R1, R11, R18: the changed runs, built only while the setting is on.
         val runs = if (settings.highlightChangedTokens) ChangedRuns.of(result, request.oldText, request.newText) else ChangedRuns.NONE
-        (viewer as? FilteringDiffViewer)?.hide(HiddenLines.of(result, hidden, request.oldText, request.newText, markCommentOnly, rewriteOnly), runs, quietLines)
+        (viewer as? FilteringDiffViewer)?.hide(HiddenLines.of(result, hidden, request.oldText, request.newText, markCommentOnly, rewriteOnly), runs, kindLines, settings.wordHighlightContrast)
         // Follow once after a result shown when a caret move was skipped while a comparison was pending (R8); ranges stay valid during the reference pass.
         if (!revealApplied && caretFollowPending) followLastCaret(afterResult = true)
         if (settings.linkCrossFileMoves && crossFileRequested !== result) matchCrossFile(request, result)
@@ -1423,7 +1437,7 @@ class OutlineController internal constructor(
         }
     }
 
-    private fun documentChanged() {
+    private fun onDocumentChanged(event: DocumentEvent) {
         if (disposed || !isOutlineVisible) return
         cancel()
         navigator.releaseScrollSync()
@@ -1432,8 +1446,21 @@ class OutlineController internal constructor(
         codeLabels.clear()
         editorButtons.clear()
         reviewedFades.clear()
-        (viewer as? FilteringDiffViewer)?.forgetHidden()
+        (viewer as? FilteringDiffViewer)?.forgetHidden(lineEdit(event))
         debounce.restart()
+    }
+
+    /**
+     * The lines [event] replaced, for the kinds to move with the edit (outline/41 R24); null when both sides show the
+     * same document, whose kinds are then dropped.
+     */
+    private fun lineEdit(event: DocumentEvent): FilteringDiffViewer.LineEdit? {
+        if (oldDocument === newDocument) return null
+        val document = event.document
+        val start = document.getLineNumber(event.offset)
+        val oldEnd = start + event.oldFragment.count { it == '\n' } + 1
+        val newEnd = start + event.newFragment.count { it == '\n' } + 1
+        return FilteringDiffViewer.LineEdit(document === newDocument, start, oldEnd, newEnd)
     }
 
     private fun cancel() {

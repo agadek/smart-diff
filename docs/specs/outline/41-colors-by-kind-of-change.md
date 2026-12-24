@@ -1,6 +1,6 @@
 # Colors by kind of change
 
-Status: proposed, 2026-12-23
+Status: implemented, 2026-12-23
 
 **Description:** In the [SMART Diff viewer](../../GLOSSARY.md#smart-diff-viewer), each change is drawn in the color of its [change kind](../../GLOSSARY.md#change-kind): added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. The three kinds that need reading (added, removed, changed) get strong colors; the five quiet kinds get one calmer family close to the editor background, so the reader sees "must read" versus "can skim" before reading which kind it is. Every color is a key of the color scheme, and one number, the word highlight contrast, sets how much a changed word stands out from its line for every kind. This replaces the single grey of [quiet changes in the code](36-quiet-changes-in-code.md).
 
@@ -40,18 +40,18 @@ Status: proposed, 2026-12-23
 
 - **R14** Settings | Editor | Color Scheme has a "SMART Diff" page with a group "Diff by kind of change" of eight background colors: Added, Removed, Changed, Moved, Comment-only, Rewrite-only, Formatting-only and Usages renamed.
 - **R15** The page's preview is a short class with one change of each kind, each drawn in its color; clicking a change selects its key.
-- **R16** The default light scheme, the default dark scheme and the schemes based on them have these line colors by default:
+- **R16** The light scheme (Default, and the schemes based on it such as the New UI's Light), the New UI's dark scheme (Dark) and the classic dark scheme (Darcula), and the schemes based on them, have these line colors by default:
 
-  | Kind | Dark | Light |
-  | --- | --- | --- |
-  | Added | `#0c3b11` | `#c3daad` |
-  | Removed | `#5d1f0b` | `#ffc1b7` |
-  | Changed | `#0d2f70` | `#b7d2ff` |
-  | Moved | `#291832` | `#ffe0ff` |
-  | Comment-only | `#2e1c00` | `#e4eab0` |
-  | Rewrite-only | `#003042` | `#c2e1ed` |
-  | Formatting-only | `#272727` | `#f6f6f6` |
-  | Usages renamed | `#3e1416` | `#f2dfd3` |
+  | Kind | Dark | Darcula | Light |
+  | --- | --- | --- | --- |
+  | Added | `#0c3b11` | `#053400` | `#c3daad` |
+  | Removed | `#5d1f0b` | `#4f1c04` | `#ffc1b7` |
+  | Changed | `#0d2f70` | `#081761` | `#b7d2ff` |
+  | Moved | `#2a1935` | `#2c1d37` | `#ffe0ff` |
+  | Comment-only | `#2e1c00` | `#261300` | `#e4eab0` |
+  | Rewrite-only | `#003042` | `#03304a` | `#c2e1ed` |
+  | Formatting-only | `#292929` | `#373737` | `#f0f0f0` |
+  | Usages renamed | `#3e1416` | `#2d0a16` | `#f2dfd3` |
 
 - **R17** The High contrast scheme takes the diff's own colors by default: Added the inserted color, Removed the deleted color, and every other kind the modified color.
 

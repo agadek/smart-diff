@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui
 
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import com.intellij.diff.DiffContext
+import com.intellij.diff.fragments.DiffFragment
 import com.intellij.diff.DiffExtension
 import com.intellij.diff.DiffManager
 import com.intellij.diff.DiffManagerEx
@@ -18,6 +19,8 @@ import com.intellij.diff.DiffContentFactory
 import com.intellij.diff.tools.util.DiffDataKeys
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.diff.util.Side
+import com.intellij.diff.util.DiffUtil
+import com.intellij.openapi.diff.DiffBundle
 import com.intellij.diff.tools.util.base.HighlightPolicy
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
@@ -185,8 +188,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             shown.awaitResult()
             awaitChanges(viewer) { it.size == 2 && !viewer.changedRuns.isEmpty }
             fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
-            awaitChanges(viewer) { change(5).fragment.innerFragments?.size == 1 }
-            assertNull("the inserted line keeps the native fragment, without inner fragments", change(3).fragment.innerFragments)
+            awaitChanges(viewer) { words(change(5))?.size == 1 }
+            assertNull("the inserted line keeps the native fragment, without inner fragments", words(change(3)))
         } finally {
             diffSettings.diffToolsOrder = savedOrder
         }
@@ -492,8 +495,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    // outline/36-quiet-changes-in-code R2, R3, R5, R6, R8, R9, R10
-    fun `test the SMART Diff viewer draws a reformatted method in grey`() {
+    // outline/41-colors-by-kind-of-change R4, R6, R7, R9, R10, R11, R20, R22, R23, R24, R25
+    fun `test the SMART Diff viewer colors each change by its kind`() {
         val diffSettings = DiffSettings.getSettings()
         val savedOrder = diffSettings.diffToolsOrder
         try {
@@ -502,37 +505,97 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             val viewer = shown.viewer as FilteringDiffViewer
             val outline = shown.awaitResult()
             fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
-            awaitChanges(viewer) { it.size == 2 && change(3) is QuietDiffChange }
-            // R3, R5, R7: the reformatted b() is grey with its lines and index; the changed a() keeps the diff's type.
-            assertTrue(change(3).diffType is QuietDiffType)
-            assertSame(TextDiffType.MODIFIED, (change(3).diffType as QuietDiffType).base)
-            assertSame(TextDiffType.MODIFIED, change(1).diffType)
+            fun kind(line: Int) = (change(line) as? KindDiffChange)?.kind
+            awaitChanges(viewer) { it.size == 2 && kind(3) == ChangeKind.FORMATTING_ONLY }
+            // R4, R6, R22: the reformatted b() is formatting-only and the changed a() changed, with their lines and index.
+            assertEquals(ChangeKind.CHANGED, kind(1))
+            assertSame(KindDiffType.of(ChangeKind.FORMATTING_ONLY, settings.wordHighlightContrast), change(3).diffType)
             assertEquals(listOf(1, 3), viewer.diffChanges.map { it.getStartLine(Side.RIGHT) })
             assertEquals(listOf(0, 1), viewer.diffChanges.map { it.index })
+            // R9, R10: the platform draws no words of its own; the kind's words come from the change.
+            assertEquals(emptyList<Any>(), change(1).fragment.innerFragments)
+            assertFalse((change(1) as KindDiffChange).words.isNullOrEmpty())
 
-            // R6: hiding formatting-only changes fades the grey change instead.
+            // R20: hiding formatting-only changes fades that change instead.
             outline.setHidden(ChangeType.FORMATTING_ONLY, true)
             awaitChanges(viewer) { change(3).isSkipped }
-            assertFalse(change(3) is QuietDiffChange)
+            assertNull(kind(3))
             outline.setHidden(ChangeType.FORMATTING_ONLY, false)
-            awaitChanges(viewer) { change(3) is QuietDiffChange }
+            awaitChanges(viewer) { kind(3) == ChangeKind.FORMATTING_ONLY }
 
-            // R9, R10: the setting off draws every change in the diff's colours without comparing again.
+            // R23: a new contrast and the setting off redraw without comparing again.
             val before = (outline.state as OutlineState.Shown).result
-            settings.quietChangesInCode = false
+            settings.wordHighlightContrast = 20
             ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
-            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is QuietDiffChange } }
+            awaitChanges(viewer) { (change(1) as? KindDiffChange)?.contrast == 20 }
+            settings.colorChangesByKind = false
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is KindDiffChange } }
             assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
-            settings.quietChangesInCode = true
+            settings.colorChangesByKind = true
             ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
-            awaitChanges(viewer) { change(3) is QuietDiffChange }
+            awaitChanges(viewer) { kind(3) == ChangeKind.FORMATTING_ONLY }
 
-            // R8: the outline off leaves no grey change.
+            // R24: the outline off leaves no kind.
             outline.setOutlineVisible(false)
-            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is QuietDiffChange } }
-            assertTrue(viewer.quietLines.isEmpty)
+            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it is KindDiffChange } }
+            assertTrue(viewer.kindLines.isEmpty)
         } finally {
-            settings.quietChangesInCode = true
+            settings.colorChangesByKind = true
+            settings.wordHighlightContrast = SmartDiffSettings.DEFAULT_WORD_HIGHLIGHT_CONTRAST
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/41-colors-by-kind-of-change R24
+    fun `test typing in a changed line gives only its change the diff's colors until the next result`() {
+        // 150 one-line methods, 300 lines: two changed, two reformatted onto three lines.
+        fun method(i: Int, value: Int = i, reformatted: Boolean = false) =
+            if (reformatted) "    int m$i() {\n        return $value;\n    }\n\n" else "    int m$i() { return $value; }\n\n"
+        val old = "class Many {\n" + (0 until 150).joinToString("") { method(it) } + "}\n"
+        val new = "class Many {\n" + (0 until 150).joinToString("") {
+            when (it) {
+                10, 80 -> method(it, value = it * 100)
+                40, 120 -> method(it, reformatted = true)
+                else -> method(it)
+            }
+        } + "}\n"
+        assertTrue("a 300-line file", old.count { it == '\n' } >= 300)
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val local = myFixture.addFileToProject("local/Many.java", new).virtualFile
+            val shown = open(
+                SimpleDiffRequest("local", DiffContents.vcsRevision(project, old, "/repo/Many.java"), DiffContents.localFile(project, local), "HEAD", "Current"),
+            )
+            val viewer = shown.viewer as FilteringDiffViewer
+            val outline = shown.awaitResult()
+            awaitChanges(viewer) { changes -> changes.size == 4 && changes.all { it is KindDiffChange } }
+            val document = viewer.editor2.document
+            val edited = document.getLineNumber(document.text.indexOf("int m10()"))
+            fun touchesEdit(change: SimpleDiffChange) = edited in change.getStartLine(Side.RIGHT) until maxOf(change.getEndLine(Side.RIGHT), change.getStartLine(Side.RIGHT) + 1)
+            val kinds = viewer.diffChanges.filterNot(::touchesEdit).associate { it.getStartLine(Side.RIGHT) to (it as KindDiffChange).kind }
+            assertEquals(listOf(ChangeKind.FORMATTING_ONLY, ChangeKind.CHANGED, ChangeKind.FORMATTING_ONLY), kinds.values.toList())
+            assertEquals(ChangeKind.CHANGED, (viewer.diffChanges.single(::touchesEdit) as KindDiffChange).kind)
+
+            val at = document.text.indexOf("return 1000;", document.getLineStartOffset(edited)) + "return 1000".length
+            // 20 characters that leave valid Java, so the next result can analyze the method again.
+            for ((i, char) in " + 1 + 2 + 3 + 4 + 5".withIndex()) {
+                WriteCommandAction.runWriteCommandAction(project) { document.insertString(at + i, char.toString()) }
+                outline.debounce.stop() // hold the result, so every keystroke is checked before the next comparison
+                viewer.rediff()
+                awaitChanges(viewer) { changes ->
+                    val (touching, others) = changes.partition(::touchesEdit)
+                    touching.size == 1 && touching.single() !is KindDiffChange &&
+                        others.associate { it.getStartLine(Side.RIGHT) to (it as? KindDiffChange)?.kind } == kinds
+                }
+            }
+
+            // The next result colors the edited change by its kind again.
+            outline.refresh()
+            awaitChanges(viewer) { changes -> changes.size == 4 && (changes.single(::touchesEdit) as? KindDiffChange)?.kind == ChangeKind.CHANGED }
+        } finally {
             diffSettings.diffToolsOrder = savedOrder
         }
     }
@@ -600,7 +663,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    // outline/44-calmer-divider R2, R3, R4, R5; settings/01 R58: the arrows also survive a recompare
+    // outline/44-calmer-divider R2, R3, R4, R5; settings/01 R58; outline/41 R22: the arrows also survive a recompare
     fun `test outline 44 the SMART Diff viewer shows apply arrows only on the pointed and the caret change`() {
         val diffSettings = DiffSettings.getSettings()
         val savedOrder = diffSettings.diffToolsOrder
@@ -612,6 +675,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             awaitChanges(viewer) { it.size == 2 && !viewer.changedRuns.isEmpty }
             fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
             fun arrows(line: Int) = viewer.arrowsUi(change(line))!!.arrowCount
+            // outline/41 R22: changes colored by their kind draw their own accept operations, under the same rule.
+            awaitChanges(viewer) { changes -> changes.all { it is KindDiffChange } }
+            assertTrue(listOf(1, 3).all { viewer.arrowsUi(change(it)) is KindDiffChangeUi })
             assertEquals("R2: the change the caret opens in has its arrows", listOf(2, 0), listOf(arrows(1), arrows(3)))
             viewer.editor2.caretModel.moveToLogicalPosition(LogicalPosition(0, 0))
             assertEquals("R2: no change has arrows while neither the pointer nor the caret is on one", listOf(0, 0), listOf(arrows(1), arrows(3)))
@@ -647,6 +713,61 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/41-colors-by-kind-of-change R22
+    fun `test a changed-kind change offers append on Ctrl+click and apply otherwise, a skipped change none`() {
+        // a() changed, d() reformatted onto three lines, c() added; the right side is editable.
+        val old = "class Shelf {\n    int a() { return 1; }\n\n    int d() { return 4; }\n\n    int b() { return 2; }\n}\n"
+        val new = "class Shelf {\n    int a() { return 10; }\n\n    int d() {\n        return 4;\n    }\n\n    int b() { return 2; }\n\n" +
+            "    int c() { return 3; }\n}\n"
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val local = myFixture.addFileToProject("local/Shelf.java", new).virtualFile
+            val shown = open(
+                SimpleDiffRequest("local", DiffContents.vcsRevision(project, old, "/repo/Shelf.java"), DiffContents.localFile(project, local), "HEAD", "Current"),
+            )
+            val viewer = shown.viewer as FilteringDiffViewer
+            val outline = shown.awaitResult()
+            awaitChanges(viewer) { changes -> changes.size == 3 && changes.all { it is KindDiffChange } }
+            fun ofKind(kind: ChangeKind) = viewer.diffChanges.single { (it as? KindDiffChange)?.kind == kind }
+            fun ui(change: SimpleDiffChange): KindDiffChangeUi {
+                viewer.pointAt(Side.RIGHT, change.getStartLine(Side.RIGHT))
+                return viewer.arrowsUi(change) as KindDiffChangeUi
+            }
+            val append = DiffBundle.message("action.presentation.diff.append.text")
+
+            // A changed change with lines on both sides: append on Ctrl+click, apply otherwise.
+            val changed = ui(ofKind(ChangeKind.CHANGED))
+            assertEquals("the pointed change has both arrows", 2, changed.arrowCount)
+            val withCtrl = changed.acceptRenderer(Side.LEFT, ctrlPressed = true)!!
+            assertSame(DiffUtil.getArrowDownIcon(Side.LEFT), withCtrl.icon)
+            assertEquals(append, withCtrl.tooltipText)
+            val plain = changed.acceptRenderer(Side.LEFT, ctrlPressed = false)!!
+            assertSame(DiffUtil.getArrowIcon(Side.LEFT), plain.icon)
+            assertFalse(plain.tooltipText.orEmpty().startsWith(append))
+            assertNull("nothing is taken into the read-only left side", changed.acceptRenderer(Side.RIGHT, ctrlPressed = true))
+
+            // An insertion has no lines on the left, so Ctrl+click still applies.
+            val added = ui(ofKind(ChangeKind.ADDED)).acceptRenderer(Side.LEFT, ctrlPressed = true)!!
+            assertSame(DiffUtil.getArrowIcon(Side.LEFT), added.icon)
+
+            // Running the append keeps the new line and adds the old one after it.
+            withCtrl.handleMouseClick()
+            val text = viewer.editor2.document.text
+            assertTrue(text, text.indexOf("int a() { return 10; }") in 0 until text.indexOf("int a() { return 1; }"))
+
+            // A faded change has no operations, even where the pointer is.
+            outline.setHidden(ChangeType.FORMATTING_ONLY, true)
+            awaitChanges(viewer) { changes -> changes.any { it.isSkipped } }
+            val faded = viewer.diffChanges.single { it.isSkipped }
+            viewer.pointAt(Side.RIGHT, faded.getStartLine(Side.RIGHT))
+            assertEquals(0, viewer.arrowsUi(faded)!!.arrowCount)
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
     // declarations/10-fine-grained-differencing R11, R12, R14, R15, R16, R18
     fun `test the SMART Diff viewer highlights changed runs in place of the native word highlights`() {
         val diffSettings = DiffSettings.getSettings()
@@ -657,7 +778,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             val viewer = shown.viewer as FilteringDiffViewer
             val outline = shown.awaitResult()
             awaitChanges(viewer) { it.size == 2 && !viewer.changedRuns.isEmpty }
-            fun inner(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }.fragment.innerFragments
+            fun inner(line: Int) = words(viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line })
             // R12: the re-wrapped method keeps its line colour with no word highlights, once the viewer compared again.
             awaitChanges(viewer) { inner(3)?.isEmpty() == true }
             // R11: the edited method shows its run, `1` against `3`, on the line `    int a() { return 1; }`.
@@ -1150,12 +1271,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val overflow = panel.overflowAction.childActionsOrStubs.toList()
         // changes-tree/10 R3 adds Copy Structural Summary before the existing actions.
         assertEquals(
-            // outline/35 R4 adds Show Key Hints after the settings button.
-            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", "Show Key Hints", null, "Minimize", "Hide"),
+            // outline/35 R4 adds Show Key Hints after the settings button, outline/41 R18 Change Colors… right after it.
+            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", "Change Colors…", "Show Key Hints", null, "Minimize", "Hide"),
             overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } },
         )
         assertTrue(overflow[1] is Separator)
-        assertTrue(overflow[5] is Separator)
+        assertTrue(overflow[6] is Separator)
         assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[3] as OpenSmartDiffSettingsAction).templatePresentation.icon)
         assertTrue(
             "every classic action is reachable, as the same instance",
@@ -1311,7 +1432,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse(panel.compactHeader.isVisible)
 
         assertEquals(
-            listOf("Outline View", "Filter", "Refresh", "SMART Diff Settings", "Minimize", "Hide"),
+            listOf("Outline View", "Filter", "Refresh", "SMART Diff Settings", "Change Colors…", "Minimize", "Hide"),
             actionsOf(panel.classicToolbar).filter { it !== panel.legendAction || isShown(it) }.map { it.templatePresentation.text },
         )
         assertEquals("1 changed · 1 added", panel.summary.text)
@@ -3360,6 +3481,29 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("Open Settings | Tools | SMART Diff", action.templatePresentation.description)
     }
 
+    fun `test outline 41 R18 Change Colors opens the color page from either header`() {
+        // outline/41-colors-by-kind-of-change R18
+        val calls = mutableListOf<Any>()
+        val savedOpener = KindColors.opener
+        KindColors.opener = { calls += it }
+        try {
+            val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            val classic = actionsOf(outline.panel.classicToolbar)
+            val colors = classic[classic.indexOfFirst { it is OpenSmartDiffSettingsAction } + 1]
+            assertTrue("right after Settings in the classic toolbar", colors is OpenColorSettingsAction)
+            assertEquals(AllIcons.Actions.Colors, colors.templatePresentation.icon)
+            val overflow = outline.panel.overflowAction.childActionsOrStubs.toList()
+            assertSame("the same action in the overflow menu", colors, overflow[overflow.indexOfFirst { it is OpenSmartDiffSettingsAction } + 1])
+            val event = TestActionEvent.createTestEvent(colors, SimpleDataContext.getProjectContext(project))
+            colors.update(event)
+            assertTrue(event.presentation.isEnabledAndVisible)
+            colors.actionPerformed(event)
+            assertEquals(1, calls.size)
+        } finally {
+            KindColors.opener = savedOpener
+        }
+    }
+
     fun `test outline 10 R2 the button opens the SMART Diff settings`() {
         // outline/10-outline-settings-button R2
         val calls = mutableListOf<Project?>()
@@ -4393,6 +4537,10 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         )
         return outline.state as OutlineState.Shown
     }
+
+    /** The words a change highlights: a change colored by its kind keeps them apart from its fragment (outline/41 R10). */
+    private fun words(change: SimpleDiffChange): List<DiffFragment>? =
+        if (change is KindDiffChange) change.words else change.fragment.innerFragments
 
     private fun awaitChanges(viewer: FilteringDiffViewer, condition: (List<SimpleDiffChange>) -> Boolean) {
         PlatformTestUtil.waitWithEventsDispatching(

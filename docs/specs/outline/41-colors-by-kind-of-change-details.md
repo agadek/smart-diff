@@ -1,6 +1,6 @@
 # Colors by kind of change: details
 
-Status: proposed, 2026-12-23
+Status: implemented, 2026-12-23
 
 **Feature:** [Colors by kind of change](41-colors-by-kind-of-change.md)
 
@@ -16,8 +16,8 @@ On the "In the Code" page, the toggle "Color changes by kind" replaces "Show qui
 
 Help texts (settings/02, settings/03):
 
-- "Color changes by kind", on: "Draws each change in the SMART Diff viewer in the color of its kind: added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. Changed, added and removed code is strong; the quiet kinds are faint. A change type the outline's filter hides is still faded." Off: "The SMART Diff viewer draws every change in the diff colors, as before this feature." Example: the preview text of R15, small, in the current theme.
-- "Word highlight contrast": "How much lighter (dark theme) or darker (light theme) a changed word is than its line. Higher is easier to spot; above 10, text on highlights can get hard to read in dark themes." Example: one changed line at the current value.
+- "Color changes by kind", on: "Draws each change in the SMART Diff viewer in the color of its kind: added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. Changed, added and removed code is strong; the quiet kinds are faint. A change type the outline's filter hides is still faded." Off: "The SMART Diff viewer draws every change in the diff colors, as before this feature." Example: part of the preview text of R15 in the current theme and editor scheme: on, a changed line whose changed words are at the current word highlight contrast, then added, removed, moved, comment-only and formatting-only lines, each in its kind's colors; off, the same lines in the diff's own colors.
+- "Word highlight contrast": "How much lighter (dark theme) or darker (light theme) a changed word is than its line. Higher is easier to spot; above 10, text on highlights can get hard to read in dark themes." Its example is the changed line of the "Color changes by kind" picture, drawn at the current value: settings/03 pictures are an On and an Off picture of a checkbox's help icon, and the contrast is a number field whose help is the comment under it, so it has no picture of its own.
 
 ### Line kinds (R4)
 
