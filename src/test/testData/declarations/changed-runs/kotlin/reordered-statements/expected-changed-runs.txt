@@ -2,3 +2,6 @@ status: ANALYZED
 function reset  changed  2 runs
   - "\n        log("reset")"
   + "log("reset")\n        "
+  highlighted: 
+    - "log("reset")"
+    + "log("reset")"

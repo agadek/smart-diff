@@ -78,7 +78,7 @@ object SettingHelp {
             off = "The caret entering moved code selects its outline row and frames both ends, and the other editor stays where it is.",
         ),
         "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
-            on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
+            on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not. Inside comments, strings and docstrings, only the changed words are highlighted.",
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",
         ),
         "Minimize the outline in narrow diff windows" to ToggleHelp(

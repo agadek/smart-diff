@@ -40,6 +40,23 @@ class ChangedRunsTest {
         assertEquals(3, fragment.endLine2)
     }
 
+    // declarations/10-fine-grained-differencing R26, R31
+    @Test
+    fun `the viewer shows the highlighted runs, not the changed runs`() {
+        val runs = ChangedRuns.of(
+            result(
+                node(
+                    "a", lines(1, 3), lines(1, 3),
+                    runs = listOf(RangePair(TextRange(20, 29), TextRange(20, 29))),
+                    highlighted = listOf(RangePair(null, TextRange(25, 27))),
+                ),
+            ),
+            text, text,
+        )
+
+        assertEquals(listOf(listOf(5, 5, 5, 7)), runs.fragment(change(2, 3, 2, 3))!!.innerFragments!!.map(::offsets))
+    }
+
     // declarations/10-fine-grained-differencing R12
     @Test
     fun `a change with no run inside, or inside a formatting-only declaration, shows no word highlights`() {
@@ -125,11 +142,12 @@ class ChangedRunsTest {
         children: List<ChangeNode> = emptyList(),
         runs: List<RangePair> = emptyList(),
         compared: Boolean = presence == Presence.MATCHED,
+        highlighted: List<RangePair> = runs,
     ): ChangeNode {
         val kind = if (name.first().isUpperCase()) DeclarationKind.CLASS else DeclarationKind.METHOD
         return ChangeNode(
             Subject.Declaration(kind, name, null), old, new, presence, content = content, children = children,
-            changedRuns = runs, comparedByTokens = compared,
+            changedRuns = runs, highlightedRuns = highlighted, comparedByTokens = compared,
         )
     }
 }

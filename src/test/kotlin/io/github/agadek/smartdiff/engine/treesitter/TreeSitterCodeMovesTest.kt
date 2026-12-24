@@ -119,6 +119,20 @@ class TreeSitterCodeMovesTest {
         }
     }
 
+    // declarations/10-fine-grained-differencing R24, R26
+    @Test
+    fun `a one-word change in a string highlights that word`() {
+        for (sample in samples) {
+            val old = sample.area.replace("rint(size)", "rint(\"total size\")")
+            val new = sample.area.replace("rint(size)", "rint(\"total area\")")
+            val area = node(compare(old, new, sample.language), sample.function)
+            assertEquals(sample.language, 1, area.changedRuns.size)
+            val run = area.highlightedRuns.single()
+            assertEquals(sample.language, "size", old.substring(run.old!!.start, run.old!!.end))
+            assertEquals(sample.language, "area", new.substring(run.new!!.start, run.new!!.end))
+        }
+    }
+
     // declarations/10-fine-grained-differencing R24, R2, R4
     @Test
     fun `a reformatted function is formatting-only with no changed runs`() {

@@ -119,6 +119,15 @@ abstract class PsiDeclarationProvider(private val whitespacePolicy: WhitespacePo
     protected open fun isSeparatorLayoutToken(token: Token): Boolean =
         token.kind == TokenKind.WHITESPACE || token.text.all { it.isWhitespace() }
 
+    /**
+     * The lexer's token types for strings, the text part of one, text blocks and docstrings, which the changed runs
+     * compare word by word besides comments (declarations/10 R26); empty for a language without them.
+     */
+    open val wordComparedTypes: Set<String> get() = emptySet()
+
+    /** The start offsets of [file]'s docstring tokens, whose whitespace compares as in a comment (declarations/10 R28). */
+    protected open fun docstringStarts(file: PsiFile): Set<Int> = emptySet()
+
     override fun build(file: PsiFile, cancellation: Cancellation): DeclarationTree {
         val text = file.viewProvider.contents
 
@@ -186,7 +195,7 @@ abstract class PsiDeclarationProvider(private val whitespacePolicy: WhitespacePo
             tokenStarts = tokens.ownStarts(whole, covered),
             importBlocks = PsiTreeParts.importBlocks(importStatements(file), text, cancellation),
         )
-        return DeclarationTree(topLevel.map(::declaration), fileRegion, whitespacePolicy(file))
+        return DeclarationTree(topLevel.map(::declaration), fileRegion, whitespacePolicy(file), wordComparedTypes, docstringStarts(file))
     }
 
     private fun assignTrailingSeparators(nodes: List<Node>, tokens: LexedTokens, containerEnd: Int) {

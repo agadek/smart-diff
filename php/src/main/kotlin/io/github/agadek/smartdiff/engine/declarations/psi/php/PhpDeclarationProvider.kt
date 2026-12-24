@@ -18,6 +18,9 @@ import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
  */
 class PhpDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIFICANT) {
 
+    // declarations/10 R26: the string types compared word by word, checked on the real lexer by WordComparedTypesTest.
+    override val wordComparedTypes: Set<String> get() = WORD_COMPARED_TYPES
+
     override val guardedFeature: GuardedFeature get() = GuardedFeature.PHP_PROVIDER
 
     override fun supports(languageId: String): Boolean = languageId == "PHP"
@@ -67,3 +70,5 @@ class PhpDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIFI
         else -> null
     }
 }
+
+private val WORD_COMPARED_TYPES = setOf("single quoted string", "double quoted string")
