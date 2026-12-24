@@ -3990,8 +3990,10 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         second.refresh()
 
         PlatformTestUtil.waitWithEventsDispatching(
-            "a fresh comparison drops the mark", { ReviewedMarks.getInstance(project).marksFor(key).isEmpty() }, 10,
+            "a fresh comparison drops the mark", { ReviewedMarks.getInstance(project).marksFor(key).none { it.isReviewed } }, 10,
         )
+        // outline/39 R1: the dropped mark leaves the change changed since review.
+        assertEquals(listOf(ReviewedMark.CHANGED), ReviewedMarks.getInstance(project).marksFor(key).map { it.state })
         awaitResult(first) { !it.summary.contains("reviewed") }
         assertFalse("the first outline loses the mark too: ${rows(first)}", rows(first).any { it.contains("reviewed") })
         assertFalse("the second outline has no mark: ${rows(second)}", rows(second).any { it.contains("reviewed") })
@@ -4017,9 +4019,50 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             document.replaceString(start, start + "int a() { return 3; }".length, "int a() { return 9; }")
         }
 
-        awaitResult(outline) { it.summary == "2 changed · 1/2 reviewed" }
+        awaitResult(outline) { it.summary == "2 changed · 1/2 reviewed · 1 changed since review" }
         assertFalse("the edited declaration lost its mark", rows(outline).any { it == "  method a()  changed, reviewed" })
         assertTrue("the other mark stays: ${rows(outline)}", rows(outline).any { it == "  method b()  changed, reviewed" })
+    }
+
+    fun `test outline 39 R1 R3 R4 R5 R7 an edited reviewed change is changed since review`() {
+        // outline/39-changed-since-review R1, R2, R3, R4, R5, R7
+        settings.reviewNavigation = true
+        val old = "class Edit {\n    int a() { return 1; }\n    int b() { return 2; }\n}\n"
+        val new = "class Edit {\n    int a() { return 3; }\n    int b() { return 4; }\n}\n"
+        val file = projectFile("local/Since.java", new)
+        val key = ReviewedMarks.keyOf(file.path, project.basePath)!!
+        val shown = open(SimpleDiffRequest("Since.java", DiffContents.vcsRevision(project, old, "/repo/Since.java"), DiffContents.localFile(project, file), "HEAD", "Current"))
+        val outline = shown.awaitResult()
+        val mark = outline.panel.markReviewedAction
+        select(outline, "method a()  changed")
+        mark.actionPerformed(TestActionEvent.createTestEvent(mark))
+        select(outline, "method b()  changed")
+        mark.actionPerformed(TestActionEvent.createTestEvent(mark))
+
+        val document = shown.viewer.editor2.document
+        WriteCommandAction.runWriteCommandAction(project) {
+            val start = document.text.indexOf("int a() { return 3; }")
+            document.replaceString(start, start + "int a() { return 3; }".length, "int a() { return 9; }")
+        }
+
+        awaitResult(outline) { it.summary == "2 changed · 1/2 reviewed · 1 changed since review" }
+        assertTrue("R3: ${rows(outline)}", rows(outline).contains("  method a()  changed, changed since review"))
+        assertTrue("R4: ${outline.panel.statusLine.text}", outline.panel.statusLine.text.startsWith("<html>1/2 reviewed · 1 changed since review · "))
+        assertEquals(listOf(ReviewedMark.CHANGED, ReviewedMark.REVIEWED), ReviewedMarks.getInstance(project).marksFor(key).map { it.state }.sorted())
+
+        // R5: only the changed-since-review change is shown, and the filter icon has its dot.
+        outline.setOnlyChangedSinceReview(true)
+        assertEquals(listOf("class Edit", "  method a()  changed, changed since review"), rows(outline))
+        assertTrue(outline.panel.filterActive())
+        outline.setOnlyChangedSinceReview(false)
+
+        // R7: Mark Reviewed and Next stops at it; marking it ends the state (R2).
+        select(outline, "class Edit")
+        perform("SmartDiff.MarkReviewedAndNext", outline)
+        assertEquals("method a()  changed, changed since review", outline.panel.selectedItem()?.label)
+        perform("SmartDiff.MarkReviewedAndNext", outline)
+        awaitResult(outline) { it.summary == "2 changed · 2/2 reviewed" }
+        assertEquals(listOf(ReviewedMark.REVIEWED, ReviewedMark.REVIEWED), ReviewedMarks.getInstance(project).marksFor(key).map { it.state })
     }
 
     fun `test outline 12 R9 marks survive closing and reopening the diff`() {

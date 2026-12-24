@@ -36,7 +36,7 @@ class LabelLegendTest : BasePlatformTestCase() {
     fun `test outline 20 R4 R5 every label, relationship, confidence word and row colour has one entry`() {
         // outline/20-label-legend R4, R5; with "Color changes by kind" off, the entries keep this order (outline/41 R25).
         settings.colorChangesByKind = false
-        val expected: List<Any> = Tag.entries + LabelLegend.ReviewedLabel + LabelLegend.ReviewLaterLabel + LabelLegend.ROW_COLORS.map { LabelLegend.RowColor(it) } +
+        val expected: List<Any> = Tag.entries + LabelLegend.ReviewedLabel + LabelLegend.ReviewLaterLabel + LabelLegend.ChangedSinceReviewLabel + LabelLegend.ROW_COLORS.map { LabelLegend.RowColor(it) } +
             RelationshipKind.entries + Confidence.entries
         assertEquals(expected, entries().map { it.key })
         assertEquals(listOf(ChangeType.CHANGED, ChangeType.ADDED, ChangeType.REMOVED), LabelLegend.ROW_COLORS)
@@ -69,6 +69,18 @@ class LabelLegendTest : BasePlatformTestCase() {
         // outline/26-review-buttons R18
         val later = rowLabels(OutlineItem(ItemKind.CHANGE, "row", later = true), quiet = false).single()
         assertEquals(later.text to later.attributes, entries().single { it.key == LabelLegend.ReviewLaterLabel }.fragments.single().let { it.text to it.attributes })
+        // outline/39-changed-since-review R3
+        val changed = rowLabels(OutlineItem(ItemKind.CHANGE, "row", changedSinceReview = true), quiet = false).single()
+        assertEquals(CHANGED_SINCE_REVIEW_LABEL, changed.text)
+        assertEquals(changed.text to changed.attributes, entries().single { it.key == LabelLegend.ChangedSinceReviewLabel }.fragments.single().let { it.text to it.attributes })
+        // outline/39 R3 with outline/41 R19: with "Color changes by kind" on, the entry has no swatch and still follows the review-later flag.
+        settings.colorChangesByKind = true
+        val byKind = entries()
+        val entry = byKind.single { it.key == LabelLegend.ChangedSinceReviewLabel }
+        assertNull(entry.kind)
+        assertEquals(changed.text to changed.attributes, entry.fragments.single().let { it.text to it.attributes })
+        assertEquals(byKind.indexOfFirst { it.key == LabelLegend.ReviewLaterLabel } + 1, byKind.indexOf(entry))
+        settings.colorChangesByKind = false
         assertEquals(
             listOf("rename a() → b()", "moved a()", "kind change trait → class A", "extracted b() from a()", "inlined a() into b()", "moved code a() → b()"),
             RelationshipKind.entries.map { kind -> entries().single { it.key == kind }.label },

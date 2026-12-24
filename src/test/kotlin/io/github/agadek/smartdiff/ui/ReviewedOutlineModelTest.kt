@@ -158,6 +158,27 @@ class ReviewedOutlineModelTest {
     }
 
     @Test
+    // outline/39-changed-since-review R3, R4
+    fun `test outline 39 R3 R4 the label and the summary part`() {
+        val changed = node("changed", content = Content.CHANGED)
+        val added = node("added", presence = Presence.ADDED, old = null, new = TextRange(4, 8))
+        val result = result(changed, added)
+
+        val parts = OutlineModel.summaryParts(
+            result, emptySet(), request.oldText, request.newText, WhitespacePolicy.INSIGNIFICANT, false, identitySetOf(added),
+            changed = identitySetOf(changed),
+        )
+        assertEquals("1 changed · 1 added · 1/2 reviewed · 1 changed since review", OutlineModel.summaryText(parts))
+        assertEquals(listOf("1 changed since review"), OutlineModel.reviewParts(0, 2, 0, 1))
+        assertEquals(listOf("1/2 reviewed", "1 for later", "1 changed since review"), OutlineModel.reviewParts(1, 2, 1, 1))
+
+        val row = OutlineItem(ItemKind.CHANGE, "method changed()", listOf(Tag.CHANGED), changedSinceReview = true)
+        assertEquals("method changed()  changed, changed since review", row.label)
+        assertEquals(listOf("changed", "changed since review"), rowLabelTexts(row, quiet = false))
+        assertEquals("the label keeps its state through a copy", true, row.withChildren(emptyList()).changedSinceReview)
+    }
+
+    @Test
     // outline/12-reviewed-marks R7
     fun `outline 12 R7 with no marks the rows and summary are unchanged`() {
         val result = result(node("Parent", children = listOf(node("a", content = Content.CHANGED))))

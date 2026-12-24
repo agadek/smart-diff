@@ -4,6 +4,7 @@
 
 ### Added
 
+- Changed since review: when a change you marked as reviewed gets new text, such as after the author pushes a fix, its row says `changed since review` instead of looking unread, and the summary line, the status line and the file rows of the Changes tree and the review trees count them, such as `2 changed since review`. "Show Only Changed Since Review", in the change type filter menu, shows just those changes. Marking the change reviewed again, or clearing the file's marks, ends it.
 - One count in the toolbar: in the SMART Diff viewer, the diff toolbar counts the changes the outline lists, such as "13 changes · 2/13 reviewed", with the line blocks in grey after it, so the toolbar and the outline give one count. "Count the outline's changes in the toolbar", on the "Review" settings page, brings back the native count.
 - Say which side is which: in the SMART Diff viewer, the title above the left code starts with a bold "Before" and the one above the right code with "After", followed by the platform's own title. "Label the sides Before and After", on the "In the Code" settings page, turns the tags off.
 - A calmer divider: in the SMART Diff viewer, the arrows that apply or revert a change show only on the change under the pointer and the change with the caret, so the relationship markers stand out. "Show apply arrows only where you point", on the "In the Code" settings page, shows them on every change again.
