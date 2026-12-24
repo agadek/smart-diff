@@ -122,6 +122,35 @@ class RefactoringOnlyTest {
     }
 
     @Test
+    fun `test changes-tree 12 R21 a rename candidate counts only at high confidence`() {
+        // changes-tree/12-refactoring-only-commits R21
+        fun renamed(confidence: Confidence): RefactoringVerdict? {
+            val node = node("sum", renamedFrom = method("total"))
+            val rename = Relationship(
+                kinds = java.util.EnumSet.of(RelationshipKind.RENAME),
+                old = listOf(RelationshipEndpoint(method("total"), node.oldRange!!)),
+                new = listOf(RelationshipEndpoint(method("sum"), node.newRange!!)),
+                confidence = confidence,
+                evidence = listOf(Evidence.Name("total", "sum")),
+            )
+            val inner = ComparisonResult(EngineId("test"), "1", Status.ANALYZED, changes = listOf(node), relationships = listOf(rename))
+            return verdict(inner)
+        }
+        assertEquals(setOf(RefactoringLabel.RENAME_CANDIDATE), renamed(Confidence.HIGH)?.labels)
+        assertNull("the pairing may be wrong", renamed(Confidence.MEDIUM))
+    }
+
+    @Test
+    fun `test changes-tree 12 R20 changed comments are named in the row's text`() {
+        // changes-tree/12-refactoring-only-commits R20
+        fun title(vararg labels: RefactoringLabel) = RefactoringOnly.of(listOf(RefactoringVerdict(labels.toSet())), null, emptySet())!!.title
+        assertEquals("Refactoring only", title(RefactoringLabel.MOVED))
+        assertEquals("Refactoring only", title())
+        assertEquals("Comments only", title(RefactoringLabel.COMMENT_ONLY))
+        assertEquals("Refactoring and comments only", title(RefactoringLabel.COMMENT_ONLY, RefactoringLabel.MOVED))
+    }
+
+    @Test
     fun `test changes-tree 12 R6 R9 behaviour changes give no verdict`() {
         // changes-tree/12-refactoring-only-commits R6, R9
         assertNull("changed", verdict(result(node("a", content = Content.CHANGED))))

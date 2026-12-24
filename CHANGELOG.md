@@ -36,6 +36,7 @@
 
 ### Changed
 
+- A stricter `Refactoring only` in the Git log: a commit with a rename candidate whose evidence is not strong is no longer marked, since the pairing may be wrong, and a commit that also changes comments says `Refactoring and comments only`, or `Comments only` when nothing else changed.
 - One filter with one name: the outline's filter button and the Changes tree's View Options both call it "SMART Diff Filter", with the same sections and entries. The tree now has the "Show" choices, "Changed Since Review Only" included, and "Clear Filter", a dot marks it while it hides changes, and hiding comment-only or rewrite-only changes hides them in the trees too.
 - Calmer Local Changes and Commit: files there no longer expand to their declarations, and the tree no longer moves its selection with the editor's caret, unless you ask for it. Each file still shows its summary. "Declarations" and the new "Follow Caret" in the tree's View Options turn them on, also if you had them on before this version. Commits in the Git log and pull and merge requests still list the declarations, with a setting of their own, "Show declarations in the Git log and pull requests".
 - Review progress comes first in the Changes tree and the review trees: a file with reviewed changes shows a small ring before its name, filled by the share that is reviewed, and a check mark once everything is, so a narrow Commit window no longer cuts it off. The numbers, such as `3/7 reviewed`, are in the row's tooltip, and `changed since review` comes before the other counts.

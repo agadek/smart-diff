@@ -1,7 +1,10 @@
 package io.github.agadek.smartdiff.ui.changes
 
+import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
+import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.ui.CrossFileKind
 import io.github.agadek.smartdiff.ui.CrossFileLink
@@ -36,6 +39,14 @@ class RefactoringVerdict(
 
 /** The `Refactoring only` row of a tree: how many files and which labels (changes-tree/12 R1, R2). */
 class RefactoringOnlyRow(val files: Int, val labels: List<RefactoringLabel>) {
+    /** What the row claims: changed comments are named, since they still need reading (R20). */
+    val title: String
+        get() = when {
+            RefactoringLabel.COMMENT_ONLY !in labels -> RefactoringOnly.TEXT
+            labels.size == 1 -> RefactoringOnly.COMMENTS_TEXT
+            else -> RefactoringOnly.WITH_COMMENTS_TEXT
+        }
+
     /** The grey part, such as `4 files · moved, rename candidate` (R2). */
     val detail: String
         get() = (if (files == 1) "1 file" else "$files files") +
@@ -47,9 +58,13 @@ object RefactoringOnly {
 
     const val TEXT = "Refactoring only"
 
+    /** The row's text when every change is comment-only, and when some are (R20). */
+    const val COMMENTS_TEXT = "Comments only"
+    const val WITH_COMMENTS_TEXT = "Refactoring and comments only"
+
     /** The row's tooltip (R3). */
-    const val TOOLTIP = "Every change in these files is a move, a rename, a rename candidate, a renamed usage, or a formatting-only, " +
-        "comment-only, rewrite-only or import change. A rename candidate may pair the wrong declarations."
+    const val TOOLTIP = "Every change in these files is a move, a rename, a renamed usage, or a formatting-only, " +
+        "comment-only, rewrite-only or import change. A rename candidate counts only when the evidence for it is strong."
 
     private val QUIET = mapOf(
         Tag.MOVED to RefactoringLabel.MOVED,
@@ -93,6 +108,7 @@ object RefactoringOnly {
                     ends += CrossFileMoves.endOf(item) ?: return false
                     continue
                 }
+                if (Tag.RENAME_CANDIDATE in tags && item.node?.let { uncertainRename(result, it) } == true) return false
                 for (tag in tags) {
                     labels += QUIET[tag] ?: return false
                     if (tag == Tag.REWRITE_ONLY) item.node?.rewriteRules?.let(rules::addAll)
@@ -103,6 +119,15 @@ object RefactoringOnly {
         }
         if (!quiet(rows)) return null
         return RefactoringVerdict(labels, ends, rules)
+    }
+
+    /**
+     * Whether the engine paired [node] with its old name on weaker than strong evidence (R21). A constructor renamed
+     * with its class has no relationship of its own: the class's row decides.
+     */
+    private fun uncertainRename(result: ComparisonResult, node: ChangeNode): Boolean = result.relationships.any { relationship ->
+        RelationshipKind.RENAME in relationship.kinds && relationship.confidence != Confidence.HIGH &&
+            relationship.new.any { it.range == node.newRange }
     }
 
     /**
