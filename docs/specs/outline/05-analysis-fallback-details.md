@@ -9,7 +9,7 @@ Feature: [Analysis fallback states](05-analysis-fallback.md)
 ### Where it plugs in
 
 - `OutlineController.refresh` selects an engine for the file's language. When none supports it, it shows `OutlineState.NoEngine` with the language's display name.
-- `OutlinePanel.show` maps the result status to the outline: `UNSUPPORTED`, `TOO_LARGE` and `FAILED` use `showFallback`, `ANALYZED` shows the rows, and `PARTIAL` shows the rows plus the "Some source was not analyzed" banner.
+- `OutlinePanel.show` maps the result status to the outline: `UNSUPPORTED`, `TOO_LARGE` and `FAILED` use `showFallback`, `ANALYZED` shows the rows, and `PARTIAL` shows the rows with the `N not analyzed` link in the header.
 - `OutlineDiffExtension` attaches the panel only to a two-sided text diff of one language. A plain-text diff without an engine, a binary diff and a comparison of two different languages are left alone, so they show the native diff only.
 - `ChangesSummaryService` turns a missing summary into the Changes tree reason: `Status.TOO_LARGE` gives `not analyzed: too large`; a timeout gives `not analyzed: timed out`; a parse failure gives `not analyzed: parse errors`; every other `FAILED` result gives `not analyzed: analysis failed`. Added, deleted and unsupported files return no summary.
 
@@ -21,7 +21,7 @@ Feature: [Analysis fallback states](05-analysis-fallback.md)
 | `UNSUPPORTED` | The engine reports the file as unsupported | `Not supported` with the reason; no rows | No summary |
 | `TOO_LARGE` | A size or declaration limit was exceeded | `Too large to analyze` with the reason; no rows | `not analyzed: too large` |
 | `FAILED` | The engine could not analyze the file, including a timeout | `Analysis failed` with the reason; no rows | `not analyzed: timed out`, `not analyzed: parse errors` or `not analyzed: analysis failed` |
-| `PARTIAL` | Some declarations or the file region are unanalyzed | Rows and the banner "Some source was not analyzed; see the Unanalyzed group." | Summary of the analyzed changes |
+| `PARTIAL` | Some declarations or the file region are unanalyzed | Rows, and `N not analyzed` in the header as a link to the Unanalyzed group | Summary of the analyzed changes |
 | `ANALYZED` | The comparison succeeded | Rows | Summary and declaration rows |
 
 The messages are one line, centered in the outline panel. The native diff is never hidden or replaced, and the SMART Diff viewer's faded changes are cleared when no engine applies, because the message promises that the native diff shows every change.
@@ -54,7 +54,7 @@ A comparison that is canceled by a timeout reaches the panel as `FAILED` with th
 | R3 | `OutlineIntegrationTest` `test a result over the size limit shows a status message`: `Too large to analyze`, the reason, and no outline rows |
 | R4 | `OutlineIntegrationTest` `test a failed comparison shows analysis failed with the reason`: `Analysis failed`, the reason, and no outline rows |
 | R5 | `OutlineIntegrationTest` `test a comparison over the time limit is canceled and shown as failed`: `Analysis failed` with `timed out` |
-| R6 | `OutlineIntegrationTest` `test a partial comparison shows its rows and a banner`: the analyzed rows and the "Some source was not analyzed" banner |
+| R6 | `OutlineIntegrationTest` `test a partial comparison shows its rows and links to what was not analyzed`: the analyzed rows and the link |
 | R7 | `ChangesSummaryTest` `test the summary is the outline's summary line, or the reason it was not analyzed`: `not analyzed: too large`, `timed out`, `parse errors` and `analysis failed` |
 | R8 | `ChangesSummaryTest` `test added and deleted files and other languages get no summary`: added, deleted and engine-less files |
 | R9, R10 | `OutlineIntegrationTest` `test every fallback keeps both editors and never claims the versions are the same`: both editors and their text stay, and the message makes no equality claim |

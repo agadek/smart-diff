@@ -1,6 +1,6 @@
 # Colors by kind of change
 
-Status: implemented, 2026-12-23; R14 to R17 amended 2026-12-24
+Status: implemented, 2026-12-23; R14 to R17 amended 2026-12-24; R18 amended 2026-12-24
 
 **Description:** In the [SMART Diff viewer](../../GLOSSARY.md#smart-diff-viewer), each change is drawn in the color of its [change kind](../../GLOSSARY.md#change-kind): added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. The three kinds that need reading (added, removed, changed) get strong colors; the five quiet kinds get one calmer family close to the editor background, so the reader sees "must read" versus "can skim" before reading which kind it is. Every color is a key of the color scheme, and one number, the word highlight contrast, sets how much a changed word stands out from its line for every kind. This replaces the single grey of [quiet changes in the code](36-quiet-changes-in-code.md).
 
@@ -59,7 +59,7 @@ Status: implemented, 2026-12-23; R14 to R17 amended 2026-12-24
 
 ### Finding the colors
 
-- **R18** The outline header has "Change Colors…", which opens the Color Scheme page of R14: while the [compact outline header](15-compact-outline-header.md) is on, in its overflow menu right after the settings action; while it is off, as a toolbar button with a palette icon right after the Settings button ([outline/10](10-outline-settings-button.md)).
+- **R18** The outline header has "Change Colors…", which opens the Color Scheme page of R14, in its overflow menu right after the settings action ([outline/15](15-compact-outline-header.md) R6).
 - **R19** While "Color changes by kind" is on, the [label legend](20-label-legend.md) shows a swatch of the current line color before the entry of each kind (the changed, added and removed row colors and the labels of the quiet kinds), lists the added, removed and changed entries first, then a sub-heading "Can skim" followed by the quiet kinds' entries, and ends with the link "Change colors…", before the documentation link, which opens the Color Scheme page of R14.
 
 ### With other features

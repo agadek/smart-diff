@@ -1,6 +1,6 @@
 # Setting help examples
 
-Status: implemented, 2026-12-01
+Status: implemented, 2026-12-01; R1 amended 2026-12-24
 
 **Description:** The help of a checkbox whose effect can be seen shows a small picture of the view with the setting on and with it off, next to the [setting help](02-setting-help.md) texts.
 
@@ -8,7 +8,7 @@ Status: implemented, 2026-12-01
 
 ## Requirements
 
-- **R1** These checkboxes have a picture: "Show structural summary in the Changes tree", "Show declarations in the Changes tree", "Mark generated files", "Summarize generated files in the Changes tree", "Mark comment-only changes", "Mark rewrite-only changes", "Detect code moved inside declarations", "Mark moved code in the editors", "Highlight changed tokens in the SMART Diff viewer", "Color changes by kind" ([outline/41](../outline/41-colors-by-kind-of-change.md)), "Compact outline header", "Quieter outline rows", "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed", "List behaviour changes first" ([outline/23](../outline/23-riskiest-changes-first.md)) and "Group relationship markers in the editor gutter". The other checkboxes keep the text-only help of settings/02.
+- **R1** These checkboxes have a picture: "Show structural summary in the Changes tree", "Show declarations in the Changes tree", "Mark generated files", "Summarize generated files in the Changes tree", "Mark comment-only changes", "Mark rewrite-only changes", "Detect code moved inside declarations", "Mark moved code in the editors", "Highlight changed tokens in the SMART Diff viewer", "Color changes by kind" ([outline/41](../outline/41-colors-by-kind-of-change.md)), "Quieter outline rows", "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed", "List behaviour changes first" ([outline/23](../outline/23-riskiest-changes-first.md)) and "Group relationship markers in the editor gutter". The other checkboxes keep the text-only help of settings/02.
 - **R2** Hovering the help icon of such a checkbox shows a popup with the `On:` and `Off:` texts of settings/02, then two pictures captioned `On` and `Off`.
 - **R3** The two pictures of a setting differ in what the setting changes: rows, labels, icons, highlights or lines.
 - **R4** A picture is drawn with the components, icons, label colors and diff colors the plugin uses, in the current theme and editor color scheme, so it follows light and dark themes and the screen's scale.

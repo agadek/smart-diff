@@ -28,7 +28,7 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
         row {
             toggle("Show label legend and first-run hint")
                 .bindSelected(settings::labelLegend)
-                .comment("A help button in the outline explains each label, and a notice points to it once.")
+                .comment("A help button in the outline explains each label, and has a dot until you open it once.")
         }
         group("More Settings") {
             for ((title, id, summary) in CHILD_PAGES) {

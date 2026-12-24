@@ -96,7 +96,6 @@ import io.github.agadek.smartdiff.engine.lines.TestLineEngineFactory
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.references.ReferencePass
-import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Container
 import java.awt.Rectangle
@@ -170,19 +169,19 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(UIUtil.isAncestor(shown.viewer.component, outline.panel))
         assertTrue(UIUtil.isAncestor(shown.viewer.component, shown.viewer.editor1.component))
         assertTrue(UIUtil.isAncestor(shown.viewer.component, shown.viewer.editor2.component))
-        assertEquals("1 changed · 1 added", outline.panel.summary.text)
+        assertEquals("1 changed · 1 added", outline.panel.summary.fullText)
         assertEquals(listOf("class Greeter", "  method hello()  changed", "  method bye()  added"), rows(outline))
 
         select(outline, "method hello()  changed")
         assertHighlightedAt(shown.viewer.editor1, JAVA_OLD.indexOf("String hello()"))
         assertHighlightedAt(shown.viewer.editor2, JAVA_NEW.indexOf("String hello()"))
-        assertEquals("", outline.panel.absence.text)
+        assertEquals("", outline.panel.absence)
         assertEquals("each side gets a framed range, marked on the scrollbar", 2, outline.navigator.shown.count { it.customRenderer != null && it.getErrorStripeMarkColor(null) != null })
 
         select(outline, "method bye()  added")
         assertTrue("an absent side shows no highlight", outline.navigator.shown.none { it.document === shown.viewer.editor1.document })
         assertHighlightedAt(shown.viewer.editor2, JAVA_NEW.indexOf("void bye()"))
-        assertEquals("Not present on the old side", outline.panel.absence.text)
+        assertEquals("Not present on the old side", outline.panel.absence)
 
         outline.navigator.navigate(outline.panel.selectedItem()!!)
         assertEquals(JAVA_NEW.indexOf("void bye()"), shown.viewer.editor2.caretModel.offset)
@@ -251,7 +250,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val shown = open(history(old, new, "Order.java"))
         val outline = shown.awaitResult()
 
-        assertEquals("1 changed · 1 inlined", outline.panel.summary.text)
+        assertEquals("1 changed · 1 inlined", outline.panel.summary.fullText)
         assertEquals(
             listOf(
                 "class Order",
@@ -444,7 +443,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         assertEquals(setOf(ChangeType.ADDED), settings.hiddenChangeTypes)
         assertEquals(listOf("class Greeter", "  method hello()  changed"), rows(outline))
-        assertEquals("1 changed · 1 added · 1 hidden", outline.panel.summary.text)
+        assertEquals("1 changed · 1 added · 1 hidden", outline.panel.summary.fullText)
 
         outline.setHidden(ChangeType.CHANGED, true)
         assertEquals(emptyList<String>(), rows(outline))
@@ -472,7 +471,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         assertEquals(listOf("class Notes", "  method a()  comment-only", "  method b()  changed"), rows(outline))
         assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
-        assertEquals("1 changed · 1 comment-only", outline.panel.summary.text)
+        assertEquals("1 changed · 1 comment-only", outline.panel.summary.fullText)
         assertEquals(selected.label, outline.panel.selectedItem()?.label)
 
         outline.setHidden(ChangeType.COMMENT_ONLY, true)
@@ -636,8 +635,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             assertTrue("a change is marked", reviewed > 0)
             assertTrue("R3: marking a change updates the count", viewer.statusText()!!.contains("$reviewed/$changes reviewed"))
             // outline/52 R11: the header does not repeat the progress the toolbar shows.
-            assertTrue(outline.panel.summary.text, outline.panel.summary.text.contains("$reviewed/$changes reviewed"))
-            assertFalse(outline.panel.compactSummary.text, outline.panel.compactSummary.text.contains("reviewed"))
+            assertTrue(outline.panel.summary.fullText, outline.panel.summary.fullText.contains("$reviewed/$changes reviewed"))
+            assertFalse(outline.panel.summary.text, outline.panel.summary.text.contains("reviewed"))
 
             ChangeType.entries.forEach { outline.setHidden(it, true) }
             assertEquals("every row is hidden", emptyList<String>(), rows(outline))
@@ -881,7 +880,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         for ((fileName, old, new) in listOf(Triple("Greeter.java", JAVA_OLD, JAVA_NEW), Triple("Greeter.kt", KOTLIN_OLD, KOTLIN_NEW))) {
             val local = DiffContents.localFile(project, myFixture.addFileToProject("local/$fileName", new).virtualFile)
             val localChange = SimpleDiffRequest("local change", DiffContents.vcsRevision(project, old, "/repo/$fileName"), local, "HEAD", "Current")
-            assertEquals(fileName, "1 changed · 1 added", open(localChange).awaitResult().panel.summary.text)
+            assertEquals(fileName, "1 changed · 1 added", open(localChange).awaitResult().panel.summary.fullText)
 
             val compareWith = SimpleDiffRequest(
                 "compare",
@@ -890,7 +889,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                 "a",
                 "b",
             )
-            assertEquals(fileName, "1 changed · 1 added", open(compareWith).awaitResult().panel.summary.text)
+            assertEquals(fileName, "1 changed · 1 added", open(compareWith).awaitResult().panel.summary.fullText)
         }
     }
 
@@ -999,7 +998,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(UIUtil.isAncestor(shown.viewer.component, outline.panel))
         assertFalse(UIUtil.isAncestor(shown.viewer.component, outline.strip))
         assertSame("restoring reuses the computed result", shownState, outline.state)
-        assertEquals("1 changed · 1 added", outline.panel.summary.text)
+        assertEquals("1 changed · 1 added", outline.panel.summary.fullText)
     }
 
     fun `test outline 02 R9 minimising before a fallback result arrives names the fallback`() {
@@ -1283,10 +1282,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     fun `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu`() {
         // outline/15-compact-outline-header R2, R6, R7; outline/10-outline-settings-button R10
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
-        assertTrue(panel.compactHeader.isVisible)
-        assertFalse(panel.classicHeader.isVisible)
-
-        val buttons = actionsOf(panel.compactToolbar)
+        val buttons = actionsOf(panel.toolbar)
         assertEquals(listOf("Outline View", "Filter", "What the Labels Mean", "More"), buttons.map { it.templatePresentation.text })
         assertSame(panel.overflowAction, buttons.last())
         assertTrue("the overflow opens as a menu", panel.overflowAction.isPopup)
@@ -1303,15 +1299,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(overflow[2] is Separator)
         assertTrue(overflow[7] is Separator)
         assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[4] as OpenSmartDiffSettingsAction).templatePresentation.icon)
-        val classic = actionsOf(panel.classicToolbar).flatMap { action ->
-            if (action.templatePresentation.text == OutlinePanel.MORE) (action as DefaultActionGroup).childActionsOrStubs.toList() else listOf(action)
-        }
-        assertTrue(
-            "every classic action is reachable, as the same instance",
-            (buttons.dropLast(1) + overflow.filter { it !is Separator }).toSet().containsAll(classic.toSet()),
-        )
-
-        assertTrue("the dropdown is on the first row", SwingUtilities.isDescendingFrom(panel.engines, panel.compactToolbar.component.parent))
+        assertTrue("the dropdown is on the first row", SwingUtilities.isDescendingFrom(panel.engines, panel.toolbar.component.parent))
     }
 
     fun `test outline 15 R2 R6 R7 the overflow menu's actions work`() {
@@ -1342,14 +1330,14 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         panel.setSize(1000, 600)
         layOut(panel)
-        val wide = panel.compactSummary.height
+        val wide = panel.summary.height
         assertTrue("one line in a wide panel", wide > 0)
 
         panel.setSize(panel.minimumSize.width, 600)
         layOut(panel)
-        assertTrue("the summary takes more lines: $wide, ${panel.compactSummary.height}", panel.compactSummary.height >= 2 * wide - 2)
-        assertEquals(panel.compactSummary.preferredSize, panel.compactSummary.size)
-        assertTrue("the tree starts below the header", panel.compactHeader.height >= panel.compactSummary.y + panel.compactSummary.height)
+        assertTrue("the summary takes more lines: $wide, ${panel.summary.height}", panel.summary.height >= 2 * wide - 2)
+        assertEquals(panel.summary.preferredSize, panel.summary.size)
+        assertTrue("the tree starts below the header", panel.header.height >= panel.summary.y + panel.summary.height)
 
         // R12: at every width a part's first and last characters are on the same line.
         val parts = listOf("1 changed", "1 added", "1 removed", "+2 minor")
@@ -1357,7 +1345,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         for (width in panel.minimumSize.width..700 step 5) {
             panel.setSize(width, 600)
             layOut(panel)
-            val label = panel.compactSummary
+            val label = panel.summary
             val view = label.getClientProperty(BasicHTML.propertyKey) as View
             val shape = Rectangle(0, 0, label.width - label.insets.left - label.insets.right, label.height)
             val shown = view.document.getText(0, view.document.length)
@@ -1379,15 +1367,15 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         panel.setSize(panel.minimumSize.width, 600)
         layOut(panel)
 
-        val html = panel.compactSummary.text
+        val html = panel.summary.text
         assertEquals("outline/52 R9: the minor counts are folded", "1 changed · 1 added · 1 removed · +2 minor", html.replace(Regex("<[^>]*>"), ""))
-        assertEquals("outline/52 R10: the tooltip has them all", text, panel.compactSummary.toolTipText)
+        assertEquals("outline/52 R10: the tooltip has them all", text, panel.summary.toolTipText)
         assertFalse("no ellipsis", html.contains("…") || html.contains("..."))
-        assertEquals("the accessible name is the plain text", text, panel.compactSummary.accessibleContext.accessibleName)
+        assertEquals("the accessible name is the plain text", text, panel.summary.accessibleContext.accessibleName)
 
         panel.setSize(1000, 600)
         layOut(panel)
-        assertEquals("a wider panel needs one line again", wide, panel.compactSummary.height)
+        assertEquals("a wider panel needs one line again", wide, panel.summary.height)
     }
 
     fun `test outline 15 R4 R5 the compact summary has the rows' colours`() {
@@ -1402,9 +1390,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                 span(LabelColors.kind(ChangeKind.REMOVED), "1 removed"),
                 span(LabelColors.secondary(), "+2 minor"),
             ).joinToString(" · ", "<html>", "</html>"),
-            panel.compactSummary.text,
+            panel.summary.text,
         )
-        assertEquals("both headers have the same text", panel.summary.text, panel.compactSummary.accessibleContext.accessibleName)
+        assertEquals("the accessible name has the whole summary", "1 changed · 1 added · 1 removed · 1 moved · 1 formatting-only", panel.summary.accessibleContext.accessibleName)
         for (tag in OutlineModel.COLORED_TAGS) {
             val row = SimpleColoredComponent()
             appendItem(row, OutlineItem(ItemKind.CHANGE, "row", listOf(tag)))
@@ -1421,7 +1409,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         maskEngines(first, second)
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
         assertTrue("the dropdown shows", panel.engines.isVisible)
-        val toolbar = panel.compactToolbar as ActionToolbarImpl
+        val toolbar = panel.toolbar as ActionToolbarImpl
         UIUtil.markAsShowing(panel, true)
         PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
         assertEquals("view dropdown, filter, the help button of outline/20 and the overflow (outline/32 R7)", 4, toolbar.components.count { it.isVisible })
@@ -1435,81 +1423,19 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    fun `test outline 15 R9 usage note and banner stay under the summary`() {
-        // outline/15-compact-outline-header R9
+    fun `test outline 15 R9 and outline 53 R2 the usage note stays under the summary and nothing else does`() {
+        // outline/15-compact-outline-header R9; outline/53-roomier-outline R1, R2
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
         val result = ComparisonResult(EngineId("smartdiff.test"), "1", Status.PARTIAL, changes = emptyList())
         panel.show(OutlineState.Shown(result, listOf(SummaryPart("1 changed", Tag.CHANGED)), emptyList(), usageNote = "Resolving usages…"))
         panel.setSize(600, 600)
         layOut(panel)
-        fun top(component: Component) = SwingUtilities.convertPoint(component, 0, 0, panel.compactHeader).y
-        assertTrue(panel.usageNote.isVisible && panel.banner.isVisible)
-        assertTrue("the summary is under the buttons", top(panel.compactSummary) >= top(panel.compactToolbar.component) + panel.compactToolbar.component.height)
-        assertTrue("the note is under the summary", top(panel.usageNote) >= top(panel.compactSummary) + panel.compactSummary.height)
-        assertTrue("the banner is under the note", top(panel.banner) >= top(panel.usageNote) + panel.usageNote.height)
-    }
-
-    fun `test outline 15 R10 with the setting off the header is unchanged`() {
-        // outline/15-compact-outline-header R10; settings/01-settings-page R35
-        settings.compactOutlineHeader = false
-        // The help button is outline/20's, which its own setting removes.
-        settings.labelLegend = false
-        val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
-        assertTrue(panel.classicHeader.isVisible)
-        assertFalse(panel.compactHeader.isVisible)
-
-        assertEquals(
-            listOf("Outline View", "Filter", "Refresh", "SMART Diff Settings", "Change Colors…", OutlinePanel.MORE, "Minimize", "Hide"),
-            actionsOf(panel.classicToolbar).filter { it !== panel.legendAction || isShown(it) }.map { it.templatePresentation.text },
-        )
-        assertEquals("1 changed · 1 added", panel.summary.text)
-
-        // The component tree of the header before this feature: summary and usage note, dropdown and toolbar, banner.
-        val layout = panel.classicHeader.layout as BorderLayout
-        val centre = layout.getLayoutComponent(BorderLayout.CENTER) as Container
-        assertSame(panel.summary, (centre.layout as BorderLayout).getLayoutComponent(BorderLayout.NORTH))
-        assertSame(panel.usageNote, (centre.layout as BorderLayout).getLayoutComponent(BorderLayout.SOUTH))
-        assertEquals(listOf(panel.engines, panel.classicToolbar.component), (layout.getLayoutComponent(BorderLayout.EAST) as Container).components.toList())
-        assertSame(panel.banner, layout.getLayoutComponent(BorderLayout.SOUTH))
-
-        panel.setSize(600, 600)
-        layOut(panel)
-        assertEquals("the hidden header takes no room", panel.classicHeader.preferredSize.height, panel.classicHeader.parent.height)
-        assertEquals(panel.classicHeader.parent.height, panel.classicHeader.height)
-        assertEquals(outlineMinimumWidth(), panel.minimumSize.width)
-    }
-
-    fun `test outline 15 R11 switching the setting swaps the header without comparing again`() {
-        // outline/15-compact-outline-header R11
-        val engine = CountingEngine()
-        maskEngines(engine)
-        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
-        val outline = shown.awaitResult()
-        val panel = outline.panel
-        val calls = engine.calls
-        val state = outline.state
-        val model = panel.tree.model
-
-        for (compact in listOf(false, true, false)) {
-            settings.compactOutlineHeader = compact
-            publishSettingsChanged()
-            assertEquals(compact, panel.compactHeader.isVisible)
-            assertEquals(!compact, panel.classicHeader.isVisible)
-            val header = if (compact) panel.compactHeader else panel.classicHeader
-            for (part in listOf(panel.engines, panel.usageNote, panel.banner)) assertTrue(UIUtil.isAncestor(header, part))
-        }
-        Thread.sleep(200)
-        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-        assertEquals("no comparison starts", calls, engine.calls)
-        assertSame("the result stays", state, outline.state)
-        assertSame("the rows are not rebuilt", model, panel.tree.model)
-        assertSame("the diff is not reopened", outline, OutlineController.of(shown.viewer))
-
-        // A hidden outline swaps too, and shows the chosen header when it is shown again.
-        outline.setOutlineVisible(false)
-        settings.compactOutlineHeader = true
-        publishSettingsChanged()
-        assertTrue(panel.compactHeader.isVisible)
+        fun top(component: Component) = SwingUtilities.convertPoint(component, 0, 0, panel.header).y
+        assertTrue(panel.usageNote.isVisible)
+        assertTrue("the summary is under the buttons", top(panel.summary) >= top(panel.toolbar.component) + panel.toolbar.component.height)
+        assertTrue("the note is under the summary", top(panel.usageNote) >= top(panel.summary) + panel.summary.height)
+        val insets = panel.header.insets
+        assertEquals("a partial result adds no line of its own", top(panel.usageNote) + panel.usageNote.height, panel.header.height - insets.bottom)
     }
 
     fun `test outline 17 R3 R8 the tooltip holds the evidence, confidence and full text`() {
@@ -1584,29 +1510,26 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue("the rows scroll sideways", UIUtil.getParentOfType(JScrollPane::class.java, tree)!!.horizontalScrollBar.isVisible)
     }
 
-    fun `test outline 15 R3 and outline 17 R9 R10 the compact header and quieter rows work together`() {
+    fun `test outline 15 R3 and outline 17 R9 R10 the header and quieter rows work together`() {
         // outline/15-compact-outline-header R3, R8; outline/17-quieter-outline-rows R4, R9, R10; settings/01 R35
-        assertTrue("both are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows)
+        assertTrue("on by default", settings.quieterOutlineRows)
         val outline = openLongRows()
         val panel = outline.panel
         val scrollPane = UIUtil.getParentOfType(JScrollPane::class.java, panel.tree)!!
-        fun assertTogether(compact: Boolean, quiet: Boolean) {
+        fun assertTogether(quiet: Boolean) {
             fitPanel(outline, 240)
-            assertEquals(compact, panel.compactHeader.isVisible)
-            assertEquals(!compact, panel.classicHeader.isVisible)
-            assertTrue("the rows start below the header", scrollPane.height < panel.height - panel.compactHeader.parent.height + 1)
+            assertTrue("the rows start below the header", scrollPane.height < panel.height - panel.header.parent.height + 1)
             assertEquals(quiet, !scrollPane.horizontalScrollBar.isVisible)
             assertEquals(quiet, render(outline) { it.kind == ItemKind.RELATIONSHIP }.first.children.isEmpty())
             val row = render(outline) { it.title.startsWith("method applyDiscount") }.second.getCharSequence(false).toString()
             assertEquals(row, quiet, row.contains("…"))
-            if (compact) assertEquals("the summary is not cut off", panel.compactSummary.preferredSize.height, panel.compactSummary.height)
+            assertEquals("the summary is not cut off", panel.summary.preferredSize.height, panel.summary.height)
         }
-        assertTogether(compact = true, quiet = true)
-        for ((compact, quiet) in listOf(false to true, false to false, true to false, true to true)) {
-            settings.compactOutlineHeader = compact
+        assertTogether(quiet = true)
+        for (quiet in listOf(false, true)) {
             settings.quieterOutlineRows = quiet
             publishSettingsChanged()
-            assertTogether(compact, quiet)
+            assertTogether(quiet)
         }
     }
 
@@ -1746,8 +1669,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertNull("a change is left again", panel.endOfReview)
     }
 
-    fun `test outline 40 R1 R8 with the setting off, or a change hidden and unreviewed, the one line stays`() {
-        // outline/40-end-of-review R1, R2, R8
+    fun `test outline 40 R1 R8 with the setting off, or hidden changes not mentioned, the one line stays`() {
+        // outline/40-end-of-review R1, R2, R8; outline/53-roomier-outline R7
         settings.endOfReviewPanel = false
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         val panel = outline.panel
@@ -1757,13 +1680,139 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(OutlinePanel.ALL_REVIEWED, panel.statusLine.text)
 
         settings.endOfReviewPanel = true
+        settings.mentionHiddenUnreviewed = false
         outline.clearReviewedMarks()
         outline.setHidden(ChangeType.ADDED, true)
         select(outline, "method hello()  changed")
         perform("SmartDiff.MarkReviewedAndNext", outline)
         assertNull("a hidden change is still unreviewed", panel.endOfReview)
-        assertEquals("All shown changes reviewed (1 hidden)", panel.statusLine.text)
+        assertEquals(OutlinePanel.ALL_REVIEWED, panel.statusLine.text)
+        settings.mentionHiddenUnreviewed = true
         outline.setHidden(ChangeType.ADDED, false)
+    }
+
+    fun `test outline 53 R6 R7 the end of the shown changes names the hidden ones`() {
+        // outline/53-roomier-outline R6, R7
+        settings.endOfReviewPanel = true
+        // The header leaves out the progress while the SMART Diff viewer's toolbar has it (outline/52 R11).
+        settings.outlineCountInToolbar = false
+        val outline = mixedOutline()
+        val panel = outline.panel
+        fun end() {
+            panel.tree.clearSelection()
+            repeat(4) { perform("SmartDiff.MarkReviewedAndNext", outline) }
+        }
+        fun link(text: String) = panel.endOfReviewLinks.single { it.text == text }
+        settings.hiddenChangeTypes = setOf(ChangeType.FORMATTING_ONLY)
+        publishSettingsChanged()
+        end()
+        assertEquals("All shown changes reviewed", panel.endOfReview?.accessibleContext?.accessibleName)
+        assertEquals("1 formatting-only change is hidden and not reviewed", panel.endOfReviewShown!!.hidden.text)
+        assertEquals(listOf("Show It", "Mark It Reviewed", "Copy Structural Summary"), panel.endOfReviewLinks.map { it.text })
+        assertFalse("R6: the panel stands in the status line's place", panel.statusLine.isVisible)
+        assertTrue("the header has the progress meanwhile", panel.summary.text.contains("3/4 reviewed"))
+
+        // The sentence wraps instead of being cut off in the narrowest outline.
+        panel.setSize(panel.minimumSize.width, 600)
+        layOut(panel)
+        val sentence = UIUtil.findComponentsOfType(panel.endOfReview, OutlinePanel.WrappedLabel::class.java).last()
+        assertEquals(sentence.preferredSize.height, sentence.height)
+        assertTrue("two lines or more: ${sentence.height}", sentence.height > sentence.getFontMetrics(sentence.font).height * 3 / 2)
+        for (part in panel.endOfReviewLinks) {
+            val bounds = SwingUtilities.convertRectangle(part.parent, part.bounds, panel)
+            assertTrue("${part.text} is inside: $bounds", bounds.width > 0 && bounds.x + bounds.width <= panel.width)
+        }
+
+        link("Show It").doClick()
+        assertTrue("the filter is cleared", settings.hiddenChangeTypes.isEmpty())
+        assertEquals("the hidden change is selected", "method noise()", panel.selectedItem()?.title)
+        assertNull("a shown change is left", panel.endOfReview)
+        assertTrue("the status line is back", panel.statusLine.isVisible)
+
+        settings.hiddenChangeTypes = setOf(ChangeType.FORMATTING_ONLY, ChangeType.ADDED)
+        publishSettingsChanged()
+        outline.clearReviewedMarks()
+        end()
+        assertEquals("2 changes are hidden and not reviewed: 1 added, 1 formatting-only", panel.endOfReviewShown!!.hidden.text)
+        link("Mark Them Reviewed").doClick()
+        assertEquals("All 4 changes reviewed", panel.endOfReview?.accessibleContext?.accessibleName)
+        assertTrue(panel.summary.fullText.contains("4/4 reviewed"))
+
+        // The find field hides changes too.
+        settings.hiddenChangeTypes = emptySet()
+        publishSettingsChanged()
+        outline.clearReviewedMarks()
+        find(outline, "one")
+        end()
+        assertEquals(3, panel.endOfReviewShown!!.hidden.count)
+        link("Show Them").doClick()
+        assertFalse(panel.findPanel.isVisible)
+        assertEquals("method two()", panel.selectedItem()?.title)
+        assertNull(panel.endOfReview)
+    }
+
+    fun `test outline 53 R5 the status line says which side a change is absent from`() {
+        // outline/53-roomier-outline R4, R5
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val line = outline.panel.statusLine
+        val hints = OutlineKeys.statusHints().joinToString(" · ")
+        select(outline, "method bye()  added")
+        assertEquals("Not present on the old side · $hints", line.accessibleContext.accessibleName)
+        select(outline, "method hello()  changed")
+        assertEquals(hints, line.accessibleContext.accessibleName)
+        settings.reviewNavigation = false
+        publishSettingsChanged()
+        assertFalse(line.isVisible)
+        select(outline, "method bye()  added")
+        assertTrue("without review navigation it is all the line says", line.isVisible)
+        assertEquals("Not present on the old side", line.accessibleContext.accessibleName)
+    }
+
+    fun `test outline 53 R8 R9 a long row has what it is related to on a second line`() {
+        // outline/53-roomier-outline R8, R9
+        val outline = openLongRows()
+        val tree = outline.panel.tree
+        fun second(renderer: ColoredTreeCellRenderer) = (renderer as OutlinePanel.SecondLine).secondLineText
+        val note = "extracted from calculateInvoiceTotal()"
+        fun height(): Int = tree.getPathBounds(path(outline) { it.note == note })!!.height
+
+        fitPanel(outline, 1000)
+        val (item, wide) = render(outline) { it.note == note }
+        assertNull("a row that fits is one line", second(wide))
+        assertTrue(wide.getCharSequence(false).contains(note))
+        val oneLine = height()
+        assertEquals("the theme's row height", JBUI.CurrentTheme.Tree.rowHeight(), oneLine)
+
+        fitPanel(outline, 400)
+        val narrow = render(outline) { it.note == note }.second
+        assertEquals("↳ $note", second(narrow))
+        assertFalse(narrow.getCharSequence(false).contains("extracted"))
+        assertTrue("the label stays beside the title", narrow.getCharSequence(false).contains("added"))
+        assertEquals("the accessible name has the whole row", item.label, narrow.accessibleContext.accessibleName)
+        assertTrue("the row is higher: ${height()}", height() > oneLine)
+        for (row in 1 until tree.rowCount) assertEquals("no row overlaps the one above", tree.getRowBounds(row - 1).let { it.y + it.height }, tree.getRowBounds(row).y)
+
+        // It draws both lines without an error, at the size the tree gives it.
+        val image = java.awt.image.BufferedImage(400, height(), java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        val again = render(outline) { it.note == note }.second
+        again.setSize(image.width, image.height)
+        val graphics = image.createGraphics()
+        again.paint(graphics)
+        graphics.dispose()
+        fun drawn(rows: IntRange) = rows.flatMap { y -> (0 until image.width).map { x -> image.getRGB(x, y) } }.distinct().size > 1
+        assertTrue("the first line is drawn", drawn(0 until oneLine))
+        assertTrue("the second line is drawn", drawn(oneLine until image.height))
+
+        fitPanel(outline, 200)
+        val shortest = render(outline) { it.note == note }.second
+        assertTrue("a second line that does not fit is shortened: ${second(shortest)}", second(shortest)!!.contains("…"))
+        assertEquals("and the tooltip has the whole row", "<html>${OutlinePanel.escape(item.label)}</html>", shortest.toolTipText)
+
+        settings.quieterOutlineRows = false
+        publishSettingsChanged()
+        fitPanel(outline, 200)
+        assertNull("with quieter rows off, rows stay one line", second(render(outline) { it.note == note }.second))
+        assertEquals(oneLine, height())
     }
 
     fun `test outline 16 R4 the last message shows for a while and in a balloon without a status line`() {
@@ -1959,7 +2008,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("only the shortcuts with nothing reviewed", expected().joinToString(" · "), line.accessibleContext.accessibleName)
         select(outline, "method hello()  changed")
         outline.markSelected(true)
-        assertTrue(outline.panel.summary.text.endsWith("1/2 reviewed"))
+        assertTrue(outline.panel.summary.fullText.endsWith("1/2 reviewed"))
         assertEquals((listOf("1/2 reviewed") + expected()).joinToString(" · "), line.accessibleContext.accessibleName)
 
         val keymap = KeymapManager.getInstance().activeKeymap
@@ -1979,10 +2028,16 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             previous.forEach { keymap.addShortcut("SmartDiff.NextChange", it) }
         }
 
+        // outline/53 R4: one line, which leaves out the shortcuts that have no room; the accessible name keeps them.
         outline.panel.setSize(300, 600)
         layOut(outline.panel)
-        assertEquals("the line wraps", line.preferredSize.height, line.height)
-        assertTrue(line.height > line.getFontMetrics(line.font).height * 3 / 2)
+        assertEquals(line.preferredSize.height, line.height)
+        assertTrue("one line: ${line.height}", line.height - line.insets.top - line.insets.bottom < line.getFontMetrics(line.font).height * 3 / 2)
+        assertTrue(line.text, line.text.startsWith("<html>1/2 reviewed") && !line.text.contains("Previous Change"))
+        assertTrue(line.accessibleContext.accessibleName.contains("Previous Change"))
+        outline.panel.setSize(2000, 600)
+        layOut(outline.panel)
+        assertTrue("a wide outline has them all", line.text.contains("Previous Change"))
         assertEquals("it does not widen the outline", outlineMinimumWidth(), outline.panel.minimumSize.width)
     }
 
@@ -2011,7 +2066,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             }),
         )
         settings.outlineView = OutlineView.REFACTORINGS
-        assertTrue("all three are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows && settings.reviewNavigation)
+        assertTrue("both are on by default", settings.quieterOutlineRows && settings.reviewNavigation)
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         val panel = outline.panel
         fun step(id: String): String? {
@@ -2081,7 +2136,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         // outline/16-review-navigation R4, R20
         val outline = mixedOutline()
         assertEquals("nothing is hidden", "All changes reviewed", markAllShown(outline))
-        assertTrue(outline.panel.summary.text.endsWith("4/4 reviewed"))
+        assertTrue(outline.panel.summary.fullText.endsWith("4/4 reviewed"))
 
         fun hide(types: Set<ChangeType>, reviewed: Boolean = false) {
             outline.clearReviewedMarks()
@@ -2169,7 +2224,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
         outline.panel.setSize(400, 600)
         layOut(outline.panel)
-        assertEquals("only the absence label is below the tree", outline.panel.absence.preferredSize.height, outline.panel.absence.parent.height)
+        assertEquals("nothing is below the tree", 0, outline.panel.statusLine.parent.height)
         Thread.sleep(200)
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
         assertEquals("no comparison starts", calls, engine.calls)
@@ -2209,7 +2264,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         panel.setSize(400, 600)
         layOut(panel)
         val top = SwingUtilities.convertPoint(panel.findPanel, 0, 0, panel).y
-        assertTrue("under the header", top >= panel.compactHeader.height)
+        assertTrue("under the header", top >= panel.header.height)
         assertTrue("above the rows", top + panel.findPanel.height <= SwingUtilities.convertPoint(panel.tree.parent, 0, 0, panel).y + 1)
         assertEquals("the field does not widen the outline", outlineMinimumWidth(), panel.minimumSize.width)
         assertEquals("an empty field hides nothing", listOf("class Server", "  method enableTLS()  changed", "  method handshake(TlsConfig)  changed", "  method close()  changed"), rows(shown.outline))
@@ -2337,19 +2392,19 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val panel = outline.panel
         val state = outline.state as OutlineState.Shown
         val before = settings.state
-        val summary = panel.summary.text
-        val compact = panel.compactSummary.text
+        val summary = panel.summary.fullText
+        val compact = panel.summary.text
         select(outline, "class Server")
         find(outline, "tls")
-        assertEquals(summary, panel.summary.text)
-        assertEquals(compact, panel.compactSummary.text)
+        assertEquals(summary, panel.summary.fullText)
+        assertEquals(compact, panel.summary.text)
         assertSame("the result and its rows stay", state, outline.state)
         assertEquals(before.hiddenChangeTypes, settings.state.hiddenChangeTypes)
         assertEquals(before.hideReviewed, settings.hideReviewed)
         // A shown row keeps the rows the field hides: marking the container still marks all its changes.
         assertEquals("class Server", panel.selectedItem()?.title)
         outline.markSelected(true)
-        assertTrue(panel.summary.text, panel.summary.text.endsWith("3/3 reviewed"))
+        assertTrue(panel.summary.fullText, panel.summary.fullText.endsWith("3/3 reviewed"))
     }
 
     fun `test outline 18 R12 a new result is filtered again`() {
@@ -2379,7 +2434,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
     fun `test outline 16 R16 the actions step through the find field's rows`() {
         // outline/16-review-navigation R10, R12, R16; outline/18-find-in-outline R16
-        assertTrue("all four are on by default", settings.compactOutlineHeader && settings.quieterOutlineRows && settings.reviewNavigation && settings.findInOutline)
+        assertTrue("all three are on by default", settings.quieterOutlineRows && settings.reviewNavigation && settings.findInOutline)
         val outline = open(history(FIND_OLD, FIND_NEW, "Server.java")).awaitResult()
         val panel = outline.panel
         fun step(id: String): String? {
@@ -2475,7 +2530,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
         panel.setSize(400, 600)
         layOut(panel)
-        assertEquals("only the header is above the rows", panel.compactHeader.preferredSize.height, panel.compactHeader.parent.parent.height)
+        assertEquals("only the header is above the rows", panel.header.preferredSize.height, panel.header.parent.height)
         Thread.sleep(200)
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
         assertEquals("no comparison starts", calls, engine.calls)
@@ -2491,25 +2546,20 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val presentation = TestActionEvent.createTestEvent(legend).also(legend::update).presentation
         assertEquals("the tooltip", "What the labels mean", presentation.text)
         assertNull("nothing repeats it", presentation.description)
-        for (compact in listOf(true, false)) {
-            settings.compactOutlineHeader = compact
-            for (on in listOf(true, false, true)) {
-                settings.labelLegend = on
-                publishSettingsChanged()
-                assertEquals(on, isShown(legend))
-                val buttons = actionsOf(if (compact) panel.compactToolbar else panel.classicToolbar)
-                val next = buttons[buttons.indexOf(legend) + 1]
-                if (compact) assertSame("before the overflow button", panel.overflowAction, next)
-                else assertTrue("before Settings", next is OpenSmartDiffSettingsAction)
-                val toolbar = (if (compact) panel.compactToolbar else panel.classicToolbar) as ActionToolbarImpl
-                UIUtil.markAsShowing(panel, true)
-                PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
-                val shown = UIUtil.findComponentsOfType(toolbar, com.intellij.openapi.actionSystem.impl.ActionButton::class.java).map { it.action }
-                assertEquals("the toolbar follows: $shown", on, legend in shown)
-                if (!on) {
-                    panel.legendShower = { _, _ -> fail("the action does nothing while the setting is off") }
-                    perform(legend)
-                }
+        for (on in listOf(true, false, true)) {
+            settings.labelLegend = on
+            publishSettingsChanged()
+            assertEquals(on, isShown(legend))
+            val buttons = actionsOf(panel.toolbar)
+            assertSame("before the overflow button", panel.overflowAction, buttons[buttons.indexOf(legend) + 1])
+            val toolbar = panel.toolbar as ActionToolbarImpl
+            UIUtil.markAsShowing(panel, true)
+            PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
+            val shown = UIUtil.findComponentsOfType(toolbar, com.intellij.openapi.actionSystem.impl.ActionButton::class.java).map { it.action }
+            assertEquals("the toolbar follows: $shown", on, legend in shown)
+            if (!on) {
+                panel.legendShower = { _, _ -> fail("the action does nothing while the setting is off") }
+                perform(legend)
             }
         }
     }
@@ -2535,7 +2585,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("L again takes the flag off", "method hello()  changed", selected())
         press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
         assertEquals("Shift+Space marks and moves on", "method bye()  added", selected())
-        assertTrue(panel.summary.text, panel.summary.text.endsWith("1/2 reviewed"))
+        assertTrue(panel.summary.fullText, panel.summary.fullText.endsWith("1/2 reviewed"))
         press(KeyEvent.VK_J, java.awt.event.InputEvent.CTRL_DOWN_MASK)
         assertEquals("with Ctrl, J runs nothing", "method bye()  added", selected())
 
@@ -2672,66 +2722,30 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         popups.last().cancel()
     }
 
-    fun `test outline 20 R9 R10 the notice shows once`() {
-        // outline/20-label-legend R9, R10, R11
+    fun `test outline 20 R9 R10 a dot points to the legend until it was opened`() {
+        // outline/20-label-legend R9, R10, R11; outline/53-roomier-outline R1
         settings.labelLegendHintShown = false
-        val engine = DelayedFallbackEngine()
-        val disposable = Disposer.newDisposable(testRootDisposable)
-        ExtensionTestUtil.maskExtensions(ComparisonEngineFactory.EP_NAME, listOf(factory(engine)), disposable)
-        val loading = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).outline
-        assertNull("not while comparing", loading.panel.legendNotice)
-        engine.finish()
-        awaitResult(loading) { it.result.status == Status.FAILED }
-        assertNull("not without rows", loading.panel.legendNotice)
-        Disposer.dispose(disposable)
-
         fun opened() = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
-        fun links(panel: OutlinePanel) = UIUtil.findComponentsOfType(panel.legendNotice, com.intellij.ui.HyperlinkLabel::class.java).filter { it.isVisible }
+        fun shown(panel: OutlinePanel) = TestActionEvent.createTestEvent(panel.legendAction).also(panel.legendAction::update).presentation
         val first = opened()
         val second = opened()
         for (panel in listOf(first, second)) {
-            assertTrue(UIUtil.findComponentsOfType(panel.legendNotice, javax.swing.JLabel::class.java).any { it.text == "New to SMART Diff?" })
-            assertEquals(listOf("See what the labels mean"), links(panel).map { it.text })
-            panel.setSize(panel.minimumSize.width, 600)
-            layOut(panel)
-            for (part in UIUtil.findComponentsOfType(panel.legendNotice, javax.swing.JComponent::class.java).filter { it.componentCount == 0 || it is com.intellij.ui.HyperlinkLabel }) {
-                val bounds = SwingUtilities.convertRectangle(part.parent, part.bounds, panel)
-                assertTrue("$part is not cut off in the narrowest outline", part.width >= part.preferredSize.width && bounds.x >= 0 && bounds.x + bounds.width <= panel.width)
-            }
+            assertSame(DotIcon.HELP, shown(panel).icon)
+            assertEquals("New to SMART Diff? See what the labels mean", shown(panel).text)
             panel.setSize(600, 600)
             layOut(panel)
-            val top = SwingUtilities.convertPoint(panel.legendNotice, 0, 0, panel).y
-            assertTrue("under the header", top >= panel.compactHeader.height)
-            assertTrue("above the rows", top + panel.legendNotice!!.height <= SwingUtilities.convertPoint(panel.tree.parent, 0, 0, panel).y)
-            assertEquals("the notice does not widen the outline", outlineMinimumWidth(), panel.minimumSize.width)
+            assertEquals("nothing is between the header and the rows", panel.header.height, SwingUtilities.convertPoint(panel.tree.parent, 0, 0, panel).y)
         }
 
-        var shown = 0
-        first.legendShower = { popup, _ -> shown++; popup.cancel() }
-        links(first).single().doClick()
-        assertEquals("the link opens the legend", 1, shown)
+        var opens = 0
+        first.legendShower = { popup, _ -> opens++; popup.cancel() }
+        perform(first.legendAction)
+        assertEquals(1, opens)
         assertTrue(settings.labelLegendHintShown)
-        assertNull(first.legendNotice)
-        assertNull("it leaves every open outline", second.legendNotice)
-        assertNull("and never comes back", opened().legendNotice)
-
-        settings.labelLegendHintShown = false
-        val third = opened()
-        val close = UIUtil.findComponentsOfType(third.legendNotice, com.intellij.ui.InplaceButton::class.java).single { it.isVisible }
-        close.doClick()
-        assertTrue("closing it counts too", settings.labelLegendHintShown)
-        assertNull(third.legendNotice)
-
-        settings.labelLegendHintShown = false
-        val fourth = opened()
-        assertNotNull(fourth.legendNotice)
-        fourth.legendShower = { popup, _ -> popup.cancel() }
-        perform(fourth.legendAction)
-        assertNull("opening the legend with the button counts too", fourth.legendNotice)
-
-        settings.labelLegendHintShown = false
-        settings.labelLegend = false
-        assertNull("not with the setting off", opened().legendNotice)
+        for (panel in listOf(first, second, opened())) {
+            assertEquals("the dot leaves every outline for good", AllIcons.Actions.Help, shown(panel).icon)
+            assertEquals("What the labels mean", shown(panel).text)
+        }
     }
 
     fun `test outline 20 R12 switching does not compare again`() {
@@ -2753,12 +2767,11 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             settings.labelLegend = on
             publishSettingsChanged()
             assertEquals(on, isShown(outline.panel.legendAction))
-            assertEquals(on, outline.panel.legendNotice != null)
         }
-        assertFalse("switching does not use up the notice", settings.labelLegendHintShown)
+        assertFalse("switching does not use up the dot", settings.labelLegendHintShown)
         outline.panel.setSize(400, 600)
         layOut(outline.panel)
-        assertEquals("only the header is above the rows", outline.panel.compactHeader.preferredSize.height, outline.panel.compactHeader.parent.parent.height)
+        assertEquals("only the header is above the rows", outline.panel.header.preferredSize.height, outline.panel.header.parent.height)
         Thread.sleep(200)
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
         assertEquals("no comparison starts", calls, engine.calls)
@@ -2803,7 +2816,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val local = myFixture.addFileToProject("local/Greeter.java", JAVA_NEW).virtualFile
         val shown = open(SimpleDiffRequest("local", DiffContents.vcsRevision(project, JAVA_OLD, "/repo/Greeter.java"), DiffContents.localFile(project, local), "HEAD", "Current"))
         val outline = shown.awaitResult()
-        assertEquals("1 changed · 1 added", outline.panel.summary.text)
+        assertEquals("1 changed · 1 added", outline.panel.summary.fullText)
 
         val document = (shown.request.contents[1] as DocumentContent).document
         WriteCommandAction.runWriteCommandAction(project) {
@@ -2915,8 +2928,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(emptyList<String>(), rows(outline))
     }
 
-    fun `test a partial comparison shows its rows and a banner`() {
-        // outline/05-analysis-fallback R6
+    fun `test a partial comparison shows its rows and links to what was not analyzed`() {
+        // outline/05-analysis-fallback R6; outline/53-roomier-outline R2, R3
         val engine = ResultEngine().apply {
             status = Status.PARTIAL
             reason = "some source could not be parsed and was not analyzed"
@@ -2934,9 +2947,27 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
 
         assertEquals(Status.PARTIAL, (outline.state as OutlineState.Shown).result.status)
-        assertTrue(outline.panel.banner.isVisible)
-        assertTrue(outline.panel.banner.text, outline.panel.banner.text.contains("Some source was not analyzed"))
         assertTrue("the analyzed rows are shown", rows(outline).contains("class Greeter  changed"))
+
+        val panel = outline.panel
+        fun click() {
+            panel.setSize(400, 600)
+            layOut(panel)
+            val bounds = panel.summary.notAnalyzedBounds()!!
+            fun event(id: Int) = MouseEvent(panel.summary, id, 0L, 0, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, 1, false, MouseEvent.BUTTON1)
+            assertEquals("the tooltip says what it means", OutlinePanel.NOT_ANALYZED_TOOLTIP, panel.summary.getToolTipText(event(MouseEvent.MOUSE_MOVED)))
+            panel.summary.mouseListeners.forEach { it.mouseClicked(event(MouseEvent.MOUSE_CLICKED)) }
+        }
+        assertEquals("1 changed · 1 not analyzed", panel.summary.text.replace(Regex("<[^>]*>"), ""))
+        assertEquals("R2: the accessible name keeps the label's word", "1 changed · 1 unanalyzed", panel.summary.accessibleContext.accessibleName)
+        click()
+        assertEquals("R2: the group is selected", ItemKind.UNANALYZED_GROUP, panel.selectedItem()?.kind)
+
+        find(outline, "Greeter")
+        assertFalse(rows(outline).any { it.startsWith("Unanalyzed") })
+        click()
+        assertEquals("R3: the find field that hid it is closed", ItemKind.UNANALYZED_GROUP, panel.selectedItem()?.kind)
+        assertFalse(panel.findPanel.isVisible)
     }
 
     fun `test every fallback keeps both editors and never claims the versions are the same`() {
@@ -3068,7 +3099,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         val shownState = awaitResult(outline) { state -> labels(state.items).any { it.contains("usages renamed") } }
         assertNull("the resolving note is gone when the pass finishes", shownState.usageNote)
-        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.text)
+        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.fullText)
         assertTrue(rows(outline).any { it.contains("method total → sum()  renamed, 1 usage") })
         assertTrue(rows(outline).any { it.contains("method twice()  usages renamed") })
         assertFalse("the clipboard note is not shown", outline.panel.usageNote.isVisible)
@@ -3098,7 +3129,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         // relationships/04-rename-grouping R3
         val outline = open(history(USAGE_OLD, USAGE_NEW, "Order.java")).awaitResult()
 
-        assertEquals("1 changed · 1 rename candidate", outline.panel.summary.text)
+        assertEquals("1 changed · 1 rename candidate", outline.panel.summary.fullText)
         assertFalse(rows(outline).any { it.contains("usage") })
         assertFalse(outline.panel.usageNote.isVisible)
         assertEquals(null, (outline.state as OutlineState.Shown).usageNote)
@@ -3140,7 +3171,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
             assertNull("the resolving note does not linger", state.usageNote)
             assertFalse(outline.panel.usageNote.isVisible)
-            assertEquals("1 changed · 1 rename candidate", outline.panel.summary.text)
+            assertEquals("1 changed · 1 rename candidate", outline.panel.summary.fullText)
         } finally {
             file.delete()
         }
@@ -3156,7 +3187,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHidden(ChangeType.CHANGED, true)
 
         assertTrue(rows(outline).any { it.contains("method twice()  usages renamed") })
-        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.text)
+        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.fullText)
     }
 
     fun `test relationships 04 R2 replacing the model keeps the selection`() {
@@ -3290,23 +3321,23 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         fun enabled(): Boolean = TestActionEvent.createTestEvent(clear).also(clear::update).presentation.isEnabled
         panel.setSize(600, 600)
         layOut(panel)
-        assertNull("nothing is hidden", panel.compactSummary.showAllBounds())
+        assertNull("nothing is hidden", panel.summary.showAllBounds())
         assertFalse(enabled())
 
         settings.hiddenRelationshipKinds = setOf(RelationshipKind.RENAME)
         settings.hideReviewed = true
         outline.setHidden(ChangeType.ADDED, true)
         layOut(panel)
-        assertEquals("1 changed · 1 added · 1 hidden · Show all", panel.compactSummary.text.replace(Regex("<[^>]*>"), ""))
+        assertEquals("1 changed · 1 added · 1 hidden · Show all", panel.summary.text.replace(Regex("<[^>]*>"), ""))
         assertTrue(enabled())
-        val link = panel.compactSummary.showAllBounds()!!
-        fun click(x: Int, y: Int) = panel.compactSummary.dispatchEvent(
-            MouseEvent(panel.compactSummary, MouseEvent.MOUSE_CLICKED, 0L, 0, x, y, 1, false, MouseEvent.BUTTON1),
+        val link = panel.summary.showAllBounds()!!
+        fun click(x: Int, y: Int) = panel.summary.dispatchEvent(
+            MouseEvent(panel.summary, MouseEvent.MOUSE_CLICKED, 0L, 0, x, y, 1, false, MouseEvent.BUTTON1),
         )
         click(link.x / 2, link.y + link.height / 2)
         assertTrue("a click beside the link does nothing", panel.filterActive())
         // The link's box reaches the position after its last letter.
-        val label = panel.compactSummary
+        val label = panel.summary
         val view = label.getClientProperty(BasicHTML.propertyKey) as View
         val after = view.document.getText(0, view.document.length).indexOf(OutlinePanel.SHOW_ALL) + OutlinePanel.SHOW_ALL.length
         val area = Rectangle(label.insets.left, 0, label.width - label.insets.left - label.insets.right, label.height)
@@ -3375,7 +3406,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         outline.setHidden(ChangeType.ADDED, true)
         assertTrue(outline.panel.filterActive())
-        assertSame(FilterDotIcon, icon())
+        assertSame(DotIcon.FILTER, icon())
         outline.setHidden(ChangeType.ADDED, false)
 
         settings.markCommentOnly = false
@@ -3443,7 +3474,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         // relationships/06-refactorings-view R1, R2, R16, R17, R18
         val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
         val outline = shown.awaitResult()
-        val summary = outline.panel.summary.text
+        val summary = outline.panel.summary.fullText
         assertEquals("the container tree is the default", OutlineView.CONTAINER_TREE, settings.outlineView)
         val containerRows = rows(outline)
 
@@ -3461,7 +3492,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             ),
             rows(outline),
         )
-        assertEquals("the summary line is the same in both views", summary, outline.panel.summary.text)
+        assertEquals("the summary line is the same in both views", summary, outline.panel.summary.fullText)
         assertTrue(UIUtil.isAncestor(shown.viewer.component, shown.viewer.editor1.component))
         assertTrue(UIUtil.isAncestor(shown.viewer.component, shown.viewer.editor2.component))
 
@@ -3480,7 +3511,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("the view choice survives hiding and showing the outline", "Refactorings", rows(outline).first())
 
         select(outline, "method bye()  added")
-        assertEquals("Not present on the old side", outline.panel.absence.text)
+        assertEquals("Not present on the old side", outline.panel.absence)
     }
 
     fun `test relationships 06 R2 a settings page change rebuilds an open outline without comparing again`() {
@@ -3523,12 +3554,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         maskEngines(engine)
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
 
-        assertEquals("2 changed · 1 rename candidate", outline.panel.summary.text)
+        assertEquals("2 changed · 1 rename candidate", outline.panel.summary.fullText)
         val containerHidden = (outline.state as OutlineState.Shown).hiddenCount
 
         outline.setOutlineView(OutlineView.REFACTORINGS)
 
-        assertEquals("the refactorings view uses the same summary line", "2 changed · 1 rename candidate", outline.panel.summary.text)
+        assertEquals("the refactorings view uses the same summary line", "2 changed · 1 rename candidate", outline.panel.summary.fullText)
         assertEquals("the refactorings view counts the same hidden changes", containerHidden, (outline.state as OutlineState.Shown).hiddenCount)
         assertTrue(
             "the changed endpoint keeps its label: ${rows(outline)}",
@@ -3536,12 +3567,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         )
 
         outline.setHidden(ChangeType.CHANGED, true)
-        assertEquals("2 changed · 1 rename candidate · 1 hidden", outline.panel.summary.text)
+        assertEquals("2 changed · 1 rename candidate · 1 hidden", outline.panel.summary.fullText)
         val refactoringsHidden = (outline.state as OutlineState.Shown).hiddenCount
 
         outline.setOutlineView(OutlineView.CONTAINER_TREE)
 
-        assertEquals("the container tree keeps the same summary after filtering", "2 changed · 1 rename candidate · 1 hidden", outline.panel.summary.text)
+        assertEquals("the container tree keeps the same summary after filtering", "2 changed · 1 rename candidate · 1 hidden", outline.panel.summary.fullText)
         assertEquals("both views count the same hidden change", refactoringsHidden, (outline.state as OutlineState.Shown).hiddenCount)
     }
 
@@ -3641,33 +3672,30 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue("the changed declaration is still shown", rows(outline).any { it.contains("method total → sum()") })
     }
 
-    fun `test outline 10 R1 the toolbar has the settings button after refresh`() {
-        // outline/10-outline-settings-button R1, R11
-        settings.labelLegend = false
+    fun `test outline 10 R1 R10 the overflow menu has the settings button after refresh`() {
+        // outline/10-outline-settings-button R1, R10
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
-        val actions = toolbarActions(outline.panel).filter { it !== outline.panel.legendAction || isShown(it) }.mapNotNull { ActionManager.getInstance().getId(it) ?: it.templatePresentation.text }
+        val actions = outline.panel.overflowAction.childActionsOrStubs.map { it.templatePresentation.text }
         val settings = actions.indexOfFirst { it == "SMART Diff Settings" }
         val refresh = actions.indexOfFirst { it == "Refresh" }
         assertTrue("settings action missing: $actions", settings >= 0)
         assertEquals("settings should follow refresh: $actions", refresh + 1, settings)
-        val action = findAction(outline.panel, "SMART Diff Settings") as OpenSmartDiffSettingsAction
+        val action = outline.panel.overflowAction.childActionsOrStubs[settings] as OpenSmartDiffSettingsAction
         assertEquals(AllIcons.General.GearPlain, action.templatePresentation.icon)
         assertEquals("Open Settings | Tools | SMART Diff", action.templatePresentation.description)
     }
 
-    fun `test outline 41 R18 Change Colors opens the color page from either header`() {
+    fun `test outline 41 R18 Change Colors opens the color page`() {
         // outline/41-colors-by-kind-of-change R18
         val calls = mutableListOf<Any>()
         val savedOpener = KindColors.opener
         KindColors.opener = { calls += it }
         try {
             val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
-            val classic = actionsOf(outline.panel.classicToolbar)
-            val colors = classic[classic.indexOfFirst { it is OpenSmartDiffSettingsAction } + 1]
-            assertTrue("right after Settings in the classic toolbar", colors is OpenColorSettingsAction)
-            assertEquals(AllIcons.Actions.Colors, colors.templatePresentation.icon)
             val overflow = outline.panel.overflowAction.childActionsOrStubs.toList()
-            assertSame("the same action in the overflow menu", colors, overflow[overflow.indexOfFirst { it is OpenSmartDiffSettingsAction } + 1])
+            val colors = overflow[overflow.indexOfFirst { it is OpenSmartDiffSettingsAction } + 1]
+            assertTrue("right after Settings in the overflow menu", colors is OpenColorSettingsAction)
+            assertEquals(AllIcons.Actions.Colors, colors.templatePresentation.icon)
             val event = TestActionEvent.createTestEvent(colors, SimpleDataContext.getProjectContext(project))
             colors.update(event)
             assertTrue(event.presentation.isEnabledAndVisible)
@@ -3683,7 +3711,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val calls = mutableListOf<Project?>()
         OpenSmartDiffSettingsAction.settingsOpener = { calls += it }
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
-        val action = findAction(outline.panel, "SMART Diff Settings")!!
+        val action = outline.panel.overflowAction.childActionsOrStubs.first { it is OpenSmartDiffSettingsAction }
         action.actionPerformed(TestActionEvent.createTestEvent(action, SimpleDataContext.getProjectContext(project)))
         assertEquals(1, calls.size)
         assertEquals(project, calls.single())
@@ -3766,7 +3794,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         publishSettingsChanged()
         assertSame(before.result, (outline.state as OutlineState.Shown).result)
         assertFalse(rows(outline).any { it.contains("added") })
-        assertTrue(outline.panel.summary.text.contains("hidden"))
+        assertTrue(outline.panel.summary.fullText.contains("hidden"))
 
         settings.formattingOnlyInline = true
         publishSettingsChanged()
@@ -3887,7 +3915,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         publishSettingsChanged()
 
         assertEquals("method documented()  comment-only", rows(outline).single())
-        assertEquals("1 comment-only", outline.panel.summary.text)
+        assertEquals("1 comment-only", outline.panel.summary.fullText)
         assertEquals("marking does not compare again", calls, engine.calls)
         assertEquals("the selection is kept", "method documented()  comment-only", outline.panel.selectedItem()?.label)
         val onEvent = TestActionEvent.createTestEvent(commentOnly)
@@ -3920,7 +3948,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(viewer is SimpleOnesideDiffViewer)
         val outline = OutlineController.of(viewer)!!
         awaitResult(outline) { true }
-        assertTrue(outline.panel.summary.text.contains("added"))
+        assertTrue(outline.panel.summary.fullText.contains("added"))
         val methodRow = rows(outline).firstOrNull { it.contains("method hello()") } ?: error("no method row: ${rows(outline)}")
         select(outline, methodRow.trim())
         assertTrue("the shown side is framed", outline.navigator.shown.isNotEmpty())
@@ -3946,7 +3974,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(viewer is SimpleOnesideDiffViewer)
         val outline = OutlineController.of(viewer)!!
         awaitResult(outline) { true }
-        assertTrue(outline.panel.summary.text.contains("removed"))
+        assertTrue(outline.panel.summary.fullText.contains("removed"))
         val methodRow = rows(outline).firstOrNull { it.contains("method hello()") } ?: error("no method row: ${rows(outline)}")
         select(outline, methodRow.trim())
         assertTrue("the shown side is framed", outline.navigator.shown.isNotEmpty())
@@ -4002,7 +4030,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         mark.actionPerformed(TestActionEvent.createTestEvent(mark))
         select(outline, "method bye()  added")
         mark.actionPerformed(TestActionEvent.createTestEvent(mark))
-        assertEquals("1 changed · 1 added · 2/2 reviewed", outline.panel.summary.text)
+        assertEquals("1 changed · 1 added · 2/2 reviewed", outline.panel.summary.fullText)
 
         val clear = outline.panel.clearReviewedAction
         val event = TestActionEvent.createTestEvent(clear)
@@ -4010,8 +4038,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(event.presentation.isEnabled)
         clear.actionPerformed(event)
 
-        assertFalse("no reviewed count stays", outline.panel.summary.text.contains("reviewed"))
-        assertEquals("1 changed · 1 added", outline.panel.summary.text)
+        assertFalse("no reviewed count stays", outline.panel.summary.fullText.contains("reviewed"))
+        assertEquals("1 changed · 1 added", outline.panel.summary.fullText)
         assertSame(before, (outline.state as OutlineState.Shown).result)
         val after = TestActionEvent.createTestEvent(clear)
         clear.update(after)
@@ -4063,8 +4091,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         panel.stopStatusMessage()
         panel.updateStatusLine()
         assertTrue("it follows the reviewed count: ${panel.statusLine.text}", panel.statusLine.text.startsWith("<html>1/2 reviewed · 1 to review later"))
-        assertTrue(panel.summary.text, panel.summary.text.contains("1/2 reviewed · 1 to review later"))
-        assertFalse("outline/52 R11: the header leaves them to the status line", panel.compactSummary.text.contains("review"))
+        assertTrue(panel.summary.fullText, panel.summary.fullText.contains("1/2 reviewed · 1 to review later"))
+        assertFalse("outline/52 R11: the header leaves them to the status line", panel.summary.text.contains("review"))
 
         select(outline, "method hello()  changed, review later")
         perform(OutlinePanel.REMOVE_REVIEW_LATER_ACTION, outline)
@@ -4074,7 +4102,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val clear = panel.clearReviewedAction
         clear.actionPerformed(TestActionEvent.createTestEvent(clear))
         assertFalse("Clear Reviewed Marks removes the flags too: ${rows(outline)}", rows(outline).any { "review later" in it })
-        assertEquals("1 changed · 1 added", panel.summary.text)
+        assertEquals("1 changed · 1 added", panel.summary.fullText)
         assertSame("flagging never compares again", before, (outline.state as OutlineState.Shown).result)
     }
 
@@ -4187,7 +4215,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         mark.actionPerformed(TestActionEvent.createTestEvent(mark))
         select(outline, "method b()  changed")
         mark.actionPerformed(TestActionEvent.createTestEvent(mark))
-        assertEquals("2 changed · 2/2 reviewed", outline.panel.summary.text)
+        assertEquals("2 changed · 2/2 reviewed", outline.panel.summary.fullText)
 
         val document = shown.viewer.editor2.document
         WriteCommandAction.runWriteCommandAction(project) {
@@ -4265,7 +4293,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val second = open(request()).awaitResult()
 
         assertTrue("the mark survived closing the diff: ${rows(second)}", rows(second).any { it == "  method hello()  changed, reviewed" })
-        assertEquals("1 changed · 1 added · 1/2 reviewed", second.panel.summary.text)
+        assertEquals("1 changed · 1 added · 1/2 reviewed", second.panel.summary.fullText)
     }
 
     fun `test outline 13 R7 clicking a marker selects the row`() {
@@ -5336,13 +5364,13 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val outline = open(history(old, new, "Stub.java")).awaitResult()
         val before = (outline.state as OutlineState.Shown).result
         assertEquals(listOf("class Stub", "  method a()  changed"), rows(outline))
-        assertEquals("1 changed · generated", outline.panel.summary.text)
+        assertEquals("1 changed · generated", outline.panel.summary.fullText)
 
         settings.markGeneratedFiles = false
         ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
 
-        assertEquals("1 changed", outline.panel.summary.text)
+        assertEquals("1 changed", outline.panel.summary.fullText)
         assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
     }
 
@@ -5402,7 +5430,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         assertEquals(listOf("class Constants", "  method hex()  rewrite-only", "  method b()  changed"), rows(outline))
         assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
-        assertEquals("1 changed · 1 rewrite-only", outline.panel.summary.text)
+        assertEquals("1 changed · 1 rewrite-only", outline.panel.summary.fullText)
         assertEquals("the selection is kept", "method hex()  rewrite-only", outline.panel.selectedItem()?.label)
         val onEvent = TestActionEvent.createTestEvent(rewriteOnly)
         rewriteOnly.update(onEvent)

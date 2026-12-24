@@ -33,6 +33,12 @@ class HeaderSummaryTest {
     }
 
     @Test
+    fun `outline 53 R2 the unanalyzed count is a link`() {
+        // outline/53-roomier-outline R2
+        assertEquals("2 changed · 1 not analyzed", header("1 unanalyzed", "2 changed"))
+    }
+
+    @Test
     fun `outline 52 R11 the progress is shown once`() {
         val parts = arrayOf("2 changed", "1/2 reviewed", "1 to review later", "1 changed since review")
         assertEquals("1 changed since review · 2 changed · 1/2 reviewed · 1 to review later", header(*parts))

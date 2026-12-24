@@ -21,7 +21,6 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Component
-import java.awt.FlowLayout
 import java.awt.Font
 import java.awt.Graphics
 import java.awt.GridBagConstraints
@@ -38,7 +37,7 @@ import javax.swing.SwingConstants
 import javax.swing.Timer
 
 /**
- * One line of a [SettingExample]: [fragments] drawn as the plugin draws them, after a row [icon] or a [toolbar] of icons.
+ * One line of a [SettingExample]: [fragments] drawn as the plugin draws them, after a row [icon].
  * An editor line has a line [number], an optional [gutterIcon], and a [background] when the whole line is highlighted.
  */
 internal class ExampleLine(
@@ -48,8 +47,6 @@ internal class ExampleLine(
     val number: Int? = null,
     val gutterIcon: Icon? = null,
     val background: Color? = null,
-    val toolbar: List<Icon> = emptyList(),
-    val toolbarAfter: Boolean = false,
 ) {
     val text: String get() = fragments.joinToString("") { it.text }
 
@@ -60,7 +57,6 @@ internal class ExampleLine(
             icon?.let { "icon" },
             gutterIcon?.let { "gutter $it" },
             background?.let { "highlighted ${hex(it)}" },
-            toolbar.takeIf { it.isNotEmpty() }?.let { "toolbar ${it.size}" + if (toolbarAfter) " after" else "" },
             fragments.filter { it.attributes.bgColor != null }.takeIf { it.isNotEmpty() }?.joinToString { "[${it.text} ${hex(it.attributes.bgColor)}]" },
         ).filterNotNull().joinToString(" | ")
 
@@ -91,7 +87,6 @@ internal object SettingExamples {
         "Mark moved code in the editors",
         "Highlight changed tokens in the SMART Diff viewer",
         "Color changes by kind",
-        "Compact outline header",
         "Quieter outline rows",
         "Review navigation in the outline",
         "Mention hidden unreviewed changes when all shown ones are reviewed",
@@ -142,22 +137,6 @@ internal object SettingExamples {
         )
         "Highlight changed tokens in the SMART Diff viewer" -> highlightTokens()
         "Color changes by kind" -> colorsByKind()
-        "Compact outline header" -> example(
-            tree(
-                ExampleLine(emptyList(), toolbar = listOf(AllIcons.General.Filter, AllIcons.Actions.ShowAsTree, AllIcons.Actions.More)),
-                ExampleLine(summary()),
-            ),
-            tree(
-                ExampleLine(
-                    summary(),
-                    toolbarAfter = true,
-                    toolbar = listOf(
-                        AllIcons.General.Filter, AllIcons.Actions.ShowAsTree, AllIcons.Actions.Refresh, AllIcons.General.GearPlain,
-                        AllIcons.General.CollapseComponent, AllIcons.General.HideToolWindow,
-                    ),
-                ),
-            ),
-        )
         "Quieter outline rows" -> example(
             tree(ExampleLine(listOf(plain(RENAME)), AllIcons.Nodes.Related)),
             tree(
@@ -234,24 +213,12 @@ internal object SettingExamples {
         return frame
     }
 
-    private fun treeLine(line: ExampleLine): JComponent {
-        val text = SimpleColoredComponent().apply {
-            isOpaque = false
-            icon = line.icon
-            ipad = JBUI.insets(1, 0)
-            line.fragments.forEach { append(it.text, it.attributes) }
-        }
-        if (line.toolbar.isEmpty()) return text.apply { border = JBUI.Borders.emptyLeft(line.indent * INDENT) }
-        // The classic outline header has the summary on the left and the buttons on the right (outline/15).
-        val buttons = JPanel(FlowLayout(FlowLayout.LEADING, JBUI.scale(4), JBUI.scale(1))).apply {
-            isOpaque = false
-            line.toolbar.forEach { add(JBLabel(it)) }
-        }
-        return JPanel(BorderLayout(JBUI.scale(8), 0)).apply {
-            isOpaque = false
-            add(buttons, if (line.toolbarAfter) BorderLayout.EAST else BorderLayout.WEST)
-            if (line.fragments.isNotEmpty()) add(text, BorderLayout.CENTER)
-        }
+    private fun treeLine(line: ExampleLine): JComponent = SimpleColoredComponent().apply {
+        isOpaque = false
+        icon = line.icon
+        ipad = JBUI.insets(1, 0)
+        line.fragments.forEach { append(it.text, it.attributes) }
+        border = JBUI.Borders.emptyLeft(line.indent * INDENT)
     }
 
     private fun editorLine(line: ExampleLine): JComponent {
@@ -370,11 +337,6 @@ internal object SettingExamples {
     )
 
     private fun status(text: String) = ExampleLine(listOf(RowLabel(text, SimpleTextAttributes(SimpleTextAttributes.STYLE_SMALLER, UIUtil.getContextHelpForeground()))))
-
-    /** The outline's summary line, each count in its label's color. */
-    private fun summary() = listOf(
-        RowLabel("2 changed", tagAttributes(Tag.CHANGED)), grey(" · "), RowLabel("1 added", tagAttributes(Tag.ADDED)),
-    )
 
     private fun code(number: Int, text: String, gutter: Icon? = null) = ExampleLine(listOf(plain(text)), number = number, gutterIcon = gutter)
 

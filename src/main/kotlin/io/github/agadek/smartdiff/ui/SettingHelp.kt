@@ -93,12 +93,8 @@ object SettingHelp {
             on = "A diff narrower than about 1600 pixels, such as one on a laptop screen, opens with the outline minimized to the strip at the right edge, which shows how many changes are left to review. Click the strip to open the outline; it then stays open in that window. Wide diffs open as before.",
             off = "The outline opens docked or minimized as you last left it, whatever the window's width.",
         ),
-        "Compact outline header" to ToggleHelp(
-            on = "The outline's summary has its own line under the buttons, and Refresh, Settings, Minimize and Hide are in one \"More\" menu.",
-            off = "The outline header is one row with every button and the summary, as before this feature.",
-        ),
         "Quieter outline rows" to ToggleHelp(
-            on = "A relationship's evidence is in its row's tooltip, \"high\" confidence is left out, and rows too long for the outline are shortened with \"…\".",
+            on = "A relationship's evidence is in its row's tooltip, \"high\" confidence is left out, and a row too long for the outline shows where its code went on a second line, or is shortened with \"…\".",
             off = "Evidence and confidence show as rows under each relationship, and long rows scroll sideways, as before this feature.",
         ),
         "Review navigation in the outline" to ToggleHelp(
@@ -114,7 +110,7 @@ object SettingHelp {
             off = "The review actions stop at the end of each file. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
         "Show what is left at the end of a review" to ToggleHelp(
-            on = "When \"Mark Reviewed and Next\" finds nothing left to review, a panel under the outline says so and offers the changes flagged for later, the unresolved comments and \"Copy Structural Summary\".",
+            on = "When \"Mark Reviewed and Next\" finds nothing left to review, a panel under the outline says so and offers the changes flagged for later, the unresolved comments, the changes a filter hides and \"Copy Structural Summary\".",
             off = "The outline shows \"All changes reviewed\" in the status line for a moment, as before this feature. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
         "Count the outline's changes in the toolbar" to ToggleHelp(
@@ -143,8 +139,8 @@ object SettingHelp {
             off = "The container tree lists rows changed on both sides.",
         ),
         "Show label legend and first-run hint" to ToggleHelp(
-            on = "A help button in the outline explains each label, and a notice points to it once, the first time an outline shows rows.",
-            off = "The outline has no legend button and shows no notice.",
+            on = "A help button in the outline explains each label, and has a dot until you open it once.",
+            off = "The outline has no legend button.",
         ),
         "List behaviour changes first" to ToggleHelp(
             on = "Inside each class or other container, the outline lists the rows labelled changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed first, then the moved, formatting-only, rewrite-only and comment-only ones. Review navigation follows the same order.",

@@ -55,9 +55,6 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
          */
         var disabledEquivalenceRules: String = ""
 
-        /** Show the outline's header in two rows, with the summary on its own (outline/15 R1, settings/01 R29). */
-        var compactOutlineHeader: Boolean = true
-
         /** Show evidence in tooltips and shorten long outline rows (outline/17 R1, settings/01 R31). */
         var quieterOutlineRows: Boolean = true
 
@@ -78,7 +75,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Open a find field with the Find shortcut in the outline (outline/18 R1, settings/01 R32). */
         var findInOutline: Boolean = true
 
-        /** Offer the label legend and the notice about it (outline/20 R1, settings/01 R34). */
+        /** Offer the label legend and point to it until it was opened (outline/20 R1, settings/01 R34). */
         var labelLegend: Boolean = true
 
         /** List rows with a behaviour change first inside each container (outline/23 R1, settings/01 R40). Off by default. */
@@ -110,7 +107,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show a `Refactoring only` row in the Git log's commit details (changes-tree/12 R18, settings/01 R45). */
         var markRefactoringOnlyCommits: Boolean = true
 
-        /** Whether the notice about the label legend was closed or the legend opened; not on the settings page (outline/20 R10). */
+        /** Whether the label legend was opened once, or its earlier notice closed; not on the settings page (outline/20 R10). */
         var labelLegendHintShown: Boolean = false
 
         /** Whether the reviewer has used an outline once; not on the settings page (outline/38 R9). */
@@ -293,14 +290,6 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = if (markRewriteOnly) enabledEquivalenceRules else emptySet()
 
     /**
-     * Whether the outline's header has two rows, with the summary on its own (outline/15 R1). Display-only: applying it
-     * swaps the header of open outlines without rebuilding their rows or comparing again (R11).
-     */
-    var compactOutlineHeader: Boolean
-        get() = current.compactOutlineHeader
-        set(value) = update { compactOutlineHeader = value }
-
-    /**
      * Whether the outline's rows carry less text (outline/17 R1). Display-only: applying it rebuilds open outlines from
      * the kept result without comparing again (R13).
      */
@@ -345,14 +334,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         set(value) = update { findInOutline = value }
 
     /**
-     * Whether the outline offers the label legend and the notice about it (outline/20 R1). Display-only: applying it updates
+     * Whether the outline offers the label legend and points to it until it was opened (outline/20 R1). Display-only: applying it updates
      * open outlines without comparing again (R12).
      */
     var labelLegend: Boolean
         get() = current.labelLegend
         set(value) = update { labelLegend = value }
 
-    /** Whether the notice about the label legend is done for this IDE installation (outline/20 R10). */
+    /** Whether the label legend was opened in this IDE installation, so nothing points to it any more (outline/20 R10). */
     var labelLegendHintShown: Boolean
         get() = current.labelLegendHintShown
         set(value) = update { labelLegendHintShown = value }
@@ -655,7 +644,6 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.markCommentOnly = old.markCommentOnly
             it.markRewriteOnly = old.markRewriteOnly
             it.disabledEquivalenceRules = old.disabledEquivalenceRules
-            it.compactOutlineHeader = old.compactOutlineHeader
             it.quieterOutlineRows = old.quieterOutlineRows
             it.reviewNavigation = old.reviewNavigation
             it.mentionHiddenUnreviewed = old.mentionHiddenUnreviewed

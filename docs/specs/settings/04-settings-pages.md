@@ -1,6 +1,6 @@
 # Settings pages
 
-Status: implemented, 2026-12-22
+Status: implemented, 2026-12-22; R3 amended 2026-12-24
 
 **Description:** Settings | Tools | SMART Diff is a short overview page with child pages that group the settings by where each one shows: the outline, the code, review, the Changes tree and Git log, merges and analysis. Each language's rewrite rules fold behind one row, and the merge outline's two remembered choices get a page of their own.
 
@@ -11,7 +11,7 @@ Status: implemented, 2026-12-22
 - **R1** Settings | Tools | SMART Diff has six child pages, in this order: "Outline", "In the Code", "Review", "Changes Tree and Git Log", "Merge" and "Analysis".
 - **R2** The parent page holds "Show structural outline automatically", "Outline view" and "Show label legend and first-run hint", and links to each child page with a line on what it holds.
 - **R3** The child pages hold:
-  - "Outline": "Minimize the outline in narrow diff windows", "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature", "Show changes inside minor declarations", "Find in the outline", "Formatting-only changes", a "Labels" group with "Mark comment-only changes" and "Mark rewrite-only changes" with its rules, "Hide from the outline and the Changes tree" and "Hide from the refactorings view".
+  - "Outline": "Minimize the outline in narrow diff windows", "Quieter outline rows", "List behaviour changes first", "Show old and new signature", "Show changes inside minor declarations", "Find in the outline", "Formatting-only changes", a "Labels" group with "Mark comment-only changes" and "Mark rewrite-only changes" with its rules, "Hide from the outline and the Changes tree" and "Hide from the refactorings view".
   - "In the Code": "Show change labels in the code", "Fold minor declarations in the code", "Color changes by kind", with "Word highlight contrast" indented under it, "Fade reviewed code in the editors", "Mark moved code in the editors", "Group relationship markers in the editor gutter", indented under it, "Follow moved code in the editors", "Label the sides Before and After", "Highlight changed tokens in the SMART Diff viewer" and "Show apply arrows only where you point".
   - "Review": "Review navigation in the outline" with its three indented settings, "Count the outline's changes in the toolbar", "Single-key review shortcuts in the outline", "Show key hints at the bottom of the outline", "Show review buttons on changes", and "Show review comments in the outline" with "Show review thread details in the outline" indented under it.
   - "Changes Tree and Git Log": "Show structural summary in the Changes tree", "Show declarations in the Changes tree", "Follow the caret in the Changes tree", "Mark generated files" with "Summarize generated files in the Changes tree" indented under it, and "Mark refactoring-only commits in the Git log".

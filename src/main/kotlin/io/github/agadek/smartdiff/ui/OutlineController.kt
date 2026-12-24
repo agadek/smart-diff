@@ -617,8 +617,6 @@ class OutlineController internal constructor(
     private fun settingsChanged() {
         if (disposed) return
         val settings = SmartDiffSettings.getInstance()
-        // The header is not part of the rows, so it is swapped in every state and nothing is rebuilt (outline/15 R11).
-        panel.useCompactHeader(settings.compactOutlineHeader)
         panel.setFindEnabled(settings.findInOutline)
         panel.updateLegend()
         updateViewerNotice()
@@ -986,9 +984,15 @@ class OutlineController internal constructor(
         }
     }
 
-    /** Whether every change of the file, hidden or not, is reviewed or flagged for later (outline/40 R2). */
-    private fun nothingLeft(): Boolean =
-        reviewed.markable.isNotEmpty() && reviewed.markable.all { it in reviewed.reviewed || it in reviewed.later }
+    /**
+     * Whether no change is left to do: every change is reviewed or flagged for later (outline/40 R2), or every shown one
+     * is and the hidden ones are mentioned (outline/53 R7).
+     */
+    private fun nothingLeft(): Boolean {
+        if (reviewed.markable.isEmpty()) return false
+        if (reviewed.markable.all { it in reviewed.reviewed || it in reviewed.later }) return true
+        return SmartDiffSettings.getInstance().mentionHiddenUnreviewed && panel.changeRows().none { it.isChange && isToDo(it.item) }
+    }
 
     /** What the end-of-review panel shows for this file now (outline/40 R3 to R6). */
     private fun endOfReviewState(note: String?): EndOfReview {
@@ -1000,7 +1004,39 @@ class OutlineController internal constructor(
             unresolved = if (marks.details) marks.unresolvedTotal else 0,
             canCopy = canCopyStructuralSummary(),
             note = note,
+            hidden = hiddenChanges(),
         )
+    }
+
+    /** The hidden unreviewed changes as the panel names them (outline/53 R7). */
+    private fun hiddenChanges(): HiddenChanges {
+        val nodes = hiddenUnreviewedNodes()
+        if (nodes.isEmpty()) return HiddenChanges.NONE
+        val settings = SmartDiffSettings.getInstance()
+        val kinds = nodes.map { node ->
+            val tags = OutlineModel.tags(node, markCommentOnly = settings.markCommentOnly, rewriteOnly = settings.rewriteOnlyRules)
+            // A change with several labels counts once, by what needs reading first.
+            (tags.minByOrNull { SummaryOrder.rank(it.text) } ?: Tag.USAGES_RENAMED).text
+        }
+        return HiddenChanges(kinds.sortedBy(SummaryOrder::rank), canShow = panel.mayHideRows())
+    }
+
+    /** "Show Them": shows every change again and selects the first one that was hidden (outline/53 R7). */
+    fun showHidden() {
+        val nodes = hiddenUnreviewedNodes()
+        showEverything()
+        val rows = panel.changeRows()
+        ReviewNavigation.next(rows, null) { item -> reviewed.nodesOf(item).any { it in nodes } }?.let { panel.selectRow(rows[it].item) }
+        updateEndOfReview()
+    }
+
+    /** "Mark Them Reviewed": puts a reviewed mark on every hidden change that has none and no flag (outline/53 R7). */
+    fun markHiddenReviewed() = setState(hiddenUnreviewedNodes(), true, ReviewedMark.REVIEWED)
+
+    /** Closes the find field and clears the filter, so every change has a row (outline/53 R3, R7). */
+    internal fun showEverything() {
+        panel.closeFind(focusTree = false)
+        if (panel.filterActive()) clearFilter()
     }
 
     /**
@@ -1019,7 +1055,7 @@ class OutlineController internal constructor(
      * Keeps a shown end-of-review panel up to date after a rebuild, with the note it showed, and takes it away once a
      * change is left or its settings are off (outline/40 R3, R7, R8).
      */
-    private fun updateEndOfReview() {
+    internal fun updateEndOfReview() {
         val shown = panel.endOfReviewShown ?: return
         val settings = SmartDiffSettings.getInstance()
         if (settings.reviewNavigation && settings.endOfReviewPanel && nothingLeft()) {
@@ -1129,9 +1165,12 @@ class OutlineController internal constructor(
      * Flagged changes are counted by [laterCount] instead (outline/26 R26).
      */
     private fun hiddenUnreviewed(): Int {
-        if (!SmartDiffSettings.getInstance().mentionHiddenUnreviewed) return 0
+        return if (SmartDiffSettings.getInstance().mentionHiddenUnreviewed) hiddenUnreviewedNodes().size else 0
+    }
+
+    private fun hiddenUnreviewedNodes(): Set<ChangeNode> {
         val shown = identitySetOf(panel.changeRows().filter { it.isChange }.flatMap { reviewed.nodesOf(it.item) })
-        return reviewed.markable.count { it !in reviewed.reviewed && it !in reviewed.later && it !in shown }
+        return identitySetOf(reviewed.markable.filter { it !in reviewed.reviewed && it !in reviewed.later && it !in shown })
     }
 
     /** Sets the changed-since-review flag of [items] and the rows under them (outline/39 R3). */
@@ -1185,19 +1224,18 @@ class OutlineController internal constructor(
         setReviewed(item, !nodes.all { it in reviewed.reviewed })
     }
 
-    private fun setReviewed(item: OutlineItem, mark: Boolean) = setState(item, mark, ReviewedMark.REVIEWED)
+    private fun setReviewed(item: OutlineItem, mark: Boolean) = setState(reviewed.nodesOf(item), mark, ReviewedMark.REVIEWED)
 
-    private fun setLater(item: OutlineItem, flag: Boolean) = setState(item, flag, ReviewedMark.LATER)
+    private fun setLater(item: OutlineItem, flag: Boolean) = setState(reviewed.nodesOf(item), flag, ReviewedMark.LATER)
 
     /**
-     * Puts [state] on the row's changes, replacing the other state, or takes [state] off them and leaves the other alone
+     * Puts [state] on [nodes], a row's changes, replacing the other state, or takes [state] off them and leaves the other alone
      * (outline/12 R2, R3; outline/26 R8, R17).
      */
-    private fun setState(item: OutlineItem, set: Boolean, state: String) {
+    private fun setState(nodes: Set<ChangeNode>, set: Boolean, state: String) {
         shownRequest ?: return
         // outline/38 R9: a mark set or removed is a use of the outline.
         outlineUsed()
-        val nodes = reviewed.nodesOf(item)
         if (nodes.isEmpty()) return
         val entries = nodes.mapNotNull { node ->
             val path = reviewed.paths[node] ?: return@mapNotNull null

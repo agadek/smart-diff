@@ -1,6 +1,6 @@
 # Outline settings button
 
-Status: implemented, 2026-11-15; R10 implemented with the [compact outline header](15-compact-outline-header.md), 2026-11-30; R11 implemented with the [label legend](20-label-legend.md), 2026-12-01
+Status: implemented, 2026-11-15; R10 implemented with the [compact outline header](15-compact-outline-header.md), 2026-11-30; R11 implemented with the [label legend](20-label-legend.md), 2026-12-01; R10 and R11 amended and R12 retired 2026-12-24
 
 **Description:** A settings button in the [structural outline](../../GLOSSARY.md#structural-outline)'s toolbar opens *Settings | Tools | SMART Diff*, and the outline that is open shows the new settings as soon as they are applied.
 
@@ -17,9 +17,9 @@ Status: implemented, 2026-11-15; R10 implemented with the [compact outline heade
 - **R7** An outline that shows changed display settings keeps its selection when the selected row is still shown.
 - **R8** Turning off "Show structural outline automatically" does not hide an outline that is already open.
 - **R9** Closing the settings with Cancel leaves the outline, its selection and the editors as they were.
-- **R10** While "Compact outline header" is on, the button of the two-sided outline is in the compact header's overflow menu, right after Refresh, instead of the toolbar ([outline/15](15-compact-outline-header.md)).
-- **R11** While "Show label legend and first-run hint" is on, the help button of the [label legend](20-label-legend.md) is between the refresh action and the Settings button of the two-sided outline's toolbar.
-- **R12** With the compact outline header off, the toolbar has a "Change Colors…" button right after the Settings button ([outline/41](41-colors-by-kind-of-change.md) R18).
+- **R10** The button of the two-sided outline is in the header's overflow menu, right after Refresh, instead of the toolbar ([outline/15](15-compact-outline-header.md) R6).
+- **R11** While "Show label legend and first-run hint" is on, the help button of the [label legend](20-label-legend.md) is before the overflow button of the two-sided outline's toolbar.
+- **R12** *(retired)* There is no header without the overflow menu, which has "Change Colors…" ([outline/41](41-colors-by-kind-of-change.md) R18).
 
 ## Out of scope
 
