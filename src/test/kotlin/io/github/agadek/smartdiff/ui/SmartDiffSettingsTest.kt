@@ -626,6 +626,31 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.showChangesInside)
     }
 
+    // outline/38-minimised-outline-in-narrow-windows R9; outline/48-smart-diff-viewer-notice R4, R5
+    fun `test outline 38 R9 and outline 48 R4 the outline use and the viewer notice places are kept`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertFalse("the outline has not been used", settings.outlineUsed)
+        assertEquals("no place is done", emptySet<String>(), settings.smartDiffViewerNoticeDone)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.outlineUsed = true
+        settings.smartDiffViewerNoticeDone = linkedSetOf("ChangesView", "Default")
+
+        assertTrue(settings.state.outlineUsed)
+        assertEquals("ChangesView,Default", settings.state.smartDiffViewerNoticeDone)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+
+        settings.showOutline = !settings.showOutline
+        assertTrue("changing another setting keeps them", settings.outlineUsed)
+        assertEquals(setOf("ChangesView", "Default"), settings.smartDiffViewerNoticeDone)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { outlineUsed = true; smartDiffViewerNoticeDone = "VcsLogView" })
+        assertTrue("a stored value is read back", settings.outlineUsed)
+        assertEquals(setOf("VcsLogView"), settings.smartDiffViewerNoticeDone)
+    }
+
     // outline/20-label-legend R1, R10, R12; settings/01-settings-page R34
     fun `test outline 20 R1 the legend is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

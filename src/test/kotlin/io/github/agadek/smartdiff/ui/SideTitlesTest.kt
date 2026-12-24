@@ -1,5 +1,9 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.openapi.vcs.LocalFilePath
+import com.intellij.openapi.vcs.changes.Change
+import com.intellij.openapi.vcs.changes.CurrentContentRevision
+import com.intellij.openapi.vcs.changes.SimpleContentRevision
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.UIUtil
@@ -48,5 +52,23 @@ class SideTitlesTest : BasePlatformTestCase() {
         val titles = listOf<JComponent?>(JBLabel("abc123"), JBLabel("def456"))
 
         assertSame(titles, SideTitles.tag(titles))
+    }
+
+    // outline/47-side-titles R6
+    fun `test outline 47 R6 only a diff whose left side is the earlier version is tagged`() {
+        val path = LocalFilePath("/repo/Order.java", false)
+        val head = SimpleContentRevision("old", path, "abc123")
+        val working = Change(head, CurrentContentRevision.create(path))
+        val commit = Change(head, SimpleContentRevision("new", path, "def456"))
+
+        assertFalse("no change, as in Compare Files", SideTitles.leftIsEarlier(null, "ChangesView"))
+        assertFalse("the working copy without a place, as in Compare with Branch", SideTitles.leftIsEarlier(working, null))
+        assertFalse("the working copy with the Default place", SideTitles.leftIsEarlier(working, ViewerSwitch.DEFAULT_PLACE))
+        assertTrue("the working copy in Local Changes", SideTitles.leftIsEarlier(working, "ChangesView"))
+        assertTrue("two revisions without a place, as in a pull request", SideTitles.leftIsEarlier(commit, null))
+        assertTrue("a commit in the Git log", SideTitles.leftIsEarlier(commit, "VcsLogView"))
+
+        val titles = listOf<JComponent?>(JBLabel("abc123"), JBLabel("Your version"))
+        assertSame("a left side not known to be earlier keeps the titles", titles, SideTitles.tag(titles, leftIsEarlier = false))
     }
 }

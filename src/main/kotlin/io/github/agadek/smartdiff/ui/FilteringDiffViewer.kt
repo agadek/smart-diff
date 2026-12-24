@@ -9,6 +9,7 @@ import com.intellij.diff.tools.simple.SimpleDiffChange
 import com.intellij.diff.tools.simple.SimpleDiffChangeUi
 import com.intellij.diff.tools.simple.SimpleDiffViewer
 import com.intellij.diff.tools.util.base.HighlightPolicy
+import com.intellij.diff.util.DiffUserDataKeys
 import com.intellij.diff.util.DiffUserDataKeysEx
 import com.intellij.diff.util.DiffUtil
 import com.intellij.diff.util.Side
@@ -293,8 +294,12 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     private fun withoutWords(fragment: LineFragment): LineFragment =
         if (fragment.innerFragments == null) fragment else LineFragmentImpl(fragment, emptyList())
 
-    /** The side titles, after a "Before" and an "After" tag while the setting is on (outline/47 R2). */
-    override fun createTitles(): List<JComponent?> = SideTitles.tag(super.createTitles())
+    /**
+     * The side titles, after a "Before" and an "After" tag while the setting is on and the left side is the earlier
+     * version (outline/47 R2, R6).
+     */
+    override fun createTitles(): List<JComponent?> =
+        SideTitles.tag(super.createTitles(), SideTitles.leftIsEarlier(myRequest.change(), myContext.getUserData(DiffUserDataKeys.PLACE)))
 
     /**
      * The toolbar's count: while the outline lists changes and the setting is on, the outline's changes and reviewed

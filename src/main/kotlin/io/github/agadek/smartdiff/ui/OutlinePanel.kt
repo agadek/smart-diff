@@ -72,6 +72,7 @@ import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
+import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import java.awt.event.MouseWheelEvent
 import javax.accessibility.AccessibleContext
@@ -444,6 +445,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }.apply { isVisible = false }
     private var legendShownInToolbars = SmartDiffSettings.getInstance().labelLegend
 
+    /** Holds the notice about the SMART Diff viewer under the legend notice; it never widens the minimum (outline/48 R1). */
+    private val viewerNoticeHolder = object : JPanel(BorderLayout()) {
+        override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
+    }.apply { isVisible = false }
+
+    /** The notice about the SMART Diff viewer while it shows (outline/48 R1). */
+    internal var viewerNotice: JPanel? = null
+        private set
+
     /** Holds the end-of-review panel over the status line; it never widens the outline's minimum (outline/40 R2). */
     private val endOfReviewHolder = object : JPanel(BorderLayout()) {
         override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
@@ -623,8 +633,13 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             select(selectedItem(), navigate = !quietSelection)
             controller.rowSelected(selectedItem())
         }
+        // outline/38 R9: a click or key press in the tree is the reviewer's own use of the outline.
+        tree.addMouseListener(object : MouseAdapter() {
+            override fun mousePressed(e: MouseEvent) = controller.outlineUsed()
+        })
         tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
+                controller.outlineUsed()
                 if (e.keyCode == KeyEvent.VK_ENTER) selectedItem()?.let { controller.navigator.navigate(it); e.consume() }
                 // outline/31 R2: single keys, Shift+Space among them, while the setting is on.
                 val key = if (OutlineKeys.enabled()) OutlineKeys.of(e) else null
@@ -695,7 +710,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         setFindEnabled(SmartDiffSettings.getInstance().findInOutline)
 
         top.add(headers, BorderLayout.NORTH)
-        top.add(noticeHolder, BorderLayout.CENTER)
+        // The legend notice and, under it, the notice about the SMART Diff viewer (outline/48 R1); the find field is south.
+        top.add(JPanel(BorderLayout()).apply {
+            isOpaque = false
+            add(noticeHolder, BorderLayout.NORTH)
+            add(viewerNoticeHolder, BorderLayout.SOUTH)
+        }, BorderLayout.CENTER)
         add(top, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
         // outline/35 R5: a right-click on the status line offers to hide the key hints.
@@ -1225,6 +1245,38 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         add(JPanel(BorderLayout()).apply { isOpaque = false; add(close, BorderLayout.NORTH) }, BorderLayout.EAST)
     }
 
+    /** Shows or takes away the notice about the SMART Diff viewer (outline/48 R1). */
+    internal fun showViewerNotice(show: Boolean) {
+        if (show == (viewerNotice != null)) return
+        viewerNotice?.let(viewerNoticeHolder::remove)
+        viewerNotice = if (show) createViewerNotice().also { viewerNoticeHolder.add(it, BorderLayout.CENTER) } else null
+        viewerNoticeHolder.isVisible = show
+        revalidate()
+        repaint()
+    }
+
+    /** The links of the notice about the SMART Diff viewer, in order, for the tests. */
+    internal val viewerNoticeLinks: List<HyperlinkLabel>
+        get() = viewerNotice?.let { UIUtil.findComponentsOfType(it, HyperlinkLabel::class.java) }.orEmpty()
+
+    /** In the look of the legend notice, with its two links on a line of their own (outline/48 R1). */
+    private fun createViewerNotice() = JPanel(BorderLayout()).apply {
+        name = VIEWER_NOTICE_NAME
+        background = JBUI.CurrentTheme.Banner.INFO_BACKGROUND
+        border = JBUI.Borders.empty(4, 6)
+        accessibleContext.accessibleName = VIEWER_NOTICE
+        val links = JPanel(FlowLayout(FlowLayout.LEFT, 0, 0)).apply {
+            isOpaque = false
+            add(HyperlinkLabel(VIEWER_NOTICE_SWITCH).apply { addHyperlinkListener { controller.switchToSmartDiffViewer() } })
+            add(HyperlinkLabel(VIEWER_NOTICE_NOT_NOW).apply {
+                border = JBUI.Borders.emptyLeft(12)
+                addHyperlinkListener { controller.dismissViewerNotice() }
+            })
+        }
+        add(JBLabel("<html>$VIEWER_NOTICE</html>"), BorderLayout.NORTH)
+        add(links, BorderLayout.SOUTH)
+    }
+
     /** The end-of-review panel while it shows (outline/40 R2). */
     internal var endOfReview: JPanel? = null
         private set
@@ -1717,6 +1769,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val TREE = "tree"
         const val LEGEND_TOOLTIP = "What the labels mean"
         const val LEGEND_NOTICE = "New to SMART Diff?"
+
+        /** The notice about the SMART Diff viewer and its links (outline/48 R1). */
+        const val VIEWER_NOTICE = "See changes colored by kind, with Before and After titles."
+        const val VIEWER_NOTICE_SWITCH = "Switch to SMART Diff viewer"
+        const val VIEWER_NOTICE_NOT_NOW = "Not now"
+        const val VIEWER_NOTICE_NAME = "smartdiff.outline.viewerNotice"
         const val LEGEND_NOTICE_LINK = "See what the labels mean"
         const val NO_MATCHING_ROWS = "No matching rows"
 
