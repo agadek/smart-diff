@@ -524,6 +524,33 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue("a stored true value is read back", settings.onlyReviewLater)
     }
 
+    // outline/52-clear-outline-filters R3, R5, R6
+    fun `test outline 52 R5 R6 at most one Show choice is on and Clear Filter resets every stored filter`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertEquals(ShowOnly.ALL, settings.showOnly)
+        settings.onlyReviewLater = true
+        assertEquals(ShowOnly.REVIEW_LATER, settings.showOnly)
+        settings.onlyChangedSinceReview = true
+        assertEquals(ShowOnly.CHANGED_SINCE_REVIEW, settings.showOnly)
+        assertFalse("choosing one turns the other off", settings.onlyReviewLater)
+        settings.showOnly = ShowOnly.REVIEW_LATER
+        assertTrue(settings.onlyReviewLater)
+        assertFalse(settings.onlyChangedSinceReview)
+
+        settings.loadState(SmartDiffSettings.SettingsState().apply { onlyReviewLater = true; onlyChangedSinceReview = true })
+        assertEquals("both from an earlier version show every change", ShowOnly.ALL, settings.showOnly)
+
+        settings.hiddenChangeTypes = setOf(ChangeType.ADDED)
+        settings.hiddenRelationshipKinds = setOf(RelationshipKind.RENAME)
+        settings.hideReviewed = true
+        settings.showOnly = ShowOnly.CHANGED_SINCE_REVIEW
+        settings.clearFilter()
+        assertEquals(emptySet<ChangeType>(), settings.hiddenChangeTypes)
+        assertEquals(emptySet<RelationshipKind>(), settings.hiddenRelationshipKinds)
+        assertFalse(settings.hideReviewed)
+        assertEquals(ShowOnly.ALL, settings.showOnly)
+    }
+
     // outline/25-fold-quiet-declarations R1, R4; settings/01-settings-page R42
     fun `test outline 25 R1 folding quiet declarations is off by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

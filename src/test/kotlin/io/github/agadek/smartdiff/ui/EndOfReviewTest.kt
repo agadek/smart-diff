@@ -22,7 +22,7 @@ class EndOfReviewTest {
     @Test
     fun `outline 40 R4 R5 the lines name what is left`() {
         // outline/40-end-of-review R4, R5
-        assertEquals("2 flagged for later:", EndOfReview.laterText(2))
+        assertEquals("2 to review later:", EndOfReview.laterText(2))
         assertEquals("1 unresolved comment:", EndOfReview.unresolvedText(1))
         assertEquals("3 unresolved comments:", EndOfReview.unresolvedText(3))
     }

@@ -59,6 +59,7 @@ import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Color
+import java.awt.Cursor
 import java.awt.Component
 import java.awt.Dimension
 import java.awt.FlowLayout
@@ -67,6 +68,7 @@ import java.awt.GridBagConstraints
 import java.awt.GridBagLayout
 import java.awt.GridLayout
 import java.awt.Point
+import java.awt.Rectangle
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.KeyAdapter
@@ -87,6 +89,7 @@ import javax.swing.ToolTipManager
 import javax.swing.event.DocumentEvent
 import javax.swing.plaf.basic.BasicHTML
 import javax.swing.plaf.basic.BasicTreeUI
+import javax.swing.text.Position
 import javax.swing.text.View
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeModel
@@ -316,6 +319,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
+    /** Turns off everything that hides rows; enabled while something does (outline/52 R3). */
+    internal val clearFilterAction = object : DumbAwareAction(CLEAR_FILTER, "Show every change again", null) {
+        override fun actionPerformed(e: AnActionEvent) = controller.clearFilter()
+        override fun update(e: AnActionEvent) {
+            e.presentation.isEnabled = filterActive()
+        }
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
     /** The nodes a mark of the selected row is put on; empty without a selection. */
     private fun selectedNodes() = selectedItem()?.let(controller.reviewed::nodesOf).orEmpty()
 
@@ -419,6 +431,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     /** The text of an outline without rows, when no find text hides them. */
     private var emptyText = ""
 
+    /** What the filter hides, shown under [emptyText] while it hides every row (outline/52 R2). */
+    private var emptyFilter = emptyList<String>()
+
     /** The row last selected while the find field is open; the field may hide it for a while (outline/18 R10). */
     private var findSelection: Pair<OutlineItem, OutlinePath>? = null
 
@@ -503,9 +518,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             override fun getActionUpdateThread() = ActionUpdateThread.BGT
         }
         // outline/32 R1, R2: one menu with headed sections. The comment-only entry shows only while comment-only changes
-        // are marked (outline/11 R8, R9); the relationship kinds only in the refactorings view (relationships/06 R1);
-        // "Hide Reviewed" opens the review state section (outline/12 R12), and the window's folding choice ends the menu
-        // (outline/25 R2).
+        // are marked (outline/11 R8, R9); the relationship kinds only in the refactorings view (relationships/06 R1).
+        // Every entry hides or shows rows, and "Clear Filter" turns them all off again (outline/52 R3, R7).
         // The section's header is the group's first child, so it hides with the group in the container tree.
         kindsAction = object : DefaultActionGroup(RELATIONSHIP_KINDS_SECTION, listOf(Separator(RELATIONSHIP_KINDS_SECTION)) + RelationshipKind.entries.map(::HideKindAction)) {
             override fun update(e: AnActionEvent) {
@@ -520,10 +534,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             isPopup = false
         }
         val filterActions = listOf(Separator(CHANGE_TYPES_SECTION)) + ChangeType.entries.map(::HideAction) +
-            Separator(LABELS_SECTION) + MarkCommentOnlyAction() + MarkRewriteOnlyAction() +
             kindsAction +
-            Separator(REVIEW_STATE_SECTION) + HideReviewedAction() + OnlyReviewLaterAction() + OnlyUnresolvedCommentsAction() + OnlyChangedSinceReviewAction() +
-            Separator(IN_THIS_WINDOW_SECTION) + FoldQuietDeclarationsAction()
+            Separator(REVIEW_STATE_SECTION) + HideReviewedAction() + OnlyUnresolvedCommentsAction() +
+            Separator(SHOW_ONLY_SECTION) + ShowOnly.entries.map(::ShowOnlyAction) +
+            Separator.getInstance() + clearFilterAction
         val filter = object : DefaultActionGroup(FILTER, filterActions) {
             // outline/32 R4: a dot on the icon and a tooltip while anything hides rows.
             override fun update(e: AnActionEvent) {
@@ -541,16 +555,22 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val settingsAction = OpenSmartDiffSettingsAction()
         // outline/41 R18: right after the settings action, in either header.
         val colorsAction = OpenColorSettingsAction()
+        // outline/52 R8: folding hides no row, so it is not in the filter menu.
+        val foldAction = FoldQuietDeclarationsAction()
+        val classicOverflowAction = DefaultActionGroup(MORE, listOf(foldAction)).apply {
+            templatePresentation.icon = AllIcons.Actions.More
+            isPopup = true
+        }
         classicToolbar = ActionManager.getInstance().createActionToolbar(
             "SmartDiffOutline",
-            DefaultActionGroup(viewAction, filter, refresh, legendAction, settingsAction, colorsAction, minimiseAction, hideAction),
+            DefaultActionGroup(viewAction, filter, refresh, legendAction, settingsAction, colorsAction, classicOverflowAction, minimiseAction, hideAction),
             true,
         )
         classicToolbar.targetComponent = this
         overflowAction = DefaultActionGroup(
-            "More",
+            MORE,
             listOf(
-                copySummaryAction, Separator.getInstance(), refresh, settingsAction, colorsAction, showKeyHintsAction, Separator.getInstance(),
+                copySummaryAction, foldAction, Separator.getInstance(), refresh, settingsAction, colorsAction, showKeyHintsAction, Separator.getInstance(),
                 minimiseAction, hideAction,
             ),
         ).apply {
@@ -886,6 +906,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
     /** Shows the review progress and each action's current shortcut, while the outline shows a change (outline/16 R12 to R14). */
     internal fun updateStatusLine() {
+        // outline/52 R11: the header leaves out the progress the status line shows.
+        compactSummary.render()
         val shown = statusLineShown()
         statusLine.isVisible = shown
         if (!shown) {
@@ -896,7 +918,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         if (statusMessage.isRunning) return
         val reviewed = controller.reviewed
         val count = reviewed.markable.count { it in reviewed.reviewed }
-        // outline/26 R28: `K for later` right after the reviewed count, or in its place.
+        // outline/26 R28: `K to review later` right after the reviewed count, or in its place.
         val progress = OutlineModel.reviewParts(
             count, reviewed.markable.size, reviewed.markable.count { it in reviewed.later }, reviewed.markable.count { it in reviewed.changed },
         )
@@ -956,10 +978,26 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getMinimumSize(): Dimension = Dimension(0, preferredSize.height)
     }
 
-    /** The compact header's summary line. Its height follows the panel's width, so a long line wraps (outline/15 R3). */
+    /**
+     * The compact header's summary line. Its height follows the panel's width, so a long line wraps (outline/15 R3). It
+     * shows [headerSummary] of the summary; its tooltip and its accessible name have the whole summary (outline/52 R10).
+     */
     internal inner class SummaryLabel : WrappedLabel() {
         // Nullable: the superclass constructor calls updateUI() before this class's fields are set.
         private var parts: List<SummaryPart>? = null
+
+        init {
+            val mouse = object : MouseAdapter() {
+                override fun mouseClicked(e: MouseEvent) {
+                    if (SwingUtilities.isLeftMouseButton(e) && isOverShowAll(e.point)) controller.clearFilter()
+                }
+                override fun mouseMoved(e: MouseEvent) {
+                    cursor = if (isOverShowAll(e.point)) Cursor.getPredefinedCursor(Cursor.HAND_CURSOR) else null
+                }
+            }
+            addMouseListener(mouse)
+            addMouseMotionListener(mouse)
+        }
 
         override fun outerWidth(): Int = (panelWidth() - compactHeader.insets.left - compactHeader.insets.right).coerceAtLeast(0)
 
@@ -970,10 +1008,26 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         fun render() {
             val parts = parts.orEmpty()
+            val shown = headerSummary(parts, progressInStatusLine = statusLineShown(), progressInToolbar = controller.showsToolbarCount())
+            val full = OutlineModel.summaryText(parts)
             foreground = UIUtil.getContextHelpForeground()
-            text = if (parts.isEmpty()) "" else summaryHtml(parts)
-            getAccessibleContext().accessibleName = OutlineModel.summaryText(parts)
+            text = if (shown.isEmpty()) "" else summaryHtml(shown)
+            toolTipText = full.takeIf { shown != parts }
+            getAccessibleContext().accessibleName = full
         }
+
+        /** Where "Show all" is drawn, or null while the summary has none (outline/52 R1). */
+        internal fun showAllBounds(): Rectangle? {
+            val view = getClientProperty(BasicHTML.propertyKey) as? View ?: return null
+            val start = view.document.getText(0, view.document.length).lastIndexOf(SHOW_ALL)
+            if (start < 0) return null
+            val area = Rectangle(insets.left, insets.top, width - insets.left - insets.right, height - insets.top - insets.bottom)
+            val first = view.modelToView(start, area, Position.Bias.Forward).bounds
+            val last = view.modelToView(start + SHOW_ALL.length - 1, area, Position.Bias.Forward).bounds
+            return first.union(last)
+        }
+
+        private fun isOverShowAll(point: Point): Boolean = showAllBounds()?.contains(point) == true
 
         override fun updateUI() {
             super.updateUI()
@@ -1052,6 +1106,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                     updateLegend()
                     // outline/29 R18, R25: "No unresolved comments" wins while that filter hides something.
                     emptyText = if (controller.hidesWithoutUnresolved) NO_UNRESOLVED_COMMENTS else structureViewEmptyText(state.result, state.hiddenCount)
+                    emptyFilter = if (state.hiddenCount > 0) filterLines() else emptyList()
                     updateEmptyText()
                     tree.toolTipText = structureViewTooltip(state.result)
                     updateRowTooltips()
@@ -1370,7 +1425,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         if (filtered) {
             showRows()
             restoreFindSelection()
-            tree.emptyText.text = emptyText
+            updateEmptyText()
             updateStatusLine()
         }
         findSelection = null
@@ -1389,8 +1444,16 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         updateStatusLine()
     }
 
+    /** The empty outline's text; with rows hidden by the filter, also what the filter hides and a link that clears it (outline/52 R2). */
     private fun updateEmptyText() {
-        tree.emptyText.text = if (findQuery() == null) emptyText else NO_MATCHING_ROWS
+        if (findQuery() != null) {
+            tree.emptyText.text = NO_MATCHING_ROWS
+            return
+        }
+        tree.emptyText.text = emptyText
+        if (emptyFilter.isEmpty()) return
+        emptyFilter.forEach { tree.emptyText.appendLine(it) }
+        tree.emptyText.appendLine(CLEAR_FILTER, SimpleTextAttributes.LINK_PLAIN_ATTRIBUTES) { controller.clearFilter() }
     }
 
     private fun rememberFindSelection() {
@@ -1533,14 +1596,24 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     }
 
     /** Whether a filter of the menu hides rows of this outline (outline/32 R4). */
-    internal fun filterActive(): Boolean {
+    internal fun filterActive(): Boolean = filterLines().isNotEmpty()
+
+    /** What the filter hides or shows only, in short lines in the menu's order (outline/52 R2). */
+    internal fun filterLines(): List<String> {
         val settings = SmartDiffSettings.getInstance()
-        val types = settings.hiddenChangeTypes.any {
-            (it != ChangeType.COMMENT_ONLY || settings.markCommentOnly) && (it != ChangeType.REWRITE_ONLY || settings.markRewriteOnly)
-        }
-        val kinds = settings.outlineView == OutlineView.REFACTORINGS && settings.hiddenRelationshipKinds.isNotEmpty()
-        return types || kinds || settings.hideReviewed || settings.onlyReviewLater ||
-            settings.onlyChangedSinceReview || controller.onlyUnresolvedComments
+        val types = ChangeType.forOutline(settings.markCommentOnly, settings.markRewriteOnly).filter { it in settings.hiddenChangeTypes }
+        val kinds = if (settings.outlineView == OutlineView.REFACTORINGS) settings.hiddenRelationshipKinds else emptySet()
+        // Two names a line: the outline can be narrow, and an empty text does not wrap.
+        fun lines(names: List<String>) = names.chunked(2).map { "Hidden: ${it.joinToString(", ")}" }
+        return lines(types.map { it.text }) + lines(kinds.map(::relationshipKindText)) + listOfNotNull(
+            "Hidden: reviewed changes".takeIf { settings.hideReviewed },
+            "Showing only unresolved comments".takeIf { controller.onlyUnresolvedComments },
+            when (settings.showOnly) {
+                ShowOnly.ALL -> null
+                ShowOnly.REVIEW_LATER -> "Showing only review later"
+                ShowOnly.CHANGED_SINCE_REVIEW -> "Showing only changed since review"
+            },
+        )
     }
 
     /** One entry of the filter menu: checked while changes of [type] are hidden. */
@@ -1555,20 +1628,6 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** The filter menu's "Mark Comment-Only Changes" checkbox, the same setting as on the settings page (outline/11 R2). */
-    private inner class MarkCommentOnlyAction : DumbAwareToggleAction(MARK_COMMENT_ONLY) {
-        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().markCommentOnly
-        override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setMarkCommentOnly(state)
-        override fun getActionUpdateThread() = ActionUpdateThread.EDT
-    }
-
-    /** The filter menu's "Mark Rewrite-Only Changes" checkbox, the same setting as on the settings page (declarations/08 R2). */
-    private inner class MarkRewriteOnlyAction : DumbAwareToggleAction(MARK_REWRITE_ONLY) {
-        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().markRewriteOnly
-        override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setMarkRewriteOnly(state)
-        override fun getActionUpdateThread() = ActionUpdateThread.EDT
-    }
-
     /** The filter menu's "Hide Reviewed" checkbox (outline/12 R12). */
     private inner class HideReviewedAction : DumbAwareToggleAction(HIDE_REVIEWED) {
         override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().hideReviewed
@@ -1576,22 +1635,18 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** The filter menu's "Show Only Review Later" checkbox, after "Hide Reviewed" (outline/26 R24). */
-    private inner class OnlyReviewLaterAction : DumbAwareToggleAction(ONLY_REVIEW_LATER) {
-        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().onlyReviewLater
-        override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setOnlyReviewLater(state)
-        override fun getActionUpdateThread() = ActionUpdateThread.EDT
-    }
-
-    /** The filter menu's "Show Only Changed Since Review" checkbox, after "Show Only Unresolved Comments" (outline/39 R5). */
-    private inner class OnlyChangedSinceReviewAction : DumbAwareToggleAction(ONLY_CHANGED_SINCE_REVIEW) {
-        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().onlyChangedSinceReview
-        override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setOnlyChangedSinceReview(state)
+    /** One of the filter menu's choices of which changes to show by their review state (outline/52 R5). */
+    private inner class ShowOnlyAction(private val only: ShowOnly) : DumbAwareToggleAction(showOnlyText(only)) {
+        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().showOnly == only
+        // Choosing the selected one again keeps it: one of them is always on.
+        override fun setSelected(e: AnActionEvent, state: Boolean) {
+            if (state) controller.setShowOnly(only)
+        }
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
     /**
-     * The filter menu's "Show Only Unresolved Comments" checkbox, after "Show Only Review Later", for this diff window
+     * The filter menu's "Show Only Unresolved Comments" checkbox, after "Hide Reviewed", for this diff window
      * only and shown only while the outline has thread details (outline/29 R15 to R17).
      */
     private inner class OnlyUnresolvedCommentsAction : DumbAwareToggleAction(ONLY_UNRESOLVED_COMMENTS) {
@@ -1604,7 +1659,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** The filter menu's "Fold Minor Declarations in Code" checkbox, for this diff window only (outline/25 R2, R3). */
+    /** The "More" menu's "Fold Minor Declarations in Code" checkbox, for this diff window only (outline/25 R2, R3). */
     private inner class FoldQuietDeclarationsAction : DumbAwareToggleAction(FOLD_QUIET_DECLARATIONS) {
         override fun isSelected(e: AnActionEvent): Boolean = controller.isFoldingQuietDeclarations
         override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setFoldQuietDeclarations(state)
@@ -1805,11 +1860,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val FILTER = "Filter"
         const val FILTER_DESCRIPTION = "Hide types of changes, relationships or reviewed changes from the outline"
         const val FILTER_ACTIVE = "Filter: some changes are hidden"
-        const val CHANGE_TYPES_SECTION = "Change types"
-        const val LABELS_SECTION = "Labels"
-        const val RELATIONSHIP_KINDS_SECTION = "Relationship kinds"
-        const val REVIEW_STATE_SECTION = "Review state"
-        const val IN_THIS_WINDOW_SECTION = "In this window"
+        const val CHANGE_TYPES_SECTION = "Hide Change Types"
+        const val RELATIONSHIP_KINDS_SECTION = "Hide Relationship Kinds"
+        const val REVIEW_STATE_SECTION = "Hide by Review State"
+        const val SHOW_ONLY_SECTION = "Show"
+        const val CLEAR_FILTER = "Clear Filter"
+
+        /** The link after `N hidden` in the header (outline/52 R1). */
+        const val SHOW_ALL = "Show all"
+        const val MORE = "More"
 
         /** The review navigation actions, their group in the context menu, and how long the last message stays (outline/16). */
         const val REVIEW_NAVIGATION_GROUP = "SmartDiff.ReviewNavigation"
@@ -1840,22 +1899,21 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** What the outline says when no shown change is left unreviewed, [hidden] are hidden and [later] are flagged (outline/16 R4, R20; outline/26 R26). */
         fun allReviewedText(hidden: Int, later: Int = 0): String =
             (if (hidden > 0) "All shown changes reviewed ($hidden hidden)" else ALL_REVIEWED) +
-                if (later > 0) ", $later for later" else ""
+                if (later > 0) ", $later to review later" else ""
         const val STATUS_MESSAGE_MILLIS = 3000
 
         /** The link after each thing left in the end-of-review panel (outline/40 R4, R5). */
         const val GO_TO_FIRST = "Go to First"
 
-        /** The filter menu checkbox and settings page label for outline/11 R2. */
-        const val MARK_COMMENT_ONLY = "Mark Comment-Only Changes"
-
-        /** The filter menu checkbox for declarations/08 R2. */
-        const val MARK_REWRITE_ONLY = "Mark Rewrite-Only Changes"
-
         /** The filter menu checkbox for outline/12 R12. */
         const val HIDE_REVIEWED = "Hide Reviewed"
-        const val ONLY_REVIEW_LATER = "Show Only Review Later"
-        const val ONLY_CHANGED_SINCE_REVIEW = "Show Only Changed Since Review"
+
+        /** The text of each choice of the filter menu's "Show" section (outline/52 R5). */
+        fun showOnlyText(only: ShowOnly): String = when (only) {
+            ShowOnly.ALL -> "All Changes"
+            ShowOnly.REVIEW_LATER -> "Review Later Only"
+            ShowOnly.CHANGED_SINCE_REVIEW -> "Changed Since Review Only"
+        }
 
         /** The filter menu checkbox and the empty outline's message for outline/29 R15, R18. */
         const val ONLY_UNRESOLVED_COMMENTS = "Show Only Unresolved Comments"
@@ -1863,13 +1921,33 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val FOLD_QUIET_DECLARATIONS = "Fold Minor Declarations in Code"
 
         /**
+         * The parts of a summary the header shows, as a file row of the trees orders them: the changes since the review,
+         * the counts in reading order, with many minor ones folded, then the rest. It is without the progress the status line or the toolbar already shows (outline/52 R9 to R11).
+         */
+        internal fun headerSummary(parts: List<SummaryPart>, progressInStatusLine: Boolean, progressInToolbar: Boolean): List<SummaryPart> {
+            val ordered = SummaryOrder.order(parts)
+            val rest = ordered.rest.filterNot { part ->
+                if (REVIEWED_PART.matches(part.text)) progressInToolbar || progressInStatusLine
+                else progressInStatusLine && FLAGGED_PART.matches(part.text)
+            }
+            val (since, others) = rest.partition { it.role == SummaryRole.CHANGED_SINCE_REVIEW }
+            return since + ordered.behaviour + ordered.minor + others
+        }
+
+        private val REVIEWED_PART = Regex("""\d+/\d+ reviewed""")
+        private val FLAGGED_PART = Regex("""\d+ (to review later|$CHANGED_SINCE_REVIEW_LABEL)""")
+        private val HIDDEN_PART = Regex("""\d+ hidden""")
+
+        /**
          * [parts] as HTML, each in the color of its label's rows; the rest is secondary. A line breaks
-         * only at a separator, never inside a part (outline/15 R12).
+         * only at a separator, never inside a part (outline/15 R12). `Show all` follows the hidden count (outline/52 R1).
          */
         fun summaryHtml(parts: List<SummaryPart>): String = parts.joinToString(" · ", "<html>", "</html>") { part ->
             val color = summaryColor(part) ?: LabelColors.secondary()
-            "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>${escape(part.text)}</span>"
+            span(color, part.text) + if (HIDDEN_PART.matches(part.text)) " · " + span(LabelColors.readable(JBUI.CurrentTheme.Link.Foreground.ENABLED, UIUtil.getTreeBackground()), SHOW_ALL) else ""
         }
+
+        private fun span(color: Color, text: String): String = "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>${escape(text)}</span>"
 
         const val GO_TO_MOVED_DECLARATION = "Go to Moved Declaration"
         const val GO_TO_EXTRACTED_DECLARATION = "Go to Extracted Declaration"

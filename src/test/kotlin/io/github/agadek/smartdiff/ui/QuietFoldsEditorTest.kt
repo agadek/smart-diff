@@ -9,7 +9,6 @@ import com.intellij.diff.requests.SimpleDiffRequest
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.DefaultActionGroup
-import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.actionSystem.ToggleAction
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
@@ -89,18 +88,11 @@ class QuietFoldsEditorTest : BasePlatformTestCase() {
     fun `test outline 25 R2 R3 the menu entry switches this window only`() {
         // outline/25-fold-quiet-declarations R2, R3, R15
         val shown = open(history()).awaitResult()
-        val filter = shown.outline.panel.classicToolbar.actionGroup.getChildren(null)
-            .single { it.templatePresentation.text == OutlinePanel.FILTER } as DefaultActionGroup
-        val entries = filter.getChildren(null)
-        val entry = entries.last() as ToggleAction
-        assertEquals(OutlinePanel.FOLD_QUIET_DECLARATIONS, entry.templatePresentation.text)
-        assertTrue("after a separator", entries[entries.size - 2] is Separator)
-        // outline/39 R5: "Show Only Changed Since Review" follows "Show Only Unresolved Comments".
-        assertEquals(OutlinePanel.ONLY_CHANGED_SINCE_REVIEW, entries[entries.size - 3].templatePresentation.text)
-        // outline/29 R15: "Show Only Unresolved Comments" follows "Show Only Review Later".
-        assertEquals(OutlinePanel.ONLY_UNRESOLVED_COMMENTS, entries[entries.size - 4].templatePresentation.text)
-        assertEquals(OutlinePanel.ONLY_REVIEW_LATER, entries[entries.size - 5].templatePresentation.text)
-        assertEquals(OutlinePanel.HIDE_REVIEWED, entries[entries.size - 6].templatePresentation.text)
+        // outline/52 R8: in the "More" menu of either header.
+        val entry = listOf(shown.outline.panel.classicToolbar, shown.outline.panel.compactToolbar).map { toolbar ->
+            val more = toolbar.actionGroup.getChildren(null).single { it.templatePresentation.text == OutlinePanel.MORE } as DefaultActionGroup
+            more.getChildren(null).single { it.templatePresentation.text == OutlinePanel.FOLD_QUIET_DECLARATIONS }
+        }.distinct().single() as ToggleAction
         assertTrue(entry.isSelected(TestActionEvent.createTestEvent(entry)))
 
         entry.setSelected(TestActionEvent.createTestEvent(entry), false)

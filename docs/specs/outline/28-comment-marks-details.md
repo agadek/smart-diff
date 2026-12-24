@@ -24,7 +24,7 @@ Without a model on either editor nothing is drawn and the actions are hidden, so
 
 ### 4. Status line (R8)
 
-The review navigation status line ([outline/16 details](16-review-navigation-details.md#status-line-r12-r13)) adds `Comments on N lines` after the reviewed count, and after the `K for later` part of [outline/26](26-review-buttons.md) R28 when that part is shown, and `, M outside the outline` when M > 0, separated as its other parts are. While the review navigation setting is off the status line is hidden, so R8 then shows nothing.
+The review navigation status line ([outline/16 details](16-review-navigation-details.md#status-line-r12-r13)) adds `Comments on N lines` after the reviewed count, and after the `K to review later` part of [outline/26](26-review-buttons.md) R28 when that part is shown, and `, M outside the outline` when M > 0, separated as its other parts are. While the review navigation setting is off the status line is hidden, so R8 then shows nothing.
 
 ### 5. Actions (R9 to R15)
 

@@ -19,6 +19,7 @@ import com.intellij.openapi.editor.event.CaretListener
 import com.intellij.openapi.editor.event.EditorMouseEvent
 import com.intellij.openapi.editor.event.EditorMouseEventArea
 import com.intellij.openapi.editor.event.EditorMouseMotionListener
+import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.IconLoader
 import java.util.IdentityHashMap
@@ -301,12 +302,15 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         SideTitles.tag(super.createTitles(), SideTitles.leftIsEarlier(myRequest.change(), project))
 
     /**
-     * The toolbar's count: while the outline lists changes and the setting is on, the outline's changes and reviewed
-     * ones, with the line blocks in grey after them; otherwise the native `N differences` (outline/46 R2, R4).
+     * The toolbar's count: while the outline has changes and the setting is on, the outline's changes and reviewed
+     * ones; otherwise the native `N differences` (outline/46 R2, R4).
      */
     override fun getStatusTextMessage(): String? {
-        val count = OutlineController.of(this)?.toolbarCount() ?: return super.getStatusTextMessage()
-        return count.label(diffChanges.count { !it.isSkipped })
+        val count = OutlineController.of(this)?.toolbarCount()
+        statusPanel.toolTipText = count?.let {
+            ToolbarCount.tooltip(KeymapUtil.getFirstKeyboardShortcutText("SmartDiff.NextChange"), KeymapUtil.getFirstKeyboardShortcutText("SmartDiff.PreviousChange"))
+        }
+        return count?.text ?: super.getStatusTextMessage()
     }
 
     /** Updates the toolbar's count after the outline or its reviewed marks changed (outline/46 R3). */
@@ -314,6 +318,9 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
 
     /** The toolbar's count as it reads now, for tests. */
     internal fun statusText(): String? = getStatusTextMessage()
+
+    /** The tooltip of the toolbar's count, for tests. */
+    internal fun statusTooltip(): String? = statusPanel.toolTipText
 
     /**
      * Whether the viewer highlights words or characters; any other policy is left as the native viewer shows it

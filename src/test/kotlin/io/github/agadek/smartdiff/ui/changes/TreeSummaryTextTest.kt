@@ -39,8 +39,8 @@ class TreeSummaryTextTest {
     fun `test changes-tree 01 R18 parts without a label keep their place at the end`() {
         // changes-tree/01-changes-tree-summary R18
         assertEquals(
-            listOf(SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 added", Tag.ADDED), SummaryPart("+3 minor"), SummaryPart("1 hidden"), SummaryPart("1 for later")),
-            TreeSummaryText.parts("2 changed · 1 added · 1 moved · 1 formatting-only · 1 comment-only · 1 hidden · 1/2 reviewed · 1 for later"),
+            listOf(SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 added", Tag.ADDED), SummaryPart("+3 minor"), SummaryPart("1 hidden"), SummaryPart("1 to review later")),
+            TreeSummaryText.parts("2 changed · 1 added · 1 moved · 1 formatting-only · 1 comment-only · 1 hidden · 1/2 reviewed · 1 to review later"),
         )
         assertEquals(listOf(SummaryPart("not analyzed: too large")), TreeSummaryText.parts("not analyzed: too large"))
         assertEquals(listOf(SummaryPart("generated")), TreeSummaryText.parts("generated"))
@@ -71,13 +71,13 @@ class TreeSummaryTextTest {
     fun `test changes-tree 09 R22 changed since review comes before the counts`() {
         // changes-tree/09-review-progress R22
         assertEquals(
-            listOf(SummaryPart("1 changed since review", role = SummaryRole.CHANGED_SINCE_REVIEW), SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 for later")),
-            TreeSummaryText.parts("2 changed · 1/4 reviewed · 1 for later · 1 changed since review"),
+            listOf(SummaryPart("1 changed since review", role = SummaryRole.CHANGED_SINCE_REVIEW), SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 to review later")),
+            TreeSummaryText.parts("2 changed · 1/4 reviewed · 1 to review later · 1 changed since review"),
         )
         assertEquals(
             "R21: the tooltip has the row's order and ends with the reviewed part",
-            "1 changed since review · 2 changed · 1 for later · 1/4 reviewed",
-            TreeSummaryText.tooltip("2 changed · 1/4 reviewed · 1 for later · 1 changed since review", null),
+            "1 changed since review · 2 changed · 1 to review later · 1/4 reviewed",
+            TreeSummaryText.tooltip("2 changed · 1/4 reviewed · 1 to review later · 1 changed since review", null),
         )
     }
 }

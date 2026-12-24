@@ -375,11 +375,42 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     /** Whether the outline shows only changes flagged for later; a display setting (outline/26 R24). */
     var onlyReviewLater: Boolean
         get() = current.onlyReviewLater
-        set(value) = update { onlyReviewLater = value }
+        set(value) = update {
+            onlyReviewLater = value
+            if (value) onlyChangedSinceReview = false
+        }
 
+    /** Whether the outline shows only changes that changed since they were reviewed; a display setting (outline/39 R5). */
     var onlyChangedSinceReview: Boolean
         get() = current.onlyChangedSinceReview
-        set(value) = update { onlyChangedSinceReview = value }
+        set(value) = update {
+            onlyChangedSinceReview = value
+            if (value) onlyReviewLater = false
+        }
+
+    /**
+     * Which changes the outline shows by their review state: one choice, kept in the two stored values above, of which
+     * at most one is true (outline/52 R5, R6).
+     */
+    var showOnly: ShowOnly
+        get() = when {
+            current.onlyReviewLater -> ShowOnly.REVIEW_LATER
+            current.onlyChangedSinceReview -> ShowOnly.CHANGED_SINCE_REVIEW
+            else -> ShowOnly.ALL
+        }
+        set(value) = update {
+            onlyReviewLater = value == ShowOnly.REVIEW_LATER
+            onlyChangedSinceReview = value == ShowOnly.CHANGED_SINCE_REVIEW
+        }
+
+    /** Turns off every stored filter of the outline at once (outline/52 R3). */
+    fun clearFilter() = update {
+        hiddenChangeTypes = ""
+        hiddenRelationshipKinds = ""
+        hideReviewed = false
+        onlyReviewLater = false
+        onlyChangedSinceReview = false
+    }
 
     /** Whether outline rows show the review buttons under the pointer; a display setting (outline/26 R1, R15). */
     var showReviewButtons: Boolean
@@ -586,9 +617,15 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
     /**
      * Moves the Changes tree's former separate filter into the shared one: the outline's stored filter wins, and the
-     * tree's is used only when the outline's is empty (changes-tree/04 R21).
+     * tree's is used only when the outline's is empty (changes-tree/04 R21). "Show Only Review Later" and "Show Only
+     * Changed Since Review", which could both be on, now exclude each other, so both together show every change again
+     * (outline/52 R6).
      */
     private fun migrated(state: SettingsState): SettingsState {
+        if (state.onlyReviewLater && state.onlyChangedSinceReview) {
+            state.onlyReviewLater = false
+            state.onlyChangedSinceReview = false
+        }
         val legacy = state.hiddenChangesTreeChangeTypes
         if (legacy.isBlank()) return state
         if (state.hiddenChangeTypes.isBlank()) state.hiddenChangeTypes = legacy

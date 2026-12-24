@@ -103,6 +103,7 @@ import java.awt.Rectangle
 import java.awt.event.ActionEvent
 import java.awt.event.FocusEvent
 import java.awt.event.KeyEvent
+import java.awt.event.MouseEvent
 import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -447,7 +448,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         outline.setHidden(ChangeType.CHANGED, true)
         assertEquals(emptyList<String>(), rows(outline))
-        assertEquals("All changes are hidden by the filter", outline.panel.tree.emptyText.text)
+        // outline/52 R2: the empty outline names what the filter hides and offers to clear it.
+        assertEquals(listOf("All changes are hidden by the filter", "Hidden: Changed, Added", OutlinePanel.CLEAR_FILTER), emptyLines(outline))
 
         // Another diff starts with the same filter.
         assertEquals(emptyList<String>(), rows(open(history(KOTLIN_OLD, KOTLIN_NEW, "Greeter.kt")).awaitResult()))
@@ -465,9 +467,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(listOf("class Notes", "  method a()  changed", "  method b()  changed"), rows(outline))
         val selected = selectItem(outline) { it.title == "method b()" }
 
-        outline.setMarkCommentOnly(true)
+        settings.markCommentOnly = true
+        publishSettingsChanged()
 
-        assertTrue("the same setting as the settings page", settings.markCommentOnly)
         assertEquals(listOf("class Notes", "  method a()  comment-only", "  method b()  changed"), rows(outline))
         assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
         assertEquals("1 changed · 1 comment-only", outline.panel.summary.text)
@@ -476,7 +478,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHidden(ChangeType.COMMENT_ONLY, true)
         assertEquals(listOf("class Notes", "  method b()  changed"), rows(outline))
 
-        outline.setMarkCommentOnly(false)
+        settings.markCommentOnly = false
+        publishSettingsChanged()
         assertEquals(listOf("class Notes", "  method a()  changed", "  method b()  changed"), rows(outline))
         assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
     }
@@ -624,24 +627,30 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             awaitChanges(viewer) { it.size == 2 }
             val changes = outline.reviewed.markable.size
             assertTrue("the outline lists changes", changes > 0)
-            val grey = ColorUtil.toHtmlColor(UIUtil.getContextHelpForeground())
-            assertEquals(
-                "R2: the outline's changes, then the line blocks in grey",
-                "<html>${ToolbarCount.plural(changes, "change")} · <font color=\"$grey\">2 line blocks</font></html>",
-                viewer.statusText(),
-            )
+            assertEquals("R2: the outline's changes alone", ToolbarCount.plural(changes, "change"), viewer.statusText())
+            assertTrue("R7: ${viewer.statusTooltip()}", viewer.statusTooltip()!!.contains("the toolbar's arrows step through the differences in the text"))
 
             outline.panel.selectRow(outline.panel.changeRows().first { it.isChange }.item)
             outline.markSelected(true)
             val reviewed = outline.reviewed.markable.count { it in outline.reviewed.reviewed }
             assertTrue("a change is marked", reviewed > 0)
             assertTrue("R3: marking a change updates the count", viewer.statusText()!!.contains("$reviewed/$changes reviewed"))
+            // outline/52 R11: the header does not repeat the progress the toolbar shows.
+            assertTrue(outline.panel.summary.text, outline.panel.summary.text.contains("$reviewed/$changes reviewed"))
+            assertFalse(outline.panel.compactSummary.text, outline.panel.compactSummary.text.contains("reviewed"))
+
+            ChangeType.entries.forEach { outline.setHidden(it, true) }
+            assertEquals("every row is hidden", emptyList<String>(), rows(outline))
+            assertTrue("R2: a filter that hides every row keeps the count", viewer.statusText()!!.startsWith(ToolbarCount.plural(changes, "change")))
+            outline.clearFilter()
 
             settings.outlineCountInToolbar = false
             ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
             assertTrue("R4: with the setting off the toolbar counts the differences", viewer.statusText()!!.contains("2"))
             assertFalse("R4: with the setting off it does not count the outline's changes", viewer.statusText()!!.contains("change"))
+            assertNull("R7: the native count has no tooltip of ours", viewer.statusTooltip())
         } finally {
+            settings.clearFilter()
             settings.outlineCountInToolbar = true
             diffSettings.diffToolsOrder = savedOrder
         }
@@ -1286,16 +1295,20 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val overflow = panel.overflowAction.childActionsOrStubs.toList()
         // changes-tree/10 R3 adds Copy Structural Summary before the existing actions.
         assertEquals(
-            // outline/35 R4 adds Show Key Hints after the settings button, outline/41 R18 Change Colors… right after it.
-            listOf("Copy Structural Summary", null, "Refresh", "SMART Diff Settings", "Change Colors…", "Show Key Hints", null, "Minimize", "Hide"),
+            // outline/35 R4 adds Show Key Hints after the settings button, outline/41 R18 Change Colors… right after it,
+            // outline/52 R8 the folding choice before the separator.
+            listOf("Copy Structural Summary", OutlinePanel.FOLD_QUIET_DECLARATIONS, null, "Refresh", "SMART Diff Settings", "Change Colors…", "Show Key Hints", null, "Minimize", "Hide"),
             overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } },
         )
-        assertTrue(overflow[1] is Separator)
-        assertTrue(overflow[6] is Separator)
-        assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[3] as OpenSmartDiffSettingsAction).templatePresentation.icon)
+        assertTrue(overflow[2] is Separator)
+        assertTrue(overflow[7] is Separator)
+        assertEquals("outline/10 R10: the settings button follows Refresh", AllIcons.General.GearPlain, (overflow[4] as OpenSmartDiffSettingsAction).templatePresentation.icon)
+        val classic = actionsOf(panel.classicToolbar).flatMap { action ->
+            if (action.templatePresentation.text == OutlinePanel.MORE) (action as DefaultActionGroup).childActionsOrStubs.toList() else listOf(action)
+        }
         assertTrue(
             "every classic action is reachable, as the same instance",
-            (buttons.dropLast(1) + overflow.filter { it !is Separator }).toSet().containsAll(actionsOf(panel.classicToolbar).toSet()),
+            (buttons.dropLast(1) + overflow.filter { it !is Separator }).toSet().containsAll(classic.toSet()),
         )
 
         assertTrue("the dropdown is on the first row", SwingUtilities.isDescendingFrom(panel.engines, panel.compactToolbar.component.parent))
@@ -1339,7 +1352,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue("the tree starts below the header", panel.compactHeader.height >= panel.compactSummary.y + panel.compactSummary.height)
 
         // R12: at every width a part's first and last characters are on the same line.
-        val parts = (outline.state as OutlineState.Shown).summaryParts.map { it.text }
+        val parts = listOf("1 changed", "1 added", "1 removed", "+2 minor")
         val lineCounts = mutableSetOf<Int>()
         for (width in panel.minimumSize.width..700 step 5) {
             panel.setSize(width, 600)
@@ -1367,7 +1380,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         layOut(panel)
 
         val html = panel.compactSummary.text
-        assertEquals(text, html.replace(Regex("<[^>]*>"), ""))
+        assertEquals("outline/52 R9: the minor counts are folded", "1 changed · 1 added · 1 removed · +2 minor", html.replace(Regex("<[^>]*>"), ""))
+        assertEquals("outline/52 R10: the tooltip has them all", text, panel.compactSummary.toolTipText)
         assertFalse("no ellipsis", html.contains("…") || html.contains("..."))
         assertEquals("the accessible name is the plain text", text, panel.compactSummary.accessibleContext.accessibleName)
 
@@ -1386,8 +1400,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                 span(LabelColors.kind(ChangeKind.CHANGED), "1 changed"),
                 span(LabelColors.kind(ChangeKind.ADDED), "1 added"),
                 span(LabelColors.kind(ChangeKind.REMOVED), "1 removed"),
-                span(LabelColors.kind(ChangeKind.MOVED), "1 moved"),
-                span(LabelColors.kind(ChangeKind.FORMATTING_ONLY), "1 formatting-only"),
+                span(LabelColors.secondary(), "+2 minor"),
             ).joinToString(" · ", "<html>", "</html>"),
             panel.compactSummary.text,
         )
@@ -1446,7 +1459,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse(panel.compactHeader.isVisible)
 
         assertEquals(
-            listOf("Outline View", "Filter", "Refresh", "SMART Diff Settings", "Change Colors…", "Minimize", "Hide"),
+            listOf("Outline View", "Filter", "Refresh", "SMART Diff Settings", "Change Colors…", OutlinePanel.MORE, "Minimize", "Hide"),
             actionsOf(panel.classicToolbar).filter { it !== panel.legendAction || isShown(it) }.map { it.templatePresentation.text },
         )
         assertEquals("1 changed · 1 added", panel.summary.text)
@@ -3249,7 +3262,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(filter.isPopup)
         val headers = filter.getChildren(null).filterIsInstance<Separator>().map { it.text }
         assertEquals(
-            listOf(OutlinePanel.CHANGE_TYPES_SECTION, OutlinePanel.LABELS_SECTION, OutlinePanel.REVIEW_STATE_SECTION, OutlinePanel.IN_THIS_WINDOW_SECTION),
+            listOf(OutlinePanel.CHANGE_TYPES_SECTION, OutlinePanel.REVIEW_STATE_SECTION, OutlinePanel.SHOW_ONLY_SECTION, null),
             headers,
         )
         val entries = filter.getChildren(null).toList()
@@ -3257,7 +3270,75 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertFalse(outline.panel.kindsAction.isPopup)
         assertEquals(OutlinePanel.RELATIONSHIP_KINDS_SECTION, (outline.panel.kindsAction.getChildren(null).first() as Separator).text)
         assertEquals(ChangeType.entries.map { it.text }, entries.drop(1).take(ChangeType.entries.size).map { it.templatePresentation.text })
+        // outline/52 R3, R5, R7: the menu only filters, and ends with Clear Filter.
+        assertEquals(
+            listOf(OutlinePanel.HIDE_REVIEWED, OutlinePanel.ONLY_UNRESOLVED_COMMENTS, OutlinePanel.SHOW_ONLY_SECTION, "All Changes", "Review Later Only", "Changed Since Review Only", null, OutlinePanel.CLEAR_FILTER),
+            entries.takeLast(8).map { if (it is Separator) it.text else it.templatePresentation.text },
+        )
+        // outline/52 R8
+        val more = outline.panel.overflowAction.getChildren(null).map { it.templatePresentation.text }
+        assertEquals("folding follows Copy Structural Summary", OutlinePanel.FOLD_QUIET_DECLARATIONS, more[1])
         assertNull("no separate kinds button", toolbarActions(outline.panel).firstOrNull { it === outline.panel.kindsAction })
+    }
+
+    fun `test outline 52 R1 R3 Show all and Clear Filter turn every filter off`() {
+        // outline/52-clear-outline-filters R1, R3
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val panel = outline.panel
+        val result = (outline.state as OutlineState.Shown).result
+        val clear = panel.clearFilterAction
+        fun enabled(): Boolean = TestActionEvent.createTestEvent(clear).also(clear::update).presentation.isEnabled
+        panel.setSize(600, 600)
+        layOut(panel)
+        assertNull("nothing is hidden", panel.compactSummary.showAllBounds())
+        assertFalse(enabled())
+
+        settings.hiddenRelationshipKinds = setOf(RelationshipKind.RENAME)
+        settings.hideReviewed = true
+        outline.setHidden(ChangeType.ADDED, true)
+        layOut(panel)
+        assertEquals("1 changed · 1 added · 1 hidden · Show all", panel.compactSummary.text.replace(Regex("<[^>]*>"), ""))
+        assertTrue(enabled())
+        val link = panel.compactSummary.showAllBounds()!!
+        fun click(x: Int, y: Int) = panel.compactSummary.dispatchEvent(
+            MouseEvent(panel.compactSummary, MouseEvent.MOUSE_CLICKED, 0L, 0, x, y, 1, false, MouseEvent.BUTTON1),
+        )
+        click(link.x / 2, link.y + link.height / 2)
+        assertTrue("a click beside the link does nothing", panel.filterActive())
+        click(link.x + link.width / 2, link.y + link.height / 2)
+
+        assertFalse(panel.filterActive())
+        assertEquals(emptySet<ChangeType>(), settings.hiddenChangeTypes)
+        assertEquals(emptySet<RelationshipKind>(), settings.hiddenRelationshipKinds)
+        assertFalse(settings.hideReviewed)
+        assertEquals(listOf("class Greeter", "  method hello()  changed", "  method bye()  added"), rows(outline))
+        assertSame("no new comparison", result, (outline.state as OutlineState.Shown).result)
+
+        settings.showOnly = ShowOnly.REVIEW_LATER
+        publishSettingsChanged()
+        assertEquals(listOf("All changes are hidden by the filter", "Showing only review later", OutlinePanel.CLEAR_FILTER), emptyLines(outline))
+        clear.actionPerformed(TestActionEvent.createTestEvent(clear))
+        assertEquals(ShowOnly.ALL, settings.showOnly)
+        assertEquals(3, rows(outline).size)
+    }
+
+    fun `test outline 52 R5 the Show choices exclude each other`() {
+        // outline/52-clear-outline-filters R5
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val filter = findAction(outline.panel, OutlinePanel.FILTER) as DefaultActionGroup
+        val choices = ShowOnly.entries.map { only -> filter.getChildren(null).single { it.templatePresentation.text == OutlinePanel.showOnlyText(only) } as ToggleAction }
+        fun selected() = choices.map { it.isSelected(TestActionEvent.createTestEvent(it)) }
+        fun choose(index: Int, state: Boolean = true) = choices[index].setSelected(TestActionEvent.createTestEvent(choices[index]), state)
+        assertEquals(listOf(true, false, false), selected())
+        choose(1)
+        assertEquals(listOf(false, true, false), selected())
+        choose(2)
+        assertEquals(listOf(false, false, true), selected())
+        choose(2, state = false)
+        assertEquals("choosing it again keeps it", listOf(false, false, true), selected())
+        choose(0)
+        assertEquals(listOf(true, false, false), selected())
+        assertEquals(3, rows(outline).size)
     }
 
     fun `test outline 32 R4 the filter button shows a dot while a filter hides rows`() {
@@ -3776,14 +3857,14 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("method documented()  changed", rows(outline).single())
 
         val filter = findAction(outline.panel, OutlinePanel.FILTER) as DefaultActionGroup
-        val mark = filter.getChildren(null).single { it.templatePresentation.text == OutlinePanel.MARK_COMMENT_ONLY }
         val commentOnly = filter.getChildren(null).single { it.templatePresentation.text == ChangeType.COMMENT_ONLY.text }
         val offEvent = TestActionEvent.createTestEvent(commentOnly)
         commentOnly.update(offEvent)
         assertFalse("the filter has no comment-only entry while the option is off", offEvent.presentation.isVisible)
 
         select(outline, "method documented()  changed")
-        (mark as ToggleAction).setSelected(TestActionEvent.createTestEvent(mark), true)
+        settings.markCommentOnly = true
+        publishSettingsChanged()
 
         assertEquals("method documented()  comment-only", rows(outline).single())
         assertEquals("1 comment-only", outline.panel.summary.text)
@@ -3793,7 +3874,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         commentOnly.update(onEvent)
         assertTrue("the filter gains the entry while the option is on", onEvent.presentation.isVisible)
 
-        (mark as ToggleAction).setSelected(TestActionEvent.createTestEvent(mark), false)
+        settings.markCommentOnly = false
+        publishSettingsChanged()
         assertEquals("method documented()  changed", rows(outline).single())
         assertEquals(calls, engine.calls)
     }
@@ -3954,14 +4036,15 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(isOffered(OutlinePanel.REMOVE_REVIEW_LATER_ACTION, context))
         panel.stopStatusMessage()
         panel.updateStatusLine()
-        assertTrue("with nothing reviewed it starts the line: ${panel.statusLine.text}", panel.statusLine.text.startsWith("<html>1 for later"))
+        assertTrue("with nothing reviewed it starts the line: ${panel.statusLine.text}", panel.statusLine.text.startsWith("<html>1 to review later"))
 
         select(outline, "method bye()  added")
         perform(panel.markReviewedAction)
         panel.stopStatusMessage()
         panel.updateStatusLine()
-        assertTrue("it follows the reviewed count: ${panel.statusLine.text}", panel.statusLine.text.startsWith("<html>1/2 reviewed · 1 for later"))
-        assertTrue(panel.summary.text, panel.summary.text.contains("1/2 reviewed · 1 for later"))
+        assertTrue("it follows the reviewed count: ${panel.statusLine.text}", panel.statusLine.text.startsWith("<html>1/2 reviewed · 1 to review later"))
+        assertTrue(panel.summary.text, panel.summary.text.contains("1/2 reviewed · 1 to review later"))
+        assertFalse("outline/52 R11: the header leaves them to the status line", panel.compactSummary.text.contains("review"))
 
         select(outline, "method hello()  changed, review later")
         perform(OutlinePanel.REMOVE_REVIEW_LATER_ACTION, outline)
@@ -4129,10 +4212,10 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(listOf(ReviewedMark.CHANGED, ReviewedMark.REVIEWED), ReviewedMarks.getInstance(project).marksFor(key).map { it.state }.sorted())
 
         // R5: only the changed-since-review change is shown, and the filter icon has its dot.
-        outline.setOnlyChangedSinceReview(true)
+        outline.setShowOnly(ShowOnly.CHANGED_SINCE_REVIEW)
         assertEquals(listOf("class Edit", "  method a()  changed, changed since review"), rows(outline))
         assertTrue(outline.panel.filterActive())
-        outline.setOnlyChangedSinceReview(false)
+        outline.setShowOnly(ShowOnly.ALL)
 
         // R7: Mark Reviewed and Next stops at it; marking it ends the state (R2).
         select(outline, "class Edit")
@@ -4879,6 +4962,10 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     )
 
     /** The outline's rows as shown, indented by depth, with every row expanded. */
+    /** The lines of the empty outline's text. */
+    private fun emptyLines(outline: OutlineController): List<String> =
+        outline.panel.tree.emptyText.wrappedFragmentsIterable.map { (it as SimpleColoredComponent).getCharSequence(false).toString() }
+
     private fun rows(outline: OutlineController): List<String> {
         val rows = mutableListOf<String>()
         fun visit(node: DefaultMutableTreeNode, depth: Int) {
@@ -5284,16 +5371,15 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(listOf("class Constants", "  method hex()  changed", "  method b()  changed"), rows(outline))
 
         val filter = findAction(outline.panel, OutlinePanel.FILTER) as DefaultActionGroup
-        val mark = filter.getChildren(null).single { it.templatePresentation.text == OutlinePanel.MARK_REWRITE_ONLY }
         val rewriteOnly = filter.getChildren(null).single { it.templatePresentation.text == ChangeType.REWRITE_ONLY.text }
         val offEvent = TestActionEvent.createTestEvent(rewriteOnly)
         rewriteOnly.update(offEvent)
         assertFalse("the filter has no rewrite-only entry while the option is off", offEvent.presentation.isVisible)
 
         select(outline, "method hex()  changed")
-        (mark as ToggleAction).setSelected(TestActionEvent.createTestEvent(mark), true)
+        settings.markRewriteOnly = true
+        publishSettingsChanged()
 
-        assertTrue("the same setting as the settings page", settings.markRewriteOnly)
         assertEquals(listOf("class Constants", "  method hex()  rewrite-only", "  method b()  changed"), rows(outline))
         assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
         assertEquals("1 changed · 1 rewrite-only", outline.panel.summary.text)
@@ -5312,7 +5398,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHidden(ChangeType.REWRITE_ONLY, true)
         assertEquals(listOf("class Constants", "  method b()  changed"), rows(outline))
 
-        (mark as ToggleAction).setSelected(TestActionEvent.createTestEvent(mark), false)
+        settings.markRewriteOnly = false
+        publishSettingsChanged()
         assertEquals("a hidden rewrite-only type hides nothing while the option is off",
             listOf("class Constants", "  method hex()  changed", "  method b()  changed"), rows(outline))
         assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)

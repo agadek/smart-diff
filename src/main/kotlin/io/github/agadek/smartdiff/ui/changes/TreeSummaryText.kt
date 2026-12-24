@@ -3,6 +3,7 @@ package io.github.agadek.smartdiff.ui.changes
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNodeRenderer
 import com.intellij.ui.SimpleTextAttributes
 import io.github.agadek.smartdiff.ui.CHANGED_SINCE_REVIEW_LABEL
+import io.github.agadek.smartdiff.ui.SummaryOrder
 import io.github.agadek.smartdiff.ui.SummaryPart
 import io.github.agadek.smartdiff.ui.SummaryRole
 import io.github.agadek.smartdiff.ui.Tag
@@ -13,29 +14,13 @@ import io.github.agadek.smartdiff.ui.summaryColor
 /**
  * How a file row of the Changes tree and the review trees draws its summary (changes-tree/01 R15 to R18): the changes
  * since review first (changes-tree/09 R22), then the counts of behaviour changes in their labels' colours, then the minor
- * counts in theirs (outline/51 R1, R3), folded into one grey `+N minor` count when the summary has more than [FOLD_AFTER]
- * counts, then the rest, such as `2 hidden`, as they were. The reviewed part, such as `1/2 reviewed`, is drawn as an icon before the file name
+ * counts in theirs (outline/51 R1, R3), folded into one grey `+N minor` count when the summary has more than
+ * [SummaryOrder.FOLD_AFTER] counts, then the rest, such as `2 hidden`, as they were. The reviewed part, such as `1/2 reviewed`, is drawn as an icon before the file name
  * instead (changes-tree/09 R1, R2). The summary text itself, which the tooltip and the tests read, stays as it is.
  */
 internal object TreeSummaryText {
 
-    /** The most counts a summary shows before its minor counts fold into one (R16). */
-    const val FOLD_AFTER = 4
-
     private const val SEPARATOR = " · "
-
-    /** The labels of behaviour changes, in the order they are shown (R15). */
-    private val BEHAVIOUR: List<String> = listOf(
-        Tag.CHANGED.text, Tag.ADDED.text, Tag.REMOVED.text, Tag.RENAME_CANDIDATE.text, Tag.UNCERTAIN.text, Tag.UNANALYZED.text,
-    )
-
-    /** The labels of minor changes, in the order they are shown (R15). */
-    private val MINOR: List<String> = listOf(
-        "extracted", "inlined", Tag.MOVED.text, Tag.RENAMED.text, Tag.USAGES_RENAMED.text, Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text,
-        Tag.REWRITE_ONLY.text,
-    )
-
-    private val COUNT = Regex("""(\d+) (.+)""")
 
     /** The part [ReviewProgressIcon] stands for on the row (changes-tree/09 R1, R2). */
     private val REVIEWED = Regex("""\d+/\d+ reviewed|all reviewed""")
@@ -46,22 +31,13 @@ internal object TreeSummaryText {
      */
     fun parts(summary: String, fold: Boolean = true): List<SummaryPart> {
         val (since, all) = summary.split(SEPARATOR).filterNot(REVIEWED::matches).partition { it.endsWith(" $CHANGED_SINCE_REVIEW_LABEL") }
-        val counts = all.mapNotNull { part -> COUNT.matchEntire(part)?.let { Triple(part, it.groupValues[2], it.groupValues[1].toInt()) } }
-        val behaviour = counts.filter { it.second in BEHAVIOUR }.sortedBy { BEHAVIOUR.indexOf(it.second) }
-        val minor = counts.filter { it.second in MINOR }.sortedBy { MINOR.indexOf(it.second) }
-        if (behaviour.isEmpty() && minor.isEmpty()) return (since + all).map(::plain)
-        val ordered = since.map(::plain) + behaviour.map { (text, label, _) -> SummaryPart(text, Tag.entries.firstOrNull { it.text == label }) } +
-            if (fold && behaviour.size + minor.size > FOLD_AFTER && minor.isNotEmpty()) {
-                listOf(SummaryPart("+${minor.sumOf { it.third }} minor"))
-            } else {
-                minor.map { (text, label, _) -> SummaryPart(text, Tag.entries.firstOrNull { it.text == label }, SummaryRole.of(text)) }
-            }
-        val labelled = (behaviour + minor).mapTo(HashSet()) { it.first }
-        return ordered + all.filter { it !in labelled }.map(::plain)
+        val ordered = SummaryOrder.order(all.map(::part), fold)
+        return since.map(::part) + ordered.behaviour + ordered.minor + ordered.rest
     }
 
-    /** A part with no change label, such as `1 hidden` or `1 changed since review` (outline/51 R7). */
-    private fun plain(text: String): SummaryPart = SummaryPart(text, role = SummaryRole.of(text))
+    /** [text] with the change label it counts, if any, or the role of a count such as `1 changed since review` (outline/51 R7). */
+    private fun part(text: String): SummaryPart =
+        SummaryPart(text, Tag.entries.firstOrNull { text.substringBefore(' ').toIntOrNull() != null && it.text == text.substringAfter(' ') }, SummaryRole.of(text))
 
     /**
      * The row's tooltip: [tooltip], then the full summary when its minor counts are folded (R17) or its reviewed part is
