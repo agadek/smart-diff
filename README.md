@@ -100,7 +100,7 @@ code generators. Each file also shows its review progress, a small ring before i
 the outline.
 
 In the Git log, a commit whose every change is a move, rename, reformat or rewrite starts its details with a
-`Refactoring only` row, so it can be skipped or read last. *Copy Structural Summary* copies the selected files'
+`Refactoring only` row, so it can be skipped or read last, and the log's *SMART Diff* column tags it in the list. *Copy Structural Summary* copies the selected files'
 summaries as Markdown for a pull request description, and *Insert Refactorings*, in the commit message toolbar, adds
 one line per rename, move, extraction and inlining to the commit message.
 

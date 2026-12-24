@@ -53,6 +53,8 @@ dependencies {
         bundledPlugin("org.jetbrains.plugins.github")
         bundledPlugin("org.jetbrains.plugins.gitlab")
         bundledModule("intellij.platform.collaborationTools")
+        // The Git log's table, for its SMART Diff column (changes-tree/14); at run time it comes with Git4Idea.
+        bundledModule("intellij.platform.vcs.log.impl")
         // The Rust provider compiles in :rust against the root's main classes and is packaged here; runtimeOnly keeps
         // it off the root compile classpath so :rust can compileOnly-depend on :root without a task cycle (05-rust-details §2).
         pluginModule(runtimeOnly(project(":rust")))

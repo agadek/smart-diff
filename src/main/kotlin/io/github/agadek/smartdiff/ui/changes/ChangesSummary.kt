@@ -592,7 +592,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
     }
 
     /** What the current summaries depend on, as opposed to how the tree displays them. */
-    private fun currentAnalysisStamp(): AnalysisStamp {
+    internal fun currentAnalysisStamp(): AnalysisStamp {
         val settings = SmartDiffSettings.getInstance()
         return AnalysisStamp(
             settings.analysisRevision,
@@ -650,6 +650,30 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         } finally {
             scope.unpin(keys)
         }
+    }
+
+    /** The answer of [refactoringOnly]: the commit details' row for the changes, or none. */
+    internal class CommitVerdict(val row: RefactoringOnlyRow?)
+
+    /**
+     * The `Refactoring only` row that the commit details would show for the [changes] of one commit, computed on the
+     * calling background thread without a tree (changes-tree/14 R2). It stops at the first file that keeps the commit
+     * unmarked, takes the summaries a tree already has, and stores none. Null when a file's renamed usages cannot be
+     * grouped now because the project is indexing, so the answer may differ later.
+     */
+    internal fun refactoringOnly(changes: List<Change>): CommitVerdict? {
+        val stamp = currentAnalysisStamp()
+        val summaries = mutableListOf<FileSummary?>()
+        val verdicts = mutableListOf<RefactoringVerdict>()
+        for (change in changes) {
+            val request = request(change, stamp) ?: return CommitVerdict(null)
+            val (summary, verdict) = computedElsewhere(request.key, null)?.let { Summarized(it.summary, it.verdict) } ?: summarize(request)
+            if (summary?.usagesDeferred == true) return null
+            summaries += summary
+            verdicts += verdict ?: return CommitVerdict(null)
+        }
+        val links = CrossFileMoveService.annotateWithLinks(project, changes, summaries).second
+        return CommitVerdict(RefactoringOnly.of(verdicts, links, SmartDiffSettings.getInstance().rewriteOnlyRules))
     }
 
     /** One file to summarize; [languageId] is null for a file with no engine, which is only checked for being generated. */
@@ -891,7 +915,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         }
 
     /** A summary of [key] that another scope holds, computed and not waiting for a retry. */
-    private fun computedElsewhere(key: Key, scope: SummaryScope): Entry.Done? =
+    private fun computedElsewhere(key: Key, scope: SummaryScope?): Entry.Done? =
         scopes.firstNotNullOfOrNull { other ->
             if (other === scope || other.isDisposed) null else (other.cache[key] as? Entry.Done)?.takeIf { it.retried || it.retryAt == Long.MAX_VALUE }
         }

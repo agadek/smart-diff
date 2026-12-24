@@ -13,7 +13,7 @@ The verdict is built from what the Git log tree's summaries already hold ([chang
 The roadmap left three places open: the commit details panel, a column of the log's table, or a filter.
 
 - **The commit details tree**, chosen. The tree already summarizes the files of the selected commits, one at a time in the background, and only for commits the user selects, which is what the roadmap asks for after RefactorInsight's issues #41, #36 and #8. It goes through the existing [review tree](../../GLOSSARY.md#review-tree) hook (ADR 0013), with no new platform API.
-- **A log column** (`com.intellij.vcsLogCustomColumn`) lives in the log's implementation module, which the plugin does not link against ([changes-tree/07 details](07-review-tree-summaries-details.md)), and a column filled only for commits the user has selected would look broken for all the others. Filling it for every row is what the roadmap rules out.
+- **A log column** (`com.intellij.vcsLogCustomColumn`) lives in the log's implementation module, which the plugin does not link against ([changes-tree/07 details](07-review-tree-summaries-details.md)), and a column filled only for commits the user has selected would look broken for all the others. Filling it for every row is what the roadmap ruled out. [changes-tree/14](14-refactoring-only-commit-tags.md) adds the column since 2026-12-24, filled for the rows on screen within limits.
 - **The commit details panel** takes its statuses from `VcsCommitExternalStatusProvider`, which is `@ApiStatus.Experimental`; the marker would be one more experimental API to list and guard under [platform/01](../platform/01-platform-api-stability.md), for a place that the tree already covers.
 - **A filter** needs every commit analyzed, as the column does.
 

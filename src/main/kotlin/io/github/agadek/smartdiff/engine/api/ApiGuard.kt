@@ -34,6 +34,7 @@ enum class GuardedFeature(val displayName: String, val api: String) {
     REVIEW_THREAD_TEXT("the review thread previews' comment text", "the GitHub or GitLab plugin's comment body view models"),
     DECLARATION_CHECKBOX("hiding the commit checkbox on declaration rows", "the Changes tree's key that hides a row's checkbox"),
     VIEWER_SWITCH("switching to the SMART Diff viewer from the outline", "the diff window's private viewer switch"),
+    GIT_LOG_COLUMN("the SMART Diff column of the Git log", "the Git log's experimental column API"),
     EDITOR_LETTER_KEYS("the J and K review keys in read-only editors", "the platform's setting for letter shortcuts in a text component"),
 }
 

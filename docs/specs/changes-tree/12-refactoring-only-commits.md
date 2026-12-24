@@ -22,7 +22,7 @@ Status: implemented, 2026-12-15; R10 counts import-only file region changes as [
 - **R12** A [generated file](../../GLOSSARY.md#generated-file), whatever "Mark generated files" is set to, a binary file, a file with no comparison engine, and a file that is too large, failed, timed out or was analyzed only in part keep the changes from being refactoring-only.
 - **R13** A tree with more than 500 files, and a tree that shows a file more than once, such as a merge commit with a change per parent, gets no row.
 - **R14** The row appears only once the summary of every file of the tree is known, and the reviewer sees no row while summaries are still being computed.
-- **R15** The row needs no comparison beyond the file summaries that [changes-tree/07](07-review-tree-summaries.md) already computes for the tree, and no commit is analyzed that the user has not selected.
+- **R15** The row needs no comparison beyond the file summaries that [changes-tree/07](07-review-tree-summaries.md) already computes for the tree, and no commit is analyzed for the row that the user has not selected.
 - **R16** The [change type filter](../../GLOSSARY.md#change-type-filter), the [reviewed marks](../../GLOSSARY.md#reviewed-mark) and the "Show declarations in the Git log and pull requests" setting never change whether the row is shown.
 - **R17** The row is not a change: selecting it selects no change, and the tree's selected changes, file count, diff preview and actions are the same as without it.
 - **R18** "Mark refactoring-only commits in the Git log" ([settings/01](../settings/01-settings-page.md) R45) is on by default, and with it off the tree is as without this feature.
@@ -32,7 +32,7 @@ Status: implemented, 2026-12-15; R10 counts import-only file region changes as [
 
 ## Out of scope
 
-- Marking commits in the log's table, as a column, an icon or a filter, which would need every listed commit analyzed.
+- Marking commits in the log's table, which [changes-tree/14](14-refactoring-only-commit-tags.md) does.
 - The changes of GitHub pull requests and GitLab merge requests, and the Local Changes and Commit tree.
 - Calling a commit with an extraction, an inlining, a kind change or a signature change refactoring-only: the code left behind or changed is not checked.
 - Usages in another file of a declaration renamed in this commit, which show as changed declarations ([relationships/04](../relationships/04-rename-grouping.md) R13).

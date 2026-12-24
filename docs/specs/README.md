@@ -171,6 +171,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [11 Refactorings for commit messages](changes-tree/11-refactorings-for-commit-messages.md) | implemented, 2026-12-14; R27 amended, R28 and R29 added 2026-12-24 |
 | [12 Refactoring-only commits](changes-tree/12-refactoring-only-commits.md) | implemented, 2026-12-15; R1, R3 and R6 amended, R20 and R21 added 2026-12-24 |
 | [13 A SMART Diff submenu in the trees' context menus](changes-tree/13-smart-diff-submenu.md) | implemented, 2026-12-22 |
+| [14 Refactoring-only tags in the commit list](changes-tree/14-refactoring-only-commit-tags.md) | implemented, 2026-12-24 |
 
 ## Settings
 
