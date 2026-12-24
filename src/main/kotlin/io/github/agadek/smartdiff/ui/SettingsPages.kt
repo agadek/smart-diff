@@ -413,7 +413,13 @@ class ChangesTreeSettingsPage : SmartDiffSettingsPage(TITLE) {
         row {
             toggle("Show declarations in the Changes tree")
                 .bindSelected(settings::showChangesDeclarations)
-                .comment("Each summarized file can be expanded to show its changed declarations.")
+                .comment("In Local Changes and the Commit tool window, each summarized file can be expanded to show its changed declarations.")
+        }
+        // settings/01 R62, changes-tree/07 R12.
+        row {
+            toggle("Show declarations in the Git log and pull requests")
+                .bindSelected(settings::showReviewTreeDeclarations)
+                .comment("In a commit's details and in pull and merge requests, each summarized file can be expanded to show its changed declarations.")
         }
         row {
             toggle("Follow the caret in the Changes tree")

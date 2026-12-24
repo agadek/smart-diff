@@ -42,6 +42,22 @@ class ChangesTreeDeclarationsAction : DumbAwareToggleAction(
     }
 }
 
+/** The Changes tree's "Follow Caret" toggle, the settings page's "Follow the caret in the Changes tree" (changes-tree/05 R14). */
+class ChangesTreeFollowCaretAction : DumbAwareToggleAction(
+    "Follow Caret",
+    "Select the changed declaration, or the file, under the editor's caret in the Changes tree",
+    null,
+) {
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+    override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().followChangesTreeCaret
+
+    override fun setSelected(e: AnActionEvent, state: Boolean) {
+        SmartDiffSettings.getInstance().followChangesTreeCaret = state
+        notifyChangesTreeSettingsChanged()
+    }
+}
+
 /** The "Hide Change Types" submenu of the filter the tree shares with the outline (changes-tree/04 R7 to R12, R19, R20). */
 class ChangesTreeHideChangeTypesGroup : DefaultActionGroup("Hide Change Types", true) {
     init {

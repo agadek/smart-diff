@@ -30,12 +30,16 @@ object SettingHelp {
             off = "File rows show only the file name, as the IDE shows them without the plugin. Same as the tree's \"Structural Summary\" view option.",
         ),
         "Show declarations in the Changes tree" to ToggleHelp(
-            on = "Each summarized file can be expanded to list its changed declarations, and selecting one opens the diff at it.",
-            off = "Files cannot be expanded to declarations. Same as the tree's \"Declarations\" view option.",
+            on = "Each summarized file in Local Changes and the Commit tool window can be expanded to list its changed declarations, and double-clicking one opens the diff at it.",
+            off = "Files there cannot be expanded to declarations. Same as the tree's \"Declarations\" view option.",
+        ),
+        "Show declarations in the Git log and pull requests" to ToggleHelp(
+            on = "Each summarized file in a commit's details, a pull request or a merge request can be expanded to list its changed declarations, and double-clicking one opens the diff at it.",
+            off = "Files there show only their summary and cannot be expanded to declarations.",
         ),
         "Follow the caret in the Changes tree" to ToggleHelp(
             on = "Moving the caret in an editor or a diff selects the changed declaration under it in the Changes tree.",
-            off = "Moving the caret never changes the Changes tree selection.",
+            off = "Moving the caret never changes the Changes tree selection. Same as the tree's \"Follow Caret\" view option.",
         ),
         "Use the IDE's structure view for other languages" to ToggleHelp(
             on = "A language without a dedicated SMART Diff provider is compared by the declarations of the IDE's structure view.",

@@ -23,10 +23,10 @@ Status: implemented, 2026-12-15; R10 counts import-only file region changes as [
 - **R13** A tree with more than 500 files, and a tree that shows a file more than once, such as a merge commit with a change per parent, gets no row.
 - **R14** The row appears only once the summary of every file of the tree is known, and the reviewer sees no row while summaries are still being computed.
 - **R15** The row needs no comparison beyond the file summaries that [changes-tree/07](07-review-tree-summaries.md) already computes for the tree, and no commit is analyzed that the user has not selected.
-- **R16** The [change type filter](../../GLOSSARY.md#change-type-filter), the [reviewed marks](../../GLOSSARY.md#reviewed-mark) and the "Show declarations in the Changes tree" setting never change whether the row is shown.
+- **R16** The [change type filter](../../GLOSSARY.md#change-type-filter), the [reviewed marks](../../GLOSSARY.md#reviewed-mark) and the "Show declarations in the Git log and pull requests" setting never change whether the row is shown.
 - **R17** The row is not a change: selecting it selects no change, and the tree's selected changes, file count, diff preview and actions are the same as without it.
 - **R18** "Mark refactoring-only commits in the Git log" ([settings/01](../settings/01-settings-page.md) R45) is on by default, and with it off the tree is as without this feature.
-- **R19** With both "Show structural summary in the Changes tree" and "Show declarations in the Changes tree" off, no summary is computed and no row is shown.
+- **R19** With both "Show structural summary in the Changes tree" and "Show declarations in the Git log and pull requests" off, no summary is computed and no row is shown.
 
 ## Out of scope
 

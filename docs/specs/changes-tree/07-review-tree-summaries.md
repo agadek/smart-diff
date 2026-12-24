@@ -1,6 +1,6 @@
 # Summaries in the Git log and pull requests
 
-Status: implemented, 2026-11-17
+Status: implemented, 2026-11-17; own declarations setting (R12, R23), implemented 2026-12-24
 
 **Description:** Each changed file in a [review tree](../../GLOSSARY.md#review-tree), the Git log's commit details and the changes of a GitHub pull request or GitLab merge request, gets the same [summary line](../../GLOSSARY.md#summary-line) and [declaration](../../GLOSSARY.md#declaration) rows as in the [Changes tree](../../GLOSSARY.md#changes-tree).
 
@@ -19,7 +19,7 @@ Status: implemented, 2026-11-17
 - **R9** A binary or unsupported file, a file with no engine, and a file whose revision cannot be read keep the platform's row.
 - **R10** Opening a declaration row opens the file's diff from that review tree, with that declaration selected in the outline.
 - **R11** When the diff cannot open with the declaration selected, the row opens the file's diff without a declaration selected.
-- **R12** The "Show structural summary in the Changes tree" and "Show declarations in the Changes tree" settings also apply to review trees.
+- **R12** The "Show structural summary in the Changes tree" setting also applies to review trees. Their declaration rows have a setting of their own, "Show declarations in the Git log and pull requests", on by default.
 - **R13** The Changes tree's [change type filter](../../GLOSSARY.md#change-type-filter) also applies to review trees, including the hidden counts.
 - **R14** Declaration rows are not changes: the review tree's selected changes, file count, diff preview and actions are the same as without them.
 - **R15** At most 500 file nodes of one review tree are summarized, the first 500 in the tree's depth-first order.
@@ -30,6 +30,7 @@ Status: implemented, 2026-11-17
 - **R20** A review tree that spike S11 records as having no supported hook has a "Structural Summary" action in its context menu instead, which shows the selected files with their summary lines and declaration rows in a popup. *(not applicable, S11: every review tree takes the model hook)*
 - **R21** The plugin loads, and the other trees are unchanged, when Git, GitHub or GitLab support is not installed or is disabled.
 - **R22** A [generated file](../../GLOSSARY.md#generated-file) shows `generated` in place of its summary line, as [changes-tree/08](08-generated-files.md) specifies.
+- **R23** Declarations that a user turned off while one setting served the Changes tree and the review trees stay off in review trees.
 
 ## Out of scope
 
@@ -38,7 +39,7 @@ Status: implemented, 2026-11-17
 - Caret follow and [reviewed marks](../../GLOSSARY.md#reviewed-mark) in review trees.
 - Posting summaries to GitHub or GitLab, or a review UI of the plugin's own.
 - Relationships across files or across commits.
-- A setting for the 500-file limit, or separate settings for review trees.
+- A setting for the 500-file limit, or a separate summary setting for review trees.
 
 ## References
 

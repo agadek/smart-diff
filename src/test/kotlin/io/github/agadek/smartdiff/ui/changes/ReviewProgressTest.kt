@@ -34,6 +34,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         super.setUp()
         saved = settings.state
         settings.loadState(SmartDiffSettings.SettingsState())
+        settings.showChangesDeclarations = true
         marks.loadState(ReviewedMarksState())
         service.run {
             waitForSummaries()

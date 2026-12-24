@@ -200,7 +200,7 @@ class ReviewTreeSummaries internal constructor(
         CopySummaryMenus.install()
         val settings = SmartDiffSettings.getInstance()
         val showSummary = settings.showChangesSummary
-        val showDeclarations = settings.showChangesDeclarations
+        val showDeclarations = settings.showReviewTreeDeclarations
         // As in the Changes tree: with both settings off nothing is compared and the platform's rows stay (R12).
         if (!showSummary && !showDeclarations) return false
         val nodes = fileNodes(root)

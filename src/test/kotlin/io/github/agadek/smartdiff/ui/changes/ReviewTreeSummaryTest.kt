@@ -186,7 +186,7 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
     fun `test the settings that hide summaries leave the platform rows`() {
         // changes-tree/07 R12
         settings.showChangesSummary = false
-        settings.showChangesDeclarations = false
+        settings.showReviewTreeDeclarations = false
         val change = modified("Cart.java")
         val tree = summarized(listOf(change))
 

@@ -1,12 +1,12 @@
 # Changes tree caret follow
 
-Status: implemented, 2026-11-07
+Status: implemented, 2026-11-07; off by default (R4) and in View Options (R14), implemented 2026-12-24
 
 **Description:** When the caret moves in a file shown in the [Changes tree](../../GLOSSARY.md#changes-tree), the tree
 expands the file and selects the innermost changed [declaration](../../GLOSSARY.md#declaration) under the caret, or the
 file's row when the caret is outside every changed declaration.
 
-**Use case:** A developer reviews Local Changes while reading or editing a file. They put the caret in a method, and the
+**Use case:** A developer turns on "Follow Caret" in the tree's View Options and reviews Local Changes while reading or editing a file. They put the caret in a method, and the
 tree opens that file and marks the method, so the tree and the editor show the same place without the developer searching
 the tree. This is the reverse of opening a declaration from the tree.
 
@@ -20,7 +20,7 @@ the tree. This is the reverse of opening a declaration from the tree.
   two-sided diff, and to the [old side](../../GLOSSARY.md#old-side) range on the old side. In the platform's
   selection-following Changes preview, whether it is an editor tab or the Local Changes splitter, following selects the
   file row and never a declaration row, which would close or empty the preview.
-- **R4** The setting "Follow the caret in the Changes tree" turns this on and off, and it is on by default.
+- **R4** The setting "Follow the caret in the Changes tree" turns this on and off, and it is off by default.
 - **R5** Following never moves focus out of the editor, opens a diff itself or changes what is included in the commit,
   though the platform's own single-click preview may follow the new selection as it does for any selection.
 - **R6** Following does not change the tree while the tree has focus, a selection made in the tree is not overwritten by a
@@ -45,6 +45,8 @@ the tree. This is the reverse of opening a declaration from the tree.
   own change is on other lines selects the innermost changed declaration elsewhere around it, or the file row, not the
   class. A container whose own change has no changed tokens or detail spans, such as a formatting-only one, is never
   selected by following.
+- **R14** The Changes tree's View Options menu has a "Follow Caret" toggle, after "Declarations", which is the same
+  setting (R4).
 
 ## Out of scope
 

@@ -28,7 +28,7 @@ The target IDEs, 2025.1 and 2026.3, both expose the public `ChangesView.ViewOpti
 
 `ChangesTreeActions` adds that group to `ChangesView.ViewOptions` at runtime, so the actions sit below the platform's own "Show" options. Manual verification on IU 2025.1 and IU 2026.3 found the group on both and the SMART Diff group in it on both (`inViewOptions=true`, `inToolbar=false`). The `ChangesViewToolbar` fallback remains defensive: it is used only when the View Options group is absent or rejects plugin actions, and then the actions become toolbar buttons. The placement is idempotent, uses only public `ActionManager` and `DefaultActionGroup` API, and does not wrap the tree renderer or use `ChangesViewManager`'s internals. R1 accepts either placement.
 
-The two toggles are `DumbAwareToggleAction`s with stable action IDs. Their `isSelected` reads `SmartDiffSettings.showChangesSummary` and the new `showChangesDeclarations`. Their `setSelected` writes the setting and publishes `SmartDiffSettings.CHANGED`, whose listener rebuilds every open Changes tree. The "Hide Change Types" group holds one `DumbAwareToggleAction` per `ChangeType`, with the same labels as the outline's menu. A checked item means hidden, as in the outline. All actions use `ActionUpdateThread.BGT`, so reading the settings stays off the UI thread.
+The two toggles are `DumbAwareToggleAction`s with stable action IDs. Their `isSelected` reads `SmartDiffSettings.showChangesSummary` and `showChangesDeclarations`. Their `setSelected` writes the setting and publishes `SmartDiffSettings.CHANGED`, whose listener rebuilds every open Changes tree. The "Hide Change Types" group holds one `DumbAwareToggleAction` per `ChangeType`, with the same labels as the outline's menu. A checked item means hidden, as in the outline. All actions use `ActionUpdateThread.BGT`, so reading the settings stays off the UI thread.
 
 ### Toggles and the file row
 
@@ -46,6 +46,10 @@ The two toggles are `DumbAwareToggleAction`s with stable action IDs. Their `isSe
 - Declaration children are added only when `showChangesDeclarations` is on and the filtered rows are not empty. `shouldExpandByDefault` stays false, so an expanded file can collapse.
 - With Declarations off, the file node has no children and its selection, inclusion, checkbox, diff preview and double-click/Enter handling are the platform's. This is the path that depends on issue #111: before that fix, a file row with children could not open its diff, and the leaf check is only meaningful once the row's own behavior is fixed.
 - A file with a reason instead of a summary has no rows either way; turning Declarations on does not create an empty expand arrow.
+
+### Why declarations start off
+
+In Local Changes and the Commit tool window people pick files and write a message. An expand arrow on every file, with rows that cannot be committed on their own, gets in the way of that, while the summary after the file name already says what changed. In a pull request or a commit people read, and the rows are the quickest way to a declaration, so they stay on there. The rows are one click away in View Options, and the choice is remembered. The former single setting stored nothing while it was on, so an earlier choice to keep them on cannot be told from the default, and Local Changes starts without them after an update too.
 
 ### The tree's filter
 
@@ -87,7 +91,9 @@ The base summary still counts every change, because it is computed before filter
 
 | Field | Default | Meaning |
 | --- | --- | --- |
-| `showChangesDeclarations` | `true` | Show the declaration rows under each file; the tree's "Declarations" toggle |
+| `localChangesDeclarations` | `false` | Show the declaration rows under each file, through the accessor `showChangesDeclarations`; the tree's "Declarations" toggle (R23) |
+| `reviewTreeDeclarations` | `true` | The same for review trees, through `showReviewTreeDeclarations` (changes-tree/07 R12) |
+| `showChangesDeclarations` | `true` | The former setting for both kinds of tree; read once when it is off, then cleared (changes-tree/07 R23) |
 | `hiddenChangesTreeChangeTypes` | `""` | The former tree filter; read once to migrate it into `hiddenChangeTypes`, then cleared (R21) |
 
 `showChangesSummary` already exists and keeps its `true` default. Before R19 the tree's filter was the separate `hiddenChangesTreeChangeTypes` field; it is now the shared `hiddenChangeTypes`, parsed the same way: unknown names are ignored, and an empty value means nothing is hidden. It starts empty, which keeps product rule P3.
@@ -139,6 +145,7 @@ The tests name the requirement they check, for example `// changes-tree/04-hide-
 | R19 | `SmartDiffSettingsTest` `test the outline and the Changes tree share one filter`: the filter starts empty and only `hiddenChangeTypes` is written; `ChangesTreeFilterTest` `test the tree filter is the outline's filter`: the tree's menu writes and reads the outline's setting. |
 | R20 | `ChangesTreeFilterTest` `test the tree filter is the outline's filter`; `OutlineIntegrationTest` `test hiding a change type in the outline tells the Changes trees and the other outlines`: one `CHANGED` event, the tree revision moves and a second open outline drops its added row; `SmartDiffSettingsTest` `test only the changes tree and analysis settings move the tree revision`; `ChangesSummarySettingsListenerTest` `test the change type filter rebuilds the review trees` |
 | R21 | `SmartDiffSettingsTest` `test a stored tree filter moves into the shared filter only when the outline's is empty` |
+| R23 | `SmartDiffSettingsTest` `test defaults`; `ChangesTreeFilterTest` `test a new installation leaves the files of the Changes tree as leaves` |
 
 ### Manual checks
 

@@ -204,7 +204,7 @@ class RefactoringOnlyTreeTest : BasePlatformTestCase() {
     fun `test changes-tree 12 R16 R18 R19 filters do not change the row and the settings turn it off`() {
         // changes-tree/12-refactoring-only-commits R16, R18, R19
         settings.hiddenChangeTypes = setOf(ChangeType.MOVED)
-        settings.showChangesDeclarations = false
+        settings.showReviewTreeDeclarations = false
         assertNotNull("filters and declarations off keep the row", marker(summarized(listOf(refactored()))))
 
         settings.markRefactoringOnlyCommits = false

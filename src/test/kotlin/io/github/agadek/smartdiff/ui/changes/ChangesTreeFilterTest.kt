@@ -45,6 +45,7 @@ class ChangesTreeFilterTest : BasePlatformTestCase() {
         super.setUp()
         saved = settings.state
         settings.loadState(SmartDiffSettings.SettingsState())
+        settings.showChangesDeclarations = true
         ChangesSummaryService.getInstance(project).run {
             waitForSummaries()
             clear()
@@ -173,12 +174,41 @@ class ChangesTreeFilterTest : BasePlatformTestCase() {
         val event = AnActionEvent.createFromAnAction(summary, null, "test", DataContext.EMPTY_CONTEXT)
 
         summary.setSelected(event, false)
-        declarations.setSelected(AnActionEvent.createFromAnAction(declarations, null, "test", DataContext.EMPTY_CONTEXT), false)
+        declarations.setSelected(AnActionEvent.createFromAnAction(declarations, null, "test", DataContext.EMPTY_CONTEXT), true)
 
         assertFalse("the summary toggle writes the shared setting", settings.showChangesSummary)
-        assertFalse("the declarations toggle writes the shared setting", settings.showChangesDeclarations)
+        assertTrue("the declarations toggle writes the shared setting", settings.showChangesDeclarations)
         assertFalse(settings.state.showChangesSummary)
-        assertFalse(settings.state.showChangesDeclarations)
+        assertTrue(settings.state.localChangesDeclarations)
+    }
+
+    fun `test Follow Caret is a view option and writes the settings page's value`() {
+        // changes-tree/05-changes-tree-caret-follow R14
+        settings.loadState(SmartDiffSettings.SettingsState())
+        val manager = ActionManager.getInstance()
+        val ids = (manager.getAction(ChangesTreeActions.GROUP_ID) as DefaultActionGroup).getChildren(manager).mapNotNull(manager::getId)
+        assertEquals("SmartDiff.ChangesTree.FollowCaret", ids[ids.indexOf("SmartDiff.ChangesTree.Declarations") + 1])
+
+        val follow = manager.getAction("SmartDiff.ChangesTree.FollowCaret") as ChangesTreeFollowCaretAction
+        val event = AnActionEvent.createFromAnAction(follow, null, "test", DataContext.EMPTY_CONTEXT)
+        assertEquals("Follow Caret", follow.templatePresentation.text)
+        assertFalse(follow.isSelected(event))
+        follow.setSelected(event, true)
+        assertTrue(settings.followChangesTreeCaret)
+        assertTrue(follow.isSelected(event))
+    }
+
+    fun `test a new installation leaves the files of the Changes tree as leaves`() {
+        // changes-tree/04-hide-and-filter R4, R23
+        maskEngines(ScriptedEngine(cartResult()))
+        val change = modified("Cart.java")
+        settings.loadState(SmartDiffSettings.SettingsState())
+        summaryNode(change)
+        ChangesSummaryService.getInstance(project).waitForSummaries()
+
+        val node = summaryNode(change)!!
+        assertTrue("the summary is shown", node.summary.isNotEmpty())
+        assertTrue("the file is a leaf", node.isLeaf)
     }
 
     fun `test toggling rebuilds without another comparison`() {
