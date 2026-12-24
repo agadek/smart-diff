@@ -38,7 +38,12 @@ internal object WordColor {
         val hue = atan2(b, a)
         val lighter = toOklab(background)[0] < 0.5
         val lightness = (if (lighter) l + contrast / 100.0 else l - contrast / 100.0).coerceIn(0.0, 1.0)
-        val wanted = chroma * (1 + contrast / MAX_CONTRAST.toDouble())
+        val color = inGamut(lightness, chroma * (1 + contrast / MAX_CONTRAST.toDouble()), hue)
+        return Color(color.red, color.green, color.blue, line.alpha)
+    }
+
+    /** The OKLCH color of [lightness], [wanted] chroma and [hue], with less chroma when sRGB has no such color. */
+    internal fun inGamut(lightness: Double, wanted: Double, hue: Double): Color {
         var rgb = fromOklab(lightness, wanted * cos(hue), wanted * sin(hue))
         if (!inGamut(rgb)) {
             var low = 0.0
@@ -49,12 +54,16 @@ internal object WordColor {
             }
             rgb = fromOklab(lightness, low * cos(hue), low * sin(hue))
         }
-        return Color(channel(rgb[0]), channel(rgb[1]), channel(rgb[2]), line.alpha)
+        return Color(channel(rgb[0]), channel(rgb[1]), channel(rgb[2]))
     }
 
     private fun inGamut(rgb: DoubleArray): Boolean = rgb.all { it >= -EPSILON && it <= 1 + EPSILON }
 
     private fun channel(linear: Double): Int = (encode(linear.coerceIn(0.0, 1.0)).coerceIn(0.0, 1.0) * 255).roundToInt()
+
+    /** The relative luminance of [color], from 0 to 1 (WCAG). */
+    internal fun luminance(color: Color): Double =
+        0.2126 * decode(color.red / 255.0) + 0.7152 * decode(color.green / 255.0) + 0.0722 * decode(color.blue / 255.0)
 
     /** [color] in OKLab: lightness, a and b (Ottosson's matrices). */
     internal fun toOklab(color: Color): DoubleArray {

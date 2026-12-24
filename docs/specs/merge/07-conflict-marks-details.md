@@ -29,7 +29,7 @@ A row holds the conflicts assigned to it. It is unresolved while any of them has
 - In the grouped layout the rows with a mark form a `GROUP` item titled `Conflicts`, with no `MergeGroup`, ahead of the side groups (R3). Its children are sorted unresolved first, then by base order (R4). The side groups leave these rows out.
 - In the container tree nothing moves (R5).
 - `isHidden` returns false for a row with a mark, for both filters (R17), so `hiddenCount` never counts it.
-- The summary starts with `N conflict(s)` when any row has a mark, then `M resolved` when M > 0, then the existing group counts over the rows without a mark (R7–R9). `MergeOutlineResult` gains `unresolvedConflicts`, so the panel draws the first part in `TextDiffType.CONFLICT`'s marker colour through HTML; the model's summary stays plain text.
+- The summary starts with `N conflict(s)` when any row has a mark, then `M resolved` when M > 0, then the existing group counts over the rows without a mark (R7–R9). `MergeOutlineResult` gains `unresolvedConflicts`, so the panel draws the first part in `TextDiffType.CONFLICT`'s colour, made readable (outline/51 R2), through HTML; the model's summary stays plain text.
 - The panel draws `conflict` in the conflict colour; a resolved row's title, labels and note in grey, with `AllIcons.Actions.Checked` (R13).
 - With `conflicts == null` (unreadable, R19) or empty, and in three-sided diffs, which pass `null` (R20), the rows are as before.
 

@@ -19,7 +19,7 @@ Status: implemented, 2026-12-23
 ### Rows, summary and status line (R3, R4, R8)
 
 - `OutlineItem.changedSinceReview` is set by the controller after the rows are built, on each row whose own node, or one of the endpoints of its relationship, is in `Reviewed.changed`. A container or group row does not get the label, since its own change is not the one that changed. `withChildren`, the cross-file copy and the trees' filter keep the flag.
-- `rowLabels` ends with `changed since review` in the colour of `changed`, after a grey comma, and `OutlineItem.label`, the accessible name, ends with it too. `LabelLegend` adds the entry `ChangedSinceReviewLabel` after the review-later flag.
+- `rowLabels` ends with `▲ changed since review` in a warning colour of its own ([outline/51](51-one-color-per-kind.md) R7), after a secondary comma, and `OutlineItem.label`, the accessible name, ends with it too, without the marker. `LabelLegend` adds the entry `ChangedSinceReviewLabel` after the review-later flag.
 - `OutlineModel.reviewParts` takes the changed count as a fourth argument and adds `C changed since review` after the review-later part. The summary line gets it from `summaryParts(…, changed)`, and the status line from `Reviewed.changed`.
 
 ### Filter (R5)

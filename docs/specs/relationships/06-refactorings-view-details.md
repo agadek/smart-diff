@@ -40,7 +40,7 @@ Other changes
 
 Selecting a row frames every endpoint on both sides, not only the first, and highlights every grouped usage exactly. The first endpoint is the row's `oldRange` and `newRange`; the other endpoints are `OutlineItem.frames`. A usage is an `OutlineItem.details` span, as the container tree already frames rename usages. Synchronized scrolling is held only when the row has one range per side, because the platform's scroll pause pairs two editors.
 
-Each rename gets a colour from a fixed palette of 6, in row order among the shown rows, used for its usages' highlights in both editors; a seventh rename reuses the first colour. The palette has a light and a dark variant, so the usages stay readable on both themes. A rename whose kind is hidden gets no colour. Grouped usages are exact-range highlights; they never replace the diff's colours or a selection frame.
+Each rename gets a colour from a fixed palette of 6, in row order among the shown rows, used for its usages' highlights in both editors; a seventh rename reuses the first colour. The palette is the six keys `SMARTDIFF_RENAME_USAGE_1` to `_6`, with values in each bundled scheme, so the usages stay readable on both themes. A rename whose kind is hidden gets no colour. Grouped usages are exact-range highlights; they never replace the diff's colours or a selection frame.
 
 ### Filters
 
@@ -69,7 +69,7 @@ Confidence and kinds are words, not colours. The palette only marks usages; it i
 | R7, R8 | `RefactoringsModelTest` for the confidence word, the `candidate` and `possible` rows and the low links under declarations, including old/new ranges with colliding offsets |
 | R9 | `RefactoringsModelTest` for evidence children, including names, content, containers and usage symbols |
 | R10, R11 | `OutlineNavigator` checks in `OutlineIntegrationTest` for several frames and usage highlights, and `RefactoringsModelTest` for an absent side |
-| R12 | `RefactoringsModelTest` for the light and dark palette and the seventh rename; `OutlineIntegrationTest` for one palette colour per rename in both editors, above the navigator's usage detail |
+| R12 | `KindColorsTest` for six different colours in the light and dark schemes and the seventh rename; `OutlineIntegrationTest` for one palette colour per rename in both editors, above the navigator's usage detail |
 | R13, R14 | `RefactoringsModelTest` for both filters, including a relationship hidden by all its kinds and an exact filtered summary, and `OutlineIntegrationTest` |
 | R15 | `RefactoringsModelTest` with uncertain, unanalyzed and changed declarations beside shown, hidden and low relationships, including a changed endpoint that keeps its `changed` label in `Other changes`; `OutlineIntegrationTest` for the hidden relationship and changed label |
 | R16 | `RefactoringsModelTest` for a result with no relationships and for all kinds hidden |

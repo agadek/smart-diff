@@ -25,12 +25,17 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.registry.EngineSelection
 import io.github.agadek.smartdiff.ui.ChangeType
 import io.github.agadek.smartdiff.ui.OpenSmartDiffSettingsAction
-import io.github.agadek.smartdiff.ui.REMOVED_COLOR
+import io.github.agadek.smartdiff.ui.LabelColors
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.Tag
+import io.github.agadek.smartdiff.ui.changeKind
 import io.github.agadek.smartdiff.ui.outlineMinimumWidth
+import io.github.agadek.smartdiff.ui.readableOn
+import io.github.agadek.smartdiff.ui.secondaryAttributes
+import io.github.agadek.smartdiff.ui.tagAttributes
 import java.awt.BorderLayout
 import java.awt.CardLayout
+import java.awt.Color
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.event.KeyAdapter
@@ -241,7 +246,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         val first = MergeOutlineModel.conflictCount(count)
         if (!state.summary.startsWith(first)) return state.summary
         val rest = state.summary.removePrefix(first)
-        val color = (if (count > 0) TextDiffType.CONFLICT.getMarkerColor(null) else null) ?: UIUtil.getContextHelpForeground()
+        val color = if (count > 0) conflictColor() else LabelColors.secondary()
         return "<html><font color='${ColorUtil.toHtmlColor(color)}'>${escape(first)}</font>${escape(rest)}</html>"
     }
 
@@ -325,7 +330,7 @@ internal fun appendMergeItem(component: SimpleColoredComponent, item: MergeOutli
     val grey = item.conflict?.resolved == true
     val titleAttributes = when {
         item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
-        grey -> SimpleTextAttributes.GRAYED_ATTRIBUTES
+        grey -> readableOn(component, SimpleTextAttributes.GRAYED_ATTRIBUTES)
         else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
     }
     component.append(item.title, titleAttributes)
@@ -334,28 +339,29 @@ internal fun appendMergeItem(component: SimpleColoredComponent, item: MergeOutli
         val attributes = if (mark.resolved) {
             SimpleTextAttributes.GRAYED_ATTRIBUTES
         } else {
-            SimpleTextAttributes(SimpleTextAttributes.STYLE_BOLD, TextDiffType.CONFLICT.getMarkerColor(null))
+            SimpleTextAttributes(SimpleTextAttributes.STYLE_BOLD, conflictColor())
         }
-        component.append(mark.text, attributes)
+        component.append(mark.text, readableOn(component, attributes))
     }
     item.left?.let { appendSide(component, it, grey) }
     item.right?.let { appendSide(component, it, grey) }
     item.note?.let {
         component.append("  ")
-        component.append(it, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        component.append(it, readableOn(component, secondaryAttributes()))
     }
 }
 
+/** The diff's conflict color, readable on the tree's background (outline/51 R2). */
+private fun conflictColor(): Color = LabelColors.onTree(TextDiffType.CONFLICT.getColor(null))
+
 private fun appendSide(component: SimpleColoredComponent, label: MergeSideLabel, grey: Boolean) {
     component.append("  ")
-    component.append("${label.name}: ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
-    component.append(label.value, if (grey) SimpleTextAttributes.GRAYED_ATTRIBUTES else attributes(label.tags))
+    component.append("${label.name}: ", readableOn(component, if (grey) SimpleTextAttributes.GRAYED_ATTRIBUTES else secondaryAttributes()))
+    component.append(label.value, readableOn(component, if (grey) SimpleTextAttributes.GRAYED_ATTRIBUTES else attributes(label.tags)))
 }
 
 private fun attributes(tags: List<Tag>): SimpleTextAttributes = when {
-    Tag.ADDED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.INSERTED.getMarkerColor(null))
-    Tag.REMOVED in tags -> SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, REMOVED_COLOR)
-    tags.any { it == Tag.CHANGED || it == Tag.SIGNATURE_CHANGED } ->
-        SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, TextDiffType.MODIFIED.getMarkerColor(null))
-    else -> SimpleTextAttributes.GRAYED_ATTRIBUTES
+    Tag.ADDED in tags -> tagAttributes(Tag.ADDED)
+    Tag.REMOVED in tags -> tagAttributes(Tag.REMOVED)
+    else -> (tags.firstOrNull { it.changeKind?.quiet == false } ?: tags.firstOrNull())?.let(::tagAttributes) ?: secondaryAttributes()
 }

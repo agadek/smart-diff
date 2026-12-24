@@ -25,6 +25,8 @@ import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import io.github.agadek.smartdiff.ui.OutlinePath
 import io.github.agadek.smartdiff.ui.PendingOutlineReveal
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
+import io.github.agadek.smartdiff.ui.readableOn
+import io.github.agadek.smartdiff.ui.secondaryAttributes
 import org.jetbrains.annotations.TestOnly
 import java.awt.AWTEvent
 import java.awt.Component
@@ -121,7 +123,7 @@ class RefactoringOnlyNode internal constructor(val row: RefactoringOnlyRow) : Ch
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         renderer.append(RefactoringOnly.TEXT, SimpleTextAttributes.REGULAR_ATTRIBUTES)
-        renderer.append(FontUtil.spaceAndThinSpace() + row.detail, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        renderer.append(FontUtil.spaceAndThinSpace() + row.detail, readableOn(renderer, secondaryAttributes()))
         renderer.toolTipText = RefactoringOnly.TOOLTIP
     }
 

@@ -6,6 +6,7 @@ import com.intellij.ui.SimpleColoredComponent
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
+import java.awt.Color
 import java.io.File
 import javax.swing.JLabel
 
@@ -40,7 +41,7 @@ class LabelLegendTest : BasePlatformTestCase() {
             RelationshipKind.entries + Confidence.entries
         assertEquals(expected, entries().map { it.key })
         assertEquals(listOf(ChangeType.CHANGED, ChangeType.ADDED, ChangeType.REMOVED), LabelLegend.ROW_COLORS)
-        assertEquals("the colored labels are the colors explained", OutlineModel.COLORED_TAGS.toSet(), LabelLegend.ROW_COLORS.flatMap { it.tags }.toSet())
+        assertEquals("the labels the diff colors show are the row colors explained", OutlineModel.SHOWN_BY_DIFF.toSet(), LabelLegend.ROW_COLORS.flatMap { it.tags }.toSet())
         for (entry in entries()) {
             assertTrue("one sentence: ${entry.explanation}", entry.explanation.endsWith(".") && !entry.explanation.dropLast(1).contains(". "))
         }
@@ -71,7 +72,11 @@ class LabelLegendTest : BasePlatformTestCase() {
         assertEquals(later.text to later.attributes, entries().single { it.key == LabelLegend.ReviewLaterLabel }.fragments.single().let { it.text to it.attributes })
         // outline/39-changed-since-review R3
         val changed = rowLabels(OutlineItem(ItemKind.CHANGE, "row", changedSinceReview = true), quiet = false).single()
-        assertEquals(CHANGED_SINCE_REVIEW_LABEL, changed.text)
+        // outline/51-one-color-per-kind R7
+        assertEquals("▲ changed since review", changed.text)
+        assertEquals("the marker is not read out", CHANGED_SINCE_REVIEW_LABEL, changed.spoken)
+        assertEquals(LabelColors.changedSinceReview(), changed.attributes.fgColor)
+        assertFalse("not the color of an ordinary change", LabelColors.changedSinceReview() == tagColor(Tag.CHANGED))
         assertEquals(changed.text to changed.attributes, entries().single { it.key == LabelLegend.ChangedSinceReviewLabel }.fragments.single().let { it.text to it.attributes })
         // outline/39 R3 with outline/41 R19: with "Color changes by kind" on, the entry has no swatch and still follows the review-later flag.
         settings.colorChangesByKind = true
@@ -151,8 +156,8 @@ class LabelLegendTest : BasePlatformTestCase() {
             assertEquals("every swatch is a bordered swatch", swatched.size, swatches.size)
             for (swatch in swatches) assertFalse("a swatch's border differs from its fill", swatch.border.rgb == swatch.color.rgb)
             // The border is at least 3:1 against the light popups (New UI, classic) and the dark ones (Dark, Darcula, its popups).
-            for (background in listOf(0xf7f8fa, 0xffffff, 0xf2f2f2)) assertTrue(contrast(Swatch.LIGHT_BORDER, background) >= 3.0)
-            for (background in listOf(0x2b2d30, 0x1e1f22, 0x2b2b2b, 0x3c3f41)) assertTrue(contrast(Swatch.DARK_BORDER, background) >= 3.0)
+            for (background in listOf(0xf7f8fa, 0xffffff, 0xf2f2f2)) assertTrue(contrast(Swatch.border(Color(background)).rgb and 0xffffff, background) >= 3.0)
+            for (background in listOf(0x2b2d30, 0x1e1f22, 0x2b2b2b, 0x3c3f41)) assertTrue(contrast(Swatch.border(Color(background)).rgb and 0xffffff, background) >= 3.0)
             val labels = UIUtil.findComponentsOfType(panel, JLabel::class.java).map { it.text }
             assertTrue(LabelLegend.CAN_SKIM in labels)
             val links = UIUtil.findComponentsOfType(panel, HyperlinkLabel::class.java)

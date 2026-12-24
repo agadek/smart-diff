@@ -16,7 +16,7 @@ The tree is built only while the setting is on and at least one change of the fi
 
 `ReviewedFades` adds one `RangeHighlighter` per side and row to the editor's markup model, from the row's first character that is not whitespace to its end:
 
-- `TextAttributes` with only a foreground colour, `JBColor(0x9A9DA3, 0x6F737A)`, at `HighlighterLayer.SELECTION - 1`. It is above the syntax and diff layers, so the text turns grey, and below the selection, so a selection keeps its own colours. No background is set, so the diff's fill stays (R6).
+- The key "Reviewed code" (`SMARTDIFF_REVIEWED_CODE`, [outline/51](51-one-color-per-kind.md) R8), a foreground colour only, at `HighlighterLayer.SELECTION - 1`. It is above the syntax and diff layers, so the text turns grey, and below the selection, so a selection keeps its own colours. No background is set, so the diff's fill stays (R6).
 - A `GutterIconRenderer` with `AllIcons.Actions.Checked`, aligned right, so it sits next to the line numbers and apart from the moved-code and relationship markers on the left. Its tooltip is `<row title>: reviewed` (R3).
 
 `show` replaces every highlighter it added before, and `clear` removes them, so nothing else in the editors changes (R6, R10).

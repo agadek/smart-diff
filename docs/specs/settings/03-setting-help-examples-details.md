@@ -12,7 +12,7 @@ Status: implemented, 2026-12-01
 
 The pictures reuse what the plugin draws:
 
-- outline and Changes tree labels use `tagAttributes`, so `changed`, `added` and the summary counts have the IDE's diff colors, and the other labels are grey;
+- outline and Changes tree labels use `tagAttributes`, so the labels and the summary counts have the colors of their change kinds ([outline/51](../outline/51-one-color-per-kind.md));
 - the hidden-changes message uses `OutlinePanel.allReviewedText`, which the outline's status line uses too;
 - the gutter icons are `AllIcons.Actions.MoveTo2` and `RelationshipCountIcon.of(2)`, as [moved-code markers](../outline/13-moved-code-markers.md) and the [relationship gutter marker](../outline/19-relationship-gutter-marker.md) draw them;
 - the changed-token picture highlights with `TextDiffType.MODIFIED`'s colors, and the editor lines use the editor scheme's font, background, gutter background and line number color.

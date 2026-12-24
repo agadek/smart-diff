@@ -11,6 +11,7 @@ import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
+import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.Relationship
@@ -18,7 +19,6 @@ import io.github.agadek.smartdiff.engine.api.RelationshipEndpoint
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
-import com.intellij.ui.JBColor
 import java.awt.BorderLayout
 import java.awt.Color
 import java.awt.Component
@@ -91,16 +91,6 @@ internal object LabelLegend {
         return strong + quiet + all.filter { it !in strong && it !in quiet }
     }
 
-    /** The kind whose color [tag]'s entry shows, for the quiet labels (outline/41 R19). */
-    private fun kindOf(tag: Tag): ChangeKind? = when (tag) {
-        Tag.MOVED -> ChangeKind.MOVED
-        Tag.USAGES_RENAMED, Tag.RENAMED -> ChangeKind.USAGES_RENAMED
-        Tag.REWRITE_ONLY -> ChangeKind.REWRITE_ONLY
-        Tag.COMMENT_ONLY -> ChangeKind.COMMENT_ONLY
-        Tag.FORMATTING_ONLY -> ChangeKind.FORMATTING_ONLY
-        else -> null
-    }
-
     private fun fileOrder(settings: SmartDiffSettings): List<Entry> =
         Tag.entries.map { tag(it, settings) } +
             Entry(
@@ -112,7 +102,7 @@ internal object LabelLegend {
                 "You flagged this change to review later, and its text has not changed since.", "Review-later flag",
             ) +
             Entry(
-                ChangedSinceReviewLabel, listOf(RowLabel(CHANGED_SINCE_REVIEW_LABEL, tagAttributes(Tag.CHANGED), separate = true)),
+                ChangedSinceReviewLabel, listOf(changedSinceReviewLabel()),
                 "You reviewed this change, and its text has changed since, so it needs another look.", "Changed since review",
             ) +
             ROW_COLORS.map(::rowColor) +
@@ -140,7 +130,7 @@ internal object LabelLegend {
             Tag.REWRITE_ONLY -> !settings.markRewriteOnly
             else -> false
         }
-        return Entry(tag, listOf(RowLabel(tag.text, tagAttributes(tag))), explanation, term, optIn, kindOf(tag))
+        return Entry(tag, listOf(RowLabel(tag.text, tagAttributes(tag))), explanation, term, optIn, tag.changeKind?.takeIf { it.quiet })
     }
 
     private fun rowColor(type: ChangeType): Entry {
@@ -178,7 +168,7 @@ internal object LabelLegend {
     }
 
     private fun confidence(confidence: Confidence): Entry = Entry(
-        confidence, listOf(RowLabel(confidence.name.lowercase(), SimpleTextAttributes.GRAYED_ATTRIBUTES)),
+        confidence, listOf(RowLabel(confidence.name.lowercase(), secondaryAttributes())),
         when (confidence) {
             Confidence.HIGH -> "The evidence for the relationship is strong; a row may leave this word out."
             Confidence.MEDIUM -> "The evidence for the relationship is weaker; its row starts with \"candidate\"."
@@ -253,7 +243,7 @@ internal object LabelLegend {
  * themes, so a faint color, such as formatting-only's light grey on a light popup, is still seen (outline/41 R19).
  */
 internal class Swatch(val color: Color) : Icon {
-    val border: Color get() = BORDER
+    val border: Color get() = border(UIUtil.getPanelBackground())
 
     override fun paintIcon(c: Component?, g: Graphics, x: Int, y: Int) {
         val size = iconWidth
@@ -269,8 +259,8 @@ internal class Swatch(val color: Color) : Icon {
 
     companion object {
         private const val SIZE = 10
-        internal const val LIGHT_BORDER = 0x878787
-        internal const val DARK_BORDER = 0x8c8f94
-        private val BORDER = JBColor(Color(LIGHT_BORDER), Color(DARK_BORDER))
+
+        /** A grey that shows on [background]. */
+        internal fun border(background: Color): Color = ReadableColor.of(Color.GRAY, background, MarkerColors.MARK_CONTRAST)
     }
 }

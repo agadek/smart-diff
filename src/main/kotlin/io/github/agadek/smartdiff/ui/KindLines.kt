@@ -26,6 +26,23 @@ enum class ChangeKind(val label: String, val quiet: Boolean, val rank: Int) {
 }
 
 /**
+ * The change kind whose color this label has (outline/51 R1), as the lines of a row with it have (outline/41 R4, R6): a
+ * rename candidate needs reading, so it counts as changed. Null for a label that says no kind is known.
+ */
+internal val Tag.changeKind: ChangeKind?
+    get() = when (this) {
+        Tag.ADDED -> ChangeKind.ADDED
+        Tag.REMOVED -> ChangeKind.REMOVED
+        Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.RENAME_CANDIDATE -> ChangeKind.CHANGED
+        Tag.MOVED -> ChangeKind.MOVED
+        Tag.USAGES_RENAMED, Tag.RENAMED -> ChangeKind.USAGES_RENAMED
+        Tag.REWRITE_ONLY -> ChangeKind.REWRITE_ONLY
+        Tag.COMMENT_ONLY -> ChangeKind.COMMENT_ONLY
+        Tag.FORMATTING_ONLY -> ChangeKind.FORMATTING_ONLY
+        Tag.UNCERTAIN, Tag.UNANALYZED -> null
+    }
+
+/**
  * The line kind of every line of each side, from the container tree without the filter, for the SMART Diff viewer to
  * color each change by its kind (outline/41 R4 to R8). A line's byte is [MUST_READ], [UNKNOWN], [EDITED] or the [ChangeKind.rank]
  * of a quiet kind; blank lines are kept apart, because a change is judged by its other lines when it has any (R5).

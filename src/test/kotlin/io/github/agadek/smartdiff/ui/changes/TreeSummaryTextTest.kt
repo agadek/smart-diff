@@ -1,6 +1,7 @@
 package io.github.agadek.smartdiff.ui.changes
 
 import io.github.agadek.smartdiff.ui.SummaryPart
+import io.github.agadek.smartdiff.ui.SummaryRole
 import io.github.agadek.smartdiff.ui.Tag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,11 +26,11 @@ class TreeSummaryTextTest {
     fun `test changes-tree 01 R15 R16 a short summary keeps every count, behaviour first`() {
         // changes-tree/01-changes-tree-summary R15, R16
         assertEquals(
-            listOf(SummaryPart("1 changed", Tag.CHANGED), SummaryPart("2 extracted")),
+            listOf(SummaryPart("1 changed", Tag.CHANGED), SummaryPart("2 extracted", role = SummaryRole.RELATED)),
             TreeSummaryText.parts("1 changed · 2 extracted"),
         )
         assertEquals(
-            listOf(SummaryPart("1 changed", Tag.CHANGED), SummaryPart("1 rename candidate", Tag.RENAME_CANDIDATE), SummaryPart("1 moved"), SummaryPart("2 formatting-only")),
+            listOf(SummaryPart("1 changed", Tag.CHANGED), SummaryPart("1 rename candidate", Tag.RENAME_CANDIDATE), SummaryPart("1 moved", Tag.MOVED), SummaryPart("2 formatting-only", Tag.FORMATTING_ONLY)),
             TreeSummaryText.parts("1 changed · 1 moved · 2 formatting-only · 1 rename candidate"),
         )
     }
@@ -70,7 +71,7 @@ class TreeSummaryTextTest {
     fun `test changes-tree 09 R22 changed since review comes before the counts`() {
         // changes-tree/09-review-progress R22
         assertEquals(
-            listOf(SummaryPart("1 changed since review"), SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 for later")),
+            listOf(SummaryPart("1 changed since review", role = SummaryRole.CHANGED_SINCE_REVIEW), SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 for later")),
             TreeSummaryText.parts("2 changed · 1/4 reviewed · 1 for later · 1 changed since review"),
         )
         assertEquals(
