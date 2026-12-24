@@ -294,6 +294,12 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::highlightChangedTokens)
                 .comment("Inside changed declarations, highlight only the tokens that changed, so reformatted code is not highlighted.")
         }
+        row {
+            // settings/01 R58, outline/44 R1
+            toggle("Show apply arrows only where you point")
+                .bindSelected(settings::arrowsWherePointing)
+                .comment("In the SMART Diff viewer, the arrows that apply or revert a change show only on the change under the pointer and the change with the caret.")
+        }
     }
 
     companion object {
