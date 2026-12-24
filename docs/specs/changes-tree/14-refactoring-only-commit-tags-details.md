@@ -9,6 +9,7 @@ Feature: [Refactoring-only tags in the commit list](14-refactoring-only-commit-t
 ### Where the tag lives
 
 - **A column of the log's table** (`com.intellij.vcsLogCustomColumn`), chosen. It can show words, repaint when an answer arrives, and be hidden in the log's own menu. Its interface, `VcsLogColumn`, is experimental, so `RefactoringOnlyColumn` is its only user and the API is listed in [PLATFORM-API.md](../../PLATFORM-API.md) (platform/01 R6, R7).
+  - In 2026.3 the log's classes moved from the core into the bundled plugin `com.intellij.platform.vcs`. `plugin.xml` depends on it optionally with an empty descriptor, `smartdiff-vcs-log-classes.xml`, which puts them on SMART Diff's class loader. 2025.1 has no such plugin and skips the line.
 - **A commit highlighter** (`com.intellij.logHighlighterFactory`) is stable, but can only change a row's colors and font style. Gray rows already mean merge commits there, and a color alone does not say why.
 - **A filter** has no extension point in the log, and needs every commit compared.
 

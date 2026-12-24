@@ -53,6 +53,7 @@
     <depends optional="true" config-file="smartdiff-vcs.xml">com.intellij.modules.vcs</depends>
     <!-- Summaries in the review trees (changes-tree/07): each tree's adapter loads only with the plugin that shows it. -->
     <depends optional="true" config-file="smartdiff-vcs-log.xml">Git4Idea</depends>
+    <depends optional="true" config-file="smartdiff-vcs-log-classes.xml">com.intellij.platform.vcs</depends>
     <depends optional="true" config-file="smartdiff-github.xml">org.jetbrains.plugins.github</depends>
     <depends optional="true" config-file="smartdiff-gitlab.xml">org.jetbrains.plugins.gitlab</depends>
 
