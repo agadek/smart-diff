@@ -48,6 +48,7 @@ import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
 import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
 import io.github.agadek.smartdiff.ui.review.ReviewThreadsAdapter
 import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
+import io.github.agadek.smartdiff.ui.changes.StructuralSummaryCopy
 import io.github.agadek.smartdiff.ui.changes.SummaryMarkdown
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.vcs.changes.Change
@@ -559,6 +560,8 @@ class OutlineController internal constructor(
         panel.quietRows = settings.quieterOutlineRows
         pollComments()
         (viewer as? FilteringDiffViewer)?.outlineChanged()
+        // outline/40 R7, R8: neither setting of the panel rebuilds the rows, so a shown panel follows them here.
+        updateEndOfReview()
         val newAnalysis = analysisSnapshot(settings)
         val newDisplay = displaySnapshot(settings)
         if (!isOutlineVisible) {
@@ -898,7 +901,73 @@ class OutlineController internal constructor(
         val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
         if (from != null && rows[from].isChange) setReviewed(rows[from].item, true)
         val next = ReviewNavigation.nextUnreviewed(rows, from, ::isToDo)
-        if (next == null) atEnd(ReviewStep.MARK_AND_NEXT, OutlinePanel.allReviewedText(hiddenUnreviewed(), laterCount())) else panel.selectRow(rows[next].item)
+        when {
+            next != null -> panel.selectRow(rows[next].item)
+            // outline/40 R2: at the end of the review, the panel says what is left instead of the one line.
+            endOfReview(note = null) -> Unit
+            else -> atEnd(ReviewStep.MARK_AND_NEXT, OutlinePanel.allReviewedText(hiddenUnreviewed(), laterCount()))
+        }
+    }
+
+    /** Whether every change of the file, hidden or not, is reviewed or flagged for later (outline/40 R2). */
+    private fun nothingLeft(): Boolean =
+        reviewed.markable.isNotEmpty() && reviewed.markable.all { it in reviewed.reviewed || it in reviewed.later }
+
+    /** What the end-of-review panel shows for this file now (outline/40 R3 to R6). */
+    private fun endOfReviewState(note: String?): EndOfReview {
+        val marks = panel.commentMarks()
+        return EndOfReview(
+            reviewed = reviewed.markable.count { it in reviewed.reviewed },
+            total = reviewed.markable.size,
+            later = laterCount(),
+            unresolved = if (marks.details) marks.unresolvedTotal else 0,
+            canCopy = canCopyStructuralSummary(),
+            note = note,
+        )
+    }
+
+    /**
+     * Shows the end-of-review panel when its setting is on, nothing of the file is left and the diff window has no next
+     * file to go on to; returns whether it did (outline/40 R1, R2).
+     */
+    private fun endOfReview(note: String?): Boolean {
+        val settings = SmartDiffSettings.getInstance()
+        if (!settings.reviewNavigation || !settings.endOfReviewPanel || !nothingLeft() || filesToGo(forward = true) != null) return false
+        armed = null
+        panel.showEndOfReview(endOfReviewState(note))
+        return true
+    }
+
+    /**
+     * Keeps a shown end-of-review panel up to date after a rebuild, with the note it showed, and takes it away once a
+     * change is left or its settings are off (outline/40 R3, R7, R8).
+     */
+    private fun updateEndOfReview() {
+        val shown = panel.endOfReviewShown ?: return
+        val settings = SmartDiffSettings.getInstance()
+        if (settings.reviewNavigation && settings.endOfReviewPanel && nothingLeft()) {
+            panel.showEndOfReview(endOfReviewState(shown.note))
+        } else {
+            panel.hideEndOfReview()
+        }
+    }
+
+    /** "Go to First" after the changes flagged for later: selects the first shown row with one (outline/40 R4). */
+    fun goToFirstLater() {
+        val rows = panel.changeRows()
+        ReviewNavigation.next(rows, null, ::hasFlagged)?.let { panel.selectRow(rows[it].item) }
+    }
+
+    /** "Go to First" after the unresolved comments: selects the first shown row with one, as "Next Unresolved Comment" does (outline/40 R5). */
+    fun goToFirstUnresolved() {
+        panel.clearSelection()
+        goToCommentedChange(forward = true, unresolvedOnly = true)
+    }
+
+    /** "Copy Structural Summary" in the end-of-review panel, as the outline's action does (outline/40 R6). */
+    fun copyStructuralSummary() {
+        val entry = summaryMarkdownEntry() ?: return
+        StructuralSummaryCopy.copy(project, SummaryMarkdown.format(listOf(entry)))
     }
 
     /** The step a first press at the end of the file armed, and the row it was pressed on (outline/21 R2, R8, R11). */
@@ -964,7 +1033,10 @@ class OutlineController internal constructor(
                 }, modality)
                 return
             }
-            panel.showStatusMessage(listOfNotNull(passedText, OutlinePanel.allReviewedText(hiddenUnreviewed(), laterCount())).joinToString(". "))
+            // outline/40 R2: the panel, with the passed files as its note, when the review ends here.
+            if (!endOfReview(passedText)) {
+                panel.showStatusMessage(listOfNotNull(passedText, OutlinePanel.allReviewedText(hiddenUnreviewed(), laterCount())).joinToString(". "))
+            }
             return
         }
         passedText?.let(panel::showStatusMessage)
@@ -1238,6 +1310,7 @@ class OutlineController internal constructor(
             ),
         )
         if (fileKey != null && dropStale && reviewed.stale.isNotEmpty()) marks.publish(fileKey)
+        updateEndOfReview()
         if (settings.markMovedCode) {
             val grouped = if (settings.groupRelationshipMarkers) {
                 // relationships/09 R20: a cross-file move adds its row to the declaration's marker.

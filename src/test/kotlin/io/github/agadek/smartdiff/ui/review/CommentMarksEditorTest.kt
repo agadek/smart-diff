@@ -27,6 +27,7 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.SimpleColoredComponent
+import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import io.github.agadek.smartdiff.ui.DiffContents
@@ -44,6 +45,7 @@ import org.jetbrains.plugins.github.pullrequest.ui.comment.GHPRCompactReviewThre
 import org.jetbrains.plugins.github.pullrequest.ui.comment.GHPRCompactReviewThreadViewModel.CommentItem
 import org.jetbrains.plugins.github.pullrequest.ui.comment.GHPRReviewThreadCommentViewModel
 import java.awt.Point
+import javax.swing.JLabel
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.TreePath
 
@@ -327,6 +329,28 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
 
         setThreadDetails(false)
         assertEquals("without details the flag hides nothing", listOf("class Greeter", "hello()", "bye()", "count()"), titles(outline))
+    }
+
+    fun `test outline 40 R5 the end-of-review panel offers the unresolved comment`() {
+        // outline/40-end-of-review R2, R3, R5
+        SmartDiffSettings.getInstance().endOfReviewPanel = true
+        val (viewer, outline) = open()
+        viewer.editor2.putUserData(CodeReviewCommentableEditorModel.KEY, threadsModel(lines = setOf(3), threads = listOf(FakeThread(3))))
+        outline.pollComments()
+        assertTrue(outline.showsThreadDetails)
+        select(outline, "hello()")
+        repeat(3) { outline.markAndNext() }
+
+        val shown = outline.panel.endOfReview
+        assertNotNull("R2: every change is reviewed, so the panel shows", shown)
+        assertEquals("R3", "All 3 changes reviewed", shown!!.accessibleContext.accessibleName)
+        val texts = UIUtil.findComponentsOfType(shown, JLabel::class.java).map { it.text.trim() }
+        assertTrue(texts.toString(), "1 unresolved comment:" in texts)
+        assertEquals(listOf(OutlinePanel.GO_TO_FIRST, "Copy Structural Summary"), outline.panel.endOfReviewLinks.map { it.text })
+
+        // R5: Go to First selects the row with the unresolved thread, as Next Unresolved Comment does.
+        outline.panel.endOfReviewLinks.first().doClick()
+        assertSame(row(outline, "count()"), outline.panel.selectedItem())
     }
 
     fun `test outline 29 R25 with show only review later both rules apply`() {

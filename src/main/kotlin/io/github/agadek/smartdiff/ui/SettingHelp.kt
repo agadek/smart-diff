@@ -113,6 +113,10 @@ object SettingHelp {
             on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Next\" passes files whose changes are all reviewed and selects the first unreviewed change.",
             off = "The review actions stop at the end of each file. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
+        "Show what is left at the end of a review" to ToggleHelp(
+            on = "When \"Mark Reviewed and Next\" finds nothing left to review, a panel under the outline says so and offers the changes flagged for later, the unresolved comments and \"Copy Structural Summary\".",
+            off = "The outline shows \"All changes reviewed\" in the status line for a moment, as before this feature. Enabled only while $REVIEW_NAVIGATION is on.",
+        ),
         "Count the outline's changes in the toolbar" to ToggleHelp(
             on = "While the outline lists changes, the SMART Diff viewer's toolbar says \"13 changes · 2/13 reviewed\" with the line blocks in grey after it.",
             off = "The toolbar counts the differences, as in the native diff.",
