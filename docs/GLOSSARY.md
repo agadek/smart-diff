@@ -405,7 +405,7 @@ _Avoid_: tag, badge, status
 
 ### Code label
 
-Grey text at the end of a declaration's header line in a diff editor that repeats its quieter labels and note from the outline, such as `moved` or `formatting-only`.
+A small chip at the end of a declaration's header line in a diff editor that repeats its quieter labels and note from the outline, such as `moved` or `formatting-only`, tinted by the kind of change.
 _Avoid_: inlay, code annotation, editor badge
 
 ### Foldable declaration
