@@ -11,6 +11,7 @@ import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.IconLoader
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -32,6 +33,7 @@ import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
+import java.awt.GraphicsEnvironment
 
 /** The moved-code markers of the shown outline rows (outline/13 R1 to R6). */
 class MovedCodeMarkersTest : BasePlatformTestCase() {
@@ -239,7 +241,7 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
         assertEquals(4, markers.shown.size)
     }
 
-    fun `test outline 54 R14 a reviewed declaration's marker says so instead of a second icon`() {
+    fun `test outline 54 R14 a reviewed declaration's marker says so instead of a second icon`() = withIconsDrawn {
         // outline/54-one-key-per-action R14
         val shown = open(history()).awaitResult()
         val outline = shown.outline
@@ -262,6 +264,16 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
         outline.toggleReviewed(row)
         assertEquals("without markers the check mark is back", "${row.title}: reviewed", icons().getValue(line).single().gutterIconRenderer!!.tooltipText)
         outline.toggleReviewed(row)
+    }
+
+    /** Runs [test] with real icons: without a display the platform draws none and returns an icon itself as its grey one. */
+    private fun withIconsDrawn(test: () -> Unit) {
+        IconLoader.activate()
+        try {
+            test()
+        } finally {
+            if (GraphicsEnvironment.isHeadless()) IconLoader.deactivate()
+        }
     }
 
     fun `test outline 19 R4 R10 the count shows on the icon`() {
