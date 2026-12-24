@@ -73,9 +73,25 @@ object SettingHelp {
             on = "Moved declarations are marked in the gutter and on the scrollbar of both editors while the outline shows the result.",
             off = "The editors show no moved-code or relationship markers in the gutter or on the scrollbar, as without this feature.",
         ),
+        "Label the sides Before and After" to ToggleHelp(
+            on = "In the SMART Diff viewer, the titles above the code start with \"Before\" on the left and \"After\" on the right, so it is clear which side is the old code.",
+            off = "The titles above the code are the platform's own, as in the native diff.",
+        ),
+        "Show apply arrows only where you point" to ToggleHelp(
+            on = "In the SMART Diff viewer, a change shows its apply and revert arrows only while the pointer or the caret is on it.",
+            off = "The SMART Diff viewer shows the apply and revert arrows on every change, as the native diff does.",
+        ),
+        "Follow moved code in the editors" to ToggleHelp(
+            on = "When the caret enters moved code, the other editor scrolls to its other end and both ends are framed, while the outline is open.",
+            off = "The caret entering moved code selects its outline row and frames both ends, and the other editor stays where it is.",
+        ),
         "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
-            on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
+            on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not. Inside comments, strings and docstrings, only the changed words are highlighted.",
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",
+        ),
+        "Minimize the outline in narrow diff windows" to ToggleHelp(
+            on = "A diff narrower than about 1600 pixels, such as one on a laptop screen, opens with the outline minimized to the strip at the right edge, which shows how many changes are left to review. Click the strip to open the outline; it then stays open in that window. Wide diffs open as before.",
+            off = "The outline opens docked or minimized as you last left it, whatever the window's width.",
         ),
         "Compact outline header" to ToggleHelp(
             on = "The outline's summary has its own line under the buttons, and Refresh, Settings, Minimize and Hide are in one \"More\" menu.",
@@ -100,6 +116,10 @@ object SettingHelp {
         "Show what is left at the end of a review" to ToggleHelp(
             on = "When \"Mark Reviewed and Next\" finds nothing left to review, a panel under the outline says so and offers the changes flagged for later, the unresolved comments and \"Copy Structural Summary\".",
             off = "The outline shows \"All changes reviewed\" in the status line for a moment, as before this feature. Enabled only while $REVIEW_NAVIGATION is on.",
+        ),
+        "Count the outline's changes in the toolbar" to ToggleHelp(
+            on = "While the outline lists changes, the SMART Diff viewer's toolbar says \"13 changes · 2/13 reviewed\" with the line blocks in grey after it.",
+            off = "The toolbar counts the differences, as in the native diff.",
         ),
         "Single-key review shortcuts in the outline" to ToggleHelp(
             on = "While the outline has the focus, Shift+Space marks the change reviewed and goes to the next unreviewed one, J and K step through the changes, L flags the change for later, C comments on it, N and Shift+N go to the next and previous unresolved comment, E expands the declaration and ? lists the keys.",

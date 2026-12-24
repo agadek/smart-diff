@@ -227,7 +227,7 @@ class OutlineItem(
  */
 object OutlineModel {
 
-    private const val SUMMARY_SEPARATOR = " · "
+    internal const val SUMMARY_SEPARATOR = " · "
     private const val FILE_REGION_TITLE = "File region"
 
     /** The title of the file region row when its change is import-only (outline/25 R29). */

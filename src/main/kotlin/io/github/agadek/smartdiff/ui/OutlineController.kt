@@ -54,7 +54,12 @@ import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.vcs.changes.Change
 import io.github.agadek.smartdiff.references.ReferencePass
 import org.jetbrains.annotations.TestOnly
+import com.intellij.util.ui.JBUI
 import java.awt.BorderLayout
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
+import java.awt.event.HierarchyEvent
+import java.awt.event.HierarchyListener
 import java.awt.KeyboardFocusManager
 import java.util.concurrent.CancellationException
 import javax.swing.JPanel
@@ -136,7 +141,7 @@ class OutlineController internal constructor(
         }
     }
 
-    internal val codeLabels = CodeLabels(viewer)
+    internal val codeLabels = CodeLabels(viewer, ::revealFromMarker)
 
     /** The review buttons on the declaration under the pointer in the diff editors (outline/26 R37 to R44). */
     internal val editorButtons = EditorReviewButtons(viewer, object : EditorReviewButtons.Target {
@@ -219,6 +224,10 @@ class OutlineController internal constructor(
      * a row of the outline opens the full panel, so the row is visible.
      */
     var isMinimised: Boolean = reveal == null && SmartDiffSettings.getInstance().outlineMinimised
+        private set
+
+    /** Whether [isMinimised] was set for a narrow window rather than by the reviewer (outline/38 R1, R4). */
+    internal var isMinimisedForWidth: Boolean = false
         private set
 
     private var running: Job? = null
@@ -445,6 +454,8 @@ class OutlineController internal constructor(
         newEditor?.putUserData(EDITOR_KEY, this)
         if (!settingsSubscribed) {
             settingsSubscribed = true
+            // outline/38 R1: decide once, at the diff's first size on screen.
+            watchFirstWidth()
             val settings = SmartDiffSettings.getInstance()
             displaySnapshot = displaySnapshot(settings)
             analysisSnapshot = analysisSnapshot(settings)
@@ -536,6 +547,7 @@ class OutlineController internal constructor(
         panel.updateStatusLine()
         panel.quietRows = settings.quieterOutlineRows
         pollComments()
+        (viewer as? FilteringDiffViewer)?.outlineChanged()
         // outline/40 R7, R8: neither setting of the panel rebuilds the rows, so a shown panel follows them here.
         updateEndOfReview()
         val newAnalysis = analysisSnapshot(settings)
@@ -572,9 +584,50 @@ class OutlineController internal constructor(
      */
     fun setMinimised(minimised: Boolean) {
         if (disposed || !isOutlineVisible || minimised == isMinimised) return
+        // outline/38 R4: restoring an outline minimised for the width keeps it open in this window.
+        if (!minimised && isMinimisedForWidth) context.putUserData(OutlineVisibility.KEPT_OPEN, true)
+        isMinimisedForWidth = false
         isMinimised = minimised
         SmartDiffSettings.getInstance().outlineMinimised = minimised
         if (minimised) panel.closeFind(focusTree = false)
+        applyVisibility()
+    }
+
+    /** Calls [diffShown] once, when the splitter first has a width while on screen (outline/38 R1). */
+    private fun watchFirstWidth() {
+        var decided = false
+        lateinit var resized: ComponentAdapter
+        lateinit var shownListener: HierarchyListener
+        fun check() {
+            if (decided || splitter.width <= 0 || !splitter.isShowing) return
+            decided = true
+            splitter.removeComponentListener(resized)
+            splitter.removeHierarchyListener(shownListener)
+            diffShown(splitter.width)
+        }
+        resized = object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) = check()
+        }
+        shownListener = HierarchyListener { if (it.changeFlags and HierarchyEvent.SHOWING_CHANGED.toLong() != 0L) check() }
+        splitter.addComponentListener(resized)
+        splitter.addHierarchyListener(shownListener)
+        // A splitter that already shows with a width gets no event to decide on.
+        check()
+    }
+
+    /**
+     * Minimises the outline to its strip when the diff first shows narrower than [NARROW_WIDTH] (outline/38 R1 to R5):
+     * only while the setting is on, the outline is visible and open, the diff was not opened to show a row, and the
+     * reviewer has not restored it in this window. The remembered minimised state (outline/02 R14) stays as it was.
+     */
+    internal fun diffShown(width: Int) {
+        if (disposed || reveal != null || !isOutlineVisible || isMinimised) return
+        if (!SmartDiffSettings.getInstance().minimiseOutlineWhenNarrow) return
+        if (context.getUserData(OutlineVisibility.KEPT_OPEN) == true) return
+        if (width <= 0 || width >= JBUI.scale(NARROW_WIDTH)) return
+        isMinimised = true
+        isMinimisedForWidth = true
+        panel.closeFind(focusTree = false)
         applyVisibility()
     }
 
@@ -595,7 +648,7 @@ class OutlineController internal constructor(
         } else if (isMinimised) {
             splitter.secondComponent = null
             addStrip()
-            strip.show(stripDetail(state))
+            strip.show(stripDetail(state), stripCount(state))
         } else {
             removeStrip()
             splitter.secondComponent = panel
@@ -991,6 +1044,18 @@ class OutlineController internal constructor(
 
     /** How many changes of the file are flagged for later (outline/26 R26). */
     private fun laterCount(): Int = reviewed.markable.count { it in reviewed.later }
+
+    /**
+     * The toolbar's count: how many changes the outline lists and how many of them are reviewed, counted as the summary
+     * counts them; null while the setting is off or the outline lists no change row (outline/46 R2, R4).
+     */
+    internal fun toolbarCount(): ToolbarCount? {
+        if (disposed || !SmartDiffSettings.getInstance().outlineCountInToolbar) return null
+        if (state !is OutlineState.Shown || !panel.hasChangeRows()) return null
+        val markable = reviewed.markable
+        if (markable.isEmpty()) return null
+        return ToolbarCount(markable.size, markable.count { it in reviewed.reviewed })
+    }
 
     /** Selects the next or previous change row, as a click does (outline/16 R5, R6). */
     fun goToChange(forward: Boolean) {
@@ -1463,7 +1528,8 @@ class OutlineController internal constructor(
         }
         this.state = state
         panel.show(state)
-        strip.show(stripDetail(state))
+        (viewer as? FilteringDiffViewer)?.outlineChanged()
+        strip.show(stripDetail(state), stripCount(state))
         // A file whose outline shows no result stops a step from the file before (outline/21 R5).
         if (state !is OutlineState.Shown && state !is OutlineState.Loading) stopPendingStep()
     }
@@ -1516,6 +1582,10 @@ class OutlineController internal constructor(
         // A row the find field hides is not selected, and neither is one above it.
         if (match != null && match !== panel.selectedItem() && panel.isShown(match)) {
             panel.reveal(OutlinePath.of(pathTo(shown.items, match)), scrollEditors = false)
+            // outline/42: moved code brings its other end into view in the other editor.
+            if (SmartDiffSettings.getInstance().followMovedCode && match.moved && match.frames.isEmpty() && panel.selectedItem() === match) {
+                navigator.follow(match, fromOld = side == CaretSide.OLD)
+            }
         }
         caretFollowPending = false
     }
@@ -1618,6 +1688,22 @@ class OutlineController internal constructor(
         }
     }
 
+    /**
+     * The number on the strip: the changes left to review, counted as the summary's `N/M reviewed` counts them; null
+     * without an analyzed result or with nothing left (outline/38 R6).
+     */
+    private fun stripCount(state: OutlineState): Int? {
+        // Counted only while the strip shows; applyVisibility updates it when the outline is minimised later.
+        if (!isMinimised) return null
+        val shown = state as? OutlineState.Shown ?: return null
+        if (shown.result.status != Status.ANALYZED && shown.result.status != Status.PARTIAL) return null
+        val request = shownRequest ?: return null
+        val reviewedNodes = identitySetOf(reviewed.reviewed)
+        val left = OutlineModel.markableNodes(shown.result, request.oldText, request.newText, shown.whitespacePolicy)
+            .count { it !in reviewedNodes }
+        return left.takeIf { it > 0 }
+    }
+
     private fun fallbackDetail(title: String, state: OutlineState.Shown): String =
         state.result.fallbackReason?.let { "$title: $it" } ?: title
 
@@ -1669,6 +1755,9 @@ class OutlineController internal constructor(
         private val NO_CROSS_FILE = CrossFileMoveService.Matched(emptyMap(), emptyList())
 
         const val DEBOUNCE_MILLIS = 300
+
+        /** Below this width, in unscaled pixels, a new diff starts with the outline minimised (outline/38 R1). */
+        const val NARROW_WIDTH = 1600
 
         /** How often the editors' review models are read; within outline/28 R7's 1 s (details §2). */
         const val COMMENT_POLL_MILLIS = 500

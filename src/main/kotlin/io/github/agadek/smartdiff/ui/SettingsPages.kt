@@ -74,6 +74,12 @@ internal fun Row.toggle(text: String, help: ToggleHelp = SettingHelp.of(text)): 
 /** Settings | Tools | SMART Diff | Outline (settings/04 R3). */
 class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
     override fun Panel.content() {
+        // settings/01 R52, outline/38 R1.
+        row {
+            toggle("Minimize the outline in narrow diff windows")
+                .bindSelected(settings::minimiseOutlineWhenNarrow)
+                .comment("A diff narrower than about 1600 pixels opens with the outline as a strip at the right edge, so the code has the width. Click the strip to open it.")
+        }
         row {
             toggle("Compact outline header")
                 .bindSelected(settings::compactOutlineHeader)
@@ -276,11 +282,29 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                     .comment("One gutter icon shows how many relationships a declaration has and lists them, while \"Mark moved code in the editors\" is on.")
             }.enabledIf(markMovedCode.selected)
         }
+        // settings/01 R57, outline/42 R1.
+        row {
+            toggle("Follow moved code in the editors")
+                .bindSelected(settings::followMovedCode)
+                .comment("When the caret enters moved code, the other editor scrolls to where it moved, and both ends are framed as when its outline row is selected.")
+        }
+        row {
+            // settings/01 R61, outline/47 R1
+            toggle("Label the sides Before and After")
+                .bindSelected(settings::sideTitleTags)
+                .comment("In the SMART Diff viewer, the title above the left code starts with \"Before\" and the one above the right code with \"After\". Diffs opened from now on follow it.")
+        }
         row {
             // settings/01 R23, declarations/10 R1
             toggle("Highlight changed tokens in the SMART Diff viewer")
                 .bindSelected(settings::highlightChangedTokens)
                 .comment("Inside changed declarations, highlight only the tokens that changed, so reformatted code is not highlighted.")
+        }
+        row {
+            // settings/01 R58, outline/44 R1
+            toggle("Show apply arrows only where you point")
+                .bindSelected(settings::arrowsWherePointing)
+                .comment("In the SMART Diff viewer, the arrows that apply or revert a change show only on the change under the pointer and the change with the caret.")
         }
     }
 
@@ -313,6 +337,12 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
                 toggle("Continue review navigation in the next file")
                     .bindSelected(settings::reviewAcrossFiles)
             }.enabledIf(reviewNavigation.selected)
+        }
+        // settings/01 R60, outline/46 R1.
+        row {
+            toggle("Count the outline's changes in the toolbar")
+                .bindSelected(settings::outlineCountInToolbar)
+                .comment("In the SMART Diff viewer, the toolbar counts the changes the outline lists, with the line blocks in grey after them.")
         }
         // settings/01 R48, outline/31 R1.
         row {

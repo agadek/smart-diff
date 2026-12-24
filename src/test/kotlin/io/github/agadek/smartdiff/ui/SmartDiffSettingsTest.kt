@@ -33,6 +33,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/38-minimised-outline-in-narrow-windows R1; settings/01-settings-page R52
+    fun `test outline 38 R1 a narrow diff minimises the outline by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.minimiseOutlineWhenNarrow)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.minimiseOutlineWhenNarrow = false
+
+        assertFalse(settings.state.minimiseOutlineWhenNarrow)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.minimiseOutlineWhenNarrow)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { minimiseOutlineWhenNarrow = false })
+        assertFalse("a stored false value is read back", settings.minimiseOutlineWhenNarrow)
+    }
+
     // outline/37-reviewed-code-fades R1, R8; settings/01-settings-page R51
     fun `test outline 37 R1 reviewed code fades by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())
@@ -341,6 +359,78 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("changing another setting keeps it", settings.quietChangesInCode)
         settings.loadState(SmartDiffSettings.SettingsState().apply { quietChangesInCode = false })
         assertFalse("a stored false value is read back", settings.quietChangesInCode)
+    }
+
+    // outline/46-toolbar-count R1; settings/01-settings-page R60
+    fun `test outline 46 R1 counting the outline's changes in the toolbar is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.outlineCountInToolbar)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.outlineCountInToolbar = false
+
+        assertFalse(settings.state.outlineCountInToolbar)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.outlineCountInToolbar)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { outlineCountInToolbar = false })
+        assertFalse("a stored false value is read back", settings.outlineCountInToolbar)
+    }
+
+    // outline/47-side-titles R1; settings/01-settings-page R61
+    fun `test outline 47 R1 labelling the sides Before and After is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.sideTitleTags)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.sideTitleTags = false
+
+        assertFalse(settings.state.sideTitleTags)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.sideTitleTags)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { sideTitleTags = false })
+        assertFalse("a stored false value is read back", settings.sideTitleTags)
+    }
+
+    // outline/44-calmer-divider R1; settings/01-settings-page R58
+    fun `test outline 44 R1 apply arrows only where you point is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.arrowsWherePointing)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.arrowsWherePointing = false
+
+        assertFalse(settings.state.arrowsWherePointing)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.arrowsWherePointing)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { arrowsWherePointing = false })
+        assertFalse("a stored false value is read back", settings.arrowsWherePointing)
+    }
+
+    // outline/42-follow-moved-code R1; settings/01-settings-page R57
+    fun `test outline 42 R1 following moved code is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.followMovedCode)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.followMovedCode = false
+
+        assertFalse(settings.state.followMovedCode)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.followMovedCode)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { followMovedCode = false })
+        assertFalse("a stored false value is read back", settings.followMovedCode)
     }
 
     // changes-tree/12-refactoring-only-commits R18; settings/01-settings-page R45

@@ -28,6 +28,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Whether a visible outline starts minimised to its strip in a new diff window (outline/02 R14). */
         var outlineMinimised: Boolean = false
 
+        /** Whether a diff narrower than about 1600 pixels starts with the outline minimised (outline/38 R1, settings/01 R52). */
+        var minimiseOutlineWhenNarrow: Boolean = true
+
         /** Whether the Local Changes and Commit tree shows each file's structural summary. */
         var showChangesSummary: Boolean = true
 
@@ -69,6 +72,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
         /** Show what is left at the end of a review in place of the one-line message (outline/40 R1, settings/01 R53). */
         var endOfReviewPanel: Boolean = true
+        /** Count the outline's changes in the diff toolbar (outline/46 R1, settings/01 R60). */
+        var outlineCountInToolbar: Boolean = true
 
         /** Open a find field with the Find shortcut in the outline (outline/18 R1, settings/01 R32). */
         var findInOutline: Boolean = true
@@ -119,6 +124,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
         var markMovedCode: Boolean = true
 
+        /** Scroll the other editor to a moved declaration's other end when the caret enters it (outline/42 R1, settings/01 R57). */
+        var followMovedCode: Boolean = true
+
         /** Show one gutter marker for all relationships of a declaration (outline/19 R1, settings/01 R33). */
         var groupRelationshipMarkers: Boolean = true
 
@@ -131,8 +139,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Count the behaviour changes inside a declaration whose own labels are quiet (outline/30 R1, settings/01 R47). */
         var showChangesInside: Boolean = true
 
+        /** Start the SMART Diff viewer's side titles with "Before" and "After" (outline/47 R1, settings/01 R61). */
+        var sideTitleTags: Boolean = true
+
         /** Highlight the changed runs inside changed lines in the SMART Diff viewer (declarations/10 R1). */
         var highlightChangedTokens: Boolean = true
+
+        /** Show the SMART Diff viewer's apply and revert arrows only on the change under the pointer or the caret (outline/44 R1, settings/01 R58). */
+        var arrowsWherePointing: Boolean = true
 
         /** List merge rows grouped by side instead of as the base's container tree. */
         var mergeGroupedBySide: Boolean = true
@@ -211,6 +225,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.outlineMinimised
         set(value) = update { outlineMinimised = value }
 
+    /** Whether a narrow diff starts with the outline minimised (outline/38 R1). Read when a diff opens: no new comparison. */
+    var minimiseOutlineWhenNarrow: Boolean
+        get() = current.minimiseOutlineWhenNarrow
+        set(value) = update { minimiseOutlineWhenNarrow = value }
+
     var showChangesSummary: Boolean
         get() = current.showChangesSummary
         set(value) = update { showChangesSummary = value }
@@ -284,6 +303,13 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.mentionHiddenUnreviewed
         set(value) = update { mentionHiddenUnreviewed = value }
 
+    /**
+     * Whether the SMART Diff viewer's toolbar counts the outline's changes (outline/46 R1). Display-only.
+     */
+    var outlineCountInToolbar: Boolean
+        get() = current.outlineCountInToolbar
+        set(value) = update { outlineCountInToolbar = value }
+
     var reviewAcrossFiles: Boolean
         get() = current.reviewAcrossFiles
         set(value) = update { reviewAcrossFiles = value }
@@ -341,6 +367,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var markMovedCode: Boolean
         get() = current.markMovedCode
         set(value) = update { markMovedCode = value }
+
+    /** Whether the caret entering moved code scrolls the other editor to its other end (outline/42 R1). Display-only. */
+    var followMovedCode: Boolean
+        get() = current.followMovedCode
+        set(value) = update { followMovedCode = value }
 
     /** Whether a declaration's relationships share one gutter marker (outline/19 R1). Display-only: no new comparison (R14). */
     var groupRelationshipMarkers: Boolean
@@ -407,6 +438,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.showChangesInside
         set(value) = update { showChangesInside = value }
 
+    /** Whether the SMART Diff viewer's side titles start with "Before" and "After" (outline/47 R1). Display-only. */
+    var sideTitleTags: Boolean
+        get() = current.sideTitleTags
+        set(value) = update { sideTitleTags = value }
+
     /**
      * Whether the SMART Diff viewer highlights changed runs in place of the native word highlights (declarations/10 R1).
      * Display-only: applying it rebuilds open outlines from the kept result without comparing again (R18).
@@ -414,6 +450,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var highlightChangedTokens: Boolean
         get() = current.highlightChangedTokens
         set(value) = update { highlightChangedTokens = value }
+
+    /** Whether the SMART Diff viewer shows its apply arrows only where the reviewer points (outline/44 R1). Display-only. */
+    var arrowsWherePointing: Boolean
+        get() = current.arrowsWherePointing
+        set(value) = update { arrowsWherePointing = value }
 
     var mergeGroupedBySide: Boolean
         get() = current.mergeGroupedBySide
@@ -529,6 +570,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         val next = SettingsState().also {
             it.showOutline = old.showOutline
             it.outlineMinimised = old.outlineMinimised
+            it.minimiseOutlineWhenNarrow = old.minimiseOutlineWhenNarrow
             it.showChangesSummary = old.showChangesSummary
             it.showChangesDeclarations = old.showChangesDeclarations
             it.followChangesTreeCaret = old.followChangesTreeCaret
@@ -542,6 +584,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.mentionHiddenUnreviewed = old.mentionHiddenUnreviewed
             it.reviewAcrossFiles = old.reviewAcrossFiles
             it.endOfReviewPanel = old.endOfReviewPanel
+            it.outlineCountInToolbar = old.outlineCountInToolbar
             it.findInOutline = old.findInOutline
             it.labelLegend = old.labelLegend
             it.riskiestChangesFirst = old.riskiestChangesFirst
@@ -559,11 +602,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.singleKeyReview = old.singleKeyReview
             it.showKeyHints = old.showKeyHints
             it.markMovedCode = old.markMovedCode
+            it.followMovedCode = old.followMovedCode
             it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.linkCrossFileMoves = old.linkCrossFileMoves
             it.showOldSignature = old.showOldSignature
             it.showChangesInside = old.showChangesInside
+            it.sideTitleTags = old.sideTitleTags
             it.highlightChangedTokens = old.highlightChangedTokens
+            it.arrowsWherePointing = old.arrowsWherePointing
             it.mergeGroupedBySide = old.mergeGroupedBySide
             it.mergeHideBothSides = old.mergeHideBothSides
             it.hiddenChangeTypes = old.hiddenChangeTypes

@@ -34,6 +34,27 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 38 R1 the narrow window checkbox is first on the Outline page and on by default`() {
+        // outline/38-minimised-outline-in-narrow-windows R1; settings/01-settings-page R52
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Minimize the outline in narrow diff windows")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Minimize the outline in narrow diff windows") + 1, boxes.indexOf("Compact outline header"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.minimiseOutlineWhenNarrow)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 37 R1 the fade checkbox follows the grey checkbox and is on by default`() {
         // outline/37-reviewed-code-fades R1; settings/01-settings-page R51
         val configurable = AllSettingsPages()
@@ -340,8 +361,8 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
             assertEquals(
-                "after the next file checkbox",
-                boxes.indexOf("Continue review navigation in the next file") + 1,
+                "after the toolbar count checkbox",
+                boxes.indexOf("Count the outline's changes in the toolbar") + 1,
                 boxes.indexOf("Single-key review shortcuts in the outline"),
             )
             findBox(panel, "Review navigation in the outline").isSelected = false
@@ -422,6 +443,91 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("isModified follows the checkbox", configurable.isModified)
             configurable.apply()
             assertTrue("applying stores the setting", settings.foldQuietDeclarations)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 46 R1 the toolbar count checkbox follows the next file checkbox and stores the setting`() {
+        // outline/46-toolbar-count R1; settings/01-settings-page R60
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Count the outline's changes in the toolbar")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Continue review navigation in the next file") + 1, boxes.indexOf("Count the outline's changes in the toolbar"))
+            findBox(panel, "Review navigation in the outline").isSelected = false
+            assertTrue("not tied to review navigation", box.isEnabled)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.outlineCountInToolbar)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 42 R1 the follow checkbox is on by default and stores the setting`() {
+        // outline/42-follow-moved-code R1; settings/01-settings-page R57
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Follow moved code in the editors")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertTrue("it does not depend on the moved-code markers", box.isEnabled)
+            assertFalse(configurable.isModified)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.followMovedCode)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 44 R1 the apply arrows checkbox ends the In the Code page and stores the setting`() {
+        // outline/44-calmer-divider R1; settings/01-settings-page R58
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Show apply arrows only where you point")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Highlight changed tokens in the SMART Diff viewer") + 1, boxes.indexOf("Show apply arrows only where you point"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.arrowsWherePointing)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 47 R1 the side title checkbox comes before the changed token checkbox and stores the setting`() {
+        // outline/47-side-titles R1; settings/01-settings-page R61
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Label the sides Before and After")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Highlight changed tokens in the SMART Diff viewer") - 1, boxes.indexOf("Label the sides Before and After"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.sideTitleTags)
         } finally {
             configurable.disposeUIResources()
         }
@@ -545,16 +651,16 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         val expected = listOf(
             listOf("Show structural outline automatically", "Show label legend and first-run hint"),
             listOf(
-                "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
+                "Minimize the outline in narrow diff windows", "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
                 "Show changes inside quiet declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(
                 "Show change labels in the code", "Fold quiet declarations in the code", "Show quiet changes in grey", "Fade reviewed code in the editors", "Mark moved code in the editors",
-                "Group relationship markers in the editor gutter", "Highlight changed tokens in the SMART Diff viewer",
+                "Group relationship markers in the editor gutter", "Follow moved code in the editors", "Label the sides Before and After", "Highlight changed tokens in the SMART Diff viewer", "Show apply arrows only where you point",
             ),
             listOf(
                 "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed",
-                "Show what is left at the end of a review", "Continue review navigation in the next file", "Single-key review shortcuts in the outline", "Show key hints at the bottom of the outline",
+                "Show what is left at the end of a review", "Continue review navigation in the next file", "Count the outline's changes in the toolbar", "Single-key review shortcuts in the outline", "Show key hints at the bottom of the outline",
                 "Show review buttons on changes", "Show review comments in the outline",
                 "Show review thread details in the outline",
             ),
