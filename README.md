@@ -36,7 +36,7 @@ the declaration at the caret.
 
 A method whose parameters changed shows what changed in its row, such as `applyDiscount(Order, double → BigDecimal)`.
 Declarations that were only moved, reformatted, rewritten or renamed carry their label, such as `moved` or
-`formatting-only`, at the end of their header line in the code, and *Fold Quiet Declarations in Code* folds them, and
+`formatting-only`, at the end of their header line in the code, and *Fold Minor Declarations in Code* folds them, and
 import-only changes, so the diff shows the code that needs reading. Find (Ctrl+F, on macOS Cmd+F) in the outline keeps
 only the matching rows, and a help button explains each label.
 
@@ -95,7 +95,7 @@ merge request show each changed file's summary, such as `2 changed · 1 added`. 
 declarations, and double-click one to open the diff with that declaration selected. Lock files, files with a
 generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`
 show `generated` instead, and are not compared there, as do minified files, source maps and the output of common
-code generators. Each file also shows its review progress, such as `3/7 reviewed`, and the marks are shared with
+code generators. Each file also shows its review progress, a small ring before its name, and the marks are shared with
 the outline.
 
 In the Git log, a commit whose every change is a move, rename, reformat or rewrite starts its details with a

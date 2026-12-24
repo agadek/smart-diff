@@ -10,12 +10,12 @@ import org.junit.Test
 class TreeSummaryTextTest {
 
     @Test
-    fun `test changes-tree 01 R15 R16 behaviour counts lead in colour and many quieter counts fold`() {
+    fun `test changes-tree 01 R15 R16 behaviour counts lead in colour and many minor counts fold`() {
         // changes-tree/01-changes-tree-summary R15, R16
         assertEquals(
             listOf(
                 SummaryPart("7 changed", Tag.CHANGED), SummaryPart("3 added", Tag.ADDED), SummaryPart("1 removed", Tag.REMOVED),
-                SummaryPart("+10 quiet"),
+                SummaryPart("+10 minor"),
             ),
             TreeSummaryText.parts("7 changed · 2 extracted · 3 added · 1 removed · 2 moved · 6 formatting-only"),
         )
@@ -38,8 +38,8 @@ class TreeSummaryTextTest {
     fun `test changes-tree 01 R18 parts without a label keep their place at the end`() {
         // changes-tree/01-changes-tree-summary R18
         assertEquals(
-            listOf(SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 added", Tag.ADDED), SummaryPart("+3 quiet"), SummaryPart("1 hidden"), SummaryPart("1/2 reviewed")),
-            TreeSummaryText.parts("2 changed · 1 added · 1 moved · 1 formatting-only · 1 comment-only · 1 hidden · 1/2 reviewed"),
+            listOf(SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 added", Tag.ADDED), SummaryPart("+3 minor"), SummaryPart("1 hidden"), SummaryPart("1 for later")),
+            TreeSummaryText.parts("2 changed · 1 added · 1 moved · 1 formatting-only · 1 comment-only · 1 hidden · 1/2 reviewed · 1 for later"),
         )
         assertEquals(listOf(SummaryPart("not analyzed: too large")), TreeSummaryText.parts("not analyzed: too large"))
         assertEquals(listOf(SummaryPart("generated")), TreeSummaryText.parts("generated"))
@@ -53,5 +53,24 @@ class TreeSummaryTextTest {
         assertEquals("<html>generated: lock file<br>$summary</html>", TreeSummaryText.tooltip(summary, "generated: lock file"))
         assertNull(TreeSummaryText.tooltip("1 changed · 2 extracted", null))
         assertEquals("generated: lock file", TreeSummaryText.tooltip("generated", "generated: lock file"))
+    }
+
+    @Test
+    fun `test changes-tree 09 R1 R21 the reviewed part leaves the row for the tooltip`() {
+        // changes-tree/09-review-progress R1, R2, R21
+        for (reviewed in listOf("1/2 reviewed", "all reviewed")) {
+            val summary = "1 changed · 1 added · $reviewed"
+            assertEquals(listOf(SummaryPart("1 changed", Tag.CHANGED), SummaryPart("1 added", Tag.ADDED)), TreeSummaryText.parts(summary))
+            assertEquals(summary, TreeSummaryText.tooltip(summary, null))
+        }
+    }
+
+    @Test
+    fun `test changes-tree 09 R22 changed since review comes before the counts`() {
+        // changes-tree/09-review-progress R22
+        assertEquals(
+            listOf(SummaryPart("1 changed since review"), SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 for later")),
+            TreeSummaryText.parts("2 changed · 1/4 reviewed · 1 for later · 1 changed since review"),
+        )
     }
 }

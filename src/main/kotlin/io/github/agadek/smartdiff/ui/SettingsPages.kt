@@ -107,7 +107,7 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
         }
         // settings/01 R47, outline/30 R1.
         row {
-            toggle("Show changes inside quiet declarations")
+            toggle("Show changes inside minor declarations")
                 .bindSelected(settings::showChangesInside)
                 .comment("A class that was only reformatted, moved or renamed but holds changed, added or removed members says so, such as formatting-only, 7 changes inside, in the outline and the trees.")
         }
@@ -255,7 +255,7 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
         }
         // settings/01 R42, outline/25 R1.
         row {
-            toggle("Fold quiet declarations in the code")
+            toggle("Fold minor declarations in the code")
                 .bindSelected(settings::foldQuietDeclarations)
                 .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's filter menu switches it per window.")
         }

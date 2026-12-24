@@ -104,6 +104,8 @@ class ReviewProgress(
     val later: Set<ChangeNode> = emptySet(),
     /** The nodes reviewed before their text changed (outline/39 R6). */
     val changed: Set<ChangeNode> = emptySet(),
+    /** How many changes of the file can be marked, the M of `N/M reviewed` (changes-tree/09 R1). */
+    val total: Int = 0,
 ) {
     companion object {
         /**
@@ -123,7 +125,7 @@ class ReviewProgress(
             // outline/39 R6: `C changed since review` follows them.
             val parts = if (reviewed.size == total) listOf("all reviewed") else OutlineModel.reviewParts(reviewed.size, total, later.size, changed.size)
             val suffix = parts.joinToString("") { " · $it" }
-            return ReviewProgress(reviewed, items.map { copy(it, index.markable, reviewed, later, changed) }, suffix, later, changed)
+            return ReviewProgress(reviewed, items.map { copy(it, index.markable, reviewed, later, changed) }, suffix, later, changed, total)
         }
 
         /**

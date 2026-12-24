@@ -430,14 +430,14 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
-            val box = findBox(panel, "Fold quiet declarations in the code")
+            val box = findBox(panel, "Fold minor declarations in the code")
             assertFalse("the checkbox starts off", box.isSelected)
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
             assertEquals(
                 "after the code labels checkbox",
                 boxes.indexOf("Show change labels in the code") + 1,
-                boxes.indexOf("Fold quiet declarations in the code"),
+                boxes.indexOf("Fold minor declarations in the code"),
             )
 
             box.isSelected = true
@@ -547,7 +547,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("the checkbox starts on", box.isSelected)
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
-            assertEquals(boxes.indexOf("Fold quiet declarations in the code") + 1, boxes.indexOf(CodeSettingsPage.COLOR_BY_KIND))
+            assertEquals(boxes.indexOf("Fold minor declarations in the code") + 1, boxes.indexOf(CodeSettingsPage.COLOR_BY_KIND))
 
             val spinner = UIUtil.findComponentsOfType(panel, JSpinner::class.java).single()
             assertEquals(10, spinner.value)
@@ -668,10 +668,10 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             listOf("Show structural outline automatically", "Show label legend and first-run hint"),
             listOf(
                 "Minimize the outline in narrow diff windows", "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
-                "Show changes inside quiet declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
+                "Show changes inside minor declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(
-                "Show change labels in the code", "Fold quiet declarations in the code", "Color changes by kind", "Fade reviewed code in the editors", "Mark moved code in the editors",
+                "Show change labels in the code", "Fold minor declarations in the code", "Color changes by kind", "Fade reviewed code in the editors", "Mark moved code in the editors",
                 "Group relationship markers in the editor gutter", "Follow moved code in the editors", "Label the sides Before and After", "Highlight changed tokens in the SMART Diff viewer", "Show apply arrows only where you point",
             ),
             listOf(

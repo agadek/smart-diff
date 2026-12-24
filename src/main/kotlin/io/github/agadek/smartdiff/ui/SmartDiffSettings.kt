@@ -420,7 +420,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.labelsInCode
         set(value) = update { labelsInCode = value }
 
-    /** The starting value of a diff window's "Fold Quiet Declarations in Code" (outline/25 R1, R3). Display-only: no new comparison (R4). */
+    /** The starting value of a diff window's "Fold Minor Declarations in Code" (outline/25 R1, R3). Display-only: no new comparison (R4). */
     var foldQuietDeclarations: Boolean
         get() = current.foldQuietDeclarations
         set(value) = update { foldQuietDeclarations = value }

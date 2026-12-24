@@ -9,7 +9,7 @@ Status: implemented, 2026-12-22
 ## Requirements
 
 - **R1** The outline's toolbar has one filter button, and the [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter) has no button of its own.
-- **R2** The filter button's menu is named "Filter" and has these headed sections, in this order: "Change types", "Labels" (Mark Comment-Only, Mark Rewrite-Only), "Relationship kinds" (only in the [refactorings view](../../GLOSSARY.md#refactorings-view)), "Review state" (Hide Reviewed, Show Only Review Later, Show Only Unresolved Comments) and "In this window" (Fold Quiet Declarations in Code).
+- **R2** The filter button's menu is named "Filter" and has these headed sections, in this order: "Change types", "Labels" (Mark Comment-Only, Mark Rewrite-Only), "Relationship kinds" (only in the [refactorings view](../../GLOSSARY.md#refactorings-view)), "Review state" (Hide Reviewed, Show Only Review Later, Show Only Unresolved Comments) and "In this window" (Fold Minor Declarations in Code).
 - **R3** Each entry of the menu does what it did in its former menu.
 - **R4** While a hidden change type, a hidden relationship kind in the refactorings view, Hide Reviewed, Show Only Review Later or Show Only Unresolved Comments is on, the filter button's icon has a dot and its tooltip is "Filter: some changes are hidden".
 - **R5** The view toggle is a dropdown whose text is the shown view, "Tree" or "Refactorings", and whose menu lists both views with the shown one checked.

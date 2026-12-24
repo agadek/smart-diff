@@ -1,6 +1,6 @@
 # Fold quiet declarations: details
 
-Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15; amended with the `imports` title (R29), implemented 2026-12-22
+Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15; amended with the `imports` title (R29), implemented 2026-12-22; R1 and R2 renamed from "quiet" to "minor", implemented 2026-12-24
 
 **Feature:** [Fold quiet declarations](25-fold-quiet-declarations.md)
 

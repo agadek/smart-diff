@@ -1,12 +1,14 @@
 package io.github.agadek.smartdiff.ui.changes
 
 import com.intellij.openapi.actionSystem.ActionManager
+import com.intellij.openapi.util.BooleanGetter
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ChangesViewModifier
 import com.intellij.openapi.vcs.changes.SimpleContentRevision
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserChangeNode
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
+import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNodeRenderer
 import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import com.intellij.openapi.vcs.changes.ui.NoneChangesGroupingFactory
 import com.intellij.openapi.vcs.changes.ui.TreeModelBuilder
@@ -72,6 +74,29 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertEquals("1 changed · 1 added · 1/2 reviewed", node.summary)
         assertEquals(listOf("class Cart", "  method total()  changed", "  method isEmpty()  added, reviewed"), rows(node))
     }
+
+    fun `test R1 R2 R3 R21 a file row draws its progress before the name and the reviewed text only in the tooltip`() {
+        // changes-tree/09-review-progress R1, R2, R3, R21
+        val change = cart()
+        val index = summary(change).review!!
+
+        val plain = render(file(change))
+        assertFalse("no ring without a reviewed change", plain.icon is ReviewProgressIcon)
+
+        markTitled(index, "isEmpty")
+        val partly = file(change)
+        val drawn = render(partly)
+        assertEquals(ReviewProgressIcon(plain.icon, 1, 2), drawn.icon)
+        assertEquals("the row's text is as without marks", plain.getCharSequence(false).toString(), drawn.getCharSequence(false).toString())
+        assertEquals("1 changed · 1 added · 1/2 reviewed", drawn.toolTipText)
+        assertEquals("1 changed · 1 added · 1/2 reviewed", partly.tooltip)
+
+        marks.add(fileKey, index.marksOf(index.markable))
+        assertTrue((render(file(change)).icon as ReviewProgressIcon).isDone)
+    }
+
+    private fun render(node: ChangesBrowserNode<*>): ChangesBrowserNodeRenderer =
+        ChangesBrowserNodeRenderer(project, BooleanGetter { false }, false).also { node.render(it, false, false, false) }
 
     fun `test R2 R5 every change reviewed gives all reviewed and a reviewed container`() {
         // changes-tree/09-review-progress R2, R5

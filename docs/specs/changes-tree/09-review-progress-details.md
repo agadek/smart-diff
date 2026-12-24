@@ -1,6 +1,6 @@
 # Review progress in the Changes tree: details
 
-Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `N/M reviewed`, implemented 2026-12-22
+Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `N/M reviewed`, implemented 2026-12-22; R1 and R2 amended with the progress ring, R21 and R22 added, implemented 2026-12-24
 
 Feature: [Review progress in the Changes tree](09-review-progress.md)
 
@@ -26,11 +26,20 @@ The tree compares a file as its summary does: whitespace as insignificant, and w
 1. A node is reviewed when a mark has its path and its fingerprint.
 2. N is the number of reviewed nodes, M the number of markable nodes.
 3. The rows are copied with `reviewed` set as the outline sets it: a row whose markable nodes, its own and those under it, are all reviewed and not empty (outline/12 details, "A row's nodes").
-4. The text is the tree's text of today, then ` · N/M reviewed`, or ` · all reviewed` when N equals M and is above 0 (R2), and nothing when N is 0 (R3).
+4. The summary text is the tree's text of today, then ` · N/M reviewed`, or ` · all reviewed` when N equals M and is above 0 (R2), and nothing when N is 0 (R3). The row does not draw this part; its tooltip does (R21).
 
 The tree only reads marks. It never removes one, so two trees or a tree and an outline that compare different texts of the same file never take a mark away from each other (R14). The outline's rule stands: an outline that compares the file and shows a declaration with other text drops that mark.
 
 The rows are copies, so the cached summary of one tree is never changed by another tree's marks.
+
+### Drawing the progress (R1, R2, R21, R22)
+
+The end of a file row is the first thing a narrow Commit tool window cuts, so the progress is drawn before the name.
+
+- `TreeSummaryText.render` runs after the platform's node has drawn the file icon and name. While the summary is shown and N is above 0, it replaces the renderer's icon with a `ReviewProgressIcon`: the file icon, then the ring. The file icons of all rows stay in one column.
+- The ring is 16 px wide with a 2 px stroke, in the theme's progress bar colours (`ProgressBar.trackColor`, `ProgressBar.progressColor`). It starts at the top and runs clockwise over 360° · N / M, at least 30° and at most 330°, so 1 of 100 does not look like none, nor 99 of 100 like all.
+- When N equals M the platform's check mark (`AllIcons.Actions.Checked`), the icon of "Mark as Reviewed", takes the ring's place.
+- `TreeSummaryText.parts` leaves out `N/M reviewed` and `all reviewed`, and puts `C changed since review` first, because it asks the reviewer to look again. `TreeSummaryText.tooltip` returns the whole summary while one of the first two is in it, so the numbers are also there as text.
 
 ### Filter (R15, R16)
 
@@ -69,6 +78,8 @@ Marks change only the text and the declaration rows. The file node is replaced a
 | Requirement | Check |
 | --- | --- |
 | R1, R4, R13, R20 | `ReviewProgressTest`: one mark gives `1/2 reviewed` and the row's `reviewed` label after its other labels |
+| R1, R2, R3, R21 | `ReviewProgressTest`: the renderer's icon is the file icon with 1 of 2, done with every change marked, and the platform's own with none; the drawn text is as without marks and the tooltip ends with `1/2 reviewed`. `ReviewProgressIconTest`: the filled angle and its limits |
+| R21, R22 | `TreeSummaryTextTest`: the reviewed part is only in the tooltip; `changed since review` comes first |
 | R2, R5 | `ReviewProgressTest`: every change marked gives `all reviewed` and a reviewed container |
 | R3 | `ReviewProgressTest`: with no mark the text and rows are as on main; `ChangesTreeFilterTest`: no `reviewed` label or count without marks |
 | R6, R7, R12 | `ReviewProgressTest`: marking a file row marks every change and publishes the file key that rebuilds its outlines; marking a declaration or container row marks only its changes; a mark rebuilds the Changes tree |
