@@ -41,7 +41,7 @@ class LabelLegendTest : BasePlatformTestCase() {
             RelationshipKind.entries + Confidence.entries
         assertEquals(expected, entries().map { it.key })
         assertEquals(listOf(ChangeType.CHANGED, ChangeType.ADDED, ChangeType.REMOVED), LabelLegend.ROW_COLORS)
-        assertEquals("the colored labels are the colors explained", OutlineModel.COLORED_TAGS.toSet(), LabelLegend.ROW_COLORS.flatMap { it.tags }.toSet())
+        assertEquals("the labels the diff colors show are the row colors explained", OutlineModel.SHOWN_BY_DIFF.toSet(), LabelLegend.ROW_COLORS.flatMap { it.tags }.toSet())
         for (entry in entries()) {
             assertTrue("one sentence: ${entry.explanation}", entry.explanation.endsWith(".") && !entry.explanation.dropLast(1).contains(". "))
         }

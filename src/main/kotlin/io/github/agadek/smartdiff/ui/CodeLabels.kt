@@ -481,6 +481,6 @@ internal class CodeLabels(
 
         /** The row's labels other than those the diff colours show, then its note, in full (R3, R4; outline/43 R4). */
         fun fullText(item: OutlineItem): String =
-            (item.tags.filter { it !in OutlineModel.COLORED_TAGS }.map { it.text } + listOfNotNull(item.note)).joinToString(", ")
+            (item.tags.filter { it !in OutlineModel.SHOWN_BY_DIFF }.map { it.text } + listOfNotNull(item.note)).joinToString(", ")
     }
 }

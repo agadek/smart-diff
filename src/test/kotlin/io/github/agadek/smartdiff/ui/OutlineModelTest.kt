@@ -57,7 +57,7 @@ class OutlineModelTest {
         assertEquals(text, OutlineModel.summary(result, hidden, reviewed = reviewed))
         assertEquals(text, parts.joinToString(" · ") { it.text })
         assertEquals(
-            mapOf("1 changed" to Tag.CHANGED, "1 added" to Tag.ADDED, "1 removed" to Tag.REMOVED),
+            mapOf("1 changed" to Tag.CHANGED, "1 added" to Tag.ADDED, "1 removed" to Tag.REMOVED, "1 moved" to Tag.MOVED, "1 formatting-only" to Tag.FORMATTING_ONLY),
             parts.filter { it.tag != null }.associate { it.text to it.tag },
         )
         assertEquals(listOf(SummaryPart("No structural changes")), OutlineModel.summaryParts(result()))

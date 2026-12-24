@@ -265,6 +265,9 @@ object OutlineModel {
     /** The change labels the rows draw in the color of their change kind; every other label is secondary (outline/15 R5, outline/51 R1). */
     internal val COLORED_TAGS: List<Tag> = Tag.entries.filter { it.changeKind != null }
 
+    /** The labels the diff's own colors show, so the code needs no label for them (outline/24 R4). */
+    internal val SHOWN_BY_DIFF: List<Tag> = listOf(Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.ADDED, Tag.REMOVED)
+
     /**
      * The "File region" row (outline/01 R15, R28). It frames only the parts of the region that changed: its first changed
      * part on each side is the row's range and the others are its frames. A side with no changed part, such as the old
