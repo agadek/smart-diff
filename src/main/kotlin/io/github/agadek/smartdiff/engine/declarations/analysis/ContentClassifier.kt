@@ -11,6 +11,7 @@ import io.github.agadek.smartdiff.engine.api.TokenDiff
 import io.github.agadek.smartdiff.engine.declarations.model.EquivalenceRuleImpl
 import io.github.agadek.smartdiff.engine.declarations.model.Token
 import io.github.agadek.smartdiff.engine.declarations.model.TokenKind
+import io.github.agadek.smartdiff.engine.declarations.model.WordComparison
 import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 
 /**
@@ -159,7 +160,33 @@ object ContentClassifier {
         oldLengths: List<Int>? = null,
         oldShiftSource: List<Token>? = null,
         newShiftSource: List<Token>? = null,
-    ): List<RangePair>? {
+    ): List<RangePair>? = tokenRuns(
+        old, oldStarts, new, newStarts, policy, parseError, cancellation, oldOwn, newOwn, oldLengths,
+        oldShiftSource, newShiftSource, highlight = false,
+    )?.changed
+
+    /**
+     * [changedRuns] together with the runs the viewer highlights (declarations/10 R26 to R31): [comparison] says how a
+     * token, with its start, is compared by words on each side. With [highlight] false the highlighted runs are the changed runs, and
+     * nothing more is computed, as code move detection needs.
+     */
+    fun tokenRuns(
+        old: List<Token>,
+        oldStarts: List<Int>,
+        new: List<Token>,
+        newStarts: List<Int>,
+        policy: WhitespacePolicy,
+        parseError: Boolean,
+        cancellation: Cancellation = Cancellation.NONE,
+        oldOwn: List<TextRange>? = null,
+        newOwn: List<TextRange>? = null,
+        oldLengths: List<Int>? = null,
+        oldShiftSource: List<Token>? = null,
+        newShiftSource: List<Token>? = null,
+        highlight: Boolean = true,
+        oldComparison: (Token, Int) -> WordComparison = { _, _ -> WordComparison.NONE },
+        newComparison: (Token, Int) -> WordComparison = { _, _ -> WordComparison.NONE },
+    ): TokenRuns? {
         cancellation.checkCanceled()
         if (parseError) return null
         if (old.size != oldStarts.size || new.size != newStarts.size) return null
@@ -170,7 +197,14 @@ object ContentClassifier {
         val b = comparableWithOffsets(normalizeWithOffsets(new, newStarts, policy), policy, newShiftSource)
         val matches = TokenDiff(a, b, { x, y -> x.first.type == y.first.type && x.first.text == y.first.text }, cancellation)
             .matches(MAX_RUN_EDITS) ?: return null
-        return cut(runs(a, b, matches), oldOwn, newOwn)
+        val runs = joinRuns(a, b, matches)
+        val changed = cut(runs, oldOwn, newOwn)
+        if (!highlight) return TokenRuns(changed, changed)
+        val highlighted = HighlightedRuns.of(
+            runs, a, b, policy, oldComparison, newComparison,
+            HighlightedRuns.Source(old, oldStarts), HighlightedRuns.Source(new, newStarts), cancellation,
+        )
+        return TokenRuns(changed, cut(highlighted, oldOwn, newOwn))
     }
 
     /**
@@ -198,7 +232,7 @@ object ContentClassifier {
     private val RUN_ORDER = compareBy<RangePair>({ it.old == null }, { it.old?.start ?: it.new!!.start })
 
     /** Joins the unmatched stretches between [matches] into runs, across matched whitespace only (R6). */
-    private fun runs(a: List<Pair<Token, TextRange>>, b: List<Pair<Token, TextRange>>, matches: List<IntArray>): List<RangePair> {
+    internal fun joinRuns(a: List<Pair<Token, TextRange>>, b: List<Pair<Token, TextRange>>, matches: List<IntArray>): List<RangePair> {
         val runs = mutableListOf<RangePair>()
         var oldFrom = -1
         var oldTo = -1

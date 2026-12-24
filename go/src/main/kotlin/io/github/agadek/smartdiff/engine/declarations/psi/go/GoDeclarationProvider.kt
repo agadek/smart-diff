@@ -21,6 +21,9 @@ import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
  */
 class GoDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.LINE_BREAKS_SIGNIFICANT) {
 
+    // declarations/10 R26: the string types compared word by word, checked on the real lexer by WordComparedTypesTest.
+    override val wordComparedTypes: Set<String> get() = WORD_COMPARED_TYPES
+
     override val guardedFeature: GuardedFeature get() = GuardedFeature.GO_PROVIDER
 
     override fun supports(languageId: String): Boolean = languageId == "go"
@@ -83,3 +86,5 @@ class GoDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.LINE_BREAK
         else -> null
     }
 }
+
+private val WORD_COMPARED_TYPES = setOf("string", "raw_string")
