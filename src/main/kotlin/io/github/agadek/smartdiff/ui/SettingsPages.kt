@@ -446,6 +446,12 @@ class ChangesTreeSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::markRefactoringOnlyCommits)
                 .comment("The commit details of a commit whose every change is a move, a rename, a formatting, comment or rewrite-only change start with a \"Refactoring only\" row, and the log's SMART Diff column tags the commit.")
         }
+        // settings/01 R63, changes-tree/15 R6.
+        row {
+            toggle("Mark fully reviewed files as viewed in pull requests")
+                .bindSelected(settings::tickViewedFiles)
+                .comment("Once every change of a file is reviewed, tick it Viewed in its GitHub pull request, or in the IDE's view of its GitLab merge request.")
+        }
     }
 
     companion object {

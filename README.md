@@ -97,7 +97,7 @@ declarations, and double-click one to open the diff with that declaration select
 generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`
 show `generated` instead, and are not compared there, as do minified files, source maps and the output of common
 code generators. Each file also shows its review progress, a small ring before its name, and the marks are shared with
-the outline.
+the outline. If you turn it on, a fully reviewed file is also marked viewed in its pull or merge request.
 
 In the Git log, a commit whose every change is a move, rename, reformat or rewrite starts its details with a
 `Refactoring only` row, so it can be skipped or read last, and the log's *SMART Diff* column tags it in the list. *Copy Structural Summary* copies the selected files'

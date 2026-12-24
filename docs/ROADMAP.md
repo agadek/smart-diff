@@ -227,7 +227,7 @@ Mark changes reviewed, see `N of M reviewed` in the summary line and hide review
 
 ### Review progress in the Changes tree
 
-*(gap review)* Local Changes, the Commit tool window, the Git log and the GitHub and GitLab pull request trees end each file's summary with `N of M reviewed` or `all reviewed`, show the `reviewed` label on declaration rows, mark a whole file or a declaration from the context menu, and hide reviewed rows with Hide Reviewed. The marks are the outline's, matched by declaration and text ([changes-tree/09](specs/changes-tree/09-review-progress.md), 0.6.0).
+*(gap review)* Local Changes, the Commit tool window, the Git log and the GitHub and GitLab pull request trees end each file's summary with `N of M reviewed` or `all reviewed`, show the `reviewed` label on declaration rows, mark a whole file or a declaration from the context menu, and hide reviewed rows with Hide Reviewed. The marks are the outline's, matched by declaration and text ([changes-tree/09](specs/changes-tree/09-review-progress.md), 0.6.0). A file whose changes are all reviewed can also be marked viewed in its GitHub pull request or GitLab merge request ([changes-tree/15](specs/changes-tree/15-viewed-when-reviewed.md)).
 
 ### Visual links for moved code
 

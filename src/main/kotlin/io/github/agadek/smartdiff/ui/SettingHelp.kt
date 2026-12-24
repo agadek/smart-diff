@@ -182,6 +182,10 @@ object SettingHelp {
             on = "When every change of the commit selected in the Git log is a move, a rename, a renamed usage, or a formatting-only, comment-only or rewrite-only change, its commit details start with a `Refactoring only` row that counts the files and names the labels found. With changed comments the row says `Refactoring and comments only`, or `Comments only`. A rename with weaker evidence keeps the commit unmarked. The \"SMART Diff\" column of the commit list tags such commits `refactoring only`, except those with changed comments; it compares the commits on screen in the background, once each.",
             off = "The commit details show only the changed files, no commit in the list has a tag, and none is compared for one.",
         ),
+        "Mark fully reviewed files as viewed in pull requests" to ToggleHelp(
+            on = "When you mark the last change of a file reviewed, the file is also ticked Viewed in its GitHub pull request, or in the IDE's view of its GitLab merge request. A notification says so, with an \"Undo\". It works in the outline and in the request's tree, while the request shows all its changes.",
+            off = "Reviewed marks stay in SMART Diff, and you tick Viewed yourself. The first time you finish a file of a request, SMART Diff offers to turn this on.",
+        ),
         "Group relationship markers in the editor gutter" to ToggleHelp(
             on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",
             off = "Each moved declaration gets its own moved-code marker, as before this feature. Enabled only while $MARK_MOVED_CODE is on.",

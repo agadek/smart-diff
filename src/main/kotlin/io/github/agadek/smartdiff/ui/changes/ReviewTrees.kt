@@ -70,6 +70,12 @@ interface ReviewTreeAdapter {
     /** Whether this tree gets the `Refactoring only` row (changes-tree/12 R1); only the Git log's commit details do. */
     val marksRefactoringOnly: Boolean get() = false
 
+    /** Whether this adapter's trees show pull or merge requests, whose files can be ticked "Viewed" (changes-tree/15 R1). */
+    val hasViewedFiles: Boolean get() = false
+
+    /** The "Viewed" ticks of the request [tree] shows, or null while they cannot be reached, as in a hidden tree. */
+    fun viewedFiles(tree: ChangesTree): ViewedFiles? = null
+
     companion object {
         val EP_NAME: ExtensionPointName<ReviewTreeAdapter> = ExtensionPointName.create("io.github.agadek.smartdiff.reviewTreeAdapter")
     }
@@ -186,12 +192,24 @@ class ReviewTreeSummaries internal constructor(
             val changed = applyTo(model.root as? ChangesBrowserNode<*> ?: return)
             if (changed) model.nodeStructureChanged(model.root as ChangesBrowserNode<*>)
             ChangesTreeSetup.configure(tree, ChangesTreeSetup.hasDeclarationRows(tree))
+            updateViewedFiles()
         } catch (e: Exception) {
             // A platform change the adapter does not expect leaves the tree as the platform draws it.
             if (failed.compareAndSet(false, true)) thisLogger().warn("Cannot add summaries to the ${adapter.name} tree", e)
         } finally {
             applying = false
         }
+    }
+
+    /** Tells [ViewedFilesSync] which files the tree now shows, once the tree is done with its new model (changes-tree/15). */
+    private fun updateViewedFiles() {
+        if (!adapter.hasViewedFiles) return
+        ApplicationManager.getApplication().invokeLater({
+            if (!scope.isDisposed && !project.isDisposed) {
+                val ticks = ApiGuard.run(GuardedFeature.VIEWED_FILES, fallback = { null }) { adapter.viewedFiles(tree) }
+                ViewedFilesSync.getInstance(project).show(tree, ticks, ViewedFilesSync.rowsOf(tree.root))
+            }
+        }, ModalityState.any())
     }
 
     /** Puts summaries under [root]; returns whether a node was replaced. */

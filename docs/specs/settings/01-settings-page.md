@@ -69,6 +69,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R60** "Count the outline's changes in the toolbar", on the "Review" page right after the settings indented under "Review navigation in the outline" (R30), is on by default ([outline/46](../outline/46-toolbar-count.md)).
 - **R61** "Label the sides Before and After", on the "In the Code" page right before "Highlight changed tokens in the SMART Diff viewer" (R23), is on by default ([outline/47](../outline/47-side-titles.md)).
 - **R62** "Show declarations in the Git log and pull requests", on the "Changes Tree and Git Log" page right after "Show declarations in the Changes tree" (R10), is on by default ([changes-tree/07](../changes-tree/07-review-tree-summaries.md) R12).
+- **R63** "Mark fully reviewed files as viewed in pull requests", on the "Changes Tree and Git Log" page after "Mark refactoring-only commits in the Git log" (R45), is off by default ([changes-tree/15](../changes-tree/15-viewed-when-reviewed.md) R6).
 
 ## References
 
@@ -107,6 +108,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - [One count in the toolbar](../outline/46-toolbar-count.md) (R60)
 - [Say which side is which](../outline/47-side-titles.md) (R61)
 - [Extractions across files](../relationships/10-extractions-across-files.md) (R38)
+- [Mark fully reviewed files as viewed](../changes-tree/15-viewed-when-reviewed.md) (R63)
 - [Settings pages](04-settings-pages.md): the child pages that hold these settings
 - [Setting help](02-setting-help.md): the help icon of each checkbox
 - [Setting help examples](03-setting-help-examples.md): On and Off pictures in the help of the checkboxes whose effect can be seen
