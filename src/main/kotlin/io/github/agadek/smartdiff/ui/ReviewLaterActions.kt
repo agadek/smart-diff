@@ -9,7 +9,8 @@ import com.intellij.openapi.project.DumbAwareAction
 /**
  * "Review Later" and "Remove Review Later" on the outline's selected row (outline/26 R16, R21). Each finds the outline
  * from the editor it is used in, or from the diff the focus is in, and is shown only while the selected row has a change
- * it can flag or unflag.
+ * it can flag or unflag. The context menu lists both; anywhere else "Review Later" is one key for both ways, so on a row
+ * whose changes are all flagged it takes the flag off (outline/54 R8).
  */
 abstract class ReviewLaterActionBase internal constructor(private val flag: Boolean) : DumbAwareAction() {
 
@@ -18,18 +19,25 @@ abstract class ReviewLaterActionBase internal constructor(private val flag: Bool
     override fun update(e: AnActionEvent) {
         val controller = target(e)
         val item = controller?.panel?.selectedItem()
-        e.presentation.isEnabledAndVisible = item != null &&
-            if (flag) controller.hasUnflagged(item) else controller.hasFlagged(item)
+        val unflagged = item != null && controller.hasUnflagged(item)
+        val flagged = item != null && controller.hasFlagged(item)
+        val removes = flag && !unflagged && flagged && !e.isFromContextMenu
+        e.presentation.isEnabledAndVisible = if (flag) unflagged || removes else flagged
+        if (flag) e.presentation.text = if (removes) REMOVE else templatePresentation.text
     }
 
     override fun actionPerformed(e: AnActionEvent) {
-        target(e)?.flagSelected(flag)
+        val controller = target(e) ?: return
+        val item = controller.panel.selectedItem() ?: return
+        controller.flagSelected(flag && controller.hasUnflagged(item))
     }
 
     private fun target(e: AnActionEvent): OutlineController? =
         e.getData(CommonDataKeys.EDITOR)?.getUserData(OutlineController.EDITOR_KEY)
             ?: OutlineController.of(e.getData(DiffDataKeys.DIFF_VIEWER))
 }
+
+private const val REMOVE = "Remove Review Later"
 
 /** "Review Later": flags the selected row's changes for later (outline/26 R21). */
 class ReviewLaterAction : ReviewLaterActionBase(flag = true)

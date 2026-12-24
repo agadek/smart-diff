@@ -50,7 +50,7 @@ The filter keeps `node`, `endpoints` and `reviewed` when it copies a row, so the
 
 ### Actions (R6 to R11)
 
-Three actions, "Mark as Reviewed", "Unmark Reviewed" and "Clear Reviewed Marks", in one group `SmartDiff.ChangesTree.Reviewed`, are added at runtime to the context menus that exist in the running IDE: `ChangesViewPopupMenu` (Local Changes and the Commit tool window), `Vcs.Log.ChangesBrowser.Popup` (the Git log), `Github.PullRequest.Changes.Popup` and `GitLab.Merge.Request.Changes.Popup`. A group that does not exist is skipped, as the View Options group is (changes-tree/04 R1).
+Three actions, "Mark as Reviewed", "Unmark Reviewed" and "Clear Reviewed Marks…", in one group `SmartDiff.ChangesTree.Reviewed`, are added at runtime to the context menus that exist in the running IDE: `ChangesViewPopupMenu` (Local Changes and the Commit tool window), `Vcs.Log.ChangesBrowser.Popup` (the Git log), `Github.PullRequest.Changes.Popup` and `GitLab.Merge.Request.Changes.Popup`. A group that does not exist is skipped, as the View Options group is (changes-tree/04 R1).
 
 - The actions read the selected tree paths of the `ChangesTree` in `PlatformDataKeys.CONTEXT_COMPONENT`. A selected `SummaryChangeNode` or `ReviewSummaryNode` stands for every markable node of its file; a `DeclarationNode` for the nodes of its row (R7).
 - Mark adds a mark for each node that has none, with its path and fingerprint from the index. Unmark removes the marks of the nodes' paths. Clear removes every mark of the file. Each selected file is handled on its own (R9).

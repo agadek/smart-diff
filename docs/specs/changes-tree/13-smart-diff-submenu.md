@@ -9,7 +9,7 @@ Status: implemented, 2026-12-22
 ## Requirements
 
 - **R1** Each tree's context menu has, after a separator, Mark as Reviewed, Unmark Reviewed and a "SMART Diff" submenu, each shown while it applies.
-- **R2** The submenu holds Review Later, Remove Review Later and Clear Reviewed Marks, then Copy Structural Summary, Copy Refactorings and Compare Moved Code, then, in pull and merge request trees, the comment actions.
+- **R2** The submenu holds Review Later, Remove Review Later and Clear Reviewed Marks…, then Copy Structural Summary, Copy Refactorings and Compare Moved Code, then, in pull and merge request trees, the comment actions.
 - **R3** Each action keeps its text, visibility and effect; where another spec adds an action to these menus, the action is where R1 and R2 put it.
 - **R4** The plugin's entries in the Changes tree's View Options start with a "SMART Diff" header.
 

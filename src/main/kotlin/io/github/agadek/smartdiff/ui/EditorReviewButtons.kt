@@ -9,6 +9,8 @@ import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorCustomElementRenderer
 import com.intellij.openapi.editor.Inlay
 import com.intellij.openapi.editor.InlayProperties
+import com.intellij.openapi.editor.event.CaretEvent
+import com.intellij.openapi.editor.event.CaretListener
 import com.intellij.openapi.editor.event.EditorMouseEvent
 import com.intellij.openapi.editor.event.EditorMouseListener
 import com.intellij.openapi.editor.event.EditorMouseMotionListener
@@ -27,7 +29,8 @@ import java.awt.Rectangle
 import java.awt.RenderingHints
 
 /**
- * The review buttons on the declaration under the pointer in the diff editors (outline/26 R37 to R44): one
+ * The review buttons on the declaration under the pointer, or at the caret, in the diff editors, shown while the outline,
+ * which has the same buttons, is minimized (outline/26 R37 to R44, outline/54 R10 to R12): one
  * after-line-end inlay at the end of the declaration's header line, after its code label, holding "Mark as Reviewed" and
  * "Review Later". The rows come from the container tree the code labels use, so the filter, Hide Reviewed and Show
  * Only Review Later hide a declaration's buttons as they hide its label.
@@ -40,7 +43,7 @@ internal class EditorReviewButtons(
 
     /** What the buttons read and change, so they can be tried without an outline. */
     internal interface Target {
-        /** Whether the buttons are on: the setting, and an outline shown (R44). */
+        /** Whether the buttons are on: the setting, and an outline minimized to its strip (R44, outline/54 R10). */
         val enabled: Boolean
         fun isMarkable(item: OutlineItem): Boolean
         fun allReviewed(item: OutlineItem): Boolean
@@ -61,7 +64,12 @@ internal class EditorReviewButtons(
     private var frozen = true
 
     private var inlay: Inlay<ButtonsRenderer>? = null
+
+    /** Takes the buttons away or moves them to the caret, after a moment. */
     private val removal = Alarm(this)
+
+    /** The editor the caret last moved in, where the buttons rest while the pointer is on no declaration (outline/54 R11). */
+    private var caret: Pair<Editor, Side>? = null
     private var tooltip: IdeTooltip? = null
     private var swallowClick = false
 
@@ -88,8 +96,32 @@ internal class EditorReviewButtons(
         if (kept != null && target.enabled) {
             val (editor, side, item) = kept
             val same = flatten(rows).firstOrNull { ReviewNavigation.same(it, item) }
-            if (same != null && side != null && target.isMarkable(same)) place(editor, side, same)
+            if (same != null && side != null && target.isMarkable(same)) {
+                place(editor, side, same)
+                return
+            }
         }
+        rest()
+    }
+
+    /** The outline was minimized or restored: the buttons show at the caret, or go (outline/54 R10, R11). */
+    fun outlineChanged() = rest()
+
+    /** Puts the buttons on the declaration at the caret, or takes them away without one (outline/54 R11). */
+    internal fun rest() {
+        val (editor, side) = caret ?: return remove()
+        if (frozen || !target.enabled) return remove()
+        val item = rowAt(side, editor.caretModel.offset, editor.document.immutableCharSequence) ?: return remove()
+        removal.cancelAllRequests()
+        put(editor, side, item)
+    }
+
+    /** The caret moved in [editor]: the buttons follow it once it stays for a moment (outline/54 R11). */
+    internal fun caretMoved(editor: Editor, side: Side) {
+        caret = editor to side
+        if (frozen || !target.enabled) return
+        removal.cancelAllRequests()
+        removal.addRequest(::rest, CARET_DELAY_MILLIS)
     }
 
     private fun flatten(items: List<OutlineItem>): List<OutlineItem> = items.flatMap { listOf(it) + flatten(it.children) }
@@ -128,6 +160,9 @@ internal class EditorReviewButtons(
             }
             override fun mouseExited(e: EditorMouseEvent) = removeLater()
         }, this)
+        editor.caretModel.addCaretListener(object : CaretListener {
+            override fun caretPositionChanged(event: CaretEvent) = caretMoved(editor, side)
+        }, this)
     }
 
     /** Puts the buttons on the declaration under the pointer, or keeps them while the pointer is on them (R37, R39). */
@@ -158,6 +193,11 @@ internal class EditorReviewButtons(
             return
         }
         removal.cancelAllRequests()
+        put(editor, side, item)
+    }
+
+    /** Places the buttons on [item], unless they are there. */
+    private fun put(editor: Editor, side: Side, item: OutlineItem) {
         val current = inlay
         if (current != null && current.isValid && current.editor === editor && current.renderer.item === item) return
         place(editor, side, item)
@@ -233,12 +273,21 @@ internal class EditorReviewButtons(
         return RowButtons.areas(bounds, buttons).firstOrNull { (_, area) -> point.x >= area.x && point.x < area.x + area.width }?.first
     }
 
-    /** The text of R5 for [button] on [item], with the outline's shortcuts. */
-    internal fun tooltipText(button: RowButtons.Button, item: OutlineItem): String {
+    /** The text of R5 for [button] on [item], with a key only where it works in [editor] (outline/54 R12). */
+    internal fun tooltipText(button: RowButtons.Button, item: OutlineItem, editor: Editor? = inlay?.editor): String {
         val (text, key) = when (button) {
-            RowButtons.Button.REVIEWED -> (if (target.allReviewed(item)) "Unmark Reviewed" else "Mark as Reviewed") to "Space"
+            RowButtons.Button.REVIEWED -> {
+                val reviewed = target.allReviewed(item)
+                (if (reviewed) "Unmark Reviewed" else "Mark as Reviewed") to when {
+                    editor != null && OutlineKeys.workIn(editor) -> OutlineKeys.Key.TOGGLE.text
+                    reviewed || !SmartDiffSettings.getInstance().reviewNavigation -> ""
+                    // An editable editor types a space, and the shortcut that works there also goes to the next change.
+                    else -> KeymapUtil.getFirstKeyboardShortcutText(OutlineKeys.Key.MARK_AND_NEXT.actionId!!)
+                        .let { if (it.isEmpty()) it else "$it marks and goes to the next" }
+                }
+            }
             RowButtons.Button.LATER -> if (target.allLater(item)) {
-                "Remove Review Later" to KeymapUtil.getFirstKeyboardShortcutText(OutlinePanel.REMOVE_REVIEW_LATER_ACTION)
+                "Remove Review Later" to RowButtons.removeLaterShortcut(KeymapUtil::getFirstKeyboardShortcutText)
             } else {
                 "Review Later" to KeymapUtil.getFirstKeyboardShortcutText(OutlinePanel.REVIEW_LATER_ACTION)
             }
@@ -253,7 +302,7 @@ internal class EditorReviewButtons(
             hideTooltip()
             return
         }
-        val text = tooltipText(button, inlay.renderer.item)
+        val text = tooltipText(button, inlay.renderer.item, inlay.editor)
         val shown = tooltip
         if (shown != null && (shown.tipComponent as? JBLabel)?.text == text) return
         hideTooltip()
@@ -267,11 +316,11 @@ internal class EditorReviewButtons(
         tooltip = null
     }
 
-    /** Takes the buttons away after a moment, so the pointer can travel from the code to them. */
+    /** Takes the buttons away, or back to the caret, after a moment, so the pointer can travel from the code to them. */
     private fun removeLater() {
         if (inlay == null) return
         removal.cancelAllRequests()
-        removal.addRequest(::remove, REMOVE_DELAY_MILLIS)
+        removal.addRequest(::rest, REMOVE_DELAY_MILLIS)
     }
 
     private fun remove() {
@@ -333,5 +382,8 @@ internal class EditorReviewButtons(
         const val PRIORITY = -10
 
         const val REMOVE_DELAY_MILLIS = 300
+
+        /** How long the caret stays before the buttons follow it, so they do not flicker while it runs over lines. */
+        const val CARET_DELAY_MILLIS = 150
     }
 }

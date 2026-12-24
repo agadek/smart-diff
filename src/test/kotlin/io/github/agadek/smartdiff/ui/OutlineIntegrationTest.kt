@@ -36,7 +36,9 @@ import com.intellij.lang.Language
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionToolbar
+import com.intellij.openapi.actionSystem.ActionUiKind
 import com.intellij.openapi.actionSystem.AnAction
+import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.IdeActions
@@ -58,6 +60,9 @@ import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.newvfs.impl.VfsRootAccess
+import com.intellij.openapi.ui.Messages
+import com.intellij.openapi.ui.TestDialog
+import com.intellij.openapi.ui.TestDialogManager
 import com.intellij.testFramework.EditorTestUtil
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
@@ -2293,7 +2298,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         val space = KeyEvent(panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_SPACE, ' ')
         panel.tree.keyListeners.forEach { it.keyPressed(space) }
-        assertEquals("Space still marks", "method close()  changed, reviewed", panel.selectedItem()?.label)
+        assertTrue("Space still marks: ${rows(shown.outline)}", rows(shown.outline).contains("  method close()  changed, reviewed"))
     }
 
     fun `test outline 18 R4 R6 R7 the matching rows are shown, highlighted and counted`() {
@@ -2603,17 +2608,22 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("L flags the row", "method hello()  changed, review later", selected())
         press(KeyEvent.VK_L)
         assertEquals("L again takes the flag off", "method hello()  changed", selected())
-        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
-        assertEquals("Shift+Space marks and moves on", "method bye()  added", selected())
+        // outline/54 R1: Space goes on, Shift+Space only toggles.
+        press(KeyEvent.VK_SPACE)
+        assertEquals("Space marks and moves on", "method bye()  added", selected())
         assertTrue(panel.summary.fullText, panel.summary.fullText.endsWith("1/2 reviewed"))
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("Shift+Space marks and stays", "method bye()  added, reviewed", selected())
+        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        assertEquals("Shift+Space again unmarks", "method bye()  added", selected())
         press(KeyEvent.VK_J, java.awt.event.InputEvent.CTRL_DOWN_MASK)
         assertEquals("with Ctrl, J runs nothing", "method bye()  added", selected())
 
         settings.reviewNavigation = false
         press(KeyEvent.VK_K)
         assertEquals("K does nothing while its action is hidden", "method bye()  added", selected())
-        // outline/31 R12: without review navigation, Shift+Space toggles the mark as Space does.
-        press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
+        // outline/54 R4: without review navigation, Space toggles the mark as Shift+Space does.
+        press(KeyEvent.VK_SPACE)
         assertEquals("method bye()  added, reviewed", selected())
         press(KeyEvent.VK_SPACE, java.awt.event.InputEvent.SHIFT_DOWN_MASK)
         assertEquals("method bye()  added", selected())
@@ -4007,7 +4017,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val group = outline.panel.reviewedActionGroup
         val mark = group.getChildren(null).single { it.templatePresentation.text == "Mark as Reviewed" }
         val unmark = group.getChildren(null).single { it.templatePresentation.text == "Unmark Reviewed" }
-        val clear = group.getChildren(null).single { it.templatePresentation.text == "Clear Reviewed Marks" }
+        val clear = group.getChildren(null).single { it.templatePresentation.text == OutlinePanel.CLEAR_REVIEWED }
         fun enabled(action: AnAction): Boolean {
             val event = TestActionEvent.createTestEvent(action)
             action.update(event)
@@ -4033,11 +4043,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertSame("unmarking never compares again", before, (outline.state as OutlineState.Shown).result)
 
         select(outline, "method bye()  added")
-        val space = KeyEvent(outline.panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_SPACE, ' ')
-        outline.panel.tree.keyListeners.forEach { it.keyPressed(space) }
-        assertEquals("Space marks the selected row", "method bye()  added, reviewed", outline.panel.selectedItem()?.label)
-        outline.panel.tree.keyListeners.forEach { it.keyPressed(space) }
-        assertEquals("Space unmarks a fully reviewed row", "method bye()  added", outline.panel.selectedItem()?.label)
+        // outline/54 R1: Shift+Space toggles while Space goes to the next change.
+        fun space() = KeyEvent(outline.panel.tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), java.awt.event.InputEvent.SHIFT_DOWN_MASK, KeyEvent.VK_SPACE, ' ')
+        outline.panel.tree.keyListeners.forEach { it.keyPressed(space()) }
+        assertEquals("Shift+Space marks the selected row", "method bye()  added, reviewed", outline.panel.selectedItem()?.label)
+        outline.panel.tree.keyListeners.forEach { it.keyPressed(space()) }
+        assertEquals("Shift+Space unmarks a fully reviewed row", "method bye()  added", outline.panel.selectedItem()?.label)
         assertSame(before, (outline.state as OutlineState.Shown).result)
     }
 
@@ -4056,6 +4067,13 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val event = TestActionEvent.createTestEvent(clear)
         clear.update(event)
         assertTrue(event.presentation.isEnabled)
+        // outline/54 R15: it asks first, and "Cancel" keeps the marks.
+        val questions = mutableListOf<String>()
+        TestDialogManager.setTestDialog({ message -> questions += message; Messages.NO }, testRootDisposable)
+        clear.actionPerformed(event)
+        assertEquals("1 changed · 1 added · 2/2 reviewed", outline.panel.summary.fullText)
+        assertEquals(listOf("Remove every reviewed mark and review-later flag of Greeter.java?"), questions)
+        TestDialogManager.setTestDialog(TestDialog.YES, testRootDisposable)
         clear.actionPerformed(event)
 
         assertFalse("no reviewed count stays", outline.panel.summary.fullText.contains("reviewed"))
@@ -4064,6 +4082,62 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val after = TestActionEvent.createTestEvent(clear)
         clear.update(after)
         assertFalse("Clear is disabled once the file has no marks", after.presentation.isEnabled)
+    }
+
+    fun `test outline 54 R16 Undo in the notification puts the cleared marks back`() {
+        // outline/54-one-key-per-action R16: this diff's file is outside the project, so its marks are the outline's own.
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val notifications = mutableListOf<com.intellij.notification.Notification>()
+        project.messageBus.connect(testRootDisposable).subscribe(
+            com.intellij.notification.Notifications.TOPIC,
+            object : com.intellij.notification.Notifications {
+                override fun notify(notification: com.intellij.notification.Notification) {
+                    notifications += notification
+                }
+            },
+        )
+        TestDialogManager.setTestDialog(TestDialog.YES, testRootDisposable)
+        select(outline, "method hello()  changed")
+        perform(OutlinePanel.REVIEW_LATER_ACTION, outline)
+        select(outline, "method bye()  added")
+        perform(outline.panel.markReviewedAction)
+
+        perform(outline.panel.clearReviewedAction)
+        assertFalse(rows(outline).toString(), rows(outline).any { "review" in it })
+        val notification = notifications.single { it.groupId == ClearMarks.GROUP }
+        assertEquals("Reviewed marks of Greeter.java cleared", notification.content)
+        // A mark set after the clear stays when the old ones come back.
+        select(outline, "method hello()  changed")
+        perform(outline.panel.markReviewedAction)
+        val undo = notification.actions.single()
+        assertEquals("Undo", undo.templatePresentation.text)
+        com.intellij.notification.Notification.fire(notification, undo, null)
+        val after = rows(outline)
+        assertTrue("the cleared mark is back: $after", after.contains("  method bye()  added, reviewed"))
+        assertTrue("the newer mark stays: $after", after.contains("  method hello()  changed, reviewed"))
+    }
+
+    fun `test outline 54 R8 one shortcut flags a change and takes the flag off`() {
+        // outline/54-one-key-per-action R8
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val action = ActionManager.getInstance().getAction(OutlinePanel.REVIEW_LATER_ACTION)
+        val manager = KeymapManager.getInstance() as com.intellij.openapi.keymap.ex.KeymapManagerEx
+        val strokes = listOf("control alt shift SEMICOLON", "meta alt shift SEMICOLON").map(KeyStroke::getKeyStroke)
+        for (keymap in listOfNotNull(manager.getKeymap("\$default"), manager.activeKeymap)) {
+            assertTrue(keymap.name, keymap.getShortcuts(OutlinePanel.REVIEW_LATER_ACTION).filterIsInstance<KeyboardShortcut>().any { it.firstKeyStroke in strokes })
+            for (stroke in strokes) {
+                assertTrue("$stroke in ${keymap.name}: ${keymap.getActionIds(stroke).toList()}", keymap.getActionIds(stroke).all { it == OutlinePanel.REVIEW_LATER_ACTION })
+            }
+        }
+        fun event() = TestActionEvent.createTestEvent(action, viewerContext(outline)).also(action::update)
+        select(outline, "method hello()  changed")
+        assertEquals("Review Later", event().presentation.text)
+        action.actionPerformed(event())
+        assertEquals("method hello()  changed, review later", outline.panel.selectedItem()?.label)
+        assertTrue(event().presentation.isEnabledAndVisible)
+        assertEquals("Remove Review Later", event().presentation.text)
+        action.actionPerformed(event())
+        assertEquals("method hello()  changed", outline.panel.selectedItem()?.label)
     }
 
     fun `test outline 12 R14 a second outline of the same file updates`() {
@@ -4119,6 +4193,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(rows(outline).toString(), rows(outline).contains("  method hello()  changed"))
         perform(OutlinePanel.REVIEW_LATER_ACTION, outline)
 
+        TestDialogManager.setTestDialog(TestDialog.YES, testRootDisposable)
         val clear = panel.clearReviewedAction
         clear.actionPerformed(TestActionEvent.createTestEvent(clear))
         assertFalse("Clear Reviewed Marks removes the flags too: ${rows(outline)}", rows(outline).any { "review later" in it })
@@ -5173,7 +5248,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
     private fun isOffered(id: String, context: com.intellij.openapi.actionSystem.DataContext): Boolean {
         val action = ActionManager.getInstance().getAction(id)
-        val event = TestActionEvent.createTestEvent(action, context)
+        // As the context menu asks (outline/54 R8).
+        val event = AnActionEvent.createEvent(context, action.templatePresentation.clone(), "SmartDiffOutlineReviewed", ActionUiKind.POPUP, null)
         action.update(event)
         return event.presentation.isEnabledAndVisible
     }

@@ -24,6 +24,8 @@ internal class RowButtons(
     private val target: Target,
     /** Whether the outline's single keys are on, so the tooltips name them instead of Keymap shortcuts (outline/31 R8). */
     private val singleKeys: () -> Boolean = { false },
+    /** The key that marks or unmarks the selected row now (outline/54 R1, R4). */
+    private val toggleKey: () -> String = { "Space" },
     private val shortcut: (String) -> String = KeymapUtil::getFirstKeyboardShortcutText,
 ) {
 
@@ -102,13 +104,13 @@ internal class RowButtons(
         return if (button == null) rowTooltip(item) else tooltip(button, item)
     }
 
-    /** "Mark as Reviewed (Space)", or the action that undoes the state when every change of the row has it (R5, R9). */
+    /** "Mark as Reviewed (Shift+Space)", or the action that undoes the state when every change of the row has it (R5, R9). */
     internal fun tooltip(button: Button, item: OutlineItem): String {
         val (text, key) = when (button) {
-            Button.REVIEWED -> if (target.allReviewed(item)) "Unmark Reviewed" to "Space" else "Mark as Reviewed" to "Space"
+            Button.REVIEWED -> (if (target.allReviewed(item)) "Unmark Reviewed" else "Mark as Reviewed") to toggleKey()
             Button.LATER -> when {
                 singleKeys() -> (if (target.allLater(item)) "Remove Review Later" else "Review Later") to OutlineKeys.Key.LATER.text
-                target.allLater(item) -> "Remove Review Later" to shortcut(OutlinePanel.REMOVE_REVIEW_LATER_ACTION)
+                target.allLater(item) -> "Remove Review Later" to removeLaterShortcut(shortcut)
                 else -> "Review Later" to shortcut(OutlinePanel.REVIEW_LATER_ACTION)
             }
             Button.COMMENT -> COMMENT_TEXT to if (singleKeys()) OutlineKeys.Key.COMMENT.text else shortcut(COMMENT_ACTION)
@@ -210,6 +212,13 @@ internal class RowButtons(
 
         /** Below this much room beside the strip, no buttons are painted (narrow outline). */
         const val MIN_ROOM = 40
+
+        /**
+         * The shortcut that takes the review-later flag off: the action's own, or that of Review Later, which removes the
+         * flag of a flagged row (outline/54 R8).
+         */
+        fun removeLaterShortcut(shortcut: (String) -> String): String =
+            shortcut(OutlinePanel.REMOVE_REVIEW_LATER_ACTION).ifEmpty { shortcut(OutlinePanel.REVIEW_LATER_ACTION) }
 
         const val COMMENT_TEXT = "Comment on This Change"
 

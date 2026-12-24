@@ -3,6 +3,7 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.icons.AllIcons
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.editor.markup.HighlighterLayer
@@ -16,20 +17,25 @@ data class ReviewedTarget(val oldRange: TextRange?, val newRange: TextRange?, va
 
 /**
  * Reviewed declarations drawn faded in both editors of a two-sided diff (outline/37): their text in the editor's grey,
- * over the diff's own colours, and a check mark in the gutter at their first line. Only the highlighters added here
+ * over the diff's own colours, and a check mark in the gutter at their first line, unless another marker is there. Only the highlighters added here
  * change; a viewer that is not a two-sided text diff gets none.
  */
 internal class ReviewedFades(private val viewer: FrameDiffTool.DiffViewer) {
 
     private val highlighters = mutableListOf<RangeHighlighter>()
 
-    /** Replaces the fades with those of [targets] (R2 to R5). */
-    fun show(targets: List<ReviewedTarget>) {
+    /**
+     * Replaces the fades with those of [targets] (R2 to R5). The lines in [oldIcons] and [newIcons] have a moved or
+     * relationship marker, which says `reviewed` itself, so they get no check mark (outline/54 R14).
+     */
+    fun show(targets: List<ReviewedTarget>, oldIcons: Set<Int> = emptySet(), newIcons: Set<Int> = emptySet()) {
         clear()
         val two = viewer as? TwosideTextDiffViewer ?: return
+        val oldLines = oldIcons.toHashSet()
+        val newLines = newIcons.toHashSet()
         for (target in targets) {
-            target.oldRange?.let { add(two.editor1, it, target.title) }
-            target.newRange?.let { add(two.editor2, it, target.title) }
+            target.oldRange?.let { add(two.editor1, it, target.title, oldLines) }
+            target.newRange?.let { add(two.editor2, it, target.title, newLines) }
         }
     }
 
@@ -41,13 +47,9 @@ internal class ReviewedFades(private val viewer: FrameDiffTool.DiffViewer) {
     /** The highlighters in place, for tests. */
     internal val shown: List<RangeHighlighter> get() = highlighters.filter { it.isValid }
 
-    private fun add(editor: Editor, range: TextRange, title: String) {
-        val length = editor.document.textLength
-        var start = range.start.coerceIn(0, length)
-        val end = range.end.coerceIn(start, length)
-        val text = editor.document.immutableCharSequence
-        while (start < end && text[start].isWhitespace()) start++
-        if (start >= end) return
+    private fun add(editor: Editor, range: TextRange, title: String, icons: MutableSet<Int>) {
+        val start = firstOffset(editor.document, range) ?: return
+        val end = range.end.coerceIn(start, editor.document.textLength)
         val highlighter = editor.markupModel.addRangeHighlighter(
             MarkerColors.REVIEWED,
             start,
@@ -55,7 +57,8 @@ internal class ReviewedFades(private val viewer: FrameDiffTool.DiffViewer) {
             LAYER,
             HighlighterTargetArea.EXACT_RANGE,
         )
-        highlighter.gutterIconRenderer = ReviewedGutterIcon(title)
+        // outline/54 R13: one icon on a line.
+        if (icons.add(editor.document.getLineNumber(start))) highlighter.gutterIconRenderer = ReviewedGutterIcon(title)
         highlighters += highlighter
     }
 
@@ -76,6 +79,14 @@ internal class ReviewedFades(private val viewer: FrameDiffTool.DiffViewer) {
         private val MARKABLE = setOf(ItemKind.CHANGE, ItemKind.FILE_REGION, ItemKind.CODE_MOVE)
 
         fun tooltip(title: String): String = "$title: reviewed"
+
+        /** The first offset of [range] in [document] that is not blank, or null when all of it is (R3). */
+        fun firstOffset(document: Document, range: TextRange): Int? {
+            val start = range.start.coerceIn(0, document.textLength)
+            val end = range.end.coerceIn(start, document.textLength)
+            val text = document.immutableCharSequence
+            return (start until end).firstOrNull { !text[it].isWhitespace() }
+        }
 
         /**
          * The reviewed rows among [items], in the order they are listed: a reviewed change row is taken whole and its

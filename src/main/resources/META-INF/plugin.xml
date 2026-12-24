@@ -82,6 +82,8 @@
     </extensions>
 
     <extensions defaultExtensionNs="com.intellij">
+        <!-- What a clear removed, with an Undo (outline/54 R16). -->
+        <notificationGroup id="SMART Diff" displayType="BALLOON"/>
         <!-- The outline attaches to the native side-by-side viewer (ADR 0005). -->
         <diff.DiffExtension implementation="io.github.agadek.smartdiff.ui.OutlineDiffExtension"/>
         <!-- Offered beside the native viewer, which stays the default: fades the changes the outline filter hides. -->
@@ -189,12 +191,14 @@
                 <keyboard-shortcut keymap="$default" first-keystroke="control alt shift COMMA"/>
             </action>
         </group>
-        <!-- Review-later flags (outline/26 R21): in the outline's context menu after "Unmark Reviewed" and in Keymap,
-             without default shortcuts. -->
+        <!-- Review-later flags (outline/26 R21): in the outline's context menu after "Unmark Reviewed" and in Keymap.
+             Review Later's shortcut also takes the flag off, so the other one needs none (outline/54 R8). -->
         <action id="SmartDiff.ReviewLater"
                 class="io.github.agadek.smartdiff.ui.ReviewLaterAction"
                 text="Review Later"
-                description="Flag the selected change to come back to it later"/>
+                description="Flag the selected change to come back to it later">
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift SEMICOLON"/>
+        </action>
         <action id="SmartDiff.RemoveReviewLater"
                 class="io.github.agadek.smartdiff.ui.RemoveReviewLaterAction"
                 text="Remove Review Later"
@@ -207,7 +211,7 @@
                     class="io.github.agadek.smartdiff.ui.review.CommentOnChangeAction"
                     text="Comment on This Change"
                     description="Open the pull request's comment editor on the selected change's first changed lines">
-                <keyboard-shortcut keymap="$default" first-keystroke="control alt shift SEMICOLON"/>
+                <keyboard-shortcut keymap="$default" first-keystroke="control alt shift QUOTE"/>
             </action>
             <!-- Comment marks (outline/28 R14): no default shortcuts; shown only while the outline shows comment marks. -->
             <action id="SmartDiff.NextCommentedChange"

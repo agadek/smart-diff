@@ -412,10 +412,33 @@ class ReviewProgressTest : BasePlatformTestCase() {
         val targets = ReviewedTreeMarks.targets(selected(file(change)))
         assertTrue("a flag alone enables Clear", ReviewedTreeMarks.canClear(targets))
 
-        ReviewedTreeMarks.clear(project, targets)
+        val undo = ReviewedTreeMarks.clear(project, targets)
 
         assertTrue(marks.marksFor(fileKey).isEmpty())
         assertEquals("1 changed · 1 added", file(change).summary)
+
+        // outline/54 R16: Undo puts the flag back.
+        undo()
+        assertTrue(marks.marksFor(fileKey).single().isLater)
+    }
+
+    fun `test outline 54 R15 clearing in a tree asks first and names the file`() {
+        // outline/54-one-key-per-action R15
+        val change = cart()
+        val row = declarations(file(change)).single { it.item.title == "method isEmpty()" }
+        ReviewedTreeMarks.mark(project, ReviewedTreeMarks.targets(selected(row)))
+        val targets = ReviewedTreeMarks.targets(selected(file(change)))
+        val action = ActionManager.getInstance().getAction("SmartDiff.ChangesTree.ClearReviewed") as ClearReviewedInTreeAction
+        assertEquals("Clear Reviewed Marks…", action.templatePresentation.text)
+        val questions = mutableListOf<String>()
+        com.intellij.openapi.ui.TestDialogManager.setTestDialog({ message -> questions += message; com.intellij.openapi.ui.Messages.NO }, testRootDisposable)
+        action.run(project, targets)
+        assertEquals("Cancel keeps the marks", 1, marks.marksFor(fileKey).size)
+        assertEquals(listOf("Remove every reviewed mark and review-later flag of ${fileKey.substringAfterLast('/')}?"), questions)
+        com.intellij.openapi.ui.TestDialogManager.setTestDialog(com.intellij.openapi.ui.TestDialog.YES, testRootDisposable)
+        action.run(project, targets)
+        assertTrue(marks.marksFor(fileKey).isEmpty())
+        assertEquals("Reviewed marks of 3 files cleared", io.github.agadek.smartdiff.ui.ClearMarks.done(listOf("a", "b", "c")))
     }
 
     fun `test outline 26 R30 the buttons show on a hovered declaration or file row and toggle its state`() {
