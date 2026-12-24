@@ -308,6 +308,12 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .comment("When the caret enters moved code, the other editor scrolls to where it moved, and both ends are framed as when its outline row is selected.")
         }
         row {
+            // settings/01 R61, outline/47 R1
+            toggle("Label the sides Before and After")
+                .bindSelected(settings::sideTitleTags)
+                .comment("In the SMART Diff viewer, the title above the left code starts with \"Before\" and the one above the right code with \"After\". Diffs opened from now on follow it.")
+        }
+        row {
             // settings/01 R23, declarations/10 R1
             toggle("Highlight changed tokens in the SMART Diff viewer")
                 .bindSelected(settings::highlightChangedTokens)
