@@ -415,7 +415,7 @@ _Avoid_: quiet declaration, hidden declaration, collapsed change
 
 ### Refactoring-only
 
-A set of changes, such as a commit, whose every file was analyzed and has only moved, rename candidate, usages renamed, formatting-only, comment-only, rewrite-only, unchanged cross-file move or import changes. The Git log's commit details mark it `Refactoring only`; it claims what those labels claim, never that the code behaves the same.
+A set of changes, such as a commit, whose every file was analyzed and has only moved, renamed, high-confidence rename candidate, usages renamed, formatting-only, comment-only, rewrite-only, unchanged cross-file move or import changes. The Git log's commit details mark it `Refactoring only`, or name the comments when some changed; it claims what those labels claim, never that the code behaves the same.
 _Avoid_: pure refactoring, safe commit, no-op commit
 
 ### Import-only change

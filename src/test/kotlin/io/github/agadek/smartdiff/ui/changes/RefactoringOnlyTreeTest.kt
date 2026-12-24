@@ -109,6 +109,18 @@ class RefactoringOnlyTreeTest : BasePlatformTestCase() {
         assertEquals(RefactoringOnly.TOOLTIP, row.tooltip)
     }
 
+    fun `test changes-tree 12 R20 a commit that only changes a comment says so`() {
+        // changes-tree/12-refactoring-only-commits R20
+        val old = "class Cart {\n    // The total.\n    int total() { return 1; }\n}\n"
+        val row = marker(summarized(listOf(modified("Cart.java", old, old.replace("The total", "The sum of all items")))))
+        assertNotNull("the row is shown", row)
+        val renderer = ChangesBrowserNodeRenderer(project, BooleanGetter { false }, false)
+        row!!.render(renderer, false, false, false)
+        val text = renderer.getCharSequence(false).toString()
+        assertTrue(text, text.startsWith("Comments only"))
+        assertTrue(text, text.endsWith("1 file · comment-only"))
+    }
+
     fun `test changes-tree 12 R4 R5 a commit with a behaviour change gets no row`() {
         // changes-tree/12-refactoring-only-commits R4, R5
         val tree = summarized(listOf(refactored(), modified("Order.java")))

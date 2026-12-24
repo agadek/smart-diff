@@ -112,17 +112,17 @@ class ReviewSummaryNode internal constructor(
 }
 
 /**
- * The `Refactoring only` row above the files of a refactoring-only commit (changes-tree/12 R1 to R3). It is a helper
+ * The `Refactoring only` row above the files of a refactoring-only commit (changes-tree/12 R1 to R3, R20). It is a helper
  * node, so it is not a change: the tree's selected changes, file count and actions are the same as without it (R17).
  */
-class RefactoringOnlyNode internal constructor(val row: RefactoringOnlyRow) : ChangesBrowserNode<String>(RefactoringOnly.TEXT) {
+class RefactoringOnlyNode internal constructor(val row: RefactoringOnlyRow) : ChangesBrowserNode<String>(row.title) {
 
     init {
         markAsHelperNode()
     }
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
-        renderer.append(RefactoringOnly.TEXT, SimpleTextAttributes.REGULAR_ATTRIBUTES)
+        renderer.append(row.title, SimpleTextAttributes.REGULAR_ATTRIBUTES)
         renderer.append(FontUtil.spaceAndThinSpace() + row.detail, readableOn(renderer, secondaryAttributes()))
         renderer.toolTipText = RefactoringOnly.TOOLTIP
     }
@@ -130,14 +130,14 @@ class RefactoringOnlyNode internal constructor(val row: RefactoringOnlyRow) : Ch
     /** The row's tooltip, which `render` sets on the renderer. */
     val tooltip: String get() = RefactoringOnly.TOOLTIP
 
-    override fun getTextPresentation(): String = RefactoringOnly.TEXT
+    override fun getTextPresentation(): String = row.title
 
     override fun isFile(): Boolean = false
 
     /** First under the root, whatever the tree's grouping sorts by. */
     override fun getSortWeight(): Int = Int.MIN_VALUE
 
-    override fun toString(): String = RefactoringOnly.TEXT + " " + row.detail
+    override fun toString(): String = row.title + " " + row.detail
 }
 
 /**

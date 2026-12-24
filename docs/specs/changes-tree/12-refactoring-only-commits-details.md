@@ -1,6 +1,6 @@
 # Refactoring-only commits: details
 
-Status: implemented, 2026-12-15; R10 counts import-only file region changes as outline/25 decides them, 2026-12-15
+Status: implemented, 2026-12-15; R10 counts import-only file region changes as outline/25 decides them, 2026-12-15; R20 and R21 added 2026-12-24
 
 Feature: [Refactoring-only commits](12-refactoring-only-commits.md)
 
@@ -36,7 +36,7 @@ class RefactoringVerdict(
 
 1. `null` unless `result.status == Status.ANALYZED`; `PARTIAL`, `FAILED`, `TOO_LARGE` and a time-out give `null` (R12).
 2. The rows are built again with `OutlineModel.build(result, oldText, newText, formattingInline = true, markCommentOnly = true, rewriteOnly = every rule)`, so comment-only changes count whatever the outline's setting is. The verdict keeps the rules its rewrite-only rows need (`rewriteRules`), and the tree counts the file only while `SmartDiffSettings.rewriteOnlyRules` holds them all (R7), so turning a rule on or off needs no new comparison. `markRewriteOnly` and `disabledEquivalenceRules` are part of `SmartDiffSettings.treeSignature`, so changing the option or a rule rebuilds the review trees at once from the kept verdicts. The summary's own rows, built without them for the tree, are not used. Both builds read the same result, so this costs no comparison.
-3. Every row of kind `CHANGE`, at every level, is checked. Its labels must all be in `QUIET = {MOVED, RENAME_CANDIDATE, USAGES_RENAMED, FORMATTING_ONLY, COMMENT_ONLY, REWRITE_ONLY}` (R6). A row labelled exactly `added` or `removed`, with no child of another label, is kept as a cross-file end (R8); any other label gives `null` (R9). `UNCERTAIN_GROUP`, `UNANALYZED_GROUP`, `UNANALYZED_RANGE` and `CANDIDATE` rows give `null`.
+3. Every row of kind `CHANGE`, at every level, is checked. Its labels must all be in `QUIET = {MOVED, RENAMED, RENAME_CANDIDATE, USAGES_RENAMED, FORMATTING_ONLY, COMMENT_ONLY, REWRITE_ONLY}` (R6). A row labelled `rename candidate` gives `null` when the result has a `RENAME` relationship for it whose confidence is not `HIGH` (R21). A constructor that follows its renamed class has no relationship of its own, so the class's row decides; a `renamed` row is confirmed by its usages and needs no check. A row labelled exactly `added` or `removed`, with no child of another label, is kept as a cross-file end (R8); any other label gives `null` (R9). `UNCERTAIN_GROUP`, `UNANALYZED_GROUP`, `UNANALYZED_RANGE` and `CANDIDATE` rows give `null`.
 4. The `FILE_REGION` row, when there is one, gives `null` (R10, see below).
 5. A file with no reported change, such as a file moved with the same content, gives an empty verdict (R11). `summarize` still returns the summary it returns today, so its row, Copy Structural Summary ([changes-tree/10](10-copy-summary.md)) and Copy and Insert Refactorings ([changes-tree/11](11-refactorings-for-commit-messages.md)) see it exactly as today; only `verdicts` tells it apart from a file with no engine.
 
@@ -62,9 +62,11 @@ The verdict reads only the verdicts and the summaries' `candidates`; the change 
 
 ### The row
 
-`RefactoringOnlyNode` extends `ChangesBrowserNode<String>`, is marked as a helper node as `DeclarationNode` is, so the platform leaves it out of the selected changes and the file count (R17). It renders `Refactoring only` in regular text and the grey part of R2 after `FontUtil.spaceAndThinSpace()`, and has the tooltip of R3:
+`RefactoringOnlyNode` extends `ChangesBrowserNode<String>`, is marked as a helper node as `DeclarationNode` is, so the platform leaves it out of the selected changes and the file count (R17). It renders `RefactoringOnlyRow.title`, `Refactoring only` or a text of R20, in regular text and the grey part of R2 after `FontUtil.spaceAndThinSpace()`, and has the tooltip of R3:
 
-> Every change in these files is a move, a rename candidate, a renamed usage, or a formatting-only, comment-only, rewrite-only or import change. A rename candidate may pair the wrong declarations.
+> Every change in these files is a move, a rename, a renamed usage, or a formatting-only, comment-only, rewrite-only or import change. A rename candidate counts only when the evidence for it is strong.
+
+Comment changes keep the row but not its plain text (R20): they cannot change behaviour, yet a rewritten Javadoc is not a refactoring and may be wrong. Leaving such commits unmarked was the alternative; it would hide that no code changed. Leaving out every rename candidate was the alternative to R21; a public method whose usages are all in other files is never confirmed as `renamed`, so ordinary renames would go unmarked.
 
 Double-click and Enter on it do nothing. It is rebuilt with the tree, so a commit selected again shows it within the 1 s of changes-tree/07 R18 from the cache.
 
@@ -81,6 +83,8 @@ The verdict runs inside the tree's `ApiGuard` step: an exception leaves the tree
 | Requirement | Check |
 | --- | --- |
 | R6, R7, R9, R12 (status) | `RefactoringOnlyTest` (pure, over Java and Kotlin fixtures): moved, renamed (a rename whose usages were renamed), rename candidate, usages renamed, formatting-only, comment-only with the outline setting off, rewrite-only with the rule on give a verdict; rewrite-only with the rule off, changed, signature changed, uncertain, unanalyzed, a rename candidate that is also changed, a nested changed declaration under a moved one, and partial and failed results give none |
+| R20 | `RefactoringOnlyTest`: the text with no, only and some comment-only changes; `RefactoringOnlyTreeTest`: a commit that changes one comment shows `Comments only` |
+| R21 | `RefactoringOnlyTest`: a rename candidate counts at high confidence and not at medium |
 | R8, R9 | `RefactoringOnlyTest` over two files' candidates: an unchanged cross-file move counts; a move with 1 edit, a cross-file extraction, and an added declaration with no link do not; with the cross-file setting off no link counts |
 | R10 | `RefactoringOnlyTest`: a file region change with no import-only blocks gives no verdict (the earlier test, with a clearer comment), and an import-only one counts and adds `imports`; `RefactoringOnlyImportsTest`, with real files: changed Java imports count; an import change with a package line change does not; an import change in Groovy, which outline/25 does not cover, does not |
 | R11 | `RefactoringOnlyTest` and `RefactoringOnlyTreeTest`: a file with the same content on both sides gets an empty verdict, while its summary stays the one it has today, so its row and Copy Structural Summary and Copy and Insert Refactorings give the same text as before |
