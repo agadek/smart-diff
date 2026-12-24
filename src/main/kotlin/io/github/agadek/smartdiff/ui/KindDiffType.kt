@@ -12,7 +12,6 @@ import com.intellij.diff.util.TextDiffType
 import com.intellij.openapi.diff.DiffBundle
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.colors.EditorColorsManager
-import com.intellij.openapi.editor.markup.GutterIconRenderer
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.util.text.StringUtil
@@ -113,33 +112,41 @@ internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private
         myOperations.add(acceptOperation(Side.RIGHT))
     }
 
-    private fun acceptOperation(side: Side): DiffGutterOperation = createOperation(side) { ctrlPressed, _, _ ->
-        if (!viewer.editable(side.other())) return@createOperation null
+    private fun acceptOperation(side: Side): DiffGutterOperation =
+        createOperation(side) { ctrlPressed, _, _ -> acceptRenderer(side, ctrlPressed) }
+
+    /**
+     * The renderer of the operation that takes [side] into the other editor: append on Ctrl+click when the change has
+     * lines on both sides, apply otherwise, and none while the other editor is read-only (outline/41 R22).
+     */
+    internal fun acceptRenderer(side: Side, ctrlPressed: Boolean): AcceptRenderer? {
+        if (!viewer.editable(side.other())) return null
         val appendable = change.getStartLine(Side.LEFT) != change.getEndLine(Side.LEFT) &&
             change.getStartLine(Side.RIGHT) != change.getEndLine(Side.RIGHT)
-        if (ctrlPressed && appendable) appendRenderer(side) else applyRenderer(side)
+        return if (ctrlPressed && appendable) appendRenderer(side) else applyRenderer(side)
     }
 
-    private fun applyRenderer(side: Side): GutterIconRenderer {
+    private fun applyRenderer(side: Side): AcceptRenderer {
         val text = DiffBundle.message(
             if (side == Side.LEFT && viewer.forLocalChanges()) "action.presentation.diff.revert.text" else "action.presentation.diff.accept.text",
         )
         val shortcuts = KeymapManager.getInstance().activeKeymap.getShortcuts(side.select("Diff.ApplyLeftSide", "Diff.ApplyRightSide"))
         val tooltip = DiffUtil.createTooltipText(text, StringUtil.nullize(KeymapUtil.getShortcutsText(shortcuts)))
-        return renderer(side, tooltip, DiffUtil.getArrowIcon(side)) { viewer.replaceChange(change, side) }
+        return AcceptRenderer(side, tooltip, DiffUtil.getArrowIcon(side)) { viewer.replaceChange(change, side) }
     }
 
-    private fun appendRenderer(side: Side): GutterIconRenderer =
-        renderer(side, DiffBundle.message("action.presentation.diff.append.text"), DiffUtil.getArrowDownIcon(side)) {
+    private fun appendRenderer(side: Side): AcceptRenderer =
+        AcceptRenderer(side, DiffBundle.message("action.presentation.diff.append.text"), DiffUtil.getArrowDownIcon(side)) {
             viewer.appendChange(change, side)
         }
 
-    private fun renderer(side: Side, tooltip: String, icon: javax.swing.Icon, perform: Runnable): GutterIconRenderer =
-        object : DiffGutterRenderer(icon, tooltip) {
-            override fun handleMouseClick() {
-                if (!change.isValid) return
-                val document = viewer.getEditor(side.other()).document
-                DiffUtil.executeWriteCommand(document, viewer.project, DiffBundle.message("message.replace.change.command"), perform)
-            }
+    /** An accept operation's gutter icon; a click runs [perform] as one undoable command in the other editor. */
+    internal inner class AcceptRenderer(private val side: Side, tooltip: String, icon: javax.swing.Icon, private val perform: Runnable) :
+        DiffGutterRenderer(icon, tooltip) {
+        public override fun handleMouseClick() {
+            if (!change.isValid) return
+            val document = viewer.getEditor(side.other()).document
+            DiffUtil.executeWriteCommand(document, viewer.project, DiffBundle.message("message.replace.change.command"), perform)
         }
+    }
 }

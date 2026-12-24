@@ -19,6 +19,8 @@ import com.intellij.diff.DiffContentFactory
 import com.intellij.diff.tools.util.DiffDataKeys
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.diff.util.Side
+import com.intellij.diff.util.DiffUtil
+import com.intellij.openapi.diff.DiffBundle
 import com.intellij.diff.tools.util.base.HighlightPolicy
 import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
@@ -671,6 +673,61 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             viewer.rediff()
             awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { change -> old.any { it === change } } }
             assertEquals("R2: after a recompare the pointed and the caret's change still have them", listOf(2, 2), listOf(arrows(1), arrows(3)))
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/41-colors-by-kind-of-change R22
+    fun `test a changed-kind change offers append on Ctrl+click and apply otherwise, a skipped change none`() {
+        // a() changed, d() reformatted onto three lines, c() added; the right side is editable.
+        val old = "class Shelf {\n    int a() { return 1; }\n\n    int d() { return 4; }\n\n    int b() { return 2; }\n}\n"
+        val new = "class Shelf {\n    int a() { return 10; }\n\n    int d() {\n        return 4;\n    }\n\n    int b() { return 2; }\n\n" +
+            "    int c() { return 3; }\n}\n"
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val local = myFixture.addFileToProject("local/Shelf.java", new).virtualFile
+            val shown = open(
+                SimpleDiffRequest("local", DiffContents.vcsRevision(project, old, "/repo/Shelf.java"), DiffContents.localFile(project, local), "HEAD", "Current"),
+            )
+            val viewer = shown.viewer as FilteringDiffViewer
+            val outline = shown.awaitResult()
+            awaitChanges(viewer) { changes -> changes.size == 3 && changes.all { it is KindDiffChange } }
+            fun ofKind(kind: ChangeKind) = viewer.diffChanges.single { (it as? KindDiffChange)?.kind == kind }
+            fun ui(change: SimpleDiffChange): KindDiffChangeUi {
+                viewer.pointAt(Side.RIGHT, change.getStartLine(Side.RIGHT))
+                return viewer.arrowsUi(change) as KindDiffChangeUi
+            }
+            val append = DiffBundle.message("action.presentation.diff.append.text")
+
+            // A changed change with lines on both sides: append on Ctrl+click, apply otherwise.
+            val changed = ui(ofKind(ChangeKind.CHANGED))
+            assertEquals("the pointed change has both arrows", 2, changed.arrowCount)
+            val withCtrl = changed.acceptRenderer(Side.LEFT, ctrlPressed = true)!!
+            assertSame(DiffUtil.getArrowDownIcon(Side.LEFT), withCtrl.icon)
+            assertEquals(append, withCtrl.tooltipText)
+            val plain = changed.acceptRenderer(Side.LEFT, ctrlPressed = false)!!
+            assertSame(DiffUtil.getArrowIcon(Side.LEFT), plain.icon)
+            assertFalse(plain.tooltipText.orEmpty().startsWith(append))
+            assertNull("nothing is taken into the read-only left side", changed.acceptRenderer(Side.RIGHT, ctrlPressed = true))
+
+            // An insertion has no lines on the left, so Ctrl+click still applies.
+            val added = ui(ofKind(ChangeKind.ADDED)).acceptRenderer(Side.LEFT, ctrlPressed = true)!!
+            assertSame(DiffUtil.getArrowIcon(Side.LEFT), added.icon)
+
+            // Running the append keeps the new line and adds the old one after it.
+            withCtrl.handleMouseClick()
+            val text = viewer.editor2.document.text
+            assertTrue(text, text.indexOf("int a() { return 10; }") in 0 until text.indexOf("int a() { return 1; }"))
+
+            // A faded change has no operations, even where the pointer is.
+            outline.setHidden(ChangeType.FORMATTING_ONLY, true)
+            awaitChanges(viewer) { changes -> changes.any { it.isSkipped } }
+            val faded = viewer.diffChanges.single { it.isSkipped }
+            viewer.pointAt(Side.RIGHT, faded.getStartLine(Side.RIGHT))
+            assertEquals(0, viewer.arrowsUi(faded)!!.arrowCount)
         } finally {
             diffSettings.diffToolsOrder = savedOrder
         }
