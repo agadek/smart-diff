@@ -22,6 +22,7 @@ import com.intellij.openapi.vfs.VirtualFile
 import io.github.agadek.smartdiff.engine.registry.EngineLanguage
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
+import io.github.agadek.smartdiff.ui.changes.ReviewContexts
 import io.github.agadek.smartdiff.ui.merge.MergeOutlineController
 import com.intellij.openapi.vcs.changes.Change
 import java.awt.BorderLayout
@@ -105,6 +106,7 @@ class OutlineDiffExtension : DiffExtension() {
             old.document, new.document, viewer.editor1, viewer.editor2, reveal,
             lineComparison = true,
             change = request.change(),
+            pullRequest = ReviewContexts.isPullRequest(request),
         )
         Disposer.register(viewer, controller)
         controller.start()
@@ -131,6 +133,7 @@ class OutlineDiffExtension : DiffExtension() {
             project, viewer, context, splitter, languageId, fileName, file,
             oldDocument, newDocument, oldEditor, newEditor, reveal,
             change = request.change(),
+            pullRequest = ReviewContexts.isPullRequest(request),
         )
         Disposer.register(viewer, controller)
         controller.start()

@@ -23,7 +23,9 @@ import java.util.IdentityHashMap
 /**
  * One stored mark: the file, the declaration path, the text it was marked on, when, and whether it is a reviewed mark or
  * a review-later flag (outline/12, outline/26 R16, R17), or a note that a reviewed change has changed since (outline/39).
- * A mark stored before the flag existed has no state and loads as reviewed.
+ * A mark stored before the flag existed has no state and loads as reviewed. [context] is the [MarkContext.key] of the
+ * review the mark was made in (outline/12 R18); a mark stored before it existed has none and belongs to Local Changes
+ * (R19).
  */
 class ReviewedMark(
     var fileKey: String = "",
@@ -31,6 +33,7 @@ class ReviewedMark(
     var fingerprint: String = "",
     var markedAt: Long = 0,
     var state: String = REVIEWED,
+    var context: String = "",
 ) {
     val isLater: Boolean get() = state == LATER
     val isReviewed: Boolean get() = state == REVIEWED
@@ -42,6 +45,41 @@ class ReviewedMark(
 
         /** A change that was reviewed and whose text has changed since; it is not reviewed (outline/39 R1, R2). */
         const val CHANGED = "CHANGED"
+    }
+}
+
+/**
+ * The review a diff belongs to (outline/12 R18). [LOCAL], the file's change in Local Changes, is one review whatever
+ * commit it is based on, so a commit or a pull keeps it. [PULL_REQUEST] is the review of every pull and merge request,
+ * whose earlier side moves when the request is rebased and whose number no public API gives. Any other diff is identified
+ * by the revision of its earlier side and whether its later side is the working copy. Only a diff of the review a mark was made in may drop the mark or make
+ * it changed since review; any other diff only reads it. [key] is stored in [ReviewedMark.context].
+ */
+data class MarkContext(val key: String) {
+
+    constructor(base: String, working: Boolean) : this(base + if (working) "|working" else "|revision")
+
+    /**
+     * Whether a newly compared result of this review may drop [mark] or make it changed since review: the mark was made
+     * in this review, or it has no review and this is Local Changes (outline/12 R18, R19).
+     */
+    fun owns(mark: ReviewedMark): Boolean = mark.context == key || (this == LOCAL && isLocal(mark))
+
+    companion object {
+        /** The review of Local Changes. */
+        val LOCAL = MarkContext("local")
+
+        /** The review of the file in pull and merge requests. */
+        val PULL_REQUEST = MarkContext("pull request")
+
+        /** The base of a diff whose earlier side has no known revision, such as two files compared. */
+        const val UNKNOWN_BASE = "?"
+
+        /** The base of a diff with no earlier side, such as an added file. */
+        const val NO_BASE = "-"
+
+        /** Whether [mark] belongs to Local Changes, as one stored without a review does (outline/12 R19). */
+        fun isLocal(mark: ReviewedMark): Boolean = mark.context.isEmpty() || mark.context == LOCAL.key
     }
 }
 
@@ -138,7 +176,8 @@ class ReviewFilter(
 /**
  * Reviewed marks of one project, kept in the workspace file so they stay in this IDE installation and out of version
  * control (outline/12 R9, R15). A mark is keyed by file, declaration path and a SHA-256 fingerprint of the node's text
- * on both sides, so a change to that text drops the mark (R8).
+ * on both sides, so a change to that text drops the mark (R8), and carries the review it was made in, so only a diff of
+ * that review drops it (R18).
  */
 @Service(Service.Level.PROJECT)
 @State(name = "SmartDiffReviewedMarks", storages = [Storage(StoragePathMacros.WORKSPACE_FILE)])
@@ -173,7 +212,8 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
      * Reads the marks of [fileKey] against the shown [result]. A mark whose path matches a node with different text is
      * dropped only for a newly compared result ([dropStale] true); a rebuild from the kept result passes false and only
      * reads the marks, so another open outline of the same file with different text cannot drop it (outline/12 R8). A
-     * mark whose path is absent is kept, since another diff of the file may show it again (outline/12 R8).
+     * mark whose path is absent is kept, since another diff of the file may show it again (outline/12 R8). With a
+     * [context], only the marks that review owns are dropped (outline/12 R18).
      */
     fun apply(
         fileKey: String,
@@ -181,14 +221,15 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         request: ComparisonRequest,
         whitespacePolicy: WhitespacePolicy,
         dropStale: Boolean = true,
+        context: MarkContext? = null,
     ): Reviewed {
         val marks = marksFor(fileKey)
-        val reviewed = applyMarks(marks, result, request, whitespacePolicy)
+        val reviewed = applyMarks(marks, result, request, whitespacePolicy, context)
         if (dropStale && reviewed.stale.isNotEmpty()) {
             removeExact(fileKey, reviewed.stale)
             // outline/39 R1: a reviewed change whose text changed is kept as changed since review.
             if (reviewed.changedMarks.isNotEmpty()) {
-                replace(current.marks + reviewed.changedMarks.map { ReviewedMark(fileKey, it.path, it.fingerprint, it.markedAt, it.state) })
+                replace(current.marks + reviewed.changedMarks.map { ReviewedMark(fileKey, it.path, it.fingerprint, it.markedAt, it.state, it.context) })
             }
         }
         return reviewed
@@ -197,15 +238,22 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
     /**
      * Adds [marks] to one file in [state], keeping at most [LIMIT] marks and dropping the oldest first (outline/12 R9). A
      * mark of the same path and fingerprint in the other state is replaced, so a change is never both reviewed and
-     * flagged for later (outline/26 R17).
+     * flagged for later (outline/26 R17). The added mark belongs to the review of [ReviewedMark.context], and one of the
+     * same path and fingerprint from another review moves to it, except that a mark of Local Changes stays one
+     * (outline/12 R18).
      */
     fun add(fileKey: String, marks: List<ReviewedMark>, state: String = ReviewedMark.REVIEWED) {
         if (marks.isEmpty()) return
         val now = System.currentTimeMillis()
         val all = current.marks.toMutableList()
         for (mark in marks) {
-            val candidate = ReviewedMark(fileKey, mark.path, mark.fingerprint, mark.markedAt.takeIf { it > 0 } ?: now, state)
-            all.removeAll { it.fileKey == candidate.fileKey && it.path == candidate.path && it.fingerprint == candidate.fingerprint && it.state != state }
+            val existing = all.firstOrNull { it.fileKey == fileKey && it.path == mark.path && it.fingerprint == mark.fingerprint }
+            val context = existing?.context?.takeIf { MarkContext.isLocal(existing) } ?: mark.context
+            val candidate = ReviewedMark(fileKey, mark.path, mark.fingerprint, mark.markedAt.takeIf { it > 0 } ?: now, state, context)
+            all.removeAll {
+                it.fileKey == candidate.fileKey && it.path == candidate.path && it.fingerprint == candidate.fingerprint &&
+                    (it.state != state || it.context != candidate.context)
+            }
             if (all.none { it.fileKey == candidate.fileKey && it.path == candidate.path && it.fingerprint == candidate.fingerprint }) {
                 all += candidate
             }
@@ -214,10 +262,23 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         publish(fileKey)
     }
 
-    /** Removes every mark of [paths] in [state] from one file, whatever its fingerprint (outline/12 R2, R3; outline/26 R8). */
-    fun removePaths(fileKey: String, paths: Collection<String>, state: String = ReviewedMark.REVIEWED) {
+    /**
+     * Removes every mark of [paths] in [state] from one file, whatever its fingerprint (outline/12 R2, R3; outline/26 R8).
+     * With a [context], a mark of another review is removed only when it has the shown text, one of [shown]'s path and
+     * fingerprint pairs, so unmarking in an older commit does not unmark the working copy (outline/12 R18).
+     */
+    fun removePaths(
+        fileKey: String,
+        paths: Collection<String>,
+        state: String = ReviewedMark.REVIEWED,
+        context: MarkContext? = null,
+        shown: Set<Pair<String, String>> = emptySet(),
+    ) {
         if (paths.isEmpty()) return
-        replace(current.marks.filterNot { it.fileKey == fileKey && it.path in paths && it.state == state })
+        replace(current.marks.filterNot {
+            it.fileKey == fileKey && it.path in paths && it.state == state &&
+                (context == null || context.owns(it) || it.path to it.fingerprint in shown)
+        })
         publish(fileKey)
     }
 
@@ -335,12 +396,16 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
             return nodes.toList()
         }
 
-        /** Applies [marks] to a result. Pure, so a controller with no file key can keep its marks locally. */
+        /**
+         * Applies [marks] to a result. Pure, so a controller with no file key can keep its marks locally. A mark is read
+         * by any diff whose text matches it; with a [context], only a mark that review owns can be stale (outline/12 R18).
+         */
         fun applyMarks(
             marks: List<ReviewedMark>,
             result: ComparisonResult,
             request: ComparisonRequest,
             whitespacePolicy: WhitespacePolicy,
+            context: MarkContext? = null,
         ): Reviewed {
             val markable = markable(result, request.oldText, request.newText, whitespacePolicy)
             val paths = paths(result)
@@ -363,8 +428,9 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
                     else -> reviewed += node
                 }
             }
+            // outline/12 R18: a mark of another review is only read, never stale here.
             val stale = marks.filter { mark ->
-                byPath[mark.path]?.let { mark.fingerprint !in it } == true
+                (context == null || context.owns(mark)) && byPath[mark.path]?.let { mark.fingerprint !in it } == true
             }
             // outline/39 R1: a stale reviewed or changed-since-review mark makes the unmarked nodes of its path changed
             // since review; a stale review-later flag is only dropped (outline/12 R8).
@@ -372,7 +438,10 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
             val changedMarks = stale.filterNot { it.isLater }.mapTo(LinkedHashSet()) { it.path }.flatMap { path ->
                 unmarked[path].orEmpty().map { node ->
                     changed += node
-                    ReviewedMark(path = path, fingerprint = fingerprints.getValue(node), markedAt = now, state = ReviewedMark.CHANGED)
+                    ReviewedMark(
+                        path = path, fingerprint = fingerprints.getValue(node), markedAt = now, state = ReviewedMark.CHANGED,
+                        context = context?.key.orEmpty(),
+                    )
                 }
             }.distinctBy { it.path to it.fingerprint }
             return Reviewed(reviewed, markable, paths, fingerprints, stale, later, changed, changedMarks)

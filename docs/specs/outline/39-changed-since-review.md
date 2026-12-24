@@ -8,7 +8,7 @@ Status: implemented, 2026-12-23
 
 ## Requirements
 
-- **R1** When the outline compares a file and shows a change whose reviewed mark has other text, the change becomes changed since review; a review-later flag on other text is still only dropped ([outline/12](12-reviewed-marks.md) R8, [outline/26](26-review-buttons.md) R23).
+- **R1** When the outline compares a file and shows a change whose reviewed mark has other text, and the mark was made in the review of that diff ([outline/12](12-reviewed-marks.md) R18), the change becomes changed since review; a review-later flag on other text is still only dropped ([outline/12](12-reviewed-marks.md) R8, [outline/26](26-review-buttons.md) R23).
 - **R2** A change that is changed since review is not reviewed and not flagged for later; marking it reviewed, or clearing the file's marks, ends the state, and new text keeps it.
 - **R3** Its row ends with the [label](../../GLOSSARY.md#label) `changed since review`, after its other labels, and the [label legend](../../GLOSSARY.md#label-legend) explains it.
 - **R4** While at least one change of the file is changed since review, the [summary line](../../GLOSSARY.md#summary-line) and the status line of [outline/16](16-review-navigation.md) R12 show `C changed since review` after `N/M reviewed` and `K for later`, or in their place.

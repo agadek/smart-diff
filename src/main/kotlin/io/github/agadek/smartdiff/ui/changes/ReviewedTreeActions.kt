@@ -105,7 +105,13 @@ internal object ReviewedTreeMarks {
             val paths = group.flatMap { t -> t.nodes.mapNotNull { index.paths[it] } }.toSet()
             val key = index.fileKey
             if (key != null) {
-                ReviewedMarks.getInstance(project).removePaths(key, paths, state)
+                // outline/12 R18: a mark of another review goes only when this tree shows its text.
+                val shown = group.flatMap { it.nodes }.mapNotNullTo(HashSet()) { node ->
+                    val path = index.paths[node]
+                    val fingerprint = index.fingerprints[node]
+                    if (path != null && fingerprint != null) path to fingerprint else null
+                }
+                ReviewedMarks.getInstance(project).removePaths(key, paths, state, index.context, shown)
             } else {
                 val scope = group.first().review.scope
                 scope.localMarks.computeIfPresent(index.localKey) { _, old -> old.filterNot { it.path in paths && it.state == state } }

@@ -76,6 +76,7 @@ class ArchitectureRules(private val root: String) {
         "com.intellij.openapi.vcs.changes.ui.ChangesBrowserNodeKeys" to listOf("$root.ui.changes.DeclarationCheckbox"),
         "com.intellij.diff.impl.DiffRequestProcessor" to listOf("$root.ui.ViewerSwitch"),
         "com.intellij.collaboration.util.RefComparisonChange" to listOf("$root.ui.changes.CodeReviewTreeAdapter"),
+        "com.intellij.collaboration.util.RefComparisonChange.Companion" to listOf("$root.ui.changes.CodeReviewTreeAdapter"),
         "com.jetbrains.python.ast.PyAstClass" to listOf("$root.engine.declarations.psi.python.."),
         "com.jetbrains.python.ast.PyAstFunction" to listOf("$root.engine.declarations.psi.python.."),
         "com.jetbrains.python.ast.PyAstNamedParameter" to listOf("$root.engine.declarations.psi.python.."),

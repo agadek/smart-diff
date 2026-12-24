@@ -16,7 +16,7 @@ Status: implemented, 2026-12-23; R6 implemented 2026-12-24
 
 When the right side is the working copy, the change is compared with the file's change in `ChangeListManager`: the tags show when both start at the same revision number, or both have no earlier revision, as for a new file. The place a diff names cannot tell these diffs apart, because the Commit tool window's preview in an editor tab and Compare with Branch both use `Default`. A file without a local change has no tags, since its diff can only come from a comparison with another revision.
 
-The working copy is recognised by the class name `CurrentContentRevision`, because 2026.3 moved the class to a module the plugin does not link against. `ChangeListManager` is called by reflection for the same reason, through `CrossFileMoveService.localChange`; when it cannot be reached, a working copy diff has no tags.
+The working copy is recognised by the class name `CurrentContentRevision`, because 2026.3 moved the class to a module the plugin does not link against. `ChangeListManager` is called by reflection for the same reason, through `LocalChanges`; when it cannot be reached, a working copy diff has no tags.
 
 ### The setting (R1, R4)
 

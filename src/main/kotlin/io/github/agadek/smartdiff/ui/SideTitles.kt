@@ -7,7 +7,7 @@ import com.intellij.openapi.vcs.changes.ContentRevision
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.components.BorderLayoutPanel
-import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
+import io.github.agadek.smartdiff.ui.changes.LocalChanges
 import javax.swing.JComponent
 
 /**
@@ -44,7 +44,7 @@ internal object SideTitles {
 
     /** [leftIsEarlier] with the local changes of [project]; false for a working copy diff without a project. */
     fun leftIsEarlier(change: Change?, project: Project?): Boolean =
-        leftIsEarlier(change) { file -> project?.let { CrossFileMoveService.localChange(it, file) } }
+        leftIsEarlier(change) { file -> project?.let { LocalChanges.changeOf(it, file) } }
 
     /** The revision [change] starts at, or null for a new file. */
     private fun revisionOf(change: Change): String? = change.beforeRevision?.revisionNumber?.asString()

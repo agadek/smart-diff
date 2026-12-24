@@ -76,8 +76,10 @@ class ArchitectureTest {
 
     // platform/01-platform-api-stability R7, changes-tree/07 (ADR 0013)
     @Test
-    fun `platform 01 R7 only the code review tree adapter uses RefComparisonChange`() =
+    fun `platform 01 R7 only the code review tree adapter uses RefComparisonChange`() {
         checkPlatformRule("com.intellij.collaboration.util.RefComparisonChange")
+        checkPlatformRule("com.intellij.collaboration.util.RefComparisonChange.Companion")
+    }
 
     // platform/01-platform-api-stability R7
     @Test

@@ -1,6 +1,7 @@
 package io.github.agadek.smartdiff.ui.changes
 
 import com.intellij.collaboration.util.RefComparisonChange
+import com.intellij.diff.requests.DiffRequest
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.FilePath
 import com.intellij.openapi.vcs.changes.Change
@@ -42,6 +43,9 @@ abstract class CodeReviewTreeAdapter(
         return toChange(tree.project, change)
     }
 
+    /** The request's own diff carries its [RefComparisonChange], and no [Change]. */
+    override fun isPullRequestDiff(request: DiffRequest): Boolean = request.getUserData(RefComparisonChange.KEY) != null
+
     override fun open(tree: ChangesTree, node: ReviewSummaryNode, path: OutlinePath): Boolean = openThroughTree(tree, node, path)
 
     companion object {
@@ -61,7 +65,7 @@ internal class LazyGitRevision(
     private val project: Project,
     private val path: FilePath,
     private val number: VcsRevisionNumber,
-) : ContentRevision {
+) : ContentRevision, PullRequestRevision {
     private val delegate: ContentRevision by lazy { GitContentRevision.createRevision(path, number, project) }
 
     override fun getContent(): String? = delegate.content

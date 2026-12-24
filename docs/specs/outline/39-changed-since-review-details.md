@@ -34,6 +34,10 @@ A changed node is neither reviewed nor flagged, so `OutlineController.isToDo` an
 
 `ReviewIndex.changed(marks)` finds the same nodes as `applyMarks` from the stored marks: nodes with a `CHANGED` mark, and unmarked nodes of a path whose `REVIEWED` or `CHANGED` mark matches no shown node of that path. `ReviewIndex.reviewed` now counts only `REVIEWED` marks. `ReviewProgress` copies the flag onto the rows and adds the part to the file row's suffix. A tree still never stores or removes a mark (changes-tree/09 R14).
 
+### Edge cases
+
+- **A rebased pull request:** all pull and merge requests are one review ([outline/12](12-reviewed-marks.md) R18), so the state works after a rebase or a merge of the target branch. The cost is that two requests that change the same declaration differently make each other's reviewed change changed since review.
+
 ## Tests
 
 | Requirement | Test |
