@@ -29,10 +29,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Verify plugin
-        run: ./gradlew verifyPlugin -Psmartdiff.verifier.ides=eap
+        run: .github/scripts/gradlew-retry.sh verifyPlugin -Psmartdiff.verifier.ides=eap
 
       - name: Check the platform API inventory
-        run: ./gradlew checkPlatformApiInventory
+        run: .github/scripts/gradlew-retry.sh checkPlatformApiInventory
 
       - name: Summary
         if: ${{ !cancelled() }}

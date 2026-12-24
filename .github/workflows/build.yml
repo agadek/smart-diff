@@ -55,8 +55,10 @@ jobs:
           chmod +x */smartdiff-treesitter || true
           ls -R
 
+      # Known infrastructure failures (a rate-limited download, the IntelliJ Platform Gradle plugin's
+      # ClosedFileSystemException) are retried once inside the step; see .github/scripts/gradlew-retry.sh.
       - name: Build and test
-        run: ./gradlew buildPlugin check
+        run: .github/scripts/gradlew-retry.sh buildPlugin check
 
       - name: Upload test reports
         if: ${{ !cancelled() }}
@@ -102,7 +104,7 @@ jobs:
           df -h /
 
       - name: Verify plugin
-        run: ./gradlew verifyPlugin -Psmartdiff.verifier.ides=${{ matrix.ides }}
+        run: .github/scripts/gradlew-retry.sh verifyPlugin -Psmartdiff.verifier.ides=${{ matrix.ides }}
 
       - name: Upload verifier reports
         if: ${{ !cancelled() }}
