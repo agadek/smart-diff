@@ -475,7 +475,7 @@ class OutlineController internal constructor(
 
         }
         val listener = object : DocumentListener {
-            override fun documentChanged(event: DocumentEvent) = documentChanged(event)
+            override fun documentChanged(event: DocumentEvent) { onDocumentChanged(event) }
         }
         oldDocument.addDocumentListener(listener, this)
         if (newDocument !== oldDocument) newDocument.addDocumentListener(listener, this)
@@ -1371,7 +1371,7 @@ class OutlineController internal constructor(
         }
     }
 
-    private fun documentChanged(event: DocumentEvent) {
+    private fun onDocumentChanged(event: DocumentEvent) {
         if (disposed || !isOutlineVisible) return
         cancel()
         navigator.releaseScrollSync()
