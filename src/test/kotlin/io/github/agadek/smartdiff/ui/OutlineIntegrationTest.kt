@@ -542,6 +542,58 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/41-colors-by-kind-of-change R24
+    fun `test typing in a changed line gives only its change the diff's colors until the next result`() {
+        // 150 one-line methods, 300 lines: two changed, two reformatted onto three lines.
+        fun method(i: Int, value: Int = i, reformatted: Boolean = false) =
+            if (reformatted) "    int m$i() {\n        return $value;\n    }\n\n" else "    int m$i() { return $value; }\n\n"
+        val old = "class Many {\n" + (0 until 150).joinToString("") { method(it) } + "}\n"
+        val new = "class Many {\n" + (0 until 150).joinToString("") {
+            when (it) {
+                10, 80 -> method(it, value = it * 100)
+                40, 120 -> method(it, reformatted = true)
+                else -> method(it)
+            }
+        } + "}\n"
+        assertTrue("a 300-line file", old.count { it == '\n' } >= 300)
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val local = myFixture.addFileToProject("local/Many.java", new).virtualFile
+            val shown = open(
+                SimpleDiffRequest("local", DiffContents.vcsRevision(project, old, "/repo/Many.java"), DiffContents.localFile(project, local), "HEAD", "Current"),
+            )
+            val viewer = shown.viewer as FilteringDiffViewer
+            val outline = shown.awaitResult()
+            awaitChanges(viewer) { changes -> changes.size == 4 && changes.all { it is KindDiffChange } }
+            val document = viewer.editor2.document
+            val edited = document.getLineNumber(document.text.indexOf("int m10()"))
+            fun touchesEdit(change: SimpleDiffChange) = edited in change.getStartLine(Side.RIGHT) until maxOf(change.getEndLine(Side.RIGHT), change.getStartLine(Side.RIGHT) + 1)
+            val kinds = viewer.diffChanges.filterNot(::touchesEdit).associate { it.getStartLine(Side.RIGHT) to (it as KindDiffChange).kind }
+            assertEquals(listOf(ChangeKind.FORMATTING_ONLY, ChangeKind.CHANGED, ChangeKind.FORMATTING_ONLY), kinds.values.toList())
+            assertEquals(ChangeKind.CHANGED, (viewer.diffChanges.single(::touchesEdit) as KindDiffChange).kind)
+
+            val at = document.text.indexOf("return 1000;", document.getLineStartOffset(edited)) + "return 1000".length
+            for ((i, char) in "1234567890abcdefghij".withIndex()) {
+                WriteCommandAction.runWriteCommandAction(project) { document.insertString(at + i, char.toString()) }
+                outline.debounce.stop() // hold the result, so every keystroke is checked before the next comparison
+                viewer.rediff()
+                awaitChanges(viewer) { changes ->
+                    val (touching, others) = changes.partition(::touchesEdit)
+                    touching.size == 1 && touching.single() !is KindDiffChange &&
+                        others.associate { it.getStartLine(Side.RIGHT) to (it as? KindDiffChange)?.kind } == kinds
+                }
+            }
+
+            // The next result colors the edited change by its kind again.
+            outline.refresh()
+            awaitChanges(viewer) { changes -> changes.size == 4 && (changes.single(::touchesEdit) as? KindDiffChange)?.kind == ChangeKind.CHANGED }
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
     // declarations/10-fine-grained-differencing R11, R12, R14, R15, R16, R18
     fun `test the SMART Diff viewer highlights changed runs in place of the native word highlights`() {
         val diffSettings = DiffSettings.getSettings()

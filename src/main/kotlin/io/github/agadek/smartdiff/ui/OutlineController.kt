@@ -241,7 +241,8 @@ class OutlineController internal constructor(
     /** The comparison behind the shown result, kept to rebuild the rows when the filter changes; null when none is shown. */
     private var shownRequest: ComparisonRequest? = null
     private var disposed = false
-    private val debounce = Timer(DEBOUNCE_MILLIS) { refresh() }.apply { isRepeats = false }
+    /** Compares again once the document has been still for [DEBOUNCE_MILLIS]; stopped by tests that hold the result. */
+    internal val debounce = Timer(DEBOUNCE_MILLIS) { refresh() }.apply { isRepeats = false }
 
     private data class DisplaySnapshot(
         val hiddenChangeTypes: Set<ChangeType>,

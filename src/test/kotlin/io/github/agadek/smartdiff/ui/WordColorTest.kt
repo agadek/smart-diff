@@ -12,15 +12,19 @@ class WordColorTest {
 
     private val dark = Color(0x1e1f22)
     private val light = Color(0xffffff)
+    private val darcula = Color(0x2b2b2b)
 
     /** The UX design's line and word colors at contrast 10 (outline/41 details, Word colors). */
     private val table = listOf(
         Triple(dark, 0x0c3b11, 0x1c5921), Triple(dark, 0x5d1f0b, 0x853319), Triple(dark, 0x0d2f70, 0x1b489f),
-        Triple(dark, 0x291832, 0x452e51), Triple(dark, 0x2e1c00, 0x4c340b), Triple(dark, 0x003042, 0x0c4c64),
+        Triple(dark, 0x2a1935, 0x462f55), Triple(dark, 0x2e1c00, 0x4c340b), Triple(dark, 0x003042, 0x0c4c64),
         Triple(dark, 0x3e1416, 0x61282a),
         Triple(light, 0xc3daad, 0xa0bc84), Triple(light, 0xffc1b7, 0xe79c91), Triple(light, 0xb7d2ff, 0x91b2e8),
         Triple(light, 0xffe0ff, 0xe2bde2), Triple(light, 0xe4eab0, 0xc4ca82), Triple(light, 0xc2e1ed, 0x9cc2d1),
         Triple(light, 0xf2dfd3, 0xd5beaf),
+        Triple(darcula, 0x053400, 0x15510b), Triple(darcula, 0x4f1c04, 0x753111), Triple(darcula, 0x081761, 0x162e90),
+        Triple(darcula, 0x2c1d37, 0x483457), Triple(darcula, 0x261300, 0x442a0b), Triple(darcula, 0x03304a, 0x114b6e),
+        Triple(darcula, 0x2d0a16, 0x4e1e2d),
     )
 
     @Test

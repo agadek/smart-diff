@@ -93,6 +93,7 @@
         <colorSettingsPage implementation="io.github.agadek.smartdiff.ui.SmartDiffColorSettingsPage"/>
         <additionalTextAttributes scheme="Default" file="colorSchemes/SmartDiffDefault.xml"/>
         <additionalTextAttributes scheme="Darcula" file="colorSchemes/SmartDiffDarcula.xml"/>
+        <additionalTextAttributes scheme="Dark" file="colorSchemes/SmartDiffDark.xml"/>
         <additionalTextAttributes scheme="High contrast" file="colorSchemes/SmartDiffHighContrast.xml"/>
         <applicationConfigurable parentId="tools"
                                  id="io.github.agadek.smartdiff.settings"

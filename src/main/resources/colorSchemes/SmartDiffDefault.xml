@@ -31,7 +31,7 @@
   </option>
   <option name="SMARTDIFF_KIND_FORMATTING_ONLY">
     <value>
-      <option name="BACKGROUND" value="f6f6f6"/>
+      <option name="BACKGROUND" value="f0f0f0"/>
     </value>
   </option>
   <option name="SMARTDIFF_KIND_USAGES_RENAMED">
