@@ -8,6 +8,8 @@ import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
 import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.DumbAwareAction
+import io.github.agadek.smartdiff.engine.api.ApiGuard
+import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import java.awt.event.InputEvent
 import javax.swing.KeyStroke
 
@@ -22,7 +24,10 @@ internal object EditorReviewKeys {
     fun install(controller: OutlineController, editor: Editor) {
         // An old revision's editor is no viewer, only its document is read-only, so the platform would take J and K for typing.
         if (!DiffUtil.canMakeWritable(editor.document)) {
-            editor.contentComponent.putClientProperty(ActionUtil.ALLOW_PlAIN_LETTER_SHORTCUTS, true)
+            // Guarded, as a rename that corrects the platform's spelling would take only these two keys away.
+            ApiGuard.run(GuardedFeature.EDITOR_LETTER_KEYS, fallback = {}) {
+                editor.contentComponent.putClientProperty(ActionUtil.ALLOW_PlAIN_LETTER_SHORTCUTS, true)
+            }
         }
         for (key in OutlineKeys.EDITOR_KEYS) {
             val stroke = KeyStroke.getKeyStroke(key.keyCode, if (key.shift) InputEvent.SHIFT_DOWN_MASK else 0)

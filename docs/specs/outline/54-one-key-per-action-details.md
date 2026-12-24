@@ -19,7 +19,7 @@ Status: implemented, 2026-12-24
 - the focus is in the editor's own component, not in a field inside it;
 - the outline is shown, open or minimized, and has a change row.
 
-The dispatcher takes a plain letter in a text component for typing unless the component allows letter shortcuts, and an old revision's editor counts as one, since only its document is read-only. Such an editor gets the client property `ActionUtil.ALLOW_PlAIN_LETTER_SHORTCUTS`; one that can be edited does not.
+The dispatcher takes a plain letter in a text component for typing unless the component allows letter shortcuts, and an old revision's editor counts as one, since only its document is read-only. Such an editor gets the client property `ActionUtil.ALLOW_PlAIN_LETTER_SHORTCUTS`; one that can be edited does not. The property is behind `ApiGuard` (`EDITOR_LETTER_KEYS`): without it, only J and K stop working there.
 
 The action then runs the panel's `runKey`, as the tree's key listener does.
 

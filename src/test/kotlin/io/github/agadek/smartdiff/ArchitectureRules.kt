@@ -86,7 +86,7 @@ class ArchitectureRules(private val root: String) {
         "org.jetbrains.plugins.scala.." to listOf("$root.engine.declarations.psi.scala..", "$root.references.ScalaReferenceResolver"),
         "com.jetbrains.python.." to listOf("$root.engine.declarations.psi.python..", "$root.references.PythonReferenceResolver"),
         "org.jetbrains.kotlin.analysis.." to listOf("$root.references.KotlinReferenceResolver"),
-        "com.intellij.openapi.actionSystem.ex.ActionUtil" to listOf("$root.ui.DiffWindowFiles"),
+        "com.intellij.openapi.actionSystem.ex.ActionUtil" to listOf("$root.ui.DiffWindowFiles", "$root.ui.EditorReviewKeys"),
         "com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel" to listOf("$root.ui.review.ReviewCommentsAdapter"),
         "com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel.Companion" to listOf("$root.ui.review.ReviewCommentsAdapter"),
         "com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel.WithMultilineComments" to listOf("$root.ui.review.ReviewCommentsAdapter"),
