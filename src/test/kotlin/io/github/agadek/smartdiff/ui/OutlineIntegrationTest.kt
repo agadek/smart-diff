@@ -4834,6 +4834,36 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertNull("no chain to open in the diff window", outline.openInWindowFor(fixture.links[1].values.flatten().single()))
     }
 
+    fun `test relationships 09 R26 a diff of one file of a change says that moves are not looked up`() {
+        // relationships/09-moves-across-files R26
+        val body = "int sum(int a, int b) { int c = a + b; return c * 2; }"
+        val without = "class Greeter {\n}\n"
+        val with = "class Greeter {\n    $body\n}\n"
+        val outline = open(changeHistory(with, without, "Greeter.java")).awaitResult()
+        val note = outline.panel.usageNote
+        PlatformTestUtil.waitWithEventsDispatching("the note shows", { note.isVisible }, 10)
+        assertEquals("One file: moves to other files not shown", note.text)
+        assertEquals(OutlineController.SINGLE_FILE_TOOLTIP, note.toolTipText)
+
+        settings.linkCrossFileMoves = false
+        publishSettingsChanged()
+        PlatformTestUtil.waitWithEventsDispatching("the note goes with the setting", { !note.isVisible }, 10)
+        assertNull(note.toolTipText)
+    }
+
+    fun `test relationships 09 R26 a diff with nothing that may have moved or of two files compared by hand has no note`() {
+        // relationships/09-moves-across-files R26
+        val small = open(changeHistory(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        val body = "int sum(int a, int b) { int c = a + b; return c * 2; }"
+        val byHand = open(history("class Greeter {\n    $body\n}\n", "class Greeter {\n}\n", "Greeter.java")).awaitResult()
+        Thread.sleep(300)
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertNull("the added method is too short to be matched", small.singleFileNote())
+        assertFalse(small.panel.usageNote.isVisible)
+        assertNull("no change, so no other files", byHand.singleFileNote())
+        assertFalse(byHand.panel.usageNote.isVisible)
+    }
+
     fun `test relationships 12 R8 this file's ends come from the shown texts and the popup opens the chain at its link`() {
         // relationships/12 R8, and the details' texts of this file's ends
         val fixture = MovedCodeFixture()

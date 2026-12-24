@@ -13,7 +13,7 @@ A cross-file move is found after each file is compared, from the files' outline 
 The diff window's own file list cannot be read through a public API ([outline/21](../outline/21-review-across-files-details.md)), and a diff window may show only the files the user selected. The change set comes from the trees instead, so a move is found even when the other file was not opened:
 
 - Every tree that shows summaries already asks `ChangesSummaryService.summaries(changes, scope)` for all its files: the Changes tree for the local changes, each [review tree](../../GLOSSARY.md#review-tree) for its commit or pull request. `SummaryScope.changes` keeps the list each scope was last asked for, and `ChangesSummaryService.changeSets` returns them.
-- `CrossFileMoveService.changeSetOf(change, filePath)` takes the diff's `Change`, which the platform puts on a request built from a change under `ChangeDiffRequestProducer.CHANGE_KEY`. That class is in the package `ChangesDiff` already reaches by reflection, so the key is read by reflection too. The first recorded set that holds the change itself is the change set (R3).
+- `CrossFileMoveService.lookUp(change, filePath)` takes the diff's `Change`, which the platform puts on a request built from a change under `ChangeDiffRequestProducer.CHANGE_KEY`. That class is in the package `ChangesDiff` already reaches by reflection, so the key is read by reflection too. The first recorded set that holds the change itself is the change set (R3).
 - A file is matched by its path only where that cannot pick another change of the same file. With no change on the request, a tree that holds the path is the change set, else the local change list that holds the file. With a change that no tree holds, only a change of the working copy (its new side is the current file, or a local change list holds it) takes the local change list, through `ChangeListManager` (R4). A history or commit diff of a file that is also changed locally has no change set, so it never takes the local changes (R5, [ADR 0003](../../adr/0003-conservative-classification.md)). `CrossFileMoveService.choose` holds this order, without the IDE.
 - `ChangeListManager` is not resolvable from the plugin's dependencies in 2026.3 although it is still present, so `LocalChanges` calls it by reflection through the same loaders.
 - A change set is cut at `ChangesSummaryModifier.MAX_FILES`, 500, the trees' own limit ([changes-tree/03](../changes-tree/03-coverage-and-scale.md)); a file past it has no change set.
@@ -57,6 +57,14 @@ Thresholds: 0.7 is the rename pairing floor of the declaration matcher (`RENAME_
 
 A file whose result is not analyzed or partly analyzed takes part only with the declarations it analyzed; a file with no summary yet takes no part until it has one. A failure while matching is logged as a warning and leaves the rows without notes. When the other file cannot be read, Compare with Original shows "Cannot read <file>" in a balloon; when its diff cannot be opened, "Cannot open <file>".
 
+### The note of a single-file diff (R26)
+
+`OutlineController.crossFileLinksOf` finds no change set for a diff whose request carries a change that no tree and no local change list holds. It then returns no links and sets `Matched.movesUnknown` when one of the file's removed or added candidates has `MIN_TOKENS` tokens, so the note only shows where a move could have been found. A request without a change, as in Compare Files, has no other files to look in and gets no note.
+
+`CrossFileMoveService.lookUp` says whether a diff without a change set `isSingleFile`. Finding no set is not enough: with both "Show structural summary in the Changes tree" and "Show declarations in the Git log and pull requests" off, the review trees record no changes, and a tree records its first 500 files only. In both cases the diff may well have been opened from its whole commit, and the note's advice to do so would be wrong, so it stays away, even from a diff that does show a single file. The panel shows the note in the line under the summary that says `Resolving usages…`, and that text wins.
+
+The note has no "Open commit" link: the plugin knows the file's revision but not every host's way to open the commit, and the platform offers "Select in Git Log" in the file history itself.
+
 ## Tests
 
 | Requirement | Check |
@@ -65,6 +73,7 @@ A file whose result is not analyzed or partly analyzed takes part only with the 
 | R6, R7, R8, R9 | `CrossFileMovesTest`: a moved method is paired; a moved method with a small edit is paired and one with a different body is not; a subject removed twice is not paired; two candidates in one file are not paired; a short getter is not paired; a moved class pairs and its members do not pair on their own |
 | R10, R11, R12, R23 | `CrossFileMovesTest`: the notes on both ends, the labels kept, a path when two files share a name, rows without links unchanged |
 | R13 | `CrossFileMovesTest` over `FileSummary` candidates built from outline rows of two files |
+| R26 | `OutlineIntegrationTest`: a diff built from a change no tree holds shows the note and its tooltip, and loses them with the setting; a short added method and two files compared without a change show none; `SingleFileDiffTest`: a commit's diff is no single file while its tree shows no summaries, nor is a file past the tree's 500 |
 | R16 | `CrossFileMovesTest`: the line titles and the code cut from the start of its first line |
 | R20 | `CrossFileMovesTest`: the marker target of a linked row and its merge with an existing target |
 | R3 to R5 | `CrossFileMoveServiceTest`: the tree that holds the change itself; a history change of a locally changed file gets no change set; a local change no tree holds takes its local change list; a request without a change is matched by path |

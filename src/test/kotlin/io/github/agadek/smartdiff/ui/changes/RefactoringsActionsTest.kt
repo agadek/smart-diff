@@ -1,11 +1,14 @@
 package io.github.agadek.smartdiff.ui.changes
 
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.command.CommandEvent
 import com.intellij.openapi.command.CommandListener
+import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.EditorFactory
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.testFramework.TestActionEvent
@@ -82,6 +85,74 @@ class RefactoringsActionsTest : BasePlatformTestCase() {
         val empty = EditorFactory.getInstance().createDocument("")
         RefactoringsCopy.insert(project, empty, list)
         assertEquals(list, empty.text)
+    }
+
+    /** A balloon stand-in: what it said, its undo, and whether it was hidden. */
+    private class Said(val text: String, val undo: (() -> Unit)?) {
+        var hidden = false
+    }
+
+    private fun finish(message: String, list: String, bullets: Int, readOnly: Boolean = false): Pair<Document, Said> {
+        val oldShower = InsertRefactoringsBalloon.shower
+        val oldStatus = StructuralSummaryCopy.statusWriter
+        var status = ""
+        lateinit var said: Said
+        try {
+            StructuralSummaryCopy.statusWriter = { _, text -> status = text }
+            InsertRefactoringsBalloon.shower = { _, _, _, text, undo ->
+                Said(text, undo).also { said = it }.let { Disposable { it.hidden = true } }
+            }
+            val document = EditorFactory.getInstance().createDocument(message)
+            document.setReadOnly(readOnly)
+            val result = RefactoringsCopy.Result(RefactoringsMarkdown.Output(list, bullets, 0), 0)
+            InsertRefactoringsAction().finish(project, document, null, result)
+            assertEquals("the balloon and the status bar say the same", status, said.text)
+            return document to said
+        } finally {
+            InsertRefactoringsBalloon.shower = oldShower
+            StructuralSummaryCopy.statusWriter = oldStatus
+        }
+    }
+
+    // changes-tree/11 R28
+    fun `test R28 the balloon's Undo gives the message back`() {
+        val list = "- Rename `a` to `b` in `A.java`"
+        val (document, said) = finish("Fix order lookup\n", list, 1)
+        assertEquals("Fix order lookup\n\n$list", document.text)
+        assertEquals("Refactorings inserted (1)", said.text)
+        assertFalse(said.hidden)
+        said.undo!!()
+        assertEquals("Fix order lookup\n", document.text)
+        assertTrue("nothing is left to undo", said.hidden)
+    }
+
+    // changes-tree/11 R28
+    fun `test R28 an edit ends the offer to undo and is never lost`() {
+        val list = "- Rename `a` to `b` in `A.java`"
+        val (document, said) = finish("", list, 1)
+        WriteCommandAction.runWriteCommandAction(project) { document.insertString(0, "Tidy up\n\n") }
+        assertTrue("the balloon goes", said.hidden)
+        said.undo!!()
+        assertEquals("Tidy up\n\n$list", document.text)
+    }
+
+    // changes-tree/11 R25, R29
+    fun `test R25 R29 no refactorings are said without an Undo`() {
+        val (document, said) = finish("Fix order lookup", "", 0)
+        assertEquals("Fix order lookup", document.text)
+        assertEquals("No refactorings found", said.text)
+        assertNull(said.undo)
+    }
+
+    // changes-tree/11 R29
+    fun `test R29 a read-only commit message is said to be why nothing was inserted`() {
+        val (document, said) = finish("Fix order lookup", "- Rename `a` to `b` in `A.java`", 1, readOnly = true)
+        assertEquals("Fix order lookup", document.text)
+        assertEquals("Refactorings not inserted: the commit message is read-only", said.text)
+        assertNull(said.undo)
+
+        val (_, none) = finish("Fix order lookup", "", 0, readOnly = true)
+        assertEquals("No refactorings found", none.text)
     }
 }
 

@@ -1,6 +1,6 @@
 # Refactorings for commit messages
 
-Status: implemented, 2026-12-14
+Status: implemented, 2026-12-14; R27 amended, R28 and R29 added 2026-12-24
 
 **Description:** "Copy Refactorings" puts a Markdown list of the [relationships](../../GLOSSARY.md#relationship) found in the selected files, such as renames, moves, extractions and inlinings, and the [cross-file moves](../../GLOSSARY.md#cross-file-move) and [cross-file extractions](../../GLOSSARY.md#cross-file-extraction) between them, on the clipboard. "Insert Refactorings" adds the same list for the changes included for commit to the end of the commit message.
 
@@ -34,7 +34,9 @@ Status: implemented, 2026-12-14
 - **R24** Into an empty commit message, "Insert Refactorings" puts the list alone, with no blank line before it.
 - **R25** When no refactoring is found, neither action changes the clipboard or the commit message, and the status bar shows `No refactorings found`.
 - **R26** When files were left out under R18, the status bar line adds how many, such as `Refactorings copied (4), 2 files not analyzed`.
-- **R27** The list contains no source code, no heading, no footer and no plugin name, and neither action opens a notification or sends anything outside the IDE.
+- **R27** The list contains no source code, no heading, no footer and no plugin name, and neither action adds a notification to the IDE's notification list or sends anything outside the IDE.
+- **R28** After "Insert Refactorings" added the list, a balloon at the commit message says so with the text of the status bar and an "Undo" link, which gives the message back as it was; the balloon goes away after 15 seconds or when the message changes.
+- **R29** When "Insert Refactorings" changes nothing, the balloon says why, as the status bar does, and has no link: `No refactorings found`, or `Refactorings not inserted: the commit message is read-only`.
 
 ## Example
 

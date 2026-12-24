@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui.changes
 
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataKey
@@ -7,18 +8,32 @@ import com.intellij.openapi.actionSystem.PlatformDataKeys
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.editor.Document
+import com.intellij.openapi.editor.EditorFactory
+import com.intellij.openapi.editor.event.DocumentEvent
+import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.progress.ProgressIndicator
 import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.progress.Task
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.ui.MessageType
+import com.intellij.openapi.ui.popup.Balloon
+import com.intellij.openapi.ui.popup.JBPopupFactory
+import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vcs.changes.Change
+import com.intellij.ui.awt.RelativePoint
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
+import java.awt.Component
+import java.awt.Point
 import javax.swing.JTree
+import javax.swing.event.HyperlinkEvent
 
 /** Collection, status text and commit message editing of Copy and Insert Refactorings (changes-tree/11). */
 internal object RefactoringsCopy {
+
+    /** Said in place of the count when the commit message cannot be edited (R29). */
+    const val READ_ONLY = "Refactorings not inserted: the commit message is read-only"
 
     /** The formatted list and how many listed files were left out because they were not analyzed (R18, R26). */
     class Result(val output: RefactoringsMarkdown.Output, val notAnalyzed: Int)
@@ -84,6 +99,16 @@ internal object RefactoringsCopy {
         })
     }
 
+    /**
+     * Takes an insertion back while the commit message is still [after], its text right after it: the message becomes
+     * [before] again, as one undoable command (R28). Returns whether it did.
+     */
+    fun undoInsert(project: Project, document: Document, before: String, after: String): Boolean {
+        if (!document.isWritable || document.text != after) return false
+        WriteCommandAction.runWriteCommandAction(project, "Undo Insert Refactorings", null, { document.setText(before) })
+        return true
+    }
+
     /** Runs [collect] under cancellable background progress and hands its result to [done] on the UI thread (R21). */
     fun run(project: Project, title: String, collect: (Cancellation) -> Result, done: (Result) -> Unit) {
         var result: Result? = null
@@ -96,6 +121,45 @@ internal object RefactoringsCopy {
                 result?.let(done)
             }
         })
+    }
+}
+
+/** The balloon that says what Insert Refactorings did, above the commit message (changes-tree/11 R28, R29). */
+internal object InsertRefactoringsBalloon {
+
+    const val UNDO = "Undo"
+    private const val FADE_MILLIS = 15_000L
+
+    /**
+     * Test seam: shows a balloon with [text], and an Undo link when there is something to undo, and returns it,
+     * so that disposing it hides it; null when no commit message editor is showing.
+     */
+    internal var shower: (Project, Document, Component?, String, (() -> Unit)?) -> Disposable? = ::showBalloon
+
+    /** Says [text]; with [undo], a link that runs it, until the commit message changes again. */
+    fun show(project: Project, document: Document, context: Component?, text: String, undo: (() -> Unit)?) {
+        val balloon = shower(project, document, context, text, undo) ?: return
+        if (undo == null) return
+        // An edit makes the link's promise false, so the balloon goes with it, and the listener with the balloon.
+        document.addDocumentListener(object : DocumentListener {
+            override fun documentChanged(event: DocumentEvent) = Disposer.dispose(balloon)
+        }, balloon)
+    }
+
+    private fun showBalloon(project: Project, document: Document, context: Component?, text: String, undo: (() -> Unit)?): Disposable? {
+        val editor = EditorFactory.getInstance().getEditors(document, project).firstOrNull { it.component.isShowing }?.component
+        val target = editor ?: context?.takeIf { it.isShowing } ?: return null
+        val html = if (undo == null) "$text." else "$text. <a href=\"undo\">$UNDO</a>"
+        var balloon: Balloon? = null
+        val shown = JBPopupFactory.getInstance().createHtmlTextBalloonBuilder(html, MessageType.INFO) { event ->
+            if (event.eventType == HyperlinkEvent.EventType.ACTIVATED) {
+                balloon?.hide()
+                undo?.invoke()
+            }
+        }.setFadeoutTime(FADE_MILLIS).createBalloon()
+        balloon = shown
+        shown.show(RelativePoint(target, Point(target.width / 2, 0)), Balloon.Position.above)
+        return shown
     }
 }
 
@@ -175,14 +239,27 @@ class InsertRefactoringsAction : DumbAwareAction(
         val document = e.getData(CommitMessageData.MESSAGE_DOCUMENT) ?: return
         val included = e.getData(CommitMessageData.WORKFLOW_UI)?.let(CommitMessageData::includedChanges).orEmpty()
         if (included.isEmpty()) return
+        val context = e.getData(PlatformDataKeys.CONTEXT_COMPONENT)
         val changes = sorted(project, included).take(SummaryMarkdown.MAX_FILES)
         RefactoringsCopy.run(project, "Collecting Refactorings", { cancellation ->
             val summaries = ChangesSummaryService.getInstance(project).awaitSummaries(changes, cancellation)
             RefactoringsCopy.format(changes.map { StructuralSummaryCopy.path(project, it) }, summaries, cancellation = cancellation)
         }) { result ->
-            if (result.output.text.isNotEmpty() && document.isWritable) RefactoringsCopy.insert(project, document, result.output.text)
-            StructuralSummaryCopy.statusWriter(project, RefactoringsCopy.status("inserted", result))
+            finish(project, document, context, result)
         }
+    }
+
+    /** Inserts the list and says so in the status bar and in a balloon that can take it back (R22, R25, R28, R29). */
+    internal fun finish(project: Project, document: Document, context: Component?, result: RefactoringsCopy.Result) {
+        val before = document.text
+        val found = result.output.text.isNotEmpty()
+        val inserts = found && document.isWritable
+        if (inserts) RefactoringsCopy.insert(project, document, result.output.text)
+        val after = document.text
+        val status = if (found && !inserts) RefactoringsCopy.READ_ONLY else RefactoringsCopy.status("inserted", result)
+        StructuralSummaryCopy.statusWriter(project, status)
+        val undo: (() -> Unit)? = if (inserts) ({ RefactoringsCopy.undoInsert(project, document, before, after) }) else null
+        InsertRefactoringsBalloon.show(project, document, context, status, undo)
     }
 
     /** The included changes in path order (R15). */
