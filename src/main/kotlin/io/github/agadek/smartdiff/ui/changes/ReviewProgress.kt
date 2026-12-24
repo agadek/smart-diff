@@ -121,7 +121,7 @@ class ReviewProgress(
             if (reviewed.isEmpty() && later.isEmpty() && changed.isEmpty()) return ReviewProgress(reviewed, items, "")
             val total = index.markable.size
             // R1, R2: `all reviewed` replaces the counts once every markable change is reviewed. outline/26 R31:
-            // `K for later` follows the reviewed part, or takes its place.
+            // `K to review later` follows the reviewed part, or takes its place.
             // outline/39 R6: `C changed since review` follows them.
             val parts = if (reviewed.size == total) listOf("all reviewed") else OutlineModel.reviewParts(reviewed.size, total, later.size, changed.size)
             val suffix = parts.joinToString("") { " · $it" }

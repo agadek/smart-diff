@@ -15,7 +15,7 @@ Status: implemented, 2026-12-14
 - **R5** The mark's tooltip and the row's accessible name say `Review comments on N lines`, or `on 1 line`.
 - **R6** A review thread that the plugin hides, such as a resolved one while the plugin hides resolved threads, is not counted.
 - **R7** A comment mark appears, changes or disappears within 1 s after a thread is added, hidden, shown or removed, without comparing again.
-- **R8** While at least one line in the file has a review thread, the status line of [review navigation](16-review-navigation.md) shows `Comments on N lines` after the reviewed count and after `K for later` when that part is shown ([outline/26](26-review-buttons.md) R28), then `, M outside the outline` when M of them are on no shown change row.
+- **R8** While at least one line in the file has a review thread, the status line of [review navigation](16-review-navigation.md) shows `Comments on N lines` after the reviewed count and after `K to review later` when that part is shown ([outline/26](26-review-buttons.md) R28), then `, M outside the outline` when M of them are on no shown change row.
 - **R9** "Next Commented Change" and "Previous Commented Change" select the next or previous change row with a comment mark, the same way "Next Change" does, and leave the selection as it is at the last or first one.
 - **R10** They skip rows the [change type filter](../../GLOSSARY.md#change-type-filter), Hide Reviewed or the find field hides.
 - **R11** After selecting a row they bring the row's first line with a review thread into view in its editor.

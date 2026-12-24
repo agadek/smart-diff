@@ -8,7 +8,7 @@ Status: implemented, 2026-12-13; amended with import-only file region changes (R
 
 ### The window's choice (R1 to R4)
 
-The choice is kept in the diff window's `DiffContext` under `QuietFoldsChoice.FOLD`, as the outline toggle keeps its visibility, so it holds for each file the window shows next. `OutlineController.isFoldingQuietDeclarations` returns the stored choice, or the setting `foldQuietDeclarations` while the window has none (R3, R4). The filter menu's last entry, `FoldQuietDeclarationsAction`, after "Hide Reviewed" and a separator (R2), reads that value and calls `setFoldQuietDeclarations`, which stores the choice and rebuilds the outline from the kept result; the setting is not written (R3). The setting is part of the controller's `DisplaySnapshot`, so applying the settings page rebuilds open outlines without comparing again, and a window with a stored choice keeps it (R4).
+The choice is kept in the diff window's `DiffContext` under `QuietFoldsChoice.FOLD`, as the outline toggle keeps its visibility, so it holds for each file the window shows next. `OutlineController.isFoldingQuietDeclarations` returns the stored choice, or the setting `foldQuietDeclarations` while the window has none (R3, R4). `FoldQuietDeclarationsAction` in the "More" menu (R2) reads that value and calls `setFoldQuietDeclarations`, which stores the choice and rebuilds the outline from the kept result; the setting is not written (R3). The setting is part of the controller's `DisplaySnapshot`, so applying the settings page rebuilds open outlines without comparing again, and a window with a stored choice keeps it (R4).
 
 ### Foldable declarations (R5 to R7, R11)
 

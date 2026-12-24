@@ -257,7 +257,7 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
         row {
             toggle("Fold minor declarations in the code")
                 .bindSelected(settings::foldQuietDeclarations)
-                .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's filter menu switches it per window.")
+                .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's \"More\" menu switches it per window.")
         }
         // settings/01 R54, outline/41 R1.
         lateinit var byKind: Cell<JBCheckBox>
@@ -365,7 +365,7 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
         row {
             toggle("Count the outline's changes in the toolbar")
                 .bindSelected(settings::outlineCountInToolbar)
-                .comment("In the SMART Diff viewer, the toolbar counts the changes the outline lists, with the line blocks in grey after them.")
+                .comment("In the SMART Diff viewer, the toolbar counts the changes the outline lists instead of the differences in the text.")
         }
         // settings/01 R48, outline/31 R1.
         row {

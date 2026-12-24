@@ -1,6 +1,6 @@
 # Review thread details in the outline
 
-Status: implemented, 2026-12-21
+Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff), each [comment mark](../../GLOSSARY.md#comment-mark) counts the row's [review threads](../../GLOSSARY.md#review-thread), stands out while any of them is an [unresolved thread](../../GLOSSARY.md#unresolved-thread), and previews the threads in its tooltip. "Next Unresolved Comment" and "Previous Unresolved Comment" step through the rows with unresolved threads, and "Show Only Unresolved Comments" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu hides every other row.
 
@@ -22,7 +22,7 @@ Status: implemented, 2026-12-21
 - **R12** While at least one review thread in the file is unresolved, the status line of [review navigation](16-review-navigation.md) shows `, K unresolved` right after the `Comments on N lines` part of [outline/28](28-comment-marks.md) R8 and before its `, M outside the outline` part, where K counts every unresolved thread in the file, on a shown change row or not.
 - **R13** "Next Unresolved Comment" and "Previous Unresolved Comment" select the next or previous change row with an unresolved thread, the same way "Next Commented Change" does, and leave the selection as it is at the last or first one.
 - **R14** After selecting a row they bring the row's first line with an unresolved thread into view in its editor.
-- **R15** The outline's change type filter menu has "Show Only Unresolved Comments" after "Show Only Review Later" ([outline/26](26-review-buttons.md) R24), shown only in a review diff with thread details.
+- **R15** The outline's change type filter menu has "Show Only Unresolved Comments" after "Hide Reviewed" ([outline/12](12-reviewed-marks.md) R12), shown only in a review diff with thread details.
 - **R16** While "Show Only Unresolved Comments" is on, the outline hides every change row without an unresolved thread, keeping the containers of the rows it shows, and the [summary line](../../GLOSSARY.md#summary-line) counts the hidden rows in `N hidden`.
 - **R17** "Show Only Unresolved Comments" applies to the diff window it is switched in, starts off in every new diff window, and does not change the filter the outline and the [Changes tree](../../GLOSSARY.md#changes-tree) share.
 - **R18** While "Show Only Unresolved Comments" is on and no row has an unresolved thread, the outline says "No unresolved comments".
@@ -32,7 +32,7 @@ Status: implemented, 2026-12-21
 - **R22** With either setting off, or when the plugin's thread classes are missing or changed, comment marks, their actions and the status line are those of [outline/28](28-comment-marks.md).
 - **R23** Changing the setting updates open outlines without comparing again.
 - **R24** The plugin loads, and every other feature is unchanged, when the GitHub and GitLab plugins are missing or disabled, or when their thread classes change.
-- **R25** While "Show Only Unresolved Comments" and "Show Only Review Later" are both on, the outline shows only change rows that are flagged for later and have an unresolved thread, and with none left it says "No unresolved comments" (R18).
+- **R25** While "Show Only Unresolved Comments" and "Review Later Only" ([outline/52](52-clear-outline-filters.md) R5) are both on, the outline shows only change rows that are flagged for later and have an unresolved thread, and with none left it says "No unresolved comments" (R18).
 
 ## Out of scope
 

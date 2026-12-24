@@ -362,7 +362,7 @@ object OutlineModel {
      * declaration extracted from old code counts as extracted instead of added; a removed declaration inlined into
      * another counts as inlined instead of removed. It counts every change, hidden or not, and ends with how many are
      * [hidden], such as `· 2 hidden`. When at least one change is [reviewed], it ends with `N/M reviewed`, after the
-     * hidden count and before the analysis note (outline/12 R6), and `K for later` follows while a change is [later]
+     * hidden count and before the analysis note (outline/12 R6), and `K to review later` follows while a change is [later]
      * (outline/26 R20).
      */
     fun summary(
@@ -469,12 +469,12 @@ object OutlineModel {
     }
 
     /**
-     * The `N/M reviewed`, `K for later` and `C changed since review` parts: each only while its count is above 0, in this
+     * The `N/M reviewed`, `K to review later` and `C changed since review` parts: each only while its count is above 0, in this
      * order, each in the place of those before it that are left out (outline/12 R6, outline/26 R20, R28, R29, outline/39 R4).
      */
     fun reviewParts(reviewed: Int, markable: Int, later: Int, changed: Int = 0): List<String> = listOfNotNull(
         if (reviewed > 0) "$reviewed/$markable reviewed" else null,
-        if (later > 0) "$later for later" else null,
+        if (later > 0) "$later to review later" else null,
         if (changed > 0) "$changed $CHANGED_SINCE_REVIEW_LABEL" else null,
     )
 

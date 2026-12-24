@@ -172,7 +172,7 @@ class ReviewedOutlineModelTest {
         )
         assertEquals("1 changed · 1 added · 1/2 reviewed · 1 changed since review", OutlineModel.summaryText(parts))
         assertEquals(listOf("1 changed since review"), OutlineModel.reviewParts(0, 2, 0, 1))
-        assertEquals(listOf("1/2 reviewed", "1 for later", "1 changed since review"), OutlineModel.reviewParts(1, 2, 1, 1))
+        assertEquals(listOf("1/2 reviewed", "1 to review later", "1 changed since review"), OutlineModel.reviewParts(1, 2, 1, 1))
 
         val row = OutlineItem(ItemKind.CHANGE, "method changed()", listOf(Tag.CHANGED), changedSinceReview = true)
         assertEquals("method changed()  changed, changed since review", row.label)
@@ -302,21 +302,21 @@ class ReviewedOutlineModelTest {
             later = identitySetOf(b),
         )
         assertTrue(withFlag, withFlag.contains("1/2 reviewed"))
-        assertTrue(withFlag, withFlag.contains("1 for later"))
-        assertTrue(withFlag.indexOf("for later") > withFlag.indexOf("reviewed"))
+        assertTrue(withFlag, withFlag.contains("1 to review later"))
+        assertTrue(withFlag.indexOf("to review later") > withFlag.indexOf("reviewed"))
 
         val onlyFlag = OutlineModel.summary(
             result, emptySet(), request.oldText, request.newText, WhitespacePolicy.INSIGNIFICANT, false, emptySet(), false,
             later = identitySetOf(b),
         )
         assertFalse(onlyFlag.contains("reviewed"))
-        assertTrue(onlyFlag.contains("1 for later"))
+        assertTrue(onlyFlag.contains("1 to review later"))
 
         assertEquals(summary(result, identitySetOf(a)), OutlineModel.summary(
             result, emptySet(), request.oldText, request.newText, WhitespacePolicy.INSIGNIFICANT, false, identitySetOf(a), false,
         ))
-        assertFalse(summary(result, identitySetOf(a)).contains("for later"))
-        assertEquals(listOf("2/3 reviewed", "1 for later"), OutlineModel.reviewParts(2, 3, 1))
+        assertFalse(summary(result, identitySetOf(a)).contains("to review later"))
+        assertEquals(listOf("2/3 reviewed", "1 to review later"), OutlineModel.reviewParts(2, 3, 1))
         assertEquals(emptyList<String>(), OutlineModel.reviewParts(0, 3, 0))
     }
 

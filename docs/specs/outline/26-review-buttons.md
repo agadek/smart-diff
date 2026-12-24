@@ -1,10 +1,10 @@
 # Review buttons
 
-Status: implemented, 2026-12-15
+Status: implemented, 2026-12-15; R20, R24, R26, R28 and R31 amended 2026-12-24
 
 **Description:** Each change row of the [structural outline](../../GLOSSARY.md#structural-outline), the [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree), and each changed [declaration](../../GLOSSARY.md#declaration) in the diff editors, shows buttons while the pointer is over it: "Mark as Reviewed", which sets the [reviewed mark](../../GLOSSARY.md#reviewed-mark), "Review Later", which sets a new [review-later flag](../../GLOSSARY.md#review-later-flag), and, in a pull request or merge request, "Comment on This Change". A filter shows only the changes flagged for later.
 
-**Use case:** A reviewer reads a pull request with the mouse. They tick each method they have read with one click on its row, flag a tricky one to come back to after lunch, and click the comment button on a third to ask the author a question, without opening a context menu or learning a shortcut. Later they turn on "Show Only Review Later" and see just the method they flagged.
+**Use case:** A reviewer reads a pull request with the mouse. They tick each method they have read with one click on its row, flag a tricky one to come back to after lunch, and click the comment button on a third to ask the author a question, without opening a context menu or learning a shortcut. Later they choose "Review Later Only" and see just the method they flagged.
 
 ## Requirements
 
@@ -32,30 +32,30 @@ Status: implemented, 2026-12-15
 - **R17** A change is either reviewed, flagged for later or neither: setting one removes the other.
 - **R18** A flagged row shows the label `review later` after its other [labels](../../GLOSSARY.md#label), and its title is not greyed.
 - **R19** A container shown only because of changes under it shows `review later` when every change under it is flagged.
-- **R20** While at least one change of the file is flagged, the [summary line](../../GLOSSARY.md#summary-line) shows `K for later` right after `N/M reviewed`, or where `N/M reviewed` would be.
+- **R20** While at least one change of the file is flagged, the [summary line](../../GLOSSARY.md#summary-line) shows `K to review later` right after `N/M reviewed`, or where `N/M reviewed` would be.
 - **R21** "Review Later" and "Remove Review Later" are two actions in the outline's context menu after "Unmark Reviewed", and both are in Keymap under SMART Diff without a default shortcut.
 - **R22** "Clear Reviewed Marks" removes the review-later flags of the file too.
 - **R23** Flags are kept, dropped and shared between open outlines by the same rules as reviewed marks ([outline/12](12-reviewed-marks.md) R8 to R10 and R14).
-- **R24** "Show Only Review Later" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu is off by default, and with it on the outline leaves out every change that is not flagged, as it does a hidden [change type](../../GLOSSARY.md#change-type).
+- **R24** "Review Later Only" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu, one of the choices of [outline/52](52-clear-outline-filters.md) R5, is off by default, and with it on the outline leaves out every change that is not flagged, as it does a hidden [change type](../../GLOSSARY.md#change-type).
 - **R25** "Mark Reviewed and Next" passes flagged rows, and "Next Change" and "Previous Change" stop at them ([outline/16](16-review-navigation.md)).
-- **R26** When no unreviewed change row is left except flagged ones, the message of outline/16 R4 or R20 ends with `, K for later`.
+- **R26** When no unreviewed change row is left except flagged ones, the message of outline/16 R4 or R20 ends with `, K to review later`.
 - **R27** [Review across files](21-review-across-files.md) passes a file whose changes are all reviewed or flagged, as it passes a file whose changes are all reviewed.
-- **R28** While at least one change of the file is flagged, the status line of outline/16 R12 shows `K for later` right after `N/M reviewed`, or at its start when no change is reviewed.
+- **R28** While at least one change of the file is flagged, the status line of outline/16 R12 shows `K to review later` right after `N/M reviewed`, or at its start when no change is reviewed.
 - **R29** With no change of the file flagged, the outline, the summary line and the status line are the same as without the flag.
 
 ### Changes tree and review trees
 
 - **R30** Declaration rows of the Changes tree and the review trees show the buttons of R2 to R13 while the pointer is over them, and summarized file rows show "Mark as Reviewed" and "Review Later" for the whole file; a tree button's tooltip shows the shortcut of the tree's own action, never Space ([changes-tree/09](../changes-tree/09-review-progress.md) R11).
-- **R31** The trees show the label `review later` and the summary part `K for later` by the rules of R18 to R20 and [changes-tree/09](../changes-tree/09-review-progress.md) R22.
+- **R31** The trees show the label `review later` and the summary part `K to review later` by the rules of R18 to R20 and [changes-tree/09](../changes-tree/09-review-progress.md) R22.
 - **R32** "Review Later" and "Remove Review Later" are in the trees' context menu next to "Mark as Reviewed", with the same rules as changes-tree/09 R6 to R10.
-- **R33** "Show Only Review Later" is in the trees' "Hide Change Types" menu and is the same setting as the outline's; file rows are never hidden.
+- **R33** "Show Only Review Later" is in the trees' "Hide Change Types" menu and is the same setting as the outline's "Review Later Only"; file rows are never hidden.
 - **R36** "Clear Reviewed Marks" on a file row of a tree removes the file's review-later flags too, as R22 does in the outline.
 
 ### Diff editors
 
 - **R37** While the setting is on, in each editor of a two-sided diff with an outline shown, the declaration under the pointer shows the buttons of R3 at the end of its header line, after its [code label](../../GLOSSARY.md#code-label) when it has one.
 - **R38** The header line is the line a code label goes on ([outline/24](24-labels-in-the-code.md) R5), whether code labels are on or off.
-- **R39** Only a declaration whose row in the [container tree](../../GLOSSARY.md#container-tree) has a change a reviewed mark can be put on, and is shown by the [change type filter](../../GLOSSARY.md#change-type-filter), Hide Reviewed and Show Only Review Later as code labels are ([outline/24](24-labels-in-the-code.md) R2, R10), gets buttons; with nested declarations, the innermost such declaration under the pointer does.
+- **R39** Only a declaration whose row in the [container tree](../../GLOSSARY.md#container-tree) has a change a reviewed mark can be put on, and is shown by the [change type filter](../../GLOSSARY.md#change-type-filter), Hide Reviewed and Review Later Only as code labels are ([outline/24](24-labels-in-the-code.md) R2, R10), gets buttons; with nested declarations, the innermost such declaration under the pointer does.
 - **R40** A removed declaration shows the buttons only in the old-side editor, an added one only in the new-side editor, and any other in each editor where it has a range.
 - **R41** Clicking a button does the button's action on the declaration's container tree row, as R7 to R10 say for the outline, and leaves the caret and the scroll position as they are; it selects that row when the outline shows it, and otherwise, as in the [refactorings view](../../GLOSSARY.md#refactorings-view) or with the [find field](18-find-in-outline.md) hiding it, leaves the outline's selection as it is.
 - **R42** The buttons show their state as R9 says, have the tooltips of R5, and cannot be selected, copied or edited; the document and the line numbers stay the same.

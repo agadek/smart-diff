@@ -1,0 +1,42 @@
+package io.github.agadek.smartdiff.ui
+
+/**
+ * The order in which a summary's counts are read, shared by the outline's header and the trees' file rows (outline/52 R9,
+ * changes-tree/01 R15, R16): behaviour changes first, then the minor ones, folded into one `+N minor` count when there
+ * are more than [FOLD_AFTER] counts.
+ */
+internal object SummaryOrder {
+
+    /** The most counts a summary shows before its minor counts fold into one. */
+    const val FOLD_AFTER = 4
+
+    /** The labels of behaviour changes, in the order they are shown. */
+    private val BEHAVIOUR: List<String> = listOf(
+        Tag.CHANGED.text, Tag.ADDED.text, Tag.REMOVED.text, Tag.RENAME_CANDIDATE.text, Tag.UNCERTAIN.text, Tag.UNANALYZED.text,
+    )
+
+    /** The labels of minor changes, in the order they are shown. */
+    private val MINOR: List<String> = listOf(
+        "extracted", "inlined", Tag.MOVED.text, Tag.RENAMED.text, Tag.USAGES_RENAMED.text, Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text,
+        Tag.REWRITE_ONLY.text,
+    )
+
+    private val COUNT = Regex("""(\d+) (.+)""")
+
+    /**
+     * A summary's parts in reading order: the [behaviour] counts, the [minor] ones, which are the single `+N minor` part
+     * when there are many, and the [rest], such as `2 hidden`, as they were.
+     */
+    data class Ordered(val behaviour: List<SummaryPart>, val minor: List<SummaryPart>, val rest: List<SummaryPart>)
+
+    /** [parts] in reading order; with [fold] off, every minor count is a part of its own. */
+    fun order(parts: List<SummaryPart>, fold: Boolean = true): Ordered {
+        val labels = parts.associateWith { COUNT.matchEntire(it.text)?.groupValues?.get(2) }
+        val behaviour = parts.filter { labels[it] in BEHAVIOUR }.sortedBy { BEHAVIOUR.indexOf(labels[it]) }
+        val minor = parts.filter { labels[it] in MINOR }.sortedBy { MINOR.indexOf(labels[it]) }
+        val rest = parts.filter { it !in behaviour && it !in minor }
+        if (!fold || minor.isEmpty() || behaviour.size + minor.size <= FOLD_AFTER) return Ordered(behaviour, minor, rest)
+        val total = minor.sumOf { COUNT.matchEntire(it.text)!!.groupValues[1].toInt() }
+        return Ordered(behaviour, listOf(SummaryPart("+$total minor")), rest)
+    }
+}

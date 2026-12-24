@@ -169,7 +169,7 @@ class ReviewNavigationTest {
         assertEquals("Next Change stops at it", "method b()", title(rows, ReviewNavigation.next(rows, index(rows, "method a()"))))
         assertEquals("Previous Change stops at it", "method b()", title(rows, ReviewNavigation.previous(rows, index(rows, "method c()"))))
         assertNull(ReviewNavigation.nextUnreviewed(rows, null) { item -> item.node != null && item.node !in setOf(a, b, c, formatting) })
-        assertEquals("All changes reviewed, 1 for later", OutlinePanel.allReviewedText(0, 1))
+        assertEquals("All changes reviewed, 1 to review later", OutlinePanel.allReviewedText(0, 1))
         assertEquals(OutlinePanel.ALL_REVIEWED, OutlinePanel.allReviewedText(0, 0))
     }
 }

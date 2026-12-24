@@ -122,7 +122,7 @@ object SettingHelp {
             off = "The outline shows \"All changes reviewed\" in the status line for a moment, as before this feature. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
         "Count the outline's changes in the toolbar" to ToggleHelp(
-            on = "While the outline lists changes, the SMART Diff viewer's toolbar says \"13 changes · 2/13 reviewed\" with the line blocks in grey after it.",
+            on = "While the outline lists changes, the SMART Diff viewer's toolbar says \"13 changes · 2/13 reviewed\".",
             off = "The toolbar counts the differences, as in the native diff.",
         ),
         "Single-key review shortcuts in the outline" to ToggleHelp(
@@ -159,8 +159,8 @@ object SettingHelp {
             off = "The editors show only the diff's own colours and markers, as before this feature.",
         ),
         "Fold minor declarations in the code" to ToggleHelp(
-            on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors, and each block of imports whose change only adds, removes or reorders imports. A click on the placeholder opens it. \"Fold Minor Declarations in Code\" in the outline's filter menu switches it for one window.",
-            off = "A new diff window folds nothing, as before this feature. The outline's filter menu can still switch folding on for one window.",
+            on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors, and each block of imports whose change only adds, removes or reorders imports. A click on the placeholder opens it. \"Fold Minor Declarations in Code\" in the outline's \"More\" menu switches it for one window.",
+            off = "A new diff window folds nothing, as before this feature. The outline's \"More\" menu can still switch folding on for one window.",
         ),
         "Color changes by kind" to ToggleHelp(
             on = "Draws each change in the SMART Diff viewer in the color of its kind: added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. Changed, added and removed code is strong; the minor kinds are faint. A change type the outline's filter hides is still faded.",
@@ -171,8 +171,8 @@ object SettingHelp {
             off = "Reviewed declarations look the same as the others in the editors, as before this feature. The outline still shows their check marks.",
         ),
         "Show review buttons on changes" to ToggleHelp(
-            on = "While the pointer is over a change in the outline, the row shows a Mark as Reviewed button and a Review Later button at its right edge. A flag for later is shown as `review later`, and \"Show Only Review Later\" in the outline's filter menu shows only flagged changes.",
-            off = "Rows show no buttons, as before this feature. Space, the context menu and the filter menu still mark and flag changes.",
+            on = "While the pointer is over a change in the outline, the row shows a Mark as Reviewed button and a Review Later button at its right edge. A flag for later is shown as `review later`, and \"Review Later Only\" in the outline's filter menu shows only flagged changes.",
+            off = "Rows show no buttons, as before this feature. Space and the context menu still mark and flag changes.",
         ),
         "Show review comments in the outline" to ToggleHelp(
             on = "In a diff opened from a GitHub pull request or a GitLab merge request, each outline row whose code has review threads ends with a comment icon and the number of commented lines, and the status line counts them. \"Next Commented Change\", \"Previous Commented Change\" and \"Show Review Threads\" are in the outline's context menu.",

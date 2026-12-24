@@ -1,6 +1,6 @@
 # Opt-in equivalence rules
 
-Status: implemented, 2026-11-17
+Status: implemented, 2026-11-17; R2 amended 2026-12-24
 
 **Description:** Opt-in, language-specific [equivalence rules](../../GLOSSARY.md#equivalence-rule) mark a [changed](../../GLOSSARY.md#changed) [declaration](../../GLOSSARY.md#declaration) as [rewrite-only](../../GLOSSARY.md#rewrite-only) when every difference in its own source is a rewrite one of the user's enabled rules names, such as `0x10` written as `16`. The first rules are for Java.
 
@@ -9,7 +9,7 @@ Status: implemented, 2026-11-17
 ## Requirements
 
 - **R1** "Mark rewrite-only changes" is off by default, and with it off the outline is the same as without this feature.
-- **R2** The option is a checkbox in the outline's change type filter menu and on the settings page, and both are the same setting.
+- **R2** The option is a checkbox on the settings page. *(Until 2026-12-24 the outline's change type filter menu had it too; [outline/52](../outline/52-clear-outline-filters.md) R7.)*
 - **R3** The settings page lists each language's rules with one checkbox per rule, all on by default, enabled only while the option is on.
 - **R4** With the option on, a changed declaration whose own source is the same on both sides once every difference an enabled rule names is rewritten, and whitespace is compared as for [formatting-only](../../GLOSSARY.md#formatting-only), has the label `rewrite-only` instead of `changed`.
 - **R5** A declaration with its [signature changed](../../GLOSSARY.md#signature-changed), a [parse error](../../GLOSSARY.md#parse-error) on either side, or a comment change is never rewrite-only.

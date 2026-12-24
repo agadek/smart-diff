@@ -27,13 +27,13 @@ The feature is built in four pull requests, each with its own tests:
 
 - `OutlineItem` gains `later: Boolean`, set by `OutlineModel.Builder.marked` from `Reviewed.isLater(item)`: every markable node of the row is in `later`, the same rule as `isReviewed` (R19).
 - `rowLabels` appends `review later` after the other labels, in `SimpleTextAttributes.REGULAR_ATTRIBUTES`, so it is not grey and the title is not greyed (R18). `OutlineItem.label`, the accessible name, gains it too (R34).
-- `OutlineModel.summaryParts` adds `K for later` right after the reviewed part, only when K is above 0 (R20, R29). The status line of outline/16 builds its text from the same parts, so `K for later` starts it when nothing is reviewed (R28).
+- `OutlineModel.summaryParts` adds `K to review later` right after the reviewed part, only when K is above 0 (R20, R29). The status line of outline/16 builds its text from the same parts, so `K to review later` starts it when nothing is reviewed (R28).
 - `SmartDiffSettings.onlyReviewLater: Boolean = false` is a display setting. `OutlineModel.isHidden` treats a node that is not in `later` as hidden while it is on, with the container rules of a hidden type, and counts it in `N hidden` (R24). The toggle is "Show Only Review Later", after "Hide Reviewed" in the change type filter menu. Hide Reviewed and Show Only Review Later can both be on; a node is then shown only when it is flagged, since a flagged node is never reviewed (R17).
 
 ### Navigation (R25 to R27)
 
 - `OutlineController.isUnreviewed` stays as it is for "Next Change" and "Previous Change". "Mark Reviewed and Next" uses a new `isToDo(item)`: unreviewed and not every node flagged (R25).
-- `allReviewedText(hidden, later)` adds `, K for later` when K is above 0 (R26).
+- `allReviewedText(hidden, later)` adds `, K to review later` when K is above 0 (R26).
 - `ReviewAcrossFiles` asks the next file's controller whether it has a to-do row instead of an unreviewed row, so a file with only reviewed and flagged changes is passed (R27).
 
 ### Buttons on outline rows (R1 to R15)
@@ -63,7 +63,7 @@ The feature is built in four pull requests, each with its own tests:
 
 ### Changes tree and review trees (R30 to R33)
 
-- `ReviewProgress` carries `later` next to `reviewed`, `ReviewProgress.copy` sets `OutlineItem.later`, and the file summary adds `K for later` by the rules of R20 (R31).
+- `ReviewProgress` carries `later` next to `reviewed`, `ReviewProgress.copy` sets `OutlineItem.later`, and the file summary adds `K to review later` by the rules of R20 (R31).
 - `ReviewLaterInTreeAction` (`SmartDiff.ChangesTree.ReviewLater`) and `RemoveReviewLaterInTreeAction` (`SmartDiff.ChangesTree.RemoveReviewLater`) extend `ReviewedTreeAction` and sit after "Unmark Reviewed" in `smartdiff-vcs.xml` (R32). `ClearReviewedInTreeAction` calls `ReviewedMarks.clear`, which removes both states (R36). The trees' filter reads `onlyReviewLater` (R33).
 - The button tooltips follow R30.
 - The trees belong to the platform, so the buttons cannot be painted by overriding the tree. `ChangesTreeSetup.configure` installs `TreeReviewButtons`, a small child component of the tree that is not focusable (R34). The tree's mouse motion listener places it at the right edge of the visible tree on the hovered row while that row has a markable change and "Show review buttons" is on; it hides when the pointer leaves the tree for anything but the buttons, or the row has none. It takes its own presses, releases and clicks, so the tree never selects, opens or expands the row behind it, and the selection stays as it is. A click runs the same writes as the context menu's actions on that one row: a declaration row's own changes, or a file row's whole file. The trees are rebuilt from the cached summaries, and the buttons find the row under the pointer again when they are painted, so the toggled state shows at once.
@@ -86,8 +86,8 @@ The feature is built in four pull requests, each with its own tests:
 | Test | Checks |
 | --- | --- |
 | `ReviewedMarksTest`: a `LATER` mark is applied, replaces a `REVIEWED` mark and the other way round, a mark without `state` loads as reviewed, stale `LATER` marks are dropped, clear removes both | R16, R17, R22, R23 |
-| `ReviewedOutlineModelTest`: `review later` label and accessible name, not greyed, container rule, `K for later` in the summary and its absence without flags, Show Only Review Later with containers and the hidden count | R18, R19, R20, R24, R29, R34 |
-| `ReviewNavigationTest`: Mark Reviewed and Next passes flagged rows, Next and Previous stop at them, the `, K for later` message | R25, R26 |
+| `ReviewedOutlineModelTest`: `review later` label and accessible name, not greyed, container rule, `K to review later` in the summary and its absence without flags, Show Only Review Later with containers and the hidden count | R18, R19, R20, R24, R29, R34 |
+| `ReviewNavigationTest`: Mark Reviewed and Next passes flagged rows, Next and Previous stop at them, the `, K to review later` message | R25, R26 |
 | `ReviewAcrossFilesTest`: a file with only reviewed and flagged changes is passed | R27 |
 | `RowButtonsTest`: hit areas by row and width, no buttons on unmarkable rows or a narrow outline, tooltips with and without a shortcut, a press selects and toggles without a new comparison, the setting off paints nothing | R2, R3, R5 to R9, R11, R12, R14 |
 | `OutlineIntegrationTest` outline 26: context menu Review Later and Remove Review Later, Clear Reviewed Marks clears flags, a second outline updates | R21, R22, R23 |

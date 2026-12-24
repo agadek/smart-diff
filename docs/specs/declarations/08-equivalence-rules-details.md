@@ -58,7 +58,7 @@ In `OutlineModel`'s tag computation, when `markRewriteOnly` is on and the node's
 
 ### Filter and settings (R2, R3, R13, R14)
 
-- The outline's filter menu lists `ChangeType.REWRITE_ONLY` only when `markRewriteOnly` is on, and has a "Mark Rewrite-Only Changes" checkbox next to "Mark Comment-Only Changes", bound to the same setting (R2).
+- The outline's filter menu lists `ChangeType.REWRITE_ONLY` only when `markRewriteOnly` is on; the checkbox for the labels is on the settings page (R2).
 - With the option off, no node has `Tag.REWRITE_ONLY`, so a remembered hidden `REWRITE_ONLY` type hides nothing, and it is kept for when the option is on again (R14).
 - `SmartDiffConfigurable` adds "Mark rewrite-only changes" under "Mark comment-only changes", with an indented "Java" group of one checkbox per rule ("Numeric literals in another base or format", "Strings and characters with other escapes", "Redundant parentheses"), enabled only while it is on (R3), and a "Rewrite-only" checkbox in "Hide from the outline", enabled only while it is on (R13, [settings/01](../settings/01-settings-page.md) R22).
 - `ChangesTreeActions` and `MergeOutlinePanel` keep their explicit lists without `COMMENT_ONLY`; `REWRITE_ONLY` is left out of them the same way (out of scope).

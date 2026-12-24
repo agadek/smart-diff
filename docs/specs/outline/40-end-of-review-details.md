@@ -14,7 +14,7 @@ Status: implemented, 2026-12-23
 
 `EndOfReview` holds the counts and builds the title and line texts. `OutlinePanel.showEndOfReview` puts a panel with the banner's success background into `endOfReviewHolder`, which sits above the status line and, like the legend notice, never widens the outline's minimum. Its accessible name is the title. The links are `ActionLink`s:
 
-- "Go to First" after `K flagged for later:` calls `goToFirstLater()`, which selects the first change row with `hasFlagged` (R4).
+- "Go to First" after `K to review later:` calls `goToFirstLater()`, which selects the first change row with `hasFlagged` (R4).
 - "Go to First" after `U unresolved comments:` calls `goToFirstUnresolved()`, which clears the selection and runs `goToCommentedChange(forward = true, unresolvedOnly = true)` (R5). `U` is `CommentMarks.Result.unresolvedTotal` while the outline has thread details.
 - "Copy Structural Summary", while `canCopyStructuralSummary()`, calls `copyStructuralSummary()`, which copies `summaryMarkdownEntry()` with `StructuralSummaryCopy`, as `CopyOutlineSummaryAction` does (R6).
 

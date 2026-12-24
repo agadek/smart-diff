@@ -25,7 +25,7 @@ internal data class EndOfReview(
         }
 
     companion object {
-        fun laterText(later: Int): String = "$later flagged for later:"
+        fun laterText(later: Int): String = "$later to review later:"
 
         fun unresolvedText(unresolved: Int): String =
             "$unresolved unresolved ${if (unresolved == 1) "comment" else "comments"}:"
