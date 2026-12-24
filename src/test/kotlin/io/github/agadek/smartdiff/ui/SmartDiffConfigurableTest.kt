@@ -424,6 +424,26 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 42 R1 the follow checkbox is on by default and stores the setting`() {
+        // outline/42-follow-moved-code R1; settings/01-settings-page R57
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Follow moved code in the editors")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertTrue("it does not depend on the moved-code markers", box.isEnabled)
+            assertFalse(configurable.isModified)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.followMovedCode)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 36 R1 the grey checkbox follows the fold checkbox and is on by default`() {
         // outline/36-quiet-changes-in-code R1; settings/01-settings-page R50
         val configurable = AllSettingsPages()
@@ -547,7 +567,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(
                 "Show change labels in the code", "Fold quiet declarations in the code", "Show quiet changes in grey", "Fade reviewed code in the editors", "Mark moved code in the editors",
-                "Group relationship markers in the editor gutter", "Highlight changed tokens in the SMART Diff viewer",
+                "Group relationship markers in the editor gutter", "Follow moved code in the editors", "Highlight changed tokens in the SMART Diff viewer",
             ),
             listOf(
                 "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed",
