@@ -55,7 +55,7 @@ internal class OutlineNavigator(
         val follows = scroll && oldRanges.size == 1 && newRanges.size == 1 && oldEditor != null && newEditor != null &&
             followsSynchronizedScrolling()
         // declarations/10 R17: a row built from a node also highlights its changed runs, while the setting is on.
-        val runs = item.node?.changedRuns.orEmpty().takeIf { SmartDiffSettings.getInstance().highlightChangedTokens }.orEmpty()
+        val runs = item.node?.highlightedRuns.orEmpty().takeIf { SmartDiffSettings.getInstance().highlightChangedTokens }.orEmpty()
         val highlighted = item.details + runs
         val showEditors = {
             withSyncDisabled {

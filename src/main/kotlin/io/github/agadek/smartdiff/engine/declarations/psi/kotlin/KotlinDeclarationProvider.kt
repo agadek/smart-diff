@@ -42,6 +42,9 @@ import org.jetbrains.kotlin.psi.KtTypeReference
  */
 class KotlinDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.KOTLIN_LINE_BREAKS) {
 
+    // declarations/10 R26: the string types compared word by word, checked on the real lexer by WordComparedTypesTest.
+    override val wordComparedTypes: Set<String> get() = WORD_COMPARED_TYPES
+
     // declarations/09 R15: Kotlin and Scala declarations use only their own language's rules.
     override val equivalenceRules: List<EquivalenceRuleImpl> get() = KotlinEquivalenceRules.ALL
 
@@ -206,3 +209,5 @@ class KotlinDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.KOTLIN
         val TYPE_ARGUMENTS = Regex("<[^<>]*>")
     }
 }
+
+private val WORD_COMPARED_TYPES = setOf("REGULAR_STRING_PART")

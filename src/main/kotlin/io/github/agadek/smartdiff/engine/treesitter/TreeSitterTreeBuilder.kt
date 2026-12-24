@@ -85,7 +85,7 @@ internal object TreeSitterTreeBuilder {
             tokenStarts = tokens.ownStarts(whole, covered),
             maskedText = maskedText(regionTokens),
         )
-        return DeclarationTree(topLevel.map(::declaration), fileRegion, language.whitespacePolicy)
+        return DeclarationTree(topLevel.map(::declaration), fileRegion, language.whitespacePolicy, language.strings)
     }
 
     /**

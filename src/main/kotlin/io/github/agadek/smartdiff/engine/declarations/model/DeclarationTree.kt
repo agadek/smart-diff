@@ -14,7 +14,25 @@ class DeclarationTree(
     /** Everything not covered by a top-level declaration. */
     val fileRegion: FileRegion,
     val whitespacePolicy: WhitespacePolicy,
+    /**
+     * The token types the language's word comparison reads as strings, besides comments (declarations/10 R26): a
+     * string literal or the text part of one, a text block, a docstring. Empty for a language without them.
+     */
+    val wordComparedTypes: Set<String> = emptySet(),
+    /**
+     * The start offsets of the tokens that are docstrings, whose whitespace the word comparison reads as in a comment
+     * (declarations/10 R28). Classification and the equivalence rules do not read it.
+     */
+    val docstringStarts: Set<Int> = emptySet(),
 ) {
+    /** How a token at a start offset takes part in the word comparison (declarations/10 R26, R28). */
+    fun wordComparison(token: Token, start: Int): WordComparison = when {
+        token.kind == TokenKind.COMMENT -> WordComparison.PROSE
+        token.type !in wordComparedTypes -> WordComparison.NONE
+        start in docstringStarts -> WordComparison.PROSE
+        else -> WordComparison.EXACT
+    }
+
     /** Every declaration, containers before their children, in source order. */
     val all: List<Declaration> by lazy {
         buildList {
@@ -138,3 +156,10 @@ enum class TokenKind {
      */
     SEPARATOR,
 }
+
+/**
+ * How one token takes part in the word comparison of declarations/10 R26 to R28: [NONE] stays whole, [EXACT] compares
+ * its words with whitespace exactly, as a string's value, and [PROSE] lets any whitespace match any other, as in a
+ * comment or a docstring.
+ */
+enum class WordComparison { NONE, EXACT, PROSE }

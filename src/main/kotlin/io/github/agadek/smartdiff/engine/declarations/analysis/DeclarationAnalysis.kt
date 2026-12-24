@@ -29,6 +29,7 @@ import io.github.agadek.smartdiff.engine.declarations.model.EquivalenceRuleImpl
 import io.github.agadek.smartdiff.engine.declarations.model.FileRegion
 import io.github.agadek.smartdiff.engine.declarations.model.Token
 import io.github.agadek.smartdiff.engine.declarations.model.TokenKind
+import io.github.agadek.smartdiff.engine.declarations.model.WordComparison
 import java.util.IdentityHashMap
 
 /**
@@ -130,6 +131,8 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
             cancellation,
             oldOwn = old.fileRegion.ranges,
             newOwn = new.fileRegion.ranges,
+            oldComparison = old::wordComparison,
+            newComparison = new::wordComparison,
         )
         return ChangeNode(
             subject = Subject.Region(FILE_REGION),
@@ -153,12 +156,13 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
                 parseError = parseError,
                 rules = rules,
             ) else emptySet(),
-            changedRuns = runs.orEmpty(),
+            changedRuns = runs?.changed.orEmpty(),
+            highlightedRuns = runs?.highlighted.orEmpty(),
             comparedByTokens = runs != null,
             // outline/25 R17: only a changed file region can be import-only.
             importOnlyBlocks = if (content == Content.CHANGED) {
                 ImportOnly.blocks(
-                    runs, old.fileRegion.importBlocks, new.fileRegion.importBlocks,
+                    runs?.changed, old.fileRegion.importBlocks, new.fileRegion.importBlocks,
                     oldBlank = { isBlank(old.fileRegion, it) }, newBlank = { isBlank(new.fileRegion, it) },
                 )
             } else emptyList(),
@@ -218,7 +222,7 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
             private set
 
         /** The changed runs of each match, compared once: classification's runs and code move detection share them. */
-        private val runs = IdentityHashMap<Match, List<RangePair>?>()
+        private val runs = IdentityHashMap<Match, TokenRuns?>()
 
         /** The code moves into each match's new declaration and out of each match's old one (relationships/08 R12, R13). */
         private val movesInto = IdentityHashMap<Match, MutableList<CodeMoveDetector.Found>>()
@@ -233,7 +237,7 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
             val found = try {
                 val inputs = matching.matches.filter { content(it) == Content.CHANGED && !isLow(it) }.mapNotNull { match ->
                     cancellation.checkCanceled()
-                    changedRuns(match, Content.CHANGED)?.let { CodeMoveDetector.Input(match, it) }
+                    changedRuns(match, Content.CHANGED)?.let { CodeMoveDetector.Input(match, it.changed) }
                 }
                 val excludedOld = usableExtractions.map { contentOf(it).oldRange }
                 val excludedNew = usableInlinings.map { contentOf(it).newRange }
@@ -412,7 +416,11 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
                 if (node.signatureChanged && old != (node.subject as? Subject.Declaration)?.signature) node.copy(oldSignature = old) else node
             }.let { if (it.content == Content.CHANGED && commentOnly(match)) it.copy(commentOnly = true) else it }
                 .let { if (it.content == Content.CHANGED) it.copy(rewriteRules = rewriteRules(match)) else it }
-                .let { node -> changedRuns(match, node.content)?.let { node.copy(changedRuns = it, comparedByTokens = true) } ?: node }
+                .let { node ->
+                    changedRuns(match, node.content)?.let {
+                        node.copy(changedRuns = it.changed, highlightedRuns = it.highlighted, comparedByTokens = true)
+                    } ?: node
+                }
             // The extracted code is highlighted on the old side, apart from the lines that really changed.
             val withExtractions = if (extracted.isEmpty()) node else node.copy(
                 extractedTo = extracted.map { it.new.first().subject },
@@ -582,7 +590,7 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
          * The changed runs of a changed or formatting-only match (declarations/10 R2, R3), compared from the first token
          * of the declaration on: its leading whitespace belongs to the line before (§6.1). Null when not compared.
          */
-        private fun changedRuns(match: Match, content: Content): List<RangePair>? {
+        private fun changedRuns(match: Match, content: Content): TokenRuns? {
             if (content == Content.CHANGED) {
                 if (runs.containsKey(match)) return runs[match]
                 return computeRuns(match, content).also { runs[match] = it }
@@ -590,7 +598,7 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
             return computeRuns(match, content)
         }
 
-        private fun computeRuns(match: Match, content: Content): List<RangePair>? {
+        private fun computeRuns(match: Match, content: Content): TokenRuns? {
             // declarations/10 R25: source the parser read as blank space must be the same on both sides.
             if (match.old.maskedText != match.new.maskedText) return null
             val start = { declaration: Declaration -> declaration.range.start }
@@ -614,6 +622,8 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
                 // Scala 3 measures the shift with the leading whitespace, as classification does (declarations/07 R8).
                 oldShiftSource = renamedOld,
                 newShiftSource = match.new.ownTokens,
+                oldComparison = old::wordComparison,
+                newComparison = new::wordComparison,
             )
         }
 
@@ -781,15 +791,18 @@ private fun tokenRuns(
     oldLengths: List<Int>? = null,
     oldShiftSource: List<Token>? = null,
     newShiftSource: List<Token>? = null,
-): List<RangePair>? {
+    oldComparison: (Token, Int) -> WordComparison,
+    newComparison: (Token, Int) -> WordComparison,
+): TokenRuns? {
     if (content != Content.CHANGED && content != Content.FORMATTING_ONLY) return null
     if (parseError) return null
     if ((old.isNotEmpty() && oldStarts.size != old.size) || (new.isNotEmpty() && newStarts.size != new.size)) return null
-    if (content == Content.FORMATTING_ONLY) return emptyList()
+    if (content == Content.FORMATTING_ONLY) return TokenRuns(emptyList(), emptyList())
     return try {
-        ContentClassifier.changedRuns(
+        ContentClassifier.tokenRuns(
             old, oldStarts, new, newStarts, policy, parseError, cancellation, oldOwn, newOwn,
             oldLengths, oldShiftSource, newShiftSource,
+            oldComparison = oldComparison, newComparison = newComparison,
         )
     } catch (e: java.util.concurrent.CancellationException) {
         throw e

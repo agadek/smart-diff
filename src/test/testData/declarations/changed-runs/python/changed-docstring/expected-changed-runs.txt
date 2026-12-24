@@ -1,0 +1,5 @@
+status: ANALYZED
+function total  changed  1 run
+  - """"Return the sum of the item prices.\n\n        Discounts are not applied.""""  + """"Return the total sum of the item\n        prices.\n\n        Discounts are not applied.""""
+  highlighted: 
+    + "total"
