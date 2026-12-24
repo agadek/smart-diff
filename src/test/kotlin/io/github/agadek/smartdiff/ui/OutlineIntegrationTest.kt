@@ -13,6 +13,14 @@ import com.intellij.diff.impl.DiffSettingsHolder.DiffSettings
 import com.intellij.diff.requests.DiffRequest
 import com.intellij.diff.requests.SimpleDiffRequest
 import com.intellij.diff.tools.simple.SimpleDiffChange
+import com.intellij.diff.tools.simple.SimpleDiffTool
+import com.intellij.diff.tools.fragmented.UnifiedDiffTool
+import com.intellij.diff.tools.fragmented.UnifiedDiffViewer
+import com.intellij.diff.util.DiffUserDataKeys
+import com.intellij.diff.util.DiffUserDataKeysEx
+import com.intellij.openapi.vcs.LocalFilePath
+import com.intellij.openapi.vcs.changes.Change
+import com.intellij.openapi.vcs.changes.SimpleContentRevision
 import com.intellij.diff.tools.simple.SimpleOnesideDiffViewer
 import com.intellij.diff.contents.DiffContent
 import com.intellij.diff.DiffContentFactory
@@ -129,6 +137,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         settings.labelLegendHintShown = true
         // The end-of-review panel of outline/40 is under test in its own tests; these check the one-line message.
         settings.endOfReviewPanel = false
+        // The notice of outline/48 and the first-use rule of outline/38 R9 are under test in their own tests only.
+        settings.smartDiffViewerNoticeDone = setOf(ViewerSwitch.DEFAULT_PLACE)
+        settings.outlineUsed = true
         ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
         // Registered after the plugin's own extension, so the outline is attached when this one runs.
         val extension = object : DiffExtension() {
@@ -637,7 +648,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    // outline/47-side-titles R2, R4; settings/01 R61
+    // outline/47-side-titles R2, R4, R6; settings/01 R61
     fun `test outline 47 the SMART Diff viewer's side titles start with Before and After`() {
         val diffSettings = DiffSettings.getSettings()
         val savedOrder = diffSettings.diffToolsOrder
@@ -650,7 +661,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                         val title = UIUtil.findComponentsOfType(tag.parent as JComponent, JBLabel::class.java).filter { it !== tag }
                         tag.text to title.joinToString(" ") { it.text ?: "" }
                     }
-            val shown = open(history(FORMATTED_OLD, FORMATTED_NEW, "Counter.java"))
+            val shown = open(changeHistory(FORMATTED_OLD, FORMATTED_NEW, "Counter.java"))
             assertTrue(shown.viewer is FilteringDiffViewer)
             val tagged = tags(shown)
             assertEquals("R2: one tag on each side", listOf(SideTitles.BEFORE, SideTitles.AFTER), tagged.map { it.first })
@@ -658,7 +669,10 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             assertTrue("R2: After is the right title's", tagged[1].second.contains("def456"))
 
             settings.sideTitleTags = false
-            assertEquals("R4: a diff opened with the setting off has no tags", emptyList<Pair<String, String>>(), tags(open(history(FORMATTED_OLD, FORMATTED_NEW, "Other.java"))))
+            assertEquals("R4: a diff opened with the setting off has no tags", emptyList<Pair<String, String>>(), tags(open(changeHistory(FORMATTED_OLD, FORMATTED_NEW, "Other.java"))))
+
+            settings.sideTitleTags = true
+            assertEquals("R6: a diff without a version control change has no tags", emptyList<Pair<String, String>>(), tags(open(history(FORMATTED_OLD, FORMATTED_NEW, "Files.java"))))
         } finally {
             settings.sideTitleTags = true
             diffSettings.diffToolsOrder = savedOrder
@@ -4655,6 +4669,203 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     private fun movedHistory() = history(MOVED_METHOD, MOVED_MARKER_NEW, "Moved.java")
+
+    /** A [history] request built from a change between two revisions, as a commit's or a pull request's diff is (outline/47 R6). */
+    private fun changeHistory(old: String, new: String, fileName: String) = history(old, new, fileName).also { request ->
+        val path = LocalFilePath("/repo/$fileName", false)
+        request.putUserData(CrossFileMoveService.changeKey()!!, Change(SimpleContentRevision(old, path, "abc123"), SimpleContentRevision(new, path, "def456")))
+    }
+
+    /** Opens [request] in a diff panel that names [place], or none (outline/48 R3). */
+    private fun openAt(place: String?, request: SimpleDiffRequest): Shown {
+        val disposable = Disposer.newDisposable(testRootDisposable)
+        val panel = DiffManager.getInstance().createRequestPanel(project, disposable, null)
+        if (place != null) panel.putContextHints(DiffUserDataKeys.PLACE, place)
+        panel.setRequest(request)
+        return Shown(panel, disposable, request, awaitViewer(request) as TwosideTextDiffViewer)
+    }
+
+    /** The newest viewer of [request], once it is of type [T], as after a switch from another viewer (outline/48 R2). */
+    private inline fun <reified T : FrameDiffTool.DiffViewer> awaitViewerOf(request: DiffRequest): T {
+        PlatformTestUtil.waitWithEventsDispatching(
+            "no ${T::class.simpleName} was created",
+            { created.lastOrNull { it.first === request }?.second is T },
+            10,
+        )
+        return created.last { it.first === request }.second as T
+    }
+
+    // outline/48-smart-diff-viewer-notice R1, R2, R5, R7
+    fun `test outline 48 R1 R2 R5 R7 the native viewer offers the SMART Diff viewer`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            settings.smartDiffViewerNoticeDone = emptySet()
+            diffSettings.diffToolsOrder = listOf(SimpleDiffTool::class.java.canonicalName) + savedOrder
+            val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+            assertFalse("the native viewer comes first in the saved order", shown.viewer is FilteringDiffViewer)
+            val outline = shown.awaitResult()
+            assertNotNull("R1: the notice shows in the native viewer", outline.panel.viewerNotice)
+            assertEquals(
+                listOf(OutlinePanel.VIEWER_NOTICE_SWITCH, OutlinePanel.VIEWER_NOTICE_NOT_NOW),
+                outline.panel.viewerNoticeLinks.map { it.text },
+            )
+
+            outline.setMinimised(true)
+            assertNull("R1: not while the outline is minimised", outline.panel.viewerNotice)
+            outline.setMinimised(false)
+            assertNotNull(outline.panel.viewerNotice)
+
+            outline.panel.viewerNoticeLinks.first().doClick()
+            val smart = awaitViewerOf<FilteringDiffViewer>(shown.request)
+            val smartOutline = OutlineController.of(smart) ?: error("no outline in the SMART Diff viewer")
+            assertNull("R7: no notice in the SMART Diff viewer", smartOutline.panel.viewerNotice)
+            assertEquals("R2: the IDE remembers the viewer", FilteringDiffTool::class.java.canonicalName, diffSettings.diffToolsOrder.first())
+            assertEquals("R5: the place is done", setOf(ViewerSwitch.DEFAULT_PLACE), settings.smartDiffViewerNoticeDone)
+        } finally {
+            settings.outlineMinimised = false
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/48-smart-diff-viewer-notice R3, R4
+    fun `test outline 48 R3 R4 Not now ends the notice in its place only`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            settings.smartDiffViewerNoticeDone = emptySet()
+            diffSettings.diffToolsOrder = listOf(SimpleDiffTool::class.java.canonicalName) + savedOrder
+            val first = openAt("ChangesView", history(JAVA_OLD, JAVA_NEW, "First.java")).awaitResult()
+            val second = openAt("ChangesView", history(JAVA_OLD, JAVA_NEW, "Second.java")).awaitResult()
+            val other = openAt(null, history(JAVA_OLD, JAVA_NEW, "Other.java")).awaitResult()
+            assertNotNull(first.panel.viewerNotice)
+            assertNotNull(second.panel.viewerNotice)
+            assertNotNull("R3: a diff without a place has the notice too", other.panel.viewerNotice)
+
+            first.panel.viewerNoticeLinks.last().doClick()
+            assertNull("R4: Not now takes the notice away", first.panel.viewerNotice)
+            assertNull("R4: from every open outline of the place", second.panel.viewerNotice)
+            assertNotNull("R3: another place keeps it", other.panel.viewerNotice)
+            assertEquals(setOf("ChangesView"), settings.smartDiffViewerNoticeDone)
+            val later = openAt("ChangesView", history(JAVA_OLD, JAVA_NEW, "Later.java")).awaitResult()
+            assertNull("R4: a new diff of the place has none", later.panel.viewerNotice)
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/48-smart-diff-viewer-notice R8
+    fun `test outline 48 R8 the notice names only what the viewer would add`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            settings.smartDiffViewerNoticeDone = emptySet()
+            diffSettings.diffToolsOrder = listOf(SimpleDiffTool::class.java.canonicalName) + savedOrder
+            val both = "See changes colored by kind, with Before and After titles."
+            val colors = "See changes colored by kind."
+            fun text(outline: OutlineController) = outline.panel.viewerNotice?.accessibleContext?.accessibleName
+            val files = open(history(JAVA_OLD, JAVA_NEW, "Files.java")).awaitResult()
+            assertEquals("Compare Files gets no tags, so the notice does not promise them", colors, text(files))
+            val commit = open(changeHistory(JAVA_OLD, JAVA_NEW, "Commit.java")).awaitResult()
+            assertEquals(both, text(commit))
+
+            fun applySettings(colorsOn: Boolean, tagsOn: Boolean) {
+                settings.colorChangesByKind = colorsOn
+                settings.sideTitleTags = tagsOn
+                ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            }
+            applySettings(colorsOn = true, tagsOn = false)
+            assertEquals(colors, text(commit))
+            applySettings(colorsOn = false, tagsOn = true)
+            assertEquals("See Before and After titles above the code.", text(commit))
+            assertNull("nothing to add without a change and without the colors", files.panel.viewerNotice)
+            applySettings(colorsOn = false, tagsOn = false)
+            assertNull(commit.panel.viewerNotice)
+            applySettings(colorsOn = true, tagsOn = true)
+            assertEquals("it comes back with the settings", both, text(commit))
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/48-smart-diff-viewer-notice R6
+    fun `test outline 48 R6 a window that cannot switch shows no notice`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            settings.smartDiffViewerNoticeDone = emptySet()
+            diffSettings.diffToolsOrder = listOf(SimpleDiffTool::class.java.canonicalName) + savedOrder
+            val disposable = Disposer.newDisposable(testRootDisposable)
+            val panel = DiffManager.getInstance().createRequestPanel(project, disposable, null)
+            panel.putContextHints(DiffUserDataKeysEx.FORCE_DIFF_TOOL, SimpleDiffTool.INSTANCE)
+            val request = history(JAVA_OLD, JAVA_NEW, "Forced.java")
+            panel.setRequest(request)
+            val forced = Shown(panel, disposable, request, awaitViewer(request) as TwosideTextDiffViewer).awaitResult()
+            assertNull("a diff that names its viewer has no notice", forced.panel.viewerNotice)
+
+            val outside = object : DiffContext() {
+                override fun getProject(): Project = this@OutlineIntegrationTest.project
+                override fun isWindowFocused(): Boolean = false
+                override fun isFocusedInWindow(): Boolean = false
+                override fun requestFocusInWindow() {}
+            }
+            assertNull("a context outside a diff window has no switch", ViewerSwitch.of(outside))
+            assertEquals("R3", ViewerSwitch.DEFAULT_PLACE, ViewerSwitch.place(outside))
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/49-unified-viewer-notice R1 to R5
+    fun `test outline 49 the unified viewer says the outline needs a side-by-side viewer`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(UnifiedDiffTool::class.java.canonicalName) + savedOrder
+            val request = history(JAVA_OLD, JAVA_NEW, "Greeter.java")
+            val viewer = openAny(request)
+            assertTrue("the unified viewer shows the diff", viewer is UnifiedDiffViewer)
+            assertNull("R5: no outline and no comparison", OutlineController.of(viewer))
+            val notice = UIUtil.findComponentsOfType(viewer.component, UnifiedViewerNotice::class.java).single()
+            assertEquals("R1", UnifiedViewerNotice.SWITCH, notice.link?.text)
+
+            notice.link!!.doClick()
+            val smart = awaitViewerOf<FilteringDiffViewer>(request)
+            assertNotNull("R2: the SMART Diff viewer shows the same diff with its outline", OutlineController.of(smart))
+
+            diffSettings.diffToolsOrder = listOf(UnifiedDiffTool::class.java.canonicalName) + savedOrder
+            settings.showOutline = false
+            val off = openAny(history(JAVA_OLD, JAVA_NEW, "Off.java"))
+            assertTrue(off is UnifiedDiffViewer)
+            assertTrue("R4: no strip while the outline is off", UIUtil.findComponentsOfType(off.component, UnifiedViewerNotice::class.java).isEmpty())
+
+            assertNull("R3: without a switch there is no link", UnifiedViewerNotice(null).link)
+        } finally {
+            settings.showOutline = true
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    fun `test outline 38 R9 a narrow diff keeps the outline open until it has been used`() {
+        // outline/38-minimised-outline-in-narrow-windows R8, R9
+        settings.outlineUsed = false
+        try {
+            val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            outline.diffShown(JBUI.scale(1200))
+            assertFalse("R9: before any use the panel stays open", outline.isMinimised)
+            assertFalse(settings.outlineUsed)
+
+            val tree = outline.panel.tree
+            tree.keyListeners.forEach { it.keyPressed(KeyEvent(tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_DOWN, KeyEvent.CHAR_UNDEFINED)) }
+            assertTrue("R9: a key press in the tree is a use", settings.outlineUsed)
+
+            val next = open(history(JAVA_OLD, JAVA_NEW, "Other.java")).awaitResult()
+            next.diffShown(JBUI.scale(1200))
+            assertTrue("R2: once used, a narrow diff minimises the outline", next.isMinimised)
+        } finally {
+            settings.outlineMinimised = false
+        }
+    }
 
     private fun history(old: String, new: String, fileName: String) = SimpleDiffRequest(
         fileName,

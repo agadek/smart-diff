@@ -147,6 +147,8 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [44 A calmer divider](outline/44-calmer-divider.md) | implemented, 2026-12-23 |
 | [46 One count in the toolbar](outline/46-toolbar-count.md) | implemented, 2026-12-23 |
 | [47 Say which side is which](outline/47-side-titles.md) | implemented, 2026-12-23 |
+| [48 Point people to the SMART Diff viewer](outline/48-smart-diff-viewer-notice.md) | implemented, 2026-12-24 |
+| [49 Say why the outline is missing in the unified viewer](outline/49-unified-viewer-notice.md) | implemented, 2026-12-24 |
 
 ## Changes tree
 

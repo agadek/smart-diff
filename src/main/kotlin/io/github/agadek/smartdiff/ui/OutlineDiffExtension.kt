@@ -6,6 +6,8 @@ import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.contents.DocumentContent
 import com.intellij.diff.requests.ContentDiffRequest
 import com.intellij.diff.requests.DiffRequest
+import com.intellij.diff.tools.fragmented.UnifiedDiffViewer
+import com.intellij.diff.tools.util.base.DiffPanelBase
 import com.intellij.diff.tools.util.side.OnesideTextDiffViewer
 import com.intellij.diff.tools.util.side.ThreesideTextDiffViewer
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
@@ -23,6 +25,7 @@ import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
 import io.github.agadek.smartdiff.ui.changes.ReviewContexts
 import io.github.agadek.smartdiff.ui.merge.MergeOutlineController
 import com.intellij.openapi.vcs.changes.Change
+import java.awt.BorderLayout
 
 /**
  * Attaches the structural outline beside the editors of IntelliJ's own diff viewers (technical specification
@@ -45,25 +48,52 @@ class OutlineDiffExtension : DiffExtension() {
             is TwosideTextDiffViewer -> attachTwoSided(viewer, context, request)
             is ThreesideTextDiffViewer -> attachThreeSided(viewer, context, request)
             is OnesideTextDiffViewer -> attachOneSided(viewer, context, request)
+            is UnifiedDiffViewer -> attachUnified(viewer, context, request)
         }
         // A file without an outline, or with the outline hidden, stops a review step from the file before (outline/21 R5).
         val outline = OutlineController.of(viewer)
         if (outline == null || !outline.isOutlineVisible) ReviewAcrossFiles.take(context, viewer)
     }
 
-    private fun attachTwoSided(viewer: TwosideTextDiffViewer, context: DiffContext, request: DiffRequest) {
+    /**
+     * The language of a two-sided request the outline shows for, or null: two document contents of one language, and
+     * plain text only with an engine or the line comparison.
+     */
+    private fun twoSidedLanguage(context: DiffContext, request: DiffRequest): String? {
         // relationships/09 R15: the Compare with Original popup shows one declaration and no outline.
-        if (request.getUserData(CompareWithOriginal.NO_OUTLINE) == true) return
-        val contents = (request as? ContentDiffRequest)?.contents ?: return
-        if (contents.size != 2) return
-        val old = contents[0] as? DocumentContent ?: return
-        val new = contents[1] as? DocumentContent ?: return
-        val languageId = new.languageId(request) ?: return
-        if (old.languageId(request) != languageId) return
+        if (request.getUserData(CompareWithOriginal.NO_OUTLINE) == true) return null
+        val contents = (request as? ContentDiffRequest)?.contents ?: return null
+        if (contents.size != 2) return null
+        val old = contents[0] as? DocumentContent ?: return null
+        val new = contents[1] as? DocumentContent ?: return null
+        val languageId = new.languageId(request) ?: return null
+        if (old.languageId(request) != languageId) return null
         val project = context.project ?: ProjectManager.getInstance().defaultProject
         // Plain text gets no panel unless an engine supports it or the line comparison is on, so a mixed change list
         // does not add the message to every text file (engines/04 R1, R3).
-        if (isTextWithoutEngine(project, languageId) && !SmartDiffSettings.getInstance().compareLinesWithoutEngine) return
+        if (isTextWithoutEngine(project, languageId) && !SmartDiffSettings.getInstance().compareLinesWithoutEngine) return null
+        return languageId
+    }
+
+    /**
+     * The unified viewer cannot show the outline; while the outline is on for the window, a strip at its right edge says
+     * so and switches to the SMART Diff viewer (outline/49 R1 to R5). Nothing is compared.
+     */
+    private fun attachUnified(viewer: UnifiedDiffViewer, context: DiffContext, request: DiffRequest) {
+        if (twoSidedLanguage(context, request) == null) return
+        val outlineOn = context.getUserData(OutlineVisibility.VISIBLE) ?: SmartDiffSettings.getInstance().showOutline
+        if (!outlineOn) return
+        val panel = viewer.component as? DiffPanelBase ?: return
+        if ((panel.layout as? BorderLayout)?.getLayoutComponent(BorderLayout.EAST) != null) return
+        panel.add(UnifiedViewerNotice(ViewerSwitch.of(context)), BorderLayout.EAST)
+    }
+
+    private fun attachTwoSided(viewer: TwosideTextDiffViewer, context: DiffContext, request: DiffRequest) {
+        val languageId = twoSidedLanguage(context, request) ?: return
+        val contents = (request as ContentDiffRequest).contents
+        val old = contents[0] as DocumentContent
+        val new = contents[1] as DocumentContent
+        val project = context.project ?: ProjectManager.getInstance().defaultProject
 
         val splitter = insertOutlineSplitter(viewer.component, "smartdiff.outline.proportion") ?: return
 
@@ -151,7 +181,7 @@ private fun takeReveal(request: DiffRequest, project: Project, file: VirtualFile
         ?: pendingReveal(project, file, fileName)
 
 /** The change a request built from a change shows, for its change set (relationships/09 R3, R4); null for any other. */
-private fun DiffRequest.change(): Change? = CrossFileMoveService.changeKey()?.let(::getUserData)
+internal fun DiffRequest.change(): Change? = CrossFileMoveService.changeKey()?.let(::getUserData)
 
 /**
  * The outline path a review tree left for the diff of [file], or of a file named [fileName] when the diff's content has
