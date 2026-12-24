@@ -12,7 +12,7 @@ Status: implemented, 2026-12-23; R6 implemented 2026-12-24
 
 ### Which diffs are tagged (R6)
 
-`FilteringDiffViewer.createTitles` passes `SideTitles.leftIsEarlier(change, place)` to `SideTitles.tag`. The change is the request's `ChangeDiffRequestProducer.CHANGE_KEY`, which every diff built from a version control change carries, pull request diffs included; the place is the context's `DiffUserDataKeys.PLACE`. The left side is the earlier version when there is a change, unless the place is missing or `Default` and the change's right side is a `CurrentContentRevision`: that is how Compare with Branch, Compare with Revision and the other comparisons with the working copy outside the version control tool windows open. Without a change, as in Compare Files, there are no tags.
+`FilteringDiffViewer.createTitles` passes `SideTitles.leftIsEarlier(change, place)` to `SideTitles.tag`. The change is the request's `ChangeDiffRequestProducer.CHANGE_KEY`, which every diff built from a version control change carries, pull request diffs included; the place is the context's `DiffUserDataKeys.PLACE`. The left side is the earlier version when there is a change, unless the place is missing or `Default` and the change's right side is a `CurrentContentRevision`, which is recognised by its class name because 2026.3 moved the class to a module the plugin does not link against: that is how Compare with Branch, Compare with Revision and the other comparisons with the working copy outside the version control tool windows open. Without a change, as in Compare Files, there are no tags.
 
 ### The setting (R1, R4)
 

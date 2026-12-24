@@ -37,7 +37,8 @@ internal class UnifiedViewerNotice(private val switch: ViewerSwitch.Switch?) : J
             content.add(JBLabel("<html>$PICK</html>").apply { foreground = UIUtil.getContextHelpForeground() }, BorderLayout.CENTER)
             null
         }
-        accessibleContext.accessibleName = if (switch != null) TEXT else "$TEXT $PICK"
+        // The getter creates the context; the inherited field of the same name is still null here.
+        getAccessibleContext().accessibleName = if (switch != null) TEXT else "$TEXT $PICK"
         add(content, BorderLayout.NORTH)
     }
 

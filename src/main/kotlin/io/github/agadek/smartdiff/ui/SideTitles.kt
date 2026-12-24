@@ -1,7 +1,7 @@
 package io.github.agadek.smartdiff.ui
 
 import com.intellij.openapi.vcs.changes.Change
-import com.intellij.openapi.vcs.changes.CurrentContentRevision
+import com.intellij.openapi.vcs.changes.ContentRevision
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.components.BorderLayoutPanel
@@ -33,8 +33,17 @@ internal object SideTitles {
     fun leftIsEarlier(change: Change?, place: String?): Boolean {
         if (change == null) return false
         val noPlace = place.isNullOrBlank() || place == ViewerSwitch.DEFAULT_PLACE
-        return !(noPlace && change.afterRevision is CurrentContentRevision)
+        return !(noPlace && isWorkingCopy(change.afterRevision))
     }
+
+    /**
+     * Whether [revision] is the working copy's text. Its class is found by name: 2026.3 keeps it in a module this
+     * plugin's class loader does not see, so a reference to it would not link there.
+     */
+    private fun isWorkingCopy(revision: ContentRevision?): Boolean =
+        generateSequence<Class<*>>(revision?.javaClass) { it.superclass }.any { it.name == WORKING_COPY_REVISION }
+
+    private const val WORKING_COPY_REVISION = "com.intellij.openapi.vcs.changes.CurrentContentRevision"
 
     private fun tagged(text: String, title: JComponent): JComponent {
         val tag = JBLabel(text).apply {
