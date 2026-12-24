@@ -59,10 +59,13 @@ internal class ExampleLine(
             "  ".repeat(indent) + text,
             icon?.let { "icon" },
             gutterIcon?.let { "gutter $it" },
-            background?.let { "highlighted" },
+            background?.let { "highlighted ${hex(it)}" },
             toolbar.takeIf { it.isNotEmpty() }?.let { "toolbar ${it.size}" + if (toolbarAfter) " after" else "" },
-            fragments.filter { it.attributes.bgColor != null }.takeIf { it.isNotEmpty() }?.joinToString { "[${it.text}]" },
+            fragments.filter { it.attributes.bgColor != null }.takeIf { it.isNotEmpty() }?.joinToString { "[${it.text} ${hex(it.attributes.bgColor)}]" },
         ).filterNotNull().joinToString(" | ")
+
+    /** A color in the signature, so pictures that differ only in their colors differ (settings/03 R3, outline/41). */
+    private fun hex(color: Color?): String = color?.let { "#%08x".format(it.rgb) } ?: "none"
 }
 
 /** A picture of a view: rows of a tree, or lines of an [editor] with their gutter. */
@@ -87,6 +90,7 @@ internal object SettingExamples {
         "Detect code moved inside declarations",
         "Mark moved code in the editors",
         "Highlight changed tokens in the SMART Diff viewer",
+        "Color changes by kind",
         "Compact outline header",
         "Quieter outline rows",
         "Review navigation in the outline",
@@ -137,6 +141,7 @@ internal object SettingExamples {
             editor(code(40, "fun cancel() {", gutter = AllIcons.Actions.MoveTo2), code(41, "    state = CANCELLED")),
         )
         "Highlight changed tokens in the SMART Diff viewer" -> highlightTokens()
+        "Color changes by kind" -> colorsByKind()
         "Compact outline header" -> example(
             tree(
                 ExampleLine(emptyList(), toolbar = listOf(AllIcons.General.Filter, AllIcons.Actions.ShowAsTree, AllIcons.Actions.More)),
@@ -297,6 +302,36 @@ internal object SettingExamples {
             ),
         )
     }
+
+    /**
+     * The color page's preview (outline/41 R15) with each change in its kind's color and the changed words at the current
+     * word highlight contrast, against the same lines in the diff's own colors (outline/41 R1, R2, R9, R10).
+     */
+    private fun colorsByKind(): SettingExample {
+        val contrast = SmartDiffSettings.getInstance().wordHighlightContrast
+        fun kindLine(number: Int, kind: ChangeKind, text: String, word: String = ""): ExampleLine {
+            val type = KindDiffType.of(kind, contrast)
+            val fragments = listOf(plain(text)) + if (word.isEmpty()) emptyList() else listOf(fill(word, type.wordColor(null)), plain("; }"))
+            return ExampleLine(fragments, number = number, background = type.lineColor(null))
+        }
+        fun diffLine(number: Int, kind: ChangeKind, text: String, word: String = ""): ExampleLine {
+            val base = KindDiffType.base(kind)
+            if (word.isEmpty()) return ExampleLine(listOf(plain(text)), number = number, background = base.getColor(null))
+            return ExampleLine(listOf(plain(text), fill(word, base.getColor(null)), plain("; }")), number = number, background = base.getIgnoredColor(null))
+        }
+        fun lines(line: (Int, ChangeKind, String, String) -> ExampleLine) = editor(
+            line(2, ChangeKind.CHANGED, "    int total() { return items.sum()", " + shipping"),
+            line(3, ChangeKind.ADDED, "    boolean isEmpty() { return items.isEmpty(); }", ""),
+            line(4, ChangeKind.REMOVED, "    void clear() { items = List.of(); }", ""),
+            line(5, ChangeKind.MOVED, "    String name() { return name; }  // moved", ""),
+            line(6, ChangeKind.COMMENT_ONLY, "    /** The items, in the order they were added. */", ""),
+            line(7, ChangeKind.FORMATTING_ONLY, "    void  reset( ) { }  // formatting-only", ""),
+        )
+        return example(lines(::kindLine), lines(::diffLine))
+    }
+
+    private fun fill(text: String, color: Color) =
+        RowLabel(text, SimpleTextAttributes(color, null, null, SimpleTextAttributes.STYLE_PLAIN or SimpleTextAttributes.STYLE_OPAQUE))
 
     private fun example(on: ExampleView, off: ExampleView) = SettingExample(on, off)
     private fun tree(vararg lines: ExampleLine) = ExampleView(editor = false, lines.toList())

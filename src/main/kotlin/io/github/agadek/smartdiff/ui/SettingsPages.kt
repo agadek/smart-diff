@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.ide.DataManager
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.observable.properties.AtomicBooleanProperty
 import com.intellij.openapi.options.BoundConfigurable
@@ -15,6 +16,7 @@ import com.intellij.ui.dsl.builder.RightGap
 import com.intellij.ui.dsl.builder.Row
 import com.intellij.ui.dsl.builder.bind
 import com.intellij.ui.dsl.builder.bindIntText
+import com.intellij.ui.dsl.builder.bindIntValue
 import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.panel
@@ -28,6 +30,7 @@ import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
+import java.awt.Component
 import javax.swing.JList
 
 /**
@@ -256,11 +259,27 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::foldQuietDeclarations)
                 .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's filter menu switches it per window.")
         }
-        // settings/01 R50, outline/36 R1.
+        // settings/01 R54, outline/41 R1.
+        lateinit var byKind: Cell<JBCheckBox>
         row {
-            toggle("Show quiet changes in grey")
-                .bindSelected(settings::quietChangesInCode)
-                .comment("In the SMART Diff viewer, a declaration that was only moved, reformatted, renamed or changed in comments is drawn in grey instead of the diff colours.")
+            byKind = toggle(COLOR_BY_KIND)
+                .bindSelected(settings::colorChangesByKind)
+                .comment("In the SMART Diff viewer, each change is drawn in the color of its kind: changed, added and removed strong, moved, renamed, rewritten, comment and formatting changes faint.")
+        }
+        indent {
+            // settings/01 R55, outline/41 R2.
+            row(CONTRAST) {
+                spinner(0..WordColor.MAX_CONTRAST)
+                    .bindIntValue(settings::wordHighlightContrast)
+                    .gap(RightGap.SMALL)
+                label("lightness points")
+            }.rowComment(CONTRAST_HELP).enabledIf(byKind.selected)
+            // settings/01 R56, outline/41 R3.
+            row {
+                link(CHANGE_COLORS) { event ->
+                    KindColors.opener(DataManager.getInstance().getDataContext(event.source as? Component))
+                }
+            }.enabledIf(byKind.selected)
         }
         // settings/01 R51, outline/37 R1.
         row {
@@ -310,6 +329,10 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
 
     companion object {
         const val TITLE = "In the Code"
+        const val COLOR_BY_KIND = "Color changes by kind"
+        const val CONTRAST = "Word highlight contrast:"
+        const val CHANGE_COLORS = "Change colors…"
+        const val CONTRAST_HELP = "How much lighter (dark theme) or darker (light theme) a changed word is than its line. Higher is easier to spot; above 10, text on highlights can get hard to read in dark themes."
     }
 }
 

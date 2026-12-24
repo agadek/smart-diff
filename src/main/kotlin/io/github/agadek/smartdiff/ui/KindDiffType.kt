@@ -1,0 +1,152 @@
+package io.github.agadek.smartdiff.ui
+
+import com.intellij.diff.fragments.DiffFragment
+import com.intellij.diff.fragments.LineFragment
+import com.intellij.diff.tools.simple.SimpleDiffChange
+import com.intellij.diff.util.DiffDrawUtil
+import com.intellij.diff.util.DiffGutterOperation
+import com.intellij.diff.util.DiffGutterRenderer
+import com.intellij.diff.util.DiffUtil
+import com.intellij.diff.util.Side
+import com.intellij.diff.util.TextDiffType
+import com.intellij.openapi.diff.DiffBundle
+import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.colors.EditorColorsManager
+import com.intellij.openapi.keymap.KeymapManager
+import com.intellij.openapi.keymap.KeymapUtil
+import com.intellij.openapi.util.text.StringUtil
+import java.awt.Color
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * The diff type of a change kind (outline/41 R9 to R13): its line color fills the lines, plain or ignored, and the divider;
+ * its word color at [contrast] marks the scrollbar. With [word], the fill is the word color, for word highlights (R10).
+ */
+class KindDiffType private constructor(val kind: ChangeKind, val word: Boolean, val contrast: Int) : TextDiffType {
+
+    override fun getName(): String = KindColors.key(kind).externalName
+
+    override fun getColor(editor: Editor?): Color = if (word) wordColor(editor) else lineColor(editor)
+
+    override fun getIgnoredColor(editor: Editor?): Color = getColor(editor)
+
+    override fun getMarkerColor(editor: Editor?): Color = wordColor(editor)
+
+    override fun toString(): String = "${kind.label}${if (word) " word" else ""}"
+
+    /** The kind's line color in [editor]'s scheme, or the diff's own color when the scheme has none (R9, R17). */
+    fun lineColor(editor: Editor?): Color {
+        val scheme = editor?.colorsScheme ?: EditorColorsManager.getInstance().globalScheme
+        return KindColors.line(kind, scheme) ?: base(kind).getColor(editor)
+    }
+
+    /** The kind's word color on [editor]'s background (R10). */
+    fun wordColor(editor: Editor?): Color {
+        val scheme = editor?.colorsScheme ?: EditorColorsManager.getInstance().globalScheme
+        return WordColor.of(lineColor(editor), scheme.defaultBackground, contrast)
+    }
+
+    companion object {
+        private data class Key(val kind: ChangeKind, val word: Boolean, val contrast: Int)
+
+        private val types = ConcurrentHashMap<Key, KindDiffType>()
+
+        /** One instance per kind, use and contrast. */
+        fun of(kind: ChangeKind, contrast: Int, word: Boolean = false): KindDiffType =
+            types.computeIfAbsent(Key(kind, word, contrast.coerceIn(0, WordColor.MAX_CONTRAST))) { KindDiffType(it.kind, it.word, it.contrast) }
+
+        /** The diff's own type whose colors a kind falls back to. */
+        fun base(kind: ChangeKind): TextDiffType = when (kind) {
+            ChangeKind.ADDED -> TextDiffType.INSERTED
+            ChangeKind.REMOVED -> TextDiffType.DELETED
+            else -> TextDiffType.MODIFIED
+        }
+    }
+}
+
+/**
+ * A change of the SMART Diff viewer drawn in the colors of its [kind] (outline/41 R9 to R11). The platform gets [fragment]
+ * with an empty list of inner fragments, so it draws the lines in their ignored style and no word highlights of its
+ * own; [words] are the word highlights the change's [KindDiffChangeUi] draws instead.
+ */
+class KindDiffChange(
+    index: Int,
+    fragment: LineFragment,
+    isExcluded: Boolean,
+    isSkipped: Boolean,
+    val kind: ChangeKind,
+    val contrast: Int,
+    val words: List<DiffFragment>?,
+) : SimpleDiffChange(index, fragment, isExcluded, isSkipped) {
+
+    override val diffType: TextDiffType
+        get() = KindDiffType.of(kind, contrast)
+}
+
+/**
+ * Draws a [KindDiffChange]: the platform's line highlighters in the kind's type, then the words in its word color, none
+ * for formatting-only (R10, R11). Its own accept operations keep Ctrl+click append on a change with lines on both sides,
+ * which the platform offers only to its own modified type (R22).
+ */
+internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private val change: KindDiffChange) :
+    ArrowsChangeUi(viewer, change) {
+
+    override fun installHighlighter(previousChange: SimpleDiffChange?) {
+        super.installHighlighter(previousChange)
+        if (change.isSkipped || change.kind == ChangeKind.FORMATTING_ONLY) return
+        val type = KindDiffType.of(change.kind, change.contrast, word = true)
+        for (word in change.words.orEmpty()) {
+            for (side in Side.entries) {
+                val start = side.getStartOffset(change.fragment) + side.getStartOffset(word)
+                val end = side.getStartOffset(change.fragment) + side.getEndOffset(word)
+                if (start >= end) continue
+                myHighlighters.addAll(DiffDrawUtil.createInlineHighlighter(viewer.getEditor(side), start, end, type))
+            }
+        }
+    }
+
+    /** The accept operations, shown only where the pointer or the caret is, as every change's (outline/44 R2). */
+    override fun installArrows() {
+        if (change.isSkipped) return
+        myOperations.add(acceptOperation(Side.LEFT))
+        myOperations.add(acceptOperation(Side.RIGHT))
+    }
+
+    private fun acceptOperation(side: Side): DiffGutterOperation =
+        createOperation(side) { ctrlPressed, _, _ -> acceptRenderer(side, ctrlPressed) }
+
+    /**
+     * The renderer of the operation that takes [side] into the other editor: append on Ctrl+click when the change has
+     * lines on both sides, apply otherwise, and none while the other editor is read-only (outline/41 R22).
+     */
+    internal fun acceptRenderer(side: Side, ctrlPressed: Boolean): AcceptRenderer? {
+        if (!viewer.editable(side.other())) return null
+        val appendable = change.getStartLine(Side.LEFT) != change.getEndLine(Side.LEFT) &&
+            change.getStartLine(Side.RIGHT) != change.getEndLine(Side.RIGHT)
+        return if (ctrlPressed && appendable) appendRenderer(side) else applyRenderer(side)
+    }
+
+    private fun applyRenderer(side: Side): AcceptRenderer {
+        val text = DiffBundle.message(
+            if (side == Side.LEFT && viewer.forLocalChanges()) "action.presentation.diff.revert.text" else "action.presentation.diff.accept.text",
+        )
+        val shortcuts = KeymapManager.getInstance().activeKeymap.getShortcuts(side.select("Diff.ApplyLeftSide", "Diff.ApplyRightSide"))
+        val tooltip = DiffUtil.createTooltipText(text, StringUtil.nullize(KeymapUtil.getShortcutsText(shortcuts)))
+        return AcceptRenderer(side, tooltip, DiffUtil.getArrowIcon(side)) { viewer.replaceChange(change, side) }
+    }
+
+    private fun appendRenderer(side: Side): AcceptRenderer =
+        AcceptRenderer(side, DiffBundle.message("action.presentation.diff.append.text"), DiffUtil.getArrowDownIcon(side)) {
+            viewer.appendChange(change, side)
+        }
+
+    /** An accept operation's gutter icon; a click runs [perform] as one undoable command in the other editor. */
+    internal inner class AcceptRenderer(private val side: Side, tooltip: String, icon: javax.swing.Icon, private val perform: Runnable) :
+        DiffGutterRenderer(icon, tooltip) {
+        public override fun handleMouseClick() {
+            if (!change.isValid) return
+            val document = viewer.getEditor(side.other()).document
+            DiffUtil.executeWriteCommand(document, viewer.project, DiffBundle.message("message.replace.change.command"), perform)
+        }
+    }
+}

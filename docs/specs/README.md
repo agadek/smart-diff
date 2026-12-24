@@ -140,7 +140,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [37 Reviewed code fades in the editors](outline/37-reviewed-code-fades.md) | implemented, 2026-12-23 |
 | [38 Minimized outline in narrow windows](outline/38-minimised-outline-in-narrow-windows.md) | implemented, 2026-12-23 |
 | [39 Changed since review](outline/39-changed-since-review.md) | implemented, 2026-12-23 |
-| [41 Colors by kind of change](outline/41-colors-by-kind-of-change.md) | proposed, 2026-12-23 |
+| [41 Colors by kind of change](outline/41-colors-by-kind-of-change.md) | implemented, 2026-12-23 |
 | [42 Follow moved code](outline/42-follow-moved-code.md) | implemented, 2026-12-23 |
 | [43 Code labels as chips](outline/43-code-label-chips.md) | implemented, 2026-12-23 |
 | [44 A calmer divider](outline/44-calmer-divider.md) | implemented, 2026-12-23 |

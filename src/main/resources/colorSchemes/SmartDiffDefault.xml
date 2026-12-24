@@ -1,0 +1,42 @@
+<list>
+  <option name="SMARTDIFF_KIND_ADDED">
+    <value>
+      <option name="BACKGROUND" value="c3daad"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_KIND_REMOVED">
+    <value>
+      <option name="BACKGROUND" value="ffc1b7"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_KIND_CHANGED">
+    <value>
+      <option name="BACKGROUND" value="b7d2ff"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_KIND_MOVED">
+    <value>
+      <option name="BACKGROUND" value="ffe0ff"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_KIND_COMMENT_ONLY">
+    <value>
+      <option name="BACKGROUND" value="e4eab0"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_KIND_REWRITE_ONLY">
+    <value>
+      <option name="BACKGROUND" value="c2e1ed"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_KIND_FORMATTING_ONLY">
+    <value>
+      <option name="BACKGROUND" value="f0f0f0"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_KIND_USAGES_RENAMED">
+    <value>
+      <option name="BACKGROUND" value="f2dfd3"/>
+    </value>
+  </option>
+</list>
