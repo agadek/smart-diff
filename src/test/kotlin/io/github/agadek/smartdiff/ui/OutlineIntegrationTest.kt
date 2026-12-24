@@ -56,6 +56,7 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.SimpleColoredComponent
+import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
@@ -888,6 +889,95 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             settings.outlineMinimised = false
             if (saved == null) properties.unsetValue(key) else properties.setValue(key, saved)
         }
+    }
+
+    fun `test outline 38 R2 R3 R5 R8 a narrow diff starts with the outline minimised`() {
+        // outline/38-minimised-outline-in-narrow-windows R2, R3, R5, R8
+        try {
+            val wide = open(history(JAVA_OLD, JAVA_NEW, "Wide.java")).awaitResult()
+            wide.diffShown(JBUI.scale(1800))
+            assertFalse("a wide diff keeps the panel", wide.isMinimised)
+
+            val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            outline.diffShown(JBUI.scale(1200))
+            assertTrue("a narrow diff minimises the outline", outline.isMinimised)
+            assertTrue(UIUtil.isAncestor(outline.viewer.component, outline.strip))
+            assertFalse("the remembered state stays as it was", settings.outlineMinimised)
+            outline.diffShown(JBUI.scale(1200))
+            assertTrue("a second call changes nothing", outline.isMinimised)
+
+            settings.minimiseOutlineWhenNarrow = false
+            val off = open(history(JAVA_OLD, JAVA_NEW, "Off.java")).awaitResult()
+            off.diffShown(JBUI.scale(1200))
+            assertFalse("the setting off keeps the panel", off.isMinimised)
+            settings.minimiseOutlineWhenNarrow = true
+
+            val hidden = open(history(JAVA_OLD, JAVA_NEW, "Hidden.java")).awaitResult()
+            hidden.setOutlineVisible(false)
+            hidden.diffShown(JBUI.scale(1200))
+            assertFalse("a hidden outline stays hidden", hidden.isOutlineVisible)
+            assertFalse(hidden.isMinimised)
+        } finally {
+            settings.outlineMinimised = false
+            settings.minimiseOutlineWhenNarrow = true
+        }
+    }
+
+    fun `test outline 38 R4 restoring keeps the outline open in the window`() {
+        // outline/38-minimised-outline-in-narrow-windows R4
+        try {
+            val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+            val outline = shown.awaitResult()
+            outline.diffShown(JBUI.scale(1200))
+            outline.strip.restoreButton.doClick()
+            assertFalse("the strip restores the panel", outline.isMinimised)
+
+            val next = shown.show(history(KOTLIN_OLD, KOTLIN_NEW, "Greeter.kt"))
+            next.awaitResult()
+            next.outline.diffShown(JBUI.scale(1200))
+            assertFalse("the next file of the window keeps the panel", next.outline.isMinimised)
+
+            val another = open(history(JAVA_OLD, JAVA_NEW, "Other.java")).awaitResult()
+            another.diffShown(JBUI.scale(1200))
+            assertTrue("a new window minimises again", another.isMinimised)
+        } finally {
+            settings.outlineMinimised = false
+        }
+    }
+
+    fun `test outline 38 R6 R7 the strip shows the changes left to review`() {
+        // outline/38-minimised-outline-in-narrow-windows R6, R7
+        try {
+            val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            outline.diffShown(JBUI.scale(1200))
+            assertEquals("two changes are left", 2, outline.strip.count)
+            assertEquals("2", outline.strip.restoreButton.text)
+            val before = (outline.state as OutlineState.Shown).result
+
+            val mark = outline.panel.markReviewedAction
+            select(outline, "method hello()  changed")
+            mark.actionPerformed(TestActionEvent.createTestEvent(mark))
+            assertEquals("one less after a mark", 1, outline.strip.count)
+            select(outline, "method bye()  added")
+            mark.actionPerformed(TestActionEvent.createTestEvent(mark))
+            assertNull("no number once all are reviewed", outline.strip.count)
+            assertTrue(outline.strip.restoreButton.text.isNullOrEmpty())
+            assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
+        } finally {
+            settings.outlineMinimised = false
+        }
+    }
+
+    fun `test outline 38 R6 the strip caps its number`() {
+        // outline/38-minimised-outline-in-narrow-windows R6
+        val strip = OutlineStrip {}
+        strip.show("1 changed", 120)
+        assertEquals("99+", strip.restoreButton.text)
+        strip.show("1 changed", 7)
+        assertEquals("7", strip.restoreButton.text)
+        strip.show(null)
+        assertTrue(strip.restoreButton.text.isNullOrEmpty())
+        assertEquals("the tooltip is as before", "Structural outline, minimized", strip.toolTipText)
     }
 
     fun `test outline 09 R1 the outline panel stops at its minimum width`() {
@@ -3748,6 +3838,161 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                 it.document === shown.viewer.editor2.document && it.startOffset == MOVED_MARKER_NEW.indexOf("int moved()")
             },
         )
+    }
+
+    fun `test outline 42 R2 the caret entering moved code scrolls the other editor to its other end`() {
+        // outline/42-follow-moved-code R2, R3
+        maskEngines(MovedEngine())
+        val shown = open(movedHistory())
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+
+        shown.viewer.editor1.caretModel.moveToOffset(MOVED_METHOD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+
+        assertEquals("moved", outline.panel.selectedItem()?.title)
+        assertEquals(
+            "the new side's end sits where the old side's does, one line further down",
+            shown.viewer.editor2.lineHeight,
+            outline.navigator.followedTop,
+        )
+        assertEquals("both ends are framed", 2, outline.navigator.shown.count { it.customRenderer != null })
+    }
+
+    fun `test outline 42 R2 the caret on the new end follows back to the old one`() {
+        // outline/42-follow-moved-code R2
+        maskEngines(MovedEngine())
+        val shown = open(movedHistory())
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+
+        shown.viewer.editor2.caretModel.moveToOffset(MOVED_MARKER_NEW.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+
+        assertEquals("moved", outline.panel.selectedItem()?.title)
+        assertEquals(
+            "the old side's end sits where the new side's does, one line further up, which is the top",
+            0,
+            outline.navigator.followedTop,
+        )
+        assertEquals("the old editor is at its top", 0, shown.viewer.editor1.scrollingModel.visibleArea.y)
+    }
+
+    fun `test outline 42 R3 the followed ends stay aligned while the caret's editor scrolls`() {
+        // outline/42-follow-moved-code R2, R3, R6
+        val shown = open(history(MOVED_OLD, MOVED_NEW, "Moved.java"))
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+        val old = shown.viewer.editor1
+        val new = shown.viewer.editor2
+        show(old)
+        show(new)
+        val sync = requireNotNull(shown.viewer.syncScrollSupport) { "the native viewer has no synchronized scrolling" }
+        old.scrollingModel.disableAnimation()
+        try {
+            old.scrollingModel.scrollVertically(old.document.getLineNumber(MOVED_OLD.indexOf("int moved()")) * old.lineHeight - old.lineHeight * 2)
+        } finally {
+            old.scrollingModel.enableAnimation()
+        }
+        old.caretModel.moveToOffset(MOVED_OLD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+
+        val item = requireNotNull(outline.panel.selectedItem())
+        assertEquals("method moved()", item.title)
+        val oldFrame = scrollFrame(old, requireNotNull(item.oldRange))
+        val newFrame = scrollFrame(new, requireNotNull(item.newRange))
+        fun aligned() = assertEquals(
+            "the new end keeps the old end's place in view",
+            old.scrollingModel.visibleArea.y - oldFrame.start,
+            new.scrollingModel.visibleArea.y - newFrame.start,
+            1.0,
+        )
+        assertNotNull("R2: the new editor was scrolled", outline.navigator.followedTop)
+        aligned()
+        assertTrue("R3: the pair is held with Synchronize scrolling on", sync.isDuringSyncScroll)
+
+        val before = new.scrollingModel.visibleArea.y
+        old.scrollingModel.disableAnimation()
+        try {
+            old.scrollingModel.scrollVertically(old.scrollingModel.visibleArea.y + old.lineHeight)
+        } finally {
+            old.scrollingModel.enableAnimation()
+        }
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("R3: the new editor follows the scroll", before + old.lineHeight, new.scrollingModel.visibleArea.y)
+        aligned()
+
+        outline.panel.tree.clearSelection()
+        assertNull("R6: clearing the selection ends the follow", outline.navigator.followedTop)
+        assertFalse("R6: and releases the pair", sync.isDuringSyncScroll)
+    }
+
+    fun `test outline 42 R4 a changed declaration that did not move does not scroll the other editor`() {
+        // outline/42-follow-moved-code R4
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+
+        shown.viewer.editor2.caretModel.moveToOffset(JAVA_NEW.indexOf("String hello()") + 2)
+        outline.fireCaretFollow()
+
+        assertEquals("method hello()  changed", outline.panel.selectedItem()?.label)
+        assertNull(outline.navigator.followedTop)
+    }
+
+    fun `test outline 42 R5 with the setting off moved code is only selected`() {
+        // outline/42-follow-moved-code R5; settings/01 R57
+        settings.followMovedCode = false
+        maskEngines(MovedEngine())
+        val shown = open(movedHistory())
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+
+        shown.viewer.editor1.caretModel.moveToOffset(MOVED_METHOD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+
+        assertEquals("moved", outline.panel.selectedItem()?.title)
+        assertNull(outline.navigator.followedTop)
+    }
+
+    fun `test outline 42 R6 selecting another row ends the follow`() {
+        // outline/42-follow-moved-code R6
+        val shown = open(history(MOVED_OLD, MOVED_NEW, "Moved.java"))
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+        shown.viewer.editor1.caretModel.moveToOffset(MOVED_OLD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+        val followed = requireNotNull(outline.panel.selectedItem())
+        assertEquals("method moved()", followed.title)
+        assertNotNull(outline.navigator.followedTop)
+
+        val other = selectItem(outline) { it !== followed && !it.isGroup }
+
+        assertSame("another row is selected", other, outline.panel.selectedItem())
+        assertNull("its selection ends the follow", outline.navigator.followedTop)
+    }
+
+    fun `test outline 42 R6 clearing the selection ends the follow`() {
+        // outline/42-follow-moved-code R6
+        maskEngines(MovedEngine())
+        val shown = open(movedHistory())
+        val outline = shown.awaitResult()
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+        shown.viewer.editor1.caretModel.moveToOffset(MOVED_METHOD.indexOf("int moved()") + 1)
+        outline.fireCaretFollow()
+        assertNotNull(outline.navigator.followedTop)
+
+        outline.panel.tree.clearSelection()
+
+        assertNull(outline.navigator.followedTop)
     }
 
     fun `test relationships 08 R18 clicking a code move marker selects its row`() {

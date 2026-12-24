@@ -35,6 +35,27 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 38 R1 the narrow window checkbox is first on the Outline page and on by default`() {
+        // outline/38-minimised-outline-in-narrow-windows R1; settings/01-settings-page R52
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Minimize the outline in narrow diff windows")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Minimize the outline in narrow diff windows") + 1, boxes.indexOf("Compact outline header"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.minimiseOutlineWhenNarrow)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 37 R1 the fade checkbox follows the grey checkbox and is on by default`() {
         // outline/37-reviewed-code-fades R1; settings/01-settings-page R51
         val configurable = AllSettingsPages()
@@ -425,6 +446,26 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 42 R1 the follow checkbox is on by default and stores the setting`() {
+        // outline/42-follow-moved-code R1; settings/01-settings-page R57
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Follow moved code in the editors")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertTrue("it does not depend on the moved-code markers", box.isEnabled)
+            assertFalse(configurable.isModified)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.followMovedCode)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 41 R1 to R3 the kind checkbox, its contrast and the colors link`() {
         // outline/41-colors-by-kind-of-change R1, R2, R3; settings/01-settings-page R54, R55, R56
         val configurable = AllSettingsPages()
@@ -558,12 +599,12 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         val expected = listOf(
             listOf("Show structural outline automatically", "Show label legend and first-run hint"),
             listOf(
-                "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
+                "Minimize the outline in narrow diff windows", "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
                 "Show changes inside quiet declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(
                 "Show change labels in the code", "Fold quiet declarations in the code", "Color changes by kind", "Fade reviewed code in the editors", "Mark moved code in the editors",
-                "Group relationship markers in the editor gutter", "Highlight changed tokens in the SMART Diff viewer",
+                "Group relationship markers in the editor gutter", "Follow moved code in the editors", "Highlight changed tokens in the SMART Diff viewer",
             ),
             listOf(
                 "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed",

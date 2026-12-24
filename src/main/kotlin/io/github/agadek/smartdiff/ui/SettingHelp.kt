@@ -73,9 +73,17 @@ object SettingHelp {
             on = "Moved declarations are marked in the gutter and on the scrollbar of both editors while the outline shows the result.",
             off = "The editors show no moved-code or relationship markers in the gutter or on the scrollbar, as without this feature.",
         ),
+        "Follow moved code in the editors" to ToggleHelp(
+            on = "When the caret enters moved code, the other editor scrolls to its other end and both ends are framed, while the outline is open.",
+            off = "The caret entering moved code selects its outline row and frames both ends, and the other editor stays where it is.",
+        ),
         "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
             on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",
+        ),
+        "Minimize the outline in narrow diff windows" to ToggleHelp(
+            on = "A diff narrower than about 1600 pixels, such as one on a laptop screen, opens with the outline minimized to the strip at the right edge, which shows how many changes are left to review. Click the strip to open the outline; it then stays open in that window. Wide diffs open as before.",
+            off = "The outline opens docked or minimized as you last left it, whatever the window's width.",
         ),
         "Compact outline header" to ToggleHelp(
             on = "The outline's summary has its own line under the buttons, and Refresh, Settings, Minimize and Hide are in one \"More\" menu.",

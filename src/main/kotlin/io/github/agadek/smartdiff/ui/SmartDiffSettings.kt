@@ -28,6 +28,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Whether a visible outline starts minimised to its strip in a new diff window (outline/02 R14). */
         var outlineMinimised: Boolean = false
 
+        /** Whether a diff narrower than about 1600 pixels starts with the outline minimised (outline/38 R1, settings/01 R52). */
+        var minimiseOutlineWhenNarrow: Boolean = true
+
         /** Whether the Local Changes and Commit tree shows each file's structural summary. */
         var showChangesSummary: Boolean = true
 
@@ -122,6 +125,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
         var markMovedCode: Boolean = true
 
+        /** Scroll the other editor to a moved declaration's other end when the caret enters it (outline/42 R1, settings/01 R57). */
+        var followMovedCode: Boolean = true
+
         /** Show one gutter marker for all relationships of a declaration (outline/19 R1, settings/01 R33). */
         var groupRelationshipMarkers: Boolean = true
 
@@ -213,6 +219,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var outlineMinimised: Boolean
         get() = current.outlineMinimised
         set(value) = update { outlineMinimised = value }
+
+    /** Whether a narrow diff starts with the outline minimised (outline/38 R1). Read when a diff opens: no new comparison. */
+    var minimiseOutlineWhenNarrow: Boolean
+        get() = current.minimiseOutlineWhenNarrow
+        set(value) = update { minimiseOutlineWhenNarrow = value }
 
     var showChangesSummary: Boolean
         get() = current.showChangesSummary
@@ -340,6 +351,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var markMovedCode: Boolean
         get() = current.markMovedCode
         set(value) = update { markMovedCode = value }
+
+    /** Whether the caret entering moved code scrolls the other editor to its other end (outline/42 R1). Display-only. */
+    var followMovedCode: Boolean
+        get() = current.followMovedCode
+        set(value) = update { followMovedCode = value }
 
     /** Whether a declaration's relationships share one gutter marker (outline/19 R1). Display-only: no new comparison (R14). */
     var groupRelationshipMarkers: Boolean
@@ -536,6 +552,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         val next = SettingsState().also {
             it.showOutline = old.showOutline
             it.outlineMinimised = old.outlineMinimised
+            it.minimiseOutlineWhenNarrow = old.minimiseOutlineWhenNarrow
             it.showChangesSummary = old.showChangesSummary
             it.showChangesDeclarations = old.showChangesDeclarations
             it.followChangesTreeCaret = old.followChangesTreeCaret
@@ -566,6 +583,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.singleKeyReview = old.singleKeyReview
             it.showKeyHints = old.showKeyHints
             it.markMovedCode = old.markMovedCode
+            it.followMovedCode = old.followMovedCode
             it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.linkCrossFileMoves = old.linkCrossFileMoves
             it.showOldSignature = old.showOldSignature

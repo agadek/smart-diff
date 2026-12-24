@@ -77,6 +77,12 @@ internal fun Row.toggle(text: String, help: ToggleHelp = SettingHelp.of(text)): 
 /** Settings | Tools | SMART Diff | Outline (settings/04 R3). */
 class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
     override fun Panel.content() {
+        // settings/01 R52, outline/38 R1.
+        row {
+            toggle("Minimize the outline in narrow diff windows")
+                .bindSelected(settings::minimiseOutlineWhenNarrow)
+                .comment("A diff narrower than about 1600 pixels opens with the outline as a strip at the right edge, so the code has the width. Click the strip to open it.")
+        }
         row {
             toggle("Compact outline header")
                 .bindSelected(settings::compactOutlineHeader)
@@ -294,6 +300,12 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                     .bindSelected(settings::groupRelationshipMarkers)
                     .comment("One gutter icon shows how many relationships a declaration has and lists them, while \"Mark moved code in the editors\" is on.")
             }.enabledIf(markMovedCode.selected)
+        }
+        // settings/01 R57, outline/42 R1.
+        row {
+            toggle("Follow moved code in the editors")
+                .bindSelected(settings::followMovedCode)
+                .comment("When the caret enters moved code, the other editor scrolls to where it moved, and both ends are framed as when its outline row is selected.")
         }
         row {
             // settings/01 R23, declarations/10 R1
