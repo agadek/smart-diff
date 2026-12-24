@@ -113,7 +113,7 @@ class SettingsPresetsTest : BasePlatformTestCase() {
         try {
             val panel = page.createComponent()!!
             val texts = UIUtil.findComponentsOfType(panel, JLabel::class.java).mapNotNull { it.text }
-            assertTrue(texts.toString(), texts.any { it.contains(FilteringDiffViewer.NAME) && it.contains("viewer menu") })
+            assertTrue(texts.toString(), texts.any { it.contains(FilteringDiffTool.NAME) && it.contains("viewer menu") })
         } finally {
             page.disposeUIResources()
         }

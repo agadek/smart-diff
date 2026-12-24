@@ -164,7 +164,7 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
         const val PRESETS_HELP = "Sets the switches on every SMART Diff page at once, right away. Each switch can still be changed after. Filters, rules, engines and limits stay as they are."
         const val MAIN_GROUP = "Main"
         const val VIEWER_GROUP = "SMART Diff Viewer Only"
-        const val VIEWER_HINT = "These show only in the \"${FilteringDiffViewer.NAME}\". Pick it from the viewer menu at the top left of a diff."
+        const val VIEWER_HINT = "These show only in the \"${FilteringDiffTool.NAME}\". Pick it from the viewer menu at the top left of a diff."
         const val COLOR_BY_KIND = "Color changes by kind"
         const val CONTRAST = "Word highlight contrast:"
         const val CHANGE_COLORS = "Change colors…"
