@@ -77,6 +77,10 @@ object SettingHelp {
             on = "In the SMART Diff viewer, a change shows its apply and revert arrows only while the pointer or the caret is on it.",
             off = "The SMART Diff viewer shows the apply and revert arrows on every change, as the native diff does.",
         ),
+        "Follow moved code in the editors" to ToggleHelp(
+            on = "When the caret enters moved code, the other editor scrolls to its other end and both ends are framed, while the outline is open.",
+            off = "The caret entering moved code selects its outline row and frames both ends, and the other editor stays where it is.",
+        ),
         "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
             on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",
