@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui
 
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import com.intellij.diff.DiffContext
+import com.intellij.diff.fragments.DiffFragment
 import com.intellij.diff.DiffExtension
 import com.intellij.diff.DiffManager
 import com.intellij.diff.DiffManagerEx
@@ -181,8 +182,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             shown.awaitResult()
             awaitChanges(viewer) { it.size == 2 && !viewer.changedRuns.isEmpty }
             fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
-            awaitChanges(viewer) { change(5).fragment.innerFragments?.size == 1 }
-            assertNull("the inserted line keeps the native fragment, without inner fragments", change(3).fragment.innerFragments)
+            awaitChanges(viewer) { words(change(5))?.size == 1 }
+            assertNull("the inserted line keeps the native fragment, without inner fragments", words(change(3)))
         } finally {
             diffSettings.diffToolsOrder = savedOrder
         }
@@ -507,7 +508,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             assertEquals(listOf(0, 1), viewer.diffChanges.map { it.index })
             // R9, R10: the platform draws no words of its own; the kind's words come from the change.
             assertEquals(emptyList<Any>(), change(1).fragment.innerFragments)
-            assertTrue((change(1) as KindDiffChange).words.isNotEmpty())
+            assertFalse((change(1) as KindDiffChange).words.isNullOrEmpty())
 
             // R20: hiding formatting-only changes fades that change instead.
             outline.setHidden(ChangeType.FORMATTING_ONLY, true)
@@ -550,7 +551,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             val viewer = shown.viewer as FilteringDiffViewer
             val outline = shown.awaitResult()
             awaitChanges(viewer) { it.size == 2 && !viewer.changedRuns.isEmpty }
-            fun inner(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }.fragment.innerFragments
+            fun inner(line: Int) = words(viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line })
             // R12: the re-wrapped method keeps its line colour with no word highlights, once the viewer compared again.
             awaitChanges(viewer) { inner(3)?.isEmpty() == true }
             // R11: the edited method shows its run, `1` against `3`, on the line `    int a() { return 1; }`.
@@ -4065,6 +4066,10 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         )
         return outline.state as OutlineState.Shown
     }
+
+    /** The words a change highlights: a change colored by its kind keeps them apart from its fragment (outline/41 R10). */
+    private fun words(change: SimpleDiffChange): List<DiffFragment>? =
+        if (change is KindDiffChange) change.words else change.fragment.innerFragments
 
     private fun awaitChanges(viewer: FilteringDiffViewer, condition: (List<SimpleDiffChange>) -> Boolean) {
         PlatformTestUtil.waitWithEventsDispatching(

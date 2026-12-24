@@ -78,7 +78,7 @@ class KindDiffChange(
     isSkipped: Boolean,
     val kind: ChangeKind,
     val contrast: Int,
-    val words: List<DiffFragment>,
+    val words: List<DiffFragment>?,
 ) : SimpleDiffChange(index, fragment, isExcluded, isSkipped) {
 
     override val diffType: TextDiffType
@@ -97,7 +97,7 @@ internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private
         super.installHighlighter(previousChange)
         if (change.isSkipped || change.kind == ChangeKind.FORMATTING_ONLY) return
         val type = KindDiffType.of(change.kind, change.contrast, word = true)
-        for (word in change.words) {
+        for (word in change.words.orEmpty()) {
             for (side in Side.entries) {
                 val start = side.getStartOffset(change.fragment) + side.getStartOffset(word)
                 val end = side.getStartOffset(change.fragment) + side.getEndOffset(word)

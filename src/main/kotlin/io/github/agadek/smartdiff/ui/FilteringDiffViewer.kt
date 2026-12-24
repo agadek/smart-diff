@@ -146,7 +146,7 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
             val kind = if (skipped) null else kinds.kindOf(oldStart, oldEnd, newStart, newEnd)
             when {
                 kind != null -> KindDiffChange(
-                    change.index, withoutWords(fragment), change.isExcluded, skipped, kind, contrast, fragment.innerFragments.orEmpty(),
+                    change.index, withoutWords(fragment), change.isExcluded, skipped, kind, contrast, fragment.innerFragments,
                 )
                 fragment === change.fragment && skipped == change.isSkipped -> change
                 else -> SimpleDiffChange(change.index, fragment, change.isExcluded, skipped)
@@ -156,7 +156,8 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     }
 
     /** [fragment] with an empty, non-null list of inner fragments, so the platform draws no words of its own (R10). */
-    private fun withoutWords(fragment: LineFragment): LineFragment = LineFragmentImpl(fragment, emptyList())
+    private fun withoutWords(fragment: LineFragment): LineFragment =
+        if (fragment.innerFragments == null) fragment else LineFragmentImpl(fragment, emptyList())
 
     /**
      * Whether the viewer highlights words or characters; any other policy is left as the native viewer shows it

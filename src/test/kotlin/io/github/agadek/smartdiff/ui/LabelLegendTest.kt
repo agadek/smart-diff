@@ -80,6 +80,7 @@ class LabelLegendTest : BasePlatformTestCase() {
 
     fun `test outline 20 R6 opt-in labels are marked while their setting is off`() {
         // outline/20-label-legend R6
+        settings.colorChangesByKind = false
         fun optIn() = entries().filter { it.optIn }.map { it.key }
         assertEquals(listOf(Tag.COMMENT_ONLY, Tag.REWRITE_ONLY), optIn())
         settings.markCommentOnly = true
