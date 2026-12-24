@@ -16,6 +16,7 @@ import com.jetbrains.python.psi.PyAssignmentStatement
 import com.jetbrains.python.psi.PyAugAssignmentStatement
 import com.jetbrains.python.psi.PyClass
 import com.jetbrains.python.psi.PyDecoratable
+import com.jetbrains.python.psi.PyDocStringOwner
 import com.jetbrains.python.psi.PyExpression
 import com.jetbrains.python.psi.PyFile
 import com.jetbrains.python.psi.PyForStatement
@@ -50,6 +51,17 @@ import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
  * statements are part of the declaration that contains them or of the file region.
  */
 class PythonDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INDENTATION_SIGNIFICANT) {
+
+    // declarations/10 R26: the string types compared word by word, checked on the real lexer by WordComparedTypesTest.
+    override val wordComparedTypes: Set<String> get() = WORD_COMPARED_TYPES
+
+    // declarations/10 R28: the lexer gives a docstring the type of any triple-quoted string, so PSI names it by position.
+    override fun docstringStarts(file: PsiFile): Set<Int> {
+        val owners = listOf(file as? PyDocStringOwner) + PsiTreeUtil.collectElementsOfType(file, PyDocStringOwner::class.java)
+        return owners.flatMapTo(HashSet()) { owner ->
+            owner?.docStringExpression?.stringElements.orEmpty().map { it.textRange.startOffset }
+        }
+    }
 
     override val guardedFeature: GuardedFeature get() = GuardedFeature.PYTHON_PROVIDER
 
@@ -313,3 +325,5 @@ class PythonDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INDENT
 
     override fun isParseError(error: PsiErrorElement): Boolean = true
 }
+
+private val WORD_COMPARED_TYPES = setOf("Py:SINGLE_QUOTED_STRING", "Py:TRIPLE_QUOTED_STRING", "Py:DOCSTRING", "Py:FSTRING_TEXT")

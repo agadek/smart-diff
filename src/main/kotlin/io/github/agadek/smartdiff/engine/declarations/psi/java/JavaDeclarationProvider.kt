@@ -37,6 +37,9 @@ import io.github.agadek.smartdiff.engine.declarations.psi.Signatures
  */
 class JavaDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIFICANT) {
 
+    // declarations/10 R26: the string types compared word by word, checked on the real lexer by WordComparedTypesTest.
+    override val wordComparedTypes: Set<String> get() = WORD_COMPARED_TYPES
+
     override fun supports(languageId: String): Boolean = languageId == JavaLanguage.INSTANCE.id
 
     override val equivalenceRules: List<EquivalenceRuleImpl> get() = JavaEquivalenceRules.ALL
@@ -106,3 +109,5 @@ class JavaDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIF
         const val FILE_NAME = "SmartDiff.java"
     }
 }
+
+private val WORD_COMPARED_TYPES = setOf("STRING_LITERAL", "TEXT_BLOCK_LITERAL")

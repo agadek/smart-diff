@@ -1,3 +1,5 @@
 status: ANALYZED
 function clear  changed  1 run
   - "// Empties the cart."  + "// Empties the cart and resets the total."
+  highlighted: 
+    + "and resets the total"

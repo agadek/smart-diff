@@ -4,6 +4,7 @@
 
 ### Added
 
+- Code labels as chips: the labels at the end of declaration lines in the diff are small rounded chips, grey for quiet changes, blue for moves and purple for extracted or inlined code. They name other methods without their parameter lists, show the full text in a tooltip, and select their row in the outline when clicked.
 - Minimized outline in narrow windows: a diff window narrower than about 1600 pixels, such as one on a laptop screen, opens with the outline minimized to the strip at the right edge, so the code gets the width, and the strip shows how many changes are left to review. Click the strip to open the outline; it then stays open in that window. "Minimize the outline in narrow diff windows", on the "Outline" settings page, is on by default.
 - Follow moved code: when the caret enters a method or block that moved, the other editor scrolls to where it moved, and both ends are framed and stay aligned while you scroll, as when its outline row is selected. "Follow moved code in the editors", on the "In the Code" settings page, turns it off.
 - Reviewed code fades in the editors: a declaration marked reviewed in the outline is drawn in grey text in both editors of the diff, with a check mark in the gutter at its first line, so what is left to read stands out while scrolling the code. Unmarking it, or an edit that drops its mark, brings its colours back. "Fade reviewed code in the editors", on the "In the Code" settings page, is on by default.
@@ -18,6 +19,7 @@
 
 ### Changed
 
+- Changed text is highlighted word by word inside comments, strings, text blocks and docstrings: changing `// Empties the cart.` to `// Empties the cart and resets the total.` highlights only `and resets the total` instead of the whole comment, and a comment or docstring that was only re-wrapped keeps its line colour without word highlights. Highlights no longer start or end with a line break or the space before a word. The outline's labels, summary and code moves are unchanged.
 - Declaration rows in the Commit tool window no longer show a commit checkbox in IDE versions from 2025.3: ticking it never changed what was committed, so it suggested a partial commit that did not happen. The file row keeps its checkbox.
 - A rename whose usages in the file confirm it is labelled `renamed` instead of `rename candidate`, in the row, the summary line and the Git log's `Refactoring only` row, such as `method fullName → displayName()  renamed, 2 usages`. A rename without such usages keeps `rename candidate`, since the pairing may be wrong.
 - Reviewed changes start with a grey check mark instead of ending with a `reviewed` label, in the outline, the Changes tree and the review trees, so the labels say only what changed and the row stays short. Review progress reads `2/4 reviewed` instead of `2 of 4 reviewed`, in the summary line, the status line and the trees' file summaries.
