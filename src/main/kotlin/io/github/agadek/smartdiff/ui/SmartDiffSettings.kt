@@ -119,6 +119,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show only changes flagged for later (outline/26 R24). Off by default. */
         var onlyReviewLater: Boolean = false
 
+        /** Show only changes whose text changed since they were reviewed (outline/39 R5). Off by default. */
+        var onlyChangedSinceReview: Boolean = false
+
         /** Show the review buttons on the change row under the pointer (outline/26 R1, settings/01 R43). */
         var showReviewButtons: Boolean = true
 
@@ -354,6 +357,10 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var onlyReviewLater: Boolean
         get() = current.onlyReviewLater
         set(value) = update { onlyReviewLater = value }
+
+    var onlyChangedSinceReview: Boolean
+        get() = current.onlyChangedSinceReview
+        set(value) = update { onlyChangedSinceReview = value }
 
     /** Whether outline rows show the review buttons under the pointer; a display setting (outline/26 R1, R15). */
     var showReviewButtons: Boolean
@@ -613,6 +620,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.labelLegendHintShown = old.labelLegendHintShown
             it.hideReviewed = old.hideReviewed
             it.onlyReviewLater = old.onlyReviewLater
+            it.onlyChangedSinceReview = old.onlyChangedSinceReview
             it.showReviewButtons = old.showReviewButtons
             it.singleKeyReview = old.singleKeyReview
             it.showKeyHints = old.showKeyHints

@@ -144,6 +144,8 @@ class OutlineItem(
     val crossFileLinks: List<CrossFileLink> = emptyList(),
     /** Whether every markable node of this row and its children is flagged for later (outline/26 R18, R19). */
     var later: Boolean = false,
+    /** Whether this row's own change was reviewed and its text has changed since (outline/39 R3). */
+    var changedSinceReview: Boolean = false,
 ) {
     /** The first of [crossFileLinks], or null. */
     val crossFileMove: CrossFileLink? get() = crossFileLinks.firstOrNull()
@@ -192,30 +194,33 @@ class OutlineItem(
     /** The row's text, which is also its accessible name unless the row is drawn quieter (outline/17): the title, the labels, the note, the confidence and its mark. */
     val label: String get() {
         val labels = tags.map { it.text } + listOfNotNull(note, confidence?.name?.lowercase()) +
-            listOfNotNull(if (reviewed) "reviewed" else null, if (later) REVIEW_LATER_LABEL else null)
+            listOfNotNull(
+                if (reviewed) "reviewed" else null, if (later) REVIEW_LATER_LABEL else null,
+                if (changedSinceReview) CHANGED_SINCE_REVIEW_LABEL else null,
+            )
         return if (labels.isEmpty()) title else "$title  ${labels.joinToString(", ")}"
     }
 
     /** A copy of this row with new children, which keeps every other field. */
     internal fun withChildren(children: List<OutlineItem>): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, crossFileLinks, later)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, crossFileLinks, later, changedSinceReview)
 
     /** A copy with the notes and links of cross-file moves and extractions added and new children (relationships/09 R10, R11). */
     internal fun withCrossFileLinks(links: List<CrossFileLink>, children: List<OutlineItem>): OutlineItem =
         OutlineItem(
             kind, title, tags, oldRange, newRange, details, children, (listOfNotNull(note) + links.map { it.note }).joinToString(", "),
-            confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, links, later,
+            confidence, frames, colour, node, endpoints, reviewed, moved, evidence, relationship, links, later, changedSinceReview,
         )
 
     /** A copy without the move marker, for a container tree row shown under the refactorings view's Other changes. */
     internal fun withoutMoved(): OutlineItem =
-        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, evidence = evidence, relationship = relationship, crossFileLinks = crossFileLinks, later = later)
+        OutlineItem(kind, title, tags, oldRange, newRange, details, children, note, confidence, frames, colour, node, endpoints, reviewed, evidence = evidence, relationship = relationship, crossFileLinks = crossFileLinks, later = later, changedSinceReview = changedSinceReview)
 
     /** A copy of this row without its own labels or details, as a container of the rows that remain. */
     internal fun asContainer(children: List<OutlineItem>): OutlineItem =
         OutlineItem(
             kind, title, emptyList(), oldRange, newRange, emptyList(), children,
-            note = null, confidence = null, frames = emptyList(), node = node, endpoints = endpoints, reviewed = reviewed, later = later,
+            note = null, confidence = null, frames = emptyList(), node = node, endpoints = endpoints, reviewed = reviewed, later = later, changedSinceReview = changedSinceReview,
         )
 
     override fun toString(): String = label
@@ -370,8 +375,9 @@ object OutlineModel {
         later: Set<ChangeNode> = emptySet(),
         onlyLater: Boolean = false,
         unresolved: Set<ChangeNode>? = null,
+        changed: Set<ChangeNode> = emptySet(),
     ): List<SummaryPart> =
-        countedParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly, later, onlyLater, unresolved)
+        countedParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly, later, onlyLater, unresolved, changed)
             .ifEmpty { listOf(SummaryPart("No structural changes")) }
 
     /**
@@ -400,6 +406,7 @@ object OutlineModel {
         later: Set<ChangeNode> = emptySet(),
         onlyLater: Boolean = false,
         unresolved: Set<ChangeNode>? = null,
+        changed: Set<ChangeNode> = emptySet(),
     ): List<SummaryPart> {
         val usages = Usages(result, oldText, newText, whitespacePolicy)
         val counts = LinkedHashMap<String, Int>()
@@ -424,7 +431,8 @@ object OutlineModel {
         val reviewedSet = identitySetOf(reviewed)
         val reviewedCount = markable.count { it in reviewedSet }
         val laterSet = identitySetOf(later)
-        val reviewedPart = reviewParts(reviewedCount, markable.size, markable.count { it in laterSet })
+        val changedSet = identitySetOf(changed)
+        val reviewedPart = reviewParts(reviewedCount, markable.size, markable.count { it in laterSet }, markable.count { it in changedSet })
         val note = if (result.status == Status.ANALYZED || result.status == Status.PARTIAL) listOfNotNull(result.analysisNote) else emptyList()
         val uncolored = listOfNotNull(
             hiddenCount(result, hidden, markCommentOnly, reviewedSet, hideReviewed, rewriteOnly, laterSet, onlyLater, unresolved).takeIf { it > 0 }?.let { "$it hidden" },
@@ -434,12 +442,13 @@ object OutlineModel {
     }
 
     /**
-     * The `N/M reviewed` and `K for later` parts: each only while its count is above 0, `K for later` right after the
-     * reviewed part or in its place (outline/12 R6, outline/26 R20, R28, R29).
+     * The `N/M reviewed`, `K for later` and `C changed since review` parts: each only while its count is above 0, in this
+     * order, each in the place of those before it that are left out (outline/12 R6, outline/26 R20, R28, R29, outline/39 R4).
      */
-    fun reviewParts(reviewed: Int, markable: Int, later: Int): List<String> = listOfNotNull(
+    fun reviewParts(reviewed: Int, markable: Int, later: Int, changed: Int = 0): List<String> = listOfNotNull(
         if (reviewed > 0) "$reviewed/$markable reviewed" else null,
         if (later > 0) "$later for later" else null,
+        if (changed > 0) "$changed $CHANGED_SINCE_REVIEW_LABEL" else null,
     )
 
     /** How many changes [build] leaves out, or shows only as containers, because their types are [hidden]. */

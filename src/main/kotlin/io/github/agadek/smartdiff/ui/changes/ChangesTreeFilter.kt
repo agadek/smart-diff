@@ -71,6 +71,7 @@ object ChangesTreeFilter {
                 endpoints = item.endpoints,
                 reviewed = item.reviewed,
                 later = item.later,
+                changedSinceReview = item.changedSinceReview,
             )
         }
 

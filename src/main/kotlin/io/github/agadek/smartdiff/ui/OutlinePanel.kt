@@ -513,7 +513,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val filterActions = listOf(Separator(CHANGE_TYPES_SECTION)) + ChangeType.entries.map(::HideAction) +
             Separator(LABELS_SECTION) + MarkCommentOnlyAction() + MarkRewriteOnlyAction() +
             kindsAction +
-            Separator(REVIEW_STATE_SECTION) + HideReviewedAction() + OnlyReviewLaterAction() + OnlyUnresolvedCommentsAction() +
+            Separator(REVIEW_STATE_SECTION) + HideReviewedAction() + OnlyReviewLaterAction() + OnlyUnresolvedCommentsAction() + OnlyChangedSinceReviewAction() +
             Separator(IN_THIS_WINDOW_SECTION) + FoldQuietDeclarationsAction()
         val filter = object : DefaultActionGroup(FILTER, filterActions) {
             // outline/32 R4: a dot on the icon and a tooltip while anything hides rows.
@@ -878,7 +878,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val reviewed = controller.reviewed
         val count = reviewed.markable.count { it in reviewed.reviewed }
         // outline/26 R28: `K for later` right after the reviewed count, or in its place.
-        val progress = OutlineModel.reviewParts(count, reviewed.markable.size, reviewed.markable.count { it in reviewed.later })
+        val progress = OutlineModel.reviewParts(
+            count, reviewed.markable.size, reviewed.markable.count { it in reviewed.later }, reviewed.markable.count { it in reviewed.changed },
+        )
             .ifEmpty { null }?.joinToString(" · ")
         // outline/31 R9: the single keys in place of the actions' names and shortcuts while they are on.
         // outline/35 R2: no keys or shortcuts while the key hints are hidden.
@@ -1486,7 +1488,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             (it != ChangeType.COMMENT_ONLY || settings.markCommentOnly) && (it != ChangeType.REWRITE_ONLY || settings.markRewriteOnly)
         }
         val kinds = settings.outlineView == OutlineView.REFACTORINGS && settings.hiddenRelationshipKinds.isNotEmpty()
-        return types || kinds || settings.hideReviewed || settings.onlyReviewLater || controller.onlyUnresolvedComments
+        return types || kinds || settings.hideReviewed || settings.onlyReviewLater ||
+            settings.onlyChangedSinceReview || controller.onlyUnresolvedComments
     }
 
     /** One entry of the filter menu: checked while changes of [type] are hidden. */
@@ -1526,6 +1529,13 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     private inner class OnlyReviewLaterAction : DumbAwareToggleAction(ONLY_REVIEW_LATER) {
         override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().onlyReviewLater
         override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setOnlyReviewLater(state)
+        override fun getActionUpdateThread() = ActionUpdateThread.EDT
+    }
+
+    /** The filter menu's "Show Only Changed Since Review" checkbox, after "Show Only Unresolved Comments" (outline/39 R5). */
+    private inner class OnlyChangedSinceReviewAction : DumbAwareToggleAction(ONLY_CHANGED_SINCE_REVIEW) {
+        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().onlyChangedSinceReview
+        override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setOnlyChangedSinceReview(state)
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
@@ -1778,6 +1788,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** The filter menu checkbox for outline/12 R12. */
         const val HIDE_REVIEWED = "Hide Reviewed"
         const val ONLY_REVIEW_LATER = "Show Only Review Later"
+        const val ONLY_CHANGED_SINCE_REVIEW = "Show Only Changed Since Review"
 
         /** The filter menu checkbox and the empty outline's message for outline/29 R15, R18. */
         const val ONLY_UNRESOLVED_COMMENTS = "Show Only Unresolved Comments"
@@ -1843,6 +1854,9 @@ internal const val REVIEWED_MARK = "✓"
 /** The label of a row flagged for later (outline/26 R18). */
 internal const val REVIEW_LATER_LABEL = "review later"
 
+/** The label of a reviewed change whose text has changed since (outline/39 R3). */
+internal const val CHANGED_SINCE_REVIEW_LABEL = "changed since review"
+
 /**
  * One label after a row's title. A [separate] label is drawn after a grey comma, as the change labels are; any other
  * label carries its comma in its own attributes.
@@ -1854,12 +1868,14 @@ internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> =
     item.tags.map { RowLabel(it.text, tagAttributes(it), separate = true) } +
         listOfNotNull(ChangesInside.label(item)?.let { RowLabel(it, tagAttributes(Tag.CHANGED), separate = true) }) +
         greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) } +
-        listOfNotNull(if (item.later) RowLabel(REVIEW_LATER_LABEL, SimpleTextAttributes.REGULAR_ATTRIBUTES) else null)
+        listOfNotNull(if (item.later) RowLabel(REVIEW_LATER_LABEL, SimpleTextAttributes.REGULAR_ATTRIBUTES) else null) +
+        listOfNotNull(if (item.changedSinceReview) RowLabel(CHANGED_SINCE_REVIEW_LABEL, tagAttributes(Tag.CHANGED), separate = true) else null)
 
 /** The texts of [rowLabels]. */
 internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> =
     item.tags.map { it.text } + listOfNotNull(ChangesInside.label(item)) + greyLabels(item, quiet) +
-    listOfNotNull(if (item.later) REVIEW_LATER_LABEL else null)
+    listOfNotNull(if (item.later) REVIEW_LATER_LABEL else null) +
+    listOfNotNull(if (item.changedSinceReview) CHANGED_SINCE_REVIEW_LABEL else null)
 
 private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
     val confidence = item.confidence?.takeUnless { quiet && it == Confidence.HIGH }
