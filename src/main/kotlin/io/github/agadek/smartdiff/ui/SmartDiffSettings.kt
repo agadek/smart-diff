@@ -34,11 +34,17 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Whether the Local Changes and Commit tree shows each file's structural summary. */
         var showChangesSummary: Boolean = true
 
-        /** Whether the Local Changes and Commit tree shows each file's declaration rows. */
+        /** Whether the Local Changes and Commit tree shows each file's declaration rows (changes-tree/04 R23). */
+        var localChangesDeclarations: Boolean = false
+
+        /** Whether the review trees, the Git log's and the pull requests', show each file's declaration rows (changes-tree/07 R12). */
+        var reviewTreeDeclarations: Boolean = true
+
+        /** The former setting for both kinds of tree; read once, for review trees, where it was turned off (changes-tree/07 R23). */
         var showChangesDeclarations: Boolean = true
 
         /** Whether the Local Changes and Commit tree follows the caret in an editor (changes-tree/05 R4). */
-        var followChangesTreeCaret: Boolean = true
+        var followChangesTreeCaret: Boolean = false
 
         /** Show formatting-only changes inline instead of in a collapsed group per container. */
         var formattingOnlyInline: Boolean = false
@@ -254,8 +260,13 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
     /** Whether the Changes tree shows its declaration rows under each summarized file; the tree's "Declarations" toggle. */
     var showChangesDeclarations: Boolean
-        get() = current.showChangesDeclarations
-        set(value) = update { showChangesDeclarations = value }
+        get() = current.localChangesDeclarations
+        set(value) = update { localChangesDeclarations = value }
+
+    /** Whether the review trees show their declaration rows under each summarized file (changes-tree/07 R12). */
+    var showReviewTreeDeclarations: Boolean
+        get() = current.reviewTreeDeclarations
+        set(value) = update { reviewTreeDeclarations = value }
 
     /** Whether the Changes tree selects the declaration under the editor caret (changes-tree/05 R4). Display-only. */
     var followChangesTreeCaret: Boolean
@@ -586,9 +597,14 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
     /**
      * Moves the Changes tree's former separate filter into the shared one: the outline's stored filter wins, and the
-     * tree's is used only when the outline's is empty (changes-tree/04 R21).
+     * tree's is used only when the outline's is empty (changes-tree/04 R21). Declarations turned off when one setting
+     * served both kinds of tree stay off in the review trees (changes-tree/07 R23).
      */
     private fun migrated(state: SettingsState): SettingsState {
+        if (!state.showChangesDeclarations) {
+            state.reviewTreeDeclarations = false
+            state.showChangesDeclarations = true
+        }
         val legacy = state.hiddenChangesTreeChangeTypes
         if (legacy.isBlank()) return state
         if (state.hiddenChangeTypes.isBlank()) state.hiddenChangeTypes = legacy
@@ -612,6 +628,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.outlineMinimised = old.outlineMinimised
             it.minimiseOutlineWhenNarrow = old.minimiseOutlineWhenNarrow
             it.showChangesSummary = old.showChangesSummary
+            it.localChangesDeclarations = old.localChangesDeclarations
+            it.reviewTreeDeclarations = old.reviewTreeDeclarations
             it.showChangesDeclarations = old.showChangesDeclarations
             it.followChangesTreeCaret = old.followChangesTreeCaret
             it.formattingOnlyInline = old.formattingOnlyInline
@@ -689,7 +707,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
      */
     private fun SettingsState.treeSignature(): List<Any> =
         listOf(
-            showChangesSummary, showChangesDeclarations, hiddenChangeTypes,
+            showChangesSummary, localChangesDeclarations, reviewTreeDeclarations, hiddenChangeTypes,
             formattingOnlyInline, maxChars, maxDeclarations, timeoutMillis, useStructureViewFallback, treeSitterLanguages,
             markGeneratedFiles, summarizeGeneratedFiles, hideReviewed, linkCrossFileMoves, showOldSignature,
             showChangesInside,

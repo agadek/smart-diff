@@ -48,6 +48,7 @@ class CopyStructuralSummaryActionTest : BasePlatformTestCase() {
         super.setUp()
         saved = settings.state
         settings.loadState(SmartDiffSettings.SettingsState())
+        settings.showChangesDeclarations = true
         service.run { waitForSummaries(); clear() }
     }
 

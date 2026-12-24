@@ -75,8 +75,11 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertTrue("the outline opens by default", settings.showOutline)
         assertFalse("the outline opens full by default", settings.outlineMinimised)
         assertTrue("the Changes tree shows summaries by default", settings.showChangesSummary)
-        assertTrue("the Changes tree shows declarations by default", settings.showChangesDeclarations)
-        assertTrue("the Changes tree follows the caret by default", settings.followChangesTreeCaret)
+        // changes-tree/04-hide-and-filter R23, changes-tree/07-review-tree-summaries R12, settings/01-settings-page R10, R62
+        assertFalse("the Changes tree starts without declarations", settings.showChangesDeclarations)
+        assertTrue("the review trees show declarations by default", settings.showReviewTreeDeclarations)
+        // changes-tree/05-changes-tree-caret-follow R4, settings/01-settings-page R13
+        assertFalse("the Changes tree does not follow the caret by default", settings.followChangesTreeCaret)
         // outline/11-comment-only-changes R1
         assertFalse("comment-only changes are not marked by default", settings.markCommentOnly)
         // outline/12-reviewed-marks R12
@@ -798,12 +801,39 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         settings.loadState(SmartDiffSettings.SettingsState())
 
         settings.showChangesSummary = false
-        settings.showChangesDeclarations = false
+        settings.showChangesDeclarations = true
 
         assertFalse("the summary toggle writes the settings page value", settings.state.showChangesSummary)
-        assertFalse("the declarations toggle writes the settings page value", settings.state.showChangesDeclarations)
+        assertTrue("the declarations toggle writes the settings page value", settings.state.localChangesDeclarations)
         assertFalse(settings.showChangesSummary)
+        assertTrue(settings.showChangesDeclarations)
+    }
+
+    fun `test the review trees have their own declarations setting`() {
+        // changes-tree/07-review-tree-summaries R12
+        settings.loadState(SmartDiffSettings.SettingsState())
+        val tree = settings.treeRevision
+        val analysis = settings.analysisRevision
+
+        settings.showReviewTreeDeclarations = false
+
+        assertFalse(settings.state.reviewTreeDeclarations)
+        assertEquals("the trees are rebuilt", tree + 1, settings.treeRevision)
+        assertEquals("nothing is compared again", analysis, settings.analysisRevision)
+        settings.showChangesDeclarations = true
+        assertFalse("the Changes tree's setting leaves the review trees alone", settings.showReviewTreeDeclarations)
+    }
+
+    fun `test declarations turned off by an earlier version stay off in the review trees`() {
+        // changes-tree/07-review-tree-summaries R23
+        settings.loadState(SmartDiffSettings.SettingsState().apply { showChangesDeclarations = false })
+        assertFalse(settings.showReviewTreeDeclarations)
         assertFalse(settings.showChangesDeclarations)
+        assertTrue("the former field is cleared", settings.state.showChangesDeclarations)
+
+        settings.showReviewTreeDeclarations = true
+        settings.loadState(settings.state)
+        assertTrue("turning them on again lasts", settings.showReviewTreeDeclarations)
     }
 
     fun `test the outline and the Changes tree share one filter`() {
@@ -839,9 +869,9 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         val analysis = settings.analysisRevision
         val tree = settings.treeRevision
 
-        settings.followChangesTreeCaret = false
+        settings.followChangesTreeCaret = true
 
-        assertFalse(settings.followChangesTreeCaret)
+        assertTrue(settings.followChangesTreeCaret)
         assertEquals("following does not clear summaries", analysis, settings.analysisRevision)
         assertEquals("following does not rebuild the tree", tree, settings.treeRevision)
     }
@@ -851,7 +881,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         settings.loadState(SmartDiffSettings.SettingsState())
         val tree = settings.treeRevision
 
-        settings.followChangesTreeCaret = false
+        settings.followChangesTreeCaret = true
         settings.showOutline = false
         settings.outlineMinimised = true
         settings.mergeGroupedBySide = false
@@ -872,7 +902,7 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         val before = settings.analysisRevision
 
         settings.showChangesSummary = false
-        settings.showChangesDeclarations = false
+        settings.showChangesDeclarations = true
         settings.hiddenChangeTypes = setOf(ChangeType.ADDED)
         assertEquals("display settings keep the revision", before, settings.analysisRevision)
 

@@ -54,7 +54,7 @@ class ChangesSummarySettingsListenerTest : BasePlatformTestCase() {
         val listener = ChangesSummarySettingsListener()
         val before = tree.rebuilds
 
-        settings.showChangesDeclarations = false
+        settings.showReviewTreeDeclarations = false
         listener.settingsChanged()
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
 

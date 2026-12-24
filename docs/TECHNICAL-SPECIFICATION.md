@@ -556,8 +556,9 @@ Application-level, under *Settings → Tools → SMART Diff*:
 | Show structural outline automatically | On (decided 2026-10-21). When off, the outline toggle (§10) starts off and the panel is hidden |
 | Default comparison engine, per language | One row per language that has at least one engine, each with a choice of the engines that support it; unset means the first registered engine (`smartdiff.declarations` in the first release); also set from the dropdown |
 | Show structural summary in the Changes tree | On. Each changed file in Local Changes and the Commit tool window shows its summary (§9.4); also set from the tree's "Structural Summary" toggle |
-| Show declarations in the Changes tree | On. Each summarized file can be expanded to show its declaration rows (§9.4); also set from the tree's "Declarations" toggle |
-| Follow the caret in the Changes tree | On. The tree selects the declaration under the caret in the editor or a two-sided diff of the file (§9.4); changing it does not clear summaries or rebuild the tree |
+| Show declarations in the Changes tree | Off. Each summarized file can be expanded to show its declaration rows (§9.4); also set from the tree's "Declarations" toggle |
+| Show declarations in the Git log and pull requests | On. The same for the review trees |
+| Follow the caret in the Changes tree | Off. Also set from the tree's "Follow Caret" toggle. The tree selects the declaration under the caret in the editor or a two-sided diff of the file (§9.4); changing it does not clear summaries or rebuild the tree |
 | Formatting-only changes | Collapsed group / inline |
 | Mark comment-only changes | Off. Labels declarations whose only difference is in comments as comment-only in the outline ([outline/11](specs/outline/11-comment-only-changes.md)) |
 | Mark moved code in the editors | On. Marks moved declarations in the gutter and on the scrollbar of both editors while the outline shows a result ([outline/13](specs/outline/13-moved-code-markers.md)) |

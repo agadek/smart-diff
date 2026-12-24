@@ -1,10 +1,10 @@
 # Hide and filter in the Changes tree
 
-Status: implemented, 2026-11-06; one filter shared with the outline (R16, R17 retired; R19 to R21), implemented 2026-11-25
+Status: implemented, 2026-11-06; one filter shared with the outline (R16, R17 retired; R19 to R21), implemented 2026-11-25; declarations off by default (R23), implemented 2026-12-24
 
 **Description:** The [Changes tree](../../GLOSSARY.md#changes-tree) has its own View Options toggles for the [summary line](../../GLOSSARY.md#summary-line) and the [declaration](../../GLOSSARY.md#declaration) rows, and the [change type filter](../../GLOSSARY.md#change-type-filter) it shares with the outline for the declaration rows.
 
-**Use case:** Before committing, a developer wants the platform's compact file list without the declaration rows, or wants to hide formatting-only and moved changes so only the edits they care about remain. They switch the rows off, or set a filter, from the tree's View Options menu and the tree changes at once, without another comparison.
+**Use case:** Before committing, a developer sees the platform's compact file list, each file with its summary. To look closer they switch the declaration rows on, or hide formatting-only and moved changes so only the edits they care about remain, from the tree's View Options menu, and the tree changes at once, without another comparison.
 
 ## Requirements
 
@@ -30,6 +30,7 @@ Status: implemented, 2026-11-06; one filter shared with the outline (R16, R17 re
 - **R20** Hiding a change type in the tree or in an outline updates every open tree and outline at once.
 - **R21** A tree filter remembered by an earlier version becomes the shared filter only when the outline's remembered filter hides nothing.
 - **R22** With "Hide Reviewed" on, the tree also leaves out reviewed declaration rows, as [changes-tree/09](09-review-progress.md) specifies.
+- **R23** "Structural Summary" starts on and "Declarations" starts off. [Review trees](../../GLOSSARY.md#review-tree) have their own setting ([changes-tree/07](07-review-tree-summaries.md) R12).
 
 ## Out of scope
 

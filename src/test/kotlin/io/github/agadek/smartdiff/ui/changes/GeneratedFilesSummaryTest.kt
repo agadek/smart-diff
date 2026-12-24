@@ -41,6 +41,7 @@ class GeneratedFilesSummaryTest : BasePlatformTestCase() {
         super.setUp()
         saved = settings.state
         settings.loadState(SmartDiffSettings.SettingsState())
+        settings.showChangesDeclarations = true
         ExtensionTestUtil.maskExtensions(
             ComparisonEngineFactory.EP_NAME,
             listOf(object : ComparisonEngineFactory { override fun create(project: com.intellij.openapi.project.Project?) = engine }),

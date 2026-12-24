@@ -681,7 +681,8 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
                 "Show review thread details in the outline",
             ),
             listOf(
-                "Show structural summary in the Changes tree", "Show declarations in the Changes tree", "Follow the caret in the Changes tree",
+                "Show structural summary in the Changes tree", "Show declarations in the Changes tree", "Show declarations in the Git log and pull requests",
+                "Follow the caret in the Changes tree",
                 "Mark generated files", "Summarize generated files in the Changes tree", "Mark refactoring-only commits in the Git log",
             ),
             listOf(MergeSettingsPage.GROUP_BY_SIDE, MergeSettingsPage.HIDE_BOTH_SIDES),

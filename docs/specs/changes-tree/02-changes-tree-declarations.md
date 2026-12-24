@@ -1,14 +1,14 @@
 # Declarations in the Changes tree
 
-Status: implemented, 2026-11-06; R23 implemented 2026-12-22
+Status: implemented, 2026-11-06; R23 implemented 2026-12-22; off by default since 2026-12-24
 
 **Description:** A file with a summary in the [Changes tree](../../GLOSSARY.md#changes-tree) can be expanded to show its changed [declarations](../../GLOSSARY.md#declaration), the same rows as its [structural outline](../../GLOSSARY.md#structural-outline).
 
-**Use case:** Before committing, a developer expands a file in Local Changes, sees which methods changed, and opens one straight in its diff.
+**Use case:** Before committing, a developer turns "Declarations" on in the tree's View Options, expands a file in Local Changes, sees which methods changed, and opens one straight in its diff.
 
 ## Requirements
 
-- **R1** A file with a summary can be expanded to show the rows of its outline.
+- **R1** While "Declarations" is on, a file with a summary can be expanded to show the rows of its outline; it starts off ([changes-tree/04](04-hide-and-filter.md) R4, R23).
 - **R2** A file that shows a reason instead of a summary has no rows.
 - **R3** The rows have the same nesting, groups and [labels](../../GLOSSARY.md#label) as the outline, and look the same.
 - **R4** The outline's [change type filter](../../GLOSSARY.md#change-type-filter) does not apply to these rows; the tree has its own filter ([changes-tree/04](04-hide-and-filter.md)).

@@ -121,6 +121,8 @@ class ChangesCaretFollowTest : BasePlatformTestCase() {
         savedSettings = settings.state
         savedEngineDefault = EngineDefaults.getInstance().get("JAVA")?.value
         settings.loadState(SmartDiffSettings.SettingsState())
+        settings.showChangesDeclarations = true
+        settings.followChangesTreeCaret = true
         VcsApplicationSettings.getInstance().let {
             savedShowDiff = it.SHOW_DIFF_ON_DOUBLE_CLICK
             savedShowPreview = it.SHOW_EDITOR_PREVIEW_ON_DOUBLE_CLICK

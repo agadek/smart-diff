@@ -17,10 +17,10 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R7** "Default Comparison Engine" has one row per language with an engine, with a choice of the engines that support it.
 - **R8** A language without a chosen engine uses the first registered one.
 - **R9** The [analysis limits](../../GLOSSARY.md#analysis-limits) can be changed: largest file, most declarations per side and analysis time.
-- **R10** "Show declarations in the Changes tree" is on by default and is the tree's "Declarations" toggle.
+- **R10** "Show declarations in the Changes tree" is off by default and is the tree's "Declarations" toggle.
 - **R11** *(retired 2026-11-25, replaced by R26)* "Hide from the Changes tree" has one checkbox per change type, all off by default, and matches the tree's own change type filter.
-- **R12** The Changes tree's two toggles and its filter are remembered and are the same settings as in its View Options menu.
-- **R13** "Follow the caret in the Changes tree" is on by default.
+- **R12** The Changes tree's three toggles and its filter are remembered and are the same settings as in its View Options menu.
+- **R13** "Follow the caret in the Changes tree" is off by default and is the tree's "Follow Caret" toggle ([changes-tree/05](../changes-tree/05-changes-tree-caret-follow.md) R14).
 - **R14** Changing it does not clear summaries or rebuild the tree.
 - **R15** When it is off, moving the caret does not change the Changes tree selection.
 - **R16** "Outline view" chooses between the container tree, the default, and the refactorings view, and the outline toggle keeps the choice.
@@ -68,6 +68,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R58** "Show apply arrows only where you point", last on the "In the Code" page, after "Highlight changed tokens in the SMART Diff viewer" (R23), is on by default ([outline/44](../outline/44-calmer-divider.md)).
 - **R60** "Count the outline's changes in the toolbar", on the "Review" page right after the settings indented under "Review navigation in the outline" (R30), is on by default ([outline/46](../outline/46-toolbar-count.md)).
 - **R61** "Label the sides Before and After", on the "In the Code" page right before "Highlight changed tokens in the SMART Diff viewer" (R23), is on by default ([outline/47](../outline/47-side-titles.md)).
+- **R62** "Show declarations in the Git log and pull requests", on the "Changes Tree and Git Log" page right after "Show declarations in the Changes tree" (R10), is on by default ([changes-tree/07](../changes-tree/07-review-tree-summaries.md) R12).
 
 ## References
 

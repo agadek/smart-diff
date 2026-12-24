@@ -96,6 +96,7 @@ All scopes share the one-thread summary executor and the 500-file limit applies 
 | `SummaryScopeTest` | R16 to R19 |
 | `ReviewTreeOpenTest` | R10, R11 |
 | `ChangesSummarySettingsListenerTest` | R12, R13 |
+| `SmartDiffSettingsTest` | R12, R23 |
 | `OptionalDescriptorTest` and Plugin Verifier on IntelliJ IDEA, PyCharm and RustRover | R21 |
 
 `ReviewTreeRevisionsTest` checks the revisions each adapter hands to the summary, not a temporary Git repository: the Git log adapter passes the log's own `Change` through unchanged, and reading a pull request's Git revisions needs a project with a Git root mapping, which the light test project does not have. The manual checks below read real commits. No tree gets R20, so there is no `ReviewTreeActionTest`.
@@ -105,4 +106,4 @@ Manual checks, one row per review tree on 2025.1 and the latest IDE, use a commi
 ## Resolved questions
 
 - **Modal commit dialog:** kept out of scope (ADR 0013).
-- **View Options in review trees:** the Changes tree's toggles are the only control, as proposed (R12).
+- **View Options in review trees:** the summary keeps the Changes tree's toggle as its only control. Since 2026-12-24 the declaration rows have their own checkbox on the settings page, because they start off in the Changes tree, where people commit, and on in review trees, where people read (R12). `migrated` in `SmartDiffSettings` carries over an earlier choice to turn them off (R23).

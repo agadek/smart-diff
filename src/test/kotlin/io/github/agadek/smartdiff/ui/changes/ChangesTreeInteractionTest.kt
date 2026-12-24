@@ -69,6 +69,7 @@ class ChangesTreeInteractionTest : BasePlatformTestCase() {
         super.setUp()
         saved = settings.state
         settings.loadState(SmartDiffSettings.SettingsState())
+        settings.showChangesDeclarations = true
         VcsApplicationSettings.getInstance().let {
             savedShowDiff = it.SHOW_DIFF_ON_DOUBLE_CLICK
             savedShowPreview = it.SHOW_EDITOR_PREVIEW_ON_DOUBLE_CLICK
