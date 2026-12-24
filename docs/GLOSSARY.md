@@ -405,7 +405,7 @@ _Avoid_: tag, badge, status
 
 ### Code label
 
-Grey text at the end of a declaration's header line in a diff editor that repeats its quieter labels and note from the outline, such as `moved` or `formatting-only`.
+A small chip at the end of a declaration's header line in a diff editor that repeats its quieter labels and note from the outline, such as `moved` or `formatting-only`, tinted by the kind of change.
 _Avoid_: inlay, code annotation, editor badge
 
 ### Foldable declaration
@@ -437,6 +437,16 @@ _Avoid_: change category
 
 The menu of change types to hide, in the structural outline or in the Changes tree. Both views share one remembered filter.
 _Avoid_: hide filter, outline filter
+
+### Change kind
+
+The kind whose color a change of the SMART Diff viewer is drawn in: added, removed or changed, which need reading, or one of the quiet kinds moved, comment-only, rewrite-only, formatting-only and usages renamed ([outline/41](specs/outline/41-colors-by-kind-of-change.md)).
+_Avoid_: change color, change category
+
+### Word highlight contrast
+
+The number of OKLCH lightness points by which every change kind's word highlights stand out from its line color in the SMART Diff viewer ([outline/41](specs/outline/41-colors-by-kind-of-change.md)).
+_Avoid_: ΔL, delta, highlight strength
 
 ### Relationship kind filter
 

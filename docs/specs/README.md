@@ -66,7 +66,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [07 Kotlin and Scala formatting](declarations/07-kotlin-scala-formatting.md) | implemented, 2026-11-16 |
 | [08 Opt-in equivalence rules](declarations/08-equivalence-rules.md) | implemented, 2026-11-17 |
 | [09 Kotlin and Scala equivalence rules](declarations/09-kotlin-scala-equivalence-rules.md) | implemented, 2026-11-17 |
-| [10 Fine-grained differencing](declarations/10-fine-grained-differencing.md) | implemented, 2026-11-23; R24 and R25 2026-11-30 |
+| [10 Fine-grained differencing](declarations/10-fine-grained-differencing.md) | implemented, 2026-11-23; R24 and R25 2026-11-30; R26 to R32 2026-12-23 |
 | [11 JavaScript, Python and Go equivalence rules](declarations/11-javascript-python-go-equivalence-rules.md) | implemented, 2026-11-27 |
 | [12 Rust equivalence rules](declarations/12-rust-equivalence-rules.md) | implemented, 2026-11-30 |
 | [13 PHP equivalence rules](declarations/13-php-equivalence-rules.md) | implemented, 2026-12-03; R10, R11, R13 and R15 amended 2026-12-03 |
@@ -136,9 +136,16 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [33 A shorter outline context menu](outline/33-shorter-outline-context-menu.md) | implemented, 2026-12-22 |
 | [34 Consistent action names](outline/34-consistent-action-names.md) | implemented, 2026-12-22 |
 | [35 Hide and show the key hints](outline/35-key-hints-toggle.md) | implemented, 2026-12-23 |
-| [36 Quiet changes in the code](outline/36-quiet-changes-in-code.md) | implemented, 2026-12-23 |
+| [36 Quiet changes in the code](outline/36-quiet-changes-in-code.md) | implemented, 2026-12-23; to be replaced by 41 |
 | [37 Reviewed code fades in the editors](outline/37-reviewed-code-fades.md) | implemented, 2026-12-23 |
+| [38 Minimized outline in narrow windows](outline/38-minimised-outline-in-narrow-windows.md) | implemented, 2026-12-23 |
 | [39 Changed since review](outline/39-changed-since-review.md) | implemented, 2026-12-23 |
+| [41 Colors by kind of change](outline/41-colors-by-kind-of-change.md) | proposed, 2026-12-23 |
+| [42 Follow moved code](outline/42-follow-moved-code.md) | implemented, 2026-12-23 |
+| [43 Code labels as chips](outline/43-code-label-chips.md) | implemented, 2026-12-23 |
+| [44 A calmer divider](outline/44-calmer-divider.md) | implemented, 2026-12-23 |
+| [46 One count in the toolbar](outline/46-toolbar-count.md) | implemented, 2026-12-23 |
+| [47 Say which side is which](outline/47-side-titles.md) | implemented, 2026-12-23 |
 
 ## Changes tree
 

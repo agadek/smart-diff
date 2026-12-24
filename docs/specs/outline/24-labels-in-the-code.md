@@ -1,6 +1,6 @@
 # Labels in the code
 
-Status: implemented, 2026-12-13; R15 implemented 2026-12-22
+Status: implemented, 2026-12-13; R15 implemented 2026-12-22; R8 drawn as a chip by [code labels as chips](43-code-label-chips.md), 2026-12-23
 
 **Description:** Each [declaration](../../GLOSSARY.md#declaration) whose outline row has a quieter [label](../../GLOSSARY.md#label), such as `moved`, `formatting-only` or `rename candidate`, or a note such as `extracted from summary`, gets a [code label](../../GLOSSARY.md#code-label) with the same words at the end of its header line in each editor of the diff. A setting turns it off.
 
@@ -15,7 +15,7 @@ Status: implemented, 2026-12-13; R15 implemented 2026-12-22
 - **R5** The code label is at the end of the line with the declaration's name, after any doc comment or annotation above it, in each editor where the declaration has a range; when the name is not found outside comments, it is at the end of the range's first line.
 - **R6** A line has at most one code label: when two declarations start on it, the one listed first in the container tree keeps its label.
 - **R7** A code label longer than 80 characters is cut to 79 characters and `…`.
-- **R8** The code label is drawn in the editor's grey inlay colour, after the line's text or above it (R15), and cannot be selected, copied or edited; the document and the line numbers stay the same.
+- **R8** The code label is drawn as a chip ([outline/43](43-code-label-chips.md) R1, R2), after the line's text or above it (R15), and cannot be selected, copied or edited; the document and the line numbers stay the same.
 - **R9** The code label is readable in light and dark themes and on high-density screens.
 - **R10** In the [refactorings view](../../GLOSSARY.md#refactorings-view) the code labels are those of the container tree, with the same filter.
 - **R11** An edit in either editor removes the code labels until the next comparison shows its result.
@@ -28,7 +28,7 @@ Status: implemented, 2026-12-13; R15 implemented 2026-12-22
 
 - Folding moved, renamed and formatting-only declarations in the editors, the second step of the roadmap item: [fold quiet declarations](25-fold-quiet-declarations.md).
 - The unified diff viewer, the merge window and three-sided diffs.
-- Clicking a code label, and a tooltip on it.
+- Clicking a code label, and a tooltip on it: added by [code labels as chips](43-code-label-chips.md).
 
 ## References
 
