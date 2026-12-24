@@ -86,11 +86,11 @@ class ReviewProgressTest : BasePlatformTestCase() {
     }
 
     fun `test changes-tree 09 R13 outline 39 R6 a mark on other text is changed since review, and a tree rebuild keeps it`() {
-        // changes-tree/09-review-progress R13, R14; outline/39-changed-since-review R6
+        // changes-tree/09-review-progress R13, R14; outline/39-changed-since-review R6; outline/12 R18
         val change = cart()
         val index = summary(change).review!!
         val path = index.paths.getValue(index.markable.first { index.paths[it]!!.endsWith("isEmpty()") })
-        marks.add(fileKey, listOf(ReviewedMark(fileKey, path, "0".repeat(64))))
+        marks.add(fileKey, listOf(ReviewedMark(fileKey, path, "0".repeat(64), context = index.context!!.key)))
 
         assertEquals("1 changed · 1 added · 1 changed since review", file(change).summary)
         val node = file(change)
@@ -100,6 +100,17 @@ class ReviewProgressTest : BasePlatformTestCase() {
             rows(node),
         )
         assertEquals("the stale mark stays", listOf(ReviewedMark.REVIEWED), marks.marksFor(fileKey).map { it.state })
+    }
+
+    fun `test outline 12 R18 a mark on other text from another review is only read by the tree`() {
+        // outline/12-reviewed-marks R18; changes-tree/09-review-progress R13
+        val change = cart()
+        val index = summary(change).review!!
+        val path = index.paths.getValue(index.markable.first { index.paths[it]!!.endsWith("isEmpty()") })
+        marks.add(fileKey, listOf(ReviewedMark(fileKey, path, "0".repeat(64), context = "other|working")))
+
+        assertEquals("1 changed · 1 added", file(change).summary)
+        assertEquals("the mark stays", listOf(ReviewedMark.REVIEWED), marks.marksFor(fileKey).map { it.state })
     }
 
     fun `test R15 Hide Reviewed leaves out reviewed rows, counts them and keeps the file row`() {
