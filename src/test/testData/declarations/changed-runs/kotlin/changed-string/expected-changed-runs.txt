@@ -1,0 +1,5 @@
+status: ANALYZED
+function clear  changed  1 run
+  - " was emptied."  + " was emptied and reset."
+  highlighted: 
+    + "and reset"

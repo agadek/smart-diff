@@ -18,6 +18,9 @@ import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
  */
 class JavaScriptDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIFICANT) {
 
+    // declarations/10 R26: the string types compared word by word, checked on the real lexer by WordComparedTypesTest.
+    override val wordComparedTypes: Set<String> get() = WORD_COMPARED_TYPES
+
     override val guardedFeature: GuardedFeature get() = GuardedFeature.JAVASCRIPT_PROVIDER
 
     override fun supports(languageId: String): Boolean = languageId in JavaScriptInterop.LANGUAGE_IDS
@@ -76,3 +79,5 @@ class JavaScriptDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.IN
         else -> null
     }
 }
+
+private val WORD_COMPARED_TYPES = setOf("JS:STRING_LITERAL", "JS:STRING_TEMPLATE_PART")

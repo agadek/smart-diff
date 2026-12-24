@@ -65,6 +65,9 @@ import org.jetbrains.plugins.scala.lang.scaladoc.psi.api.ScDocComment
  */
 class ScalaDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.SCALA2_LINE_BREAKS) {
 
+    // declarations/10 R26: the string types compared word by word, checked on the real lexer by WordComparedTypesTest.
+    override val wordComparedTypes: Set<String> get() = WORD_COMPARED_TYPES
+
     // declarations/09 R15: Kotlin and Scala declarations use only their own language's rules.
     override val equivalenceRules: List<EquivalenceRuleImpl> get() = ScalaEquivalenceRules.ALL
 
@@ -308,3 +311,5 @@ class ScalaDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.SCALA2_
         )
     }
 }
+
+private val WORD_COMPARED_TYPES = setOf("string content", "multiline string", "interpolated string")

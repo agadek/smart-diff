@@ -14,23 +14,23 @@ import java.io.File
  * Golden fixtures of the changed runs (declarations/10-fine-grained-differencing, Tests):
  * `src/test/testData/declarations/changed-runs/<language>/<case>/{old,new}.<ext>` and `expected-changed-runs.txt`, which
  * lists every changed or formatting-only node with the text of its runs under it, `-` for the old side and `+` for the
- * new side. Run the build with `-Psmartdiff.updateGolden=true` to write the expected files; review every change.
+ * new side, and the highlighted runs under `highlighted:` where they differ (R26, R30). Run the build with `-Psmartdiff.updateGolden=true` to write the expected files; review every change.
  */
 class ChangedRunsFixturesTest : BasePlatformTestCase() {
 
-    // declarations/10-fine-grained-differencing R2 to R7
+    // declarations/10-fine-grained-differencing R2 to R7, R26 to R30
     fun `test Java changed runs`() = checkFixtures("java", "JAVA", "java")
 
-    // declarations/10-fine-grained-differencing R2 to R7
+    // declarations/10-fine-grained-differencing R2 to R7, R26 to R30
     fun `test Kotlin changed runs`() = checkFixtures("kotlin", "kotlin", "kt")
 
-    // declarations/10-fine-grained-differencing R2 to R7
+    // declarations/10-fine-grained-differencing R2 to R7, R26 to R30
     fun `test Scala 2 changed runs`() = checkFixtures("scala2", "Scala", "scala")
 
-    // declarations/10-fine-grained-differencing R2 to R7
+    // declarations/10-fine-grained-differencing R2 to R7, R26 to R30
     fun `test Scala 3 changed runs`() = checkFixtures("scala3", "Scala", "scala")
 
-    // declarations/10-fine-grained-differencing R2 to R7
+    // declarations/10-fine-grained-differencing R2 to R7, R26 to R30
     fun `test Python changed runs`() = checkFixtures("python", "Python", "py")
 
     private fun checkFixtures(directory: String, languageId: String, extension: String) {
@@ -77,6 +77,14 @@ class ChangedRunsFixturesTest : BasePlatformTestCase() {
                 node.changedRuns.forEach { run ->
                     val parts = listOfNotNull(run.old?.let { "- \"${text(old, it)}\"" }, run.new?.let { "+ \"${text(new, it)}\"" })
                     appendLine("  ".repeat(depth + 1) + parts.joinToString("  "))
+                }
+                // declarations/10 R26, R30: the highlighted runs, where they differ from the changed runs.
+                if (node.highlightedRuns != node.changedRuns) {
+                    appendLine("  ".repeat(depth + 1) + "highlighted: " + if (node.highlightedRuns.isEmpty()) "none" else "")
+                    node.highlightedRuns.forEach { run ->
+                        val parts = listOfNotNull(run.old?.let { "- \"${text(old, it)}\"" }, run.new?.let { "+ \"${text(new, it)}\"" })
+                        appendLine("  ".repeat(depth + 2) + parts.joinToString("  "))
+                    }
                 }
             }
             node.children.forEach { visit(it, depth + if (compared) 1 else 0) }

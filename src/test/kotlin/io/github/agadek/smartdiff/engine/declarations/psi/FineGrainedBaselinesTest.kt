@@ -6,12 +6,14 @@ import com.intellij.openapi.progress.DumbProgressIndicator
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ChangeNode
+import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import io.github.agadek.smartdiff.engine.api.ComparisonRequest
 import io.github.agadek.smartdiff.engine.api.Content
 import io.github.agadek.smartdiff.engine.api.Presence
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.api.compareSafely
+import io.github.agadek.smartdiff.engine.declarations.analysis.HighlightedRuns
 import java.io.File
 import java.nio.file.Files
 import java.util.BitSet
@@ -48,6 +50,8 @@ class FineGrainedBaselinesTest : BasePlatformTestCase() {
         val gumtree = tool("smartdiff.fineGrained.gumtree", "gumtree")
         val engine = DeclarationEngine(null)
         val jobs = mutableListOf<FileJob>()
+        // Per language, the summed median analysis time in nanoseconds with the word comparison on and off.
+        val timings = LinkedHashMap<String, LongArray>()
         for (words in CorpusSupport.listLines(File(list))) {
             val repository = File(words.first())
             val commits = CorpusSupport.git(repository, listOf("rev-list") + words.drop(1) + listOf("--") + PATTERNS).lines().filter { it.isNotBlank() }
@@ -72,8 +76,29 @@ class FineGrainedBaselinesTest : BasePlatformTestCase() {
                         "JAVA" -> "Java"
                         else -> if (CorpusSupport.dialect(languageId, old, new)?.contains("3") == true) "Scala 3" else "Scala 2"
                     }
-                    val result = CorpusSupport.onPooledThread {
-                        compareSafely(engine, ComparisonRequest(old, new, languageId, File(path).name), Cancellation.NONE)
+                    // declarations/10 details, Limits: each file three times with the word comparison on and off,
+                    // alternating, and the median of each kept; the results compared are those of a run with it on.
+                    val request = ComparisonRequest(old, new, languageId, File(path).name)
+                    val on = mutableListOf<Long>()
+                    val off = mutableListOf<Long>()
+                    var timed: ComparisonResult? = null
+                    try {
+                        repeat(TIMED_RUNS) {
+                            for (enabled in listOf(true, false)) {
+                                HighlightedRuns.wordComparisonEnabled = enabled
+                                val start = System.nanoTime()
+                                val run = CorpusSupport.onPooledThread { compareSafely(engine, request, Cancellation.NONE) }
+                                (if (enabled) on else off) += System.nanoTime() - start
+                                if (enabled) timed = run
+                            }
+                        }
+                    } finally {
+                        HighlightedRuns.wordComparisonEnabled = true
+                    }
+                    val result = timed!!
+                    timings.getOrPut(language) { LongArray(2) }.let {
+                        it[0] += on.sorted()[TIMED_RUNS / 2]
+                        it[1] += off.sorted()[TIMED_RUNS / 2]
                     }
                     val nodes = compared(result.changes, emptyList())
                     if (nodes.isEmpty()) continue
@@ -92,7 +117,7 @@ class FineGrainedBaselinesTest : BasePlatformTestCase() {
         }
         pool.shutdown()
         val rows = jobs.flatMap { it.rows() }
-        write(rows, jobs, versions(difft, gumtree))
+        write(rows, jobs, versions(difft, gumtree), timings)
     }
 
     private fun tool(property: String, name: String): String {
@@ -186,7 +211,8 @@ class FineGrainedBaselinesTest : BasePlatformTestCase() {
             val ownOld = CharSets.own(node.oldRange!!, inside(node.oldRange, allOld))
             val ownNew = CharSets.own(node.newRange!!, inside(node.newRange, allNew))
             fun sides(old: BitSet, new: BitSet) = Pair(CharSets.restrict(old, ownOld, this.old), CharSets.restrict(new, ownNew, this.new))
-            val ours = sides(CharSets.of(node.changedRuns.mapNotNull { it.old }), CharSets.of(node.changedRuns.mapNotNull { it.new }))
+            // declarations/10 R32: the runs the viewer highlights.
+            val ours = sides(CharSets.of(node.highlightedRuns.mapNotNull { it.old }), CharSets.of(node.highlightedRuns.mapNotNull { it.new }))
             val native = sides(native.old, native.new)
             val difft = difftastic?.let { sides(it.old, it.new) }
             val gum = gumtree?.let { sides(it.old, it.new) }
@@ -195,8 +221,8 @@ class FineGrainedBaselinesTest : BasePlatformTestCase() {
             val renamed = (node.renamedFrom as? Subject.Declaration)?.name
             val name = (node.subject as? Subject.Declaration)?.name
             val names = listOfNotNull(renamed, name).takeIf { renamed != null }.orEmpty()
-            val outsideOld = CharSets.outside(this.old, ownOld, ours.first, names)
-            val outsideNew = CharSets.outside(this.new, ownNew, ours.second, names)
+            val outsideOld = CharSets.outside(this.old, ownOld, ours.first, names, leaders = true)
+            val outsideNew = CharSets.outside(this.new, ownNew, ours.second, names, leaders = true)
             Row(this, compared.label, ownOld, ownNew, ours, native, difft, gum, missed, outsideOld == outsideNew, difference(outsideOld, outsideNew))
         }
     }
@@ -223,7 +249,7 @@ class FineGrainedBaselinesTest : BasePlatformTestCase() {
         val gap: Double get() = baselineShares.minOfOrNull { kotlin.math.abs(share(ours)!! - it) } ?: 0.0
     }
 
-    private fun write(rows: List<Row>, jobs: List<FileJob>, versions: String) {
+    private fun write(rows: List<Row>, jobs: List<FileJob>, versions: String, timings: Map<String, LongArray>) {
         val directory = File("build/reports/smartdiff-fine-grained").apply { mkdirs() }
         File(directory, "declarations.tsv").writeText(buildString {
             appendLine("repository\tcommit\tpath\tlanguage\tdeclaration\town_old\town_new\tours\tnative\tdifftastic\tgumtree\tmissed\toutside_runs_equal")
@@ -253,6 +279,17 @@ class FineGrainedBaselinesTest : BasePlatformTestCase() {
                 appendLine("| $language | ${files.size} | ${these.size} | ${median { it.share(it.ours) }} | ${median { it.share(it.native) }} | " +
                     "${median { it.share(it.difft) }} | ${median { it.share(it.gumtree) }} | ${these.count { it.missedChars > 0 }} | " +
                     "${these.count { it.overHighlights }} | ${these.count { !it.consistent }} | ${files.count { it.difftastic == null }} | ${files.count { it.gumtree == null }} |")
+            }
+            appendLine()
+            appendLine("## Analysis time")
+            appendLine()
+            appendLine("Total engine analysis time per language, the median of $TIMED_RUNS runs per file, with the word comparison of declarations/10 R26 on and off.")
+            appendLine()
+            appendLine("| Language | On (ms) | Off (ms) | Growth |")
+            appendLine("| --- | --- | --- | --- |")
+            for ((language, time) in timings) {
+                val growth = if (time[1] == 0L) "-" else "%+.1f%%".format((time[0] - time[1]) * 100.0 / time[1])
+                appendLine("| $language | ${time[0] / 1_000_000} | ${time[1] / 1_000_000} | $growth |")
             }
             appendLine()
             appendLine("## Difftastic fallbacks and GumTree failures")
@@ -323,6 +360,9 @@ class FineGrainedBaselinesTest : BasePlatformTestCase() {
             val from = (at - 20).coerceAtLeast(0)
             return "old `${old.substring(from, (at + 40).coerceAtMost(old.length))}` | new `${new.substring(from, (at + 40).coerceAtMost(new.length))}`"
         }
+
+        /** Analysis runs per file and setting for the timing of declarations/10 details, Limits. */
+        private const val TIMED_RUNS = 3
 
         private val PATTERNS = listOf("*.java", "*.kt", "*.scala", "*.py")
 

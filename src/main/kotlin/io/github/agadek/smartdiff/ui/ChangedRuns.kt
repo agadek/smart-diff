@@ -104,7 +104,7 @@ class ChangedRuns private constructor(
             fun add(olds: List<TextRange?>, news: List<TextRange?>, node: ChangeNode) {
                 olds.filterNotNull().forEach { oldIndex.mark(it, if (node.comparedByTokens) comparedOld else otherOld) }
                 news.filterNotNull().forEach { newIndex.mark(it, if (node.comparedByTokens) comparedNew else otherNew) }
-                if (node.comparedByTokens) runs += node.changedRuns
+                if (node.comparedByTokens) runs += node.highlightedRuns
             }
             result.fileRegion?.let { region ->
                 if (region.isChangedItself) add(region.details.map { it.old }, region.details.map { it.new }, region)
