@@ -20,7 +20,7 @@ data class ToolbarCount(val changes: Int, val reviewed: Int) {
     fun label(lineBlocks: Int): String {
         if (lineBlocks <= 0) return text
         val grey = ColorUtil.toHtmlColor(UIUtil.getContextHelpForeground())
-        return "<html>$text&nbsp;&nbsp;<font color=\"$grey\">${plural(lineBlocks, "line block")}</font></html>"
+        return "<html>$text${OutlineModel.SUMMARY_SEPARATOR}<font color=\"$grey\">${plural(lineBlocks, "line block")}</font></html>"
     }
 
     companion object {

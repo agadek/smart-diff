@@ -923,7 +923,7 @@ class OutlineController internal constructor(
 
     /**
      * The toolbar's count: how many changes the outline lists and how many of them are reviewed, counted as the summary
-     * counts them; null while the setting is off or the outline lists no change row (outline/46 R2, R5).
+     * counts them; null while the setting is off or the outline lists no change row (outline/46 R2, R4).
      */
     internal fun toolbarCount(): ToolbarCount? {
         if (disposed || !SmartDiffSettings.getInstance().outlineCountInToolbar) return null

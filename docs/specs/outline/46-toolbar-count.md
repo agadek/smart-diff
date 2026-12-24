@@ -9,7 +9,7 @@ Status: implemented, 2026-12-23
 ## Requirements
 
 - **R1** "Count the outline's changes in the toolbar", on the "Review" settings page right after the settings indented under "Review navigation in the outline", is on by default and does not depend on that setting.
-- **R2** While it is on and the outline lists a change row, the toolbar's count in the SMART Diff viewer reads `N changes`, then `R/N reviewed` while at least one is reviewed, then the line blocks in grey, as `M line blocks`. N and R count what the outline's summary counts for its `R/N reviewed` part ([reviewed marks](12-reviewed-marks.md)); M counts the line blocks the native viewer counts, without the ones faded by the outline filter. A count of 1 reads `1 change` and `1 line block`.
+- **R2** While it is on and the outline lists a change row, the toolbar's count in the SMART Diff viewer reads `N changes`, then `R/N reviewed` while at least one is reviewed, then the line blocks in grey, as `M line blocks`, each part separated by ` · ` as in the summary. N and R count what the outline's summary counts for its `R/N reviewed` part ([reviewed marks](12-reviewed-marks.md)); M counts the viewer's line blocks without the ones faded by the outline filter; unlike the native count, it keeps the blocks excluded from a partial commit, which the arrows still step through. A count of 1 reads `1 change` and `1 line block`.
 - **R3** The count follows the outline: a new comparison, marking or unmarking a change, the change type filter and the setting itself update it at once.
 - **R4** While the setting is off, while the outline shows no result or lists no change row, and in every other viewer, the toolbar shows the native `N differences`.
 

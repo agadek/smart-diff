@@ -8,7 +8,7 @@ Status: implemented, 2026-12-23
 
 ### The count (R2, R4)
 
-`SimpleDiffViewer` shows its count in a status panel on the toolbar, whose text comes from the protected `getStatusTextMessage()`. `FilteringDiffViewer` overrides it: it asks the viewer's `OutlineController` for `toolbarCount()`, which is null while the setting is off, the outline's state is not `Shown`, the outline lists no change row or no change can be marked. Otherwise it is a `ToolbarCount` of the markable changes and the reviewed ones among them, the same sets the summary's `R/N reviewed` part counts. `ToolbarCount.label` writes `N changes · R/N reviewed` and the line blocks, the viewer's changes that are neither skipped nor excluded, in the context help colour, as HTML for the panel's label. With no count the native text is used (R4).
+`SimpleDiffViewer` shows its count in a status panel on the toolbar, whose text comes from the protected `getStatusTextMessage()`. `FilteringDiffViewer` overrides it: it asks the viewer's `OutlineController` for `toolbarCount()`, which is null while the setting is off, the outline's state is not `Shown`, the outline lists no change row or no change can be marked. Otherwise it is a `ToolbarCount` of the markable changes and the reviewed ones among them, the same sets the summary's `R/N reviewed` part counts. `ToolbarCount.label` writes `N changes · R/N reviewed` and the line blocks, the viewer's changes that are not skipped (faded by the outline filter), in the context help colour, after the same ` · ` separator, as HTML for the panel's label. With no count the native text is used (R4).
 
 ### Keeping it current (R3)
 

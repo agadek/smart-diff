@@ -548,7 +548,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             val grey = ColorUtil.toHtmlColor(UIUtil.getContextHelpForeground())
             assertEquals(
                 "R2: the outline's changes, then the line blocks in grey",
-                "<html>${ToolbarCount.plural(changes, "change")}&nbsp;&nbsp;<font color=\"$grey\">2 line blocks</font></html>",
+                "<html>${ToolbarCount.plural(changes, "change")} · <font color=\"$grey\">2 line blocks</font></html>",
                 viewer.statusText(),
             )
 

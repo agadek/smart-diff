@@ -116,14 +116,14 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
 
     /**
      * The toolbar's count: while the outline lists changes and the setting is on, the outline's changes and reviewed
-     * ones, with the line blocks in grey after them; otherwise the native `N differences` (outline/46 R2, R5).
+     * ones, with the line blocks in grey after them; otherwise the native `N differences` (outline/46 R2, R4).
      */
     override fun getStatusTextMessage(): String? {
         val count = OutlineController.of(this)?.toolbarCount() ?: return super.getStatusTextMessage()
-        return count.label(diffChanges.count { !it.isSkipped && !it.isExcluded })
+        return count.label(diffChanges.count { !it.isSkipped })
     }
 
-    /** Updates the toolbar's count after the outline or its reviewed marks changed (outline/46 R4). */
+    /** Updates the toolbar's count after the outline or its reviewed marks changed (outline/46 R3). */
     internal fun outlineChanged() = statusPanel.update()
 
     /** The toolbar's count as it reads now, for tests. */
