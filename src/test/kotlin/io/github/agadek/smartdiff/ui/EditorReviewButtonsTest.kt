@@ -314,7 +314,7 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         val item = buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))!!
         // outline/54 R12: both editors are read-only, where Shift+Space toggles the mark.
         val key = OutlineKeys.Key.TOGGLE.text
-        assertTrue("the editor is read-only", shown.viewer.editor2.isViewer)
+        assertFalse("the editor is read-only", com.intellij.diff.util.DiffUtil.isEditable(shown.viewer.editor2))
         assertEquals("Mark as Reviewed ($key)", buttons.tooltipText(RowButtons.Button.REVIEWED, item))
         assertTrue(buttons.tooltipText(RowButtons.Button.LATER, item).startsWith("Review Later"))
         buttons.click(RowButtons.Button.REVIEWED)
@@ -326,7 +326,7 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         // outline/54-one-key-per-action R12
         val shown = open(localRequest()).awaitResult()
         val editor = shown.viewer.editor2
-        assertFalse("the working copy can be edited", editor.isViewer)
+        assertTrue("the working copy can be edited", com.intellij.diff.util.DiffUtil.isEditable(editor))
         val buttons = shown.outline.editorButtons
         val item = buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))!!
         val shortcut = com.intellij.openapi.keymap.KeymapUtil.getFirstKeyboardShortcutText("SmartDiff.MarkReviewedAndNext")
@@ -402,6 +402,9 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
             assertEquals(action.key, OutlineKeys.of(stroke.keyCode, stroke.modifiers and InputEvent.SHIFT_DOWN_MASK))
         }
         assertTrue("on the read-only side", enabled(readOnly))
+        val letters = com.intellij.openapi.actionSystem.ex.ActionUtil.ALLOW_PlAIN_LETTER_SHORTCUTS
+        assertEquals("the platform lets J and K through there", true, readOnly.contentComponent.getClientProperty(letters))
+        assertNull("and takes them for typing where the file is edited", editable.contentComponent.getClientProperty(letters))
         assertFalse("not where typing edits the file", enabled(editable))
         assertFalse("not in a field inside the editor", enabled(readOnly, javax.swing.JTextField()))
 

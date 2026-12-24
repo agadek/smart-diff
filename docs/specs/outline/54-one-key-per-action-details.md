@@ -14,10 +14,12 @@ Status: implemented, 2026-12-24
 
 `EditorReviewKeys` registers one action for each of the four keys on the editor's own component with `registerCustomShortcutSet`, until the outline goes away. The platform's key dispatcher asks these actions before the editor types, and swallows the typed character of a key an action took. A disabled action leaves the key alone, so everything is in `update`:
 
-- the editor is a viewer, which the "Disable Editing" lock of the diff toolbar can switch at any time; the dispatcher itself never takes a plain letter from an editor that can be edited;
+- `DiffUtil.isEditable` says that the editor cannot be edited: it shows an old revision, or the "Disable Editing" lock of the diff toolbar is on, which can switch at any time;
 - `singleKeyReview` and `reviewNavigation` are on, and IdeaVim (`IdeaVIM`) is not installed or is disabled;
 - the focus is in the editor's own component, not in a field inside it;
 - the outline is shown, open or minimized, and has a change row.
+
+The dispatcher takes a plain letter in a text component for typing unless the component allows letter shortcuts, and an old revision's editor counts as one, since only its document is read-only. Such an editor gets the client property `ActionUtil.ALLOW_PlAIN_LETTER_SHORTCUTS`; one that can be edited does not.
 
 The action then runs the panel's `runKey`, as the tree's key listener does.
 

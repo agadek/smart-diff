@@ -1,9 +1,11 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.diff.util.DiffUtil
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CustomShortcutSet
 import com.intellij.openapi.actionSystem.PlatformCoreDataKeys
+import com.intellij.openapi.actionSystem.ex.ActionUtil
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.project.DumbAwareAction
 import java.awt.event.InputEvent
@@ -18,6 +20,10 @@ internal object EditorReviewKeys {
 
     /** Adds the keys to [editor] until [controller] is disposed. */
     fun install(controller: OutlineController, editor: Editor) {
+        // An old revision's editor is no viewer, only its document is read-only, so the platform would take J and K for typing.
+        if (!DiffUtil.canMakeWritable(editor.document)) {
+            editor.contentComponent.putClientProperty(ActionUtil.ALLOW_PlAIN_LETTER_SHORTCUTS, true)
+        }
         for (key in OutlineKeys.EDITOR_KEYS) {
             val stroke = KeyStroke.getKeyStroke(key.keyCode, if (key.shift) InputEvent.SHIFT_DOWN_MASK else 0)
             KeyAction(controller, editor, key).registerCustomShortcutSet(CustomShortcutSet(stroke), editor.contentComponent, controller)

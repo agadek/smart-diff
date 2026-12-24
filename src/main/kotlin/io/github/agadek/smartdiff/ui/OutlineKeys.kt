@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.diff.util.DiffUtil
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Editor
@@ -88,7 +89,7 @@ internal object OutlineKeys {
      * Whether [EDITOR_KEYS] work in [editor]: a read-only one, while the single keys and review navigation are on, and
      * without IdeaVim, whose J, K and Space move the caret in read-only editors too (outline/54 R5, R6).
      */
-    fun workIn(editor: Editor): Boolean = editor.isViewer && enabled() && navigation() && !vimEnabled()
+    fun workIn(editor: Editor): Boolean = !DiffUtil.isEditable(editor) && enabled() && navigation() && !vimEnabled()
 
     private fun vimEnabled(): Boolean = vimForTests ?: PluginId.getId("IdeaVIM").let {
         PluginManagerCore.isPluginInstalled(it) && !PluginManagerCore.isDisabled(it)
