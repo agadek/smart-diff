@@ -32,6 +32,7 @@
 
 ### Changed
 
+- One filter with one name: the outline's filter button and the Changes tree's View Options both call it "SMART Diff Filter", with the same sections and entries. The tree now has the "Show" choices, "Changed Since Review Only" included, and "Clear Filter", a dot marks it while it hides changes, and hiding comment-only or rewrite-only changes hides them in the trees too.
 - Calmer Local Changes and Commit: files there no longer expand to their declarations, and the tree no longer moves its selection with the editor's caret, unless you ask for it. Each file still shows its summary. "Declarations" and the new "Follow Caret" in the tree's View Options turn them on, also if you had them on before this version. Commits in the Git log and pull and merge requests still list the declarations, with a setting of their own, "Show declarations in the Git log and pull requests".
 - Review progress comes first in the Changes tree and the review trees: a file with reviewed changes shows a small ring before its name, filled by the share that is reviewed, and a check mark once everything is, so a narrow Commit window no longer cuts it off. The numbers, such as `3/7 reviewed`, are in the row's tooltip, and `changed since review` comes before the other counts.
 - "Minor" replaces "quiet" for changes you can skim: the "More" menu says "Fold Minor Declarations in Code", and the settings "Fold minor declarations in the code" and "Show changes inside minor declarations". Your settings are kept.
@@ -53,6 +54,8 @@
 
 ### Fixed
 
+- "Review Later Only" and "Changed Since Review Only" chosen in the outline now reach the Changes tree at once; the tree kept its rows until something else rebuilt it, and never followed the second one.
+- With "Review Later Only" or "Hide Reviewed" on, the Changes tree no longer counts an unchanged class around the hidden changes in `N hidden`.
 - Looking at history no longer changes your review marks: opening an older commit in the Git log, a pull request or Compare with Branch for a file you reviewed in Local Changes used to turn its reviewed changes into `changed since review`, though the working copy never changed. A mark now belongs to the review it was made in. Other diffs still show it where the text is the same, but only a diff of that review can drop it or mark it changed since review. Local Changes stays one review when you commit or pull. All pull and merge requests count as one review, so marks survive a rebase, but two requests that change the same method differently can still mark each other's reviewed change as changed since review. Marks from before this release count as marks of Local Changes.
 - Labels in the code are shown once again: since labels moved above a line that is too narrow for them, a diff could show every label twice, such as `moved moved`.
 - The merge outline no longer stays on "Comparing…" when the merge window opens from the Conflicts dialog or another dialog; before, it showed the rows only after it was turned off and on again.

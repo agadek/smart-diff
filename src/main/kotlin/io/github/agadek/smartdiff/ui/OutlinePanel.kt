@@ -519,7 +519,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             kindsAction +
             Separator(REVIEW_STATE_SECTION) + HideReviewedAction() + OnlyUnresolvedCommentsAction() +
             Separator(SHOW_ONLY_SECTION) + ShowOnly.entries.map(::ShowOnlyAction) +
-            Separator.getInstance() + clearFilterAction
+            Separator(SHARED_FILTER) + clearFilterAction
         val filter = object : DefaultActionGroup(FILTER, filterActions) {
             // outline/32 R4: a dot on the icon and a tooltip while anything hides rows.
             override fun update(e: AnActionEvent) {
@@ -1922,14 +1922,17 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         fun viewText(view: OutlineView): String = if (view == OutlineView.REFACTORINGS) REFACTORINGS_VIEW else TREE_VIEW
 
         /** The filter menu and its sections (outline/32 R1, R2). */
-        const val FILTER = "Filter"
+        const val FILTER = "SMART Diff Filter"
         const val FILTER_DESCRIPTION = "Hide types of changes, relationships or reviewed changes from the outline"
-        const val FILTER_ACTIVE = "Filter: some changes are hidden"
+        const val FILTER_ACTIVE = "$FILTER: some changes are hidden"
         const val CHANGE_TYPES_SECTION = "Hide Change Types"
         const val RELATIONSHIP_KINDS_SECTION = "Hide Relationship Kinds"
         const val REVIEW_STATE_SECTION = "Hide by Review State"
         const val SHOW_ONLY_SECTION = "Show"
         const val CLEAR_FILTER = "Clear Filter"
+
+        /** The header above "Clear Filter", which says where else the filter applies (outline/32 R8). */
+        const val SHARED_FILTER = "Shared with the Changes Tree"
 
         /** The link after `N hidden` in the header (outline/52 R1). */
         const val SHOW_ALL = "Show all"

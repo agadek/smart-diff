@@ -12,7 +12,7 @@ Status: implemented, 2026-12-22
 
 ### The dot
 
-The group's `update` sets `FilterDotIcon`, the filter icon with a 6 px dot in the theme's `IconBadge.infoBackground` colour, and the `FILTER_ACTIVE` tooltip while `filterActive()` is true (R4). `filterActive()` reads the settings and the controller: a hidden change type counts only while its type can show (comment-only and rewrite-only need their labels on), and a hidden relationship kind only in the refactorings view. The icon is drawn by the plugin rather than with a platform badge class, so it is the same in every supported build. The toolbar updates its actions on its own schedule, so the dot follows a filter change within the toolbar's update interval.
+The group's `update` sets `DotIcon.FILTER`, the filter icon with a 6 px dot in the theme's `IconBadge.infoBackground` colour, and the `FILTER_ACTIVE` tooltip while `filterActive()` is true (R4). `filterActive()` reads the settings and the controller: a hidden change type counts only while its type can show (comment-only and rewrite-only need their labels on), and a hidden relationship kind only in the refactorings view. The icon is drawn by the plugin rather than with a platform badge class, so it is the same in every supported build. The toolbar updates its actions on its own schedule, so the dot follows a filter change within the toolbar's update interval.
 
 ### The view switcher
 

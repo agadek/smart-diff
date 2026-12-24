@@ -736,6 +736,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             formattingOnlyInline, maxChars, maxDeclarations, timeoutMillis, useStructureViewFallback, treeSitterLanguages,
             markGeneratedFiles, summarizeGeneratedFiles, hideReviewed, linkCrossFileMoves, showOldSignature,
             showChangesInside,
+            // changes-tree/04 R24, R25: the rest of the shared filter; marking comment-only changes matters only while they are hidden.
+            onlyReviewLater, onlyChangedSinceReview, markCommentOnly && ChangeType.COMMENT_ONLY.name in hiddenChangeTypes,
             // changes-tree/12 R7, R18: the review trees rebuild the refactoring-only row from the kept verdicts, which also
             // follow the rewrite-only option and its rules; rebuilding compares nothing again.
             markRefactoringOnlyCommits, markRewriteOnly, disabledEquivalenceRules,

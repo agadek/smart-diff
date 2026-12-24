@@ -23,7 +23,7 @@ Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `
 - **R13** A mark counts in a tree only while the declaration's text in that tree's comparison is the text it was marked on; on other text the change is [changed since review](../outline/39-changed-since-review.md) (R6 there) only when the tree's comparison is of the review the mark was made in ([outline/12](../outline/12-reviewed-marks.md) R18).
 - **R14** A tree never removes a mark; only an outline that compares the file again does.
 - **R15** With "Hide Reviewed" on, the tree leaves out reviewed declaration rows as it does a hidden [change type](../../GLOSSARY.md#change-type), and counts them in `N hidden`.
-- **R16** "Hide Reviewed" is in the tree's "Hide Change Types" menu and is the same setting as the outline's.
+- **R16** "Hide Reviewed" is in the tree's "SMART Diff Filter" menu and is the same setting as the outline's.
 - **R17** File rows are never hidden, and marks never change which changes a commit includes.
 - **R18** The Git log's commit details and the changes of GitHub pull requests and GitLab merge requests show the same text, rows and actions.
 - **R19** A file with no path in the project keeps the marks set in a tree only while that tree is open.

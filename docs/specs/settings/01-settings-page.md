@@ -33,7 +33,7 @@ Status: implemented, 2026-10-22; the outline view and relationship kind settings
 - **R23** "Highlight changed tokens in the SMART Diff viewer" is on by default.
 - **R24** "Detect code moved inside declarations" is on by default.
 - **R25** "Compare languages the IDE cannot parse with Tree-sitter" is on by default.
-- **R26** "Hide from the outline and the Changes tree" is the one group of change type checkboxes, and matches both the outline's filter and the tree's "Hide Change Types" menu.
+- **R26** "Hide from the outline and the Changes tree" is the one group of change type checkboxes, and matches both the outline's filter and the tree's "SMART Diff Filter" menu.
 - **R27** "Mark generated files" is on by default.
 - **R28** "Summarize generated files in the Changes tree" is off by default, and is enabled only while "Mark generated files" is on.
 - **R29** *(retired)* "Compact outline header" is gone ([outline/53](../outline/53-roomier-outline.md) R1).

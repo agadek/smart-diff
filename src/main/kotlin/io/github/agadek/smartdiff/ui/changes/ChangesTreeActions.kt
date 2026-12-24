@@ -5,9 +5,14 @@ import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.actionSystem.Separator
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.DumbAwareToggleAction
 import io.github.agadek.smartdiff.ui.ChangeType
+import io.github.agadek.smartdiff.ui.DotIcon
+import io.github.agadek.smartdiff.ui.OutlinePanel
+import io.github.agadek.smartdiff.ui.ShowOnly
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 
 /** The Changes tree's "Structural Summary" toggle (changes-tree/04 R2, R3, R5). */
@@ -58,31 +63,62 @@ class ChangesTreeFollowCaretAction : DumbAwareToggleAction(
     }
 }
 
-/** The "Hide Change Types" submenu of the filter the tree shares with the outline (changes-tree/04 R7 to R12, R19, R20). */
-class ChangesTreeHideChangeTypesGroup : DefaultActionGroup("Hide Change Types", true) {
+/**
+ * The tree's "SMART Diff Filter" submenu, the filter the tree shares with the outline, with the outline's name, sections and
+ * entries (changes-tree/04 R12, R19, R20, R24). What only an outline can hide, relationship kinds and changes without
+ * unresolved comments, stays in the outline's menu.
+ */
+class ChangesTreeFilterGroup : DefaultActionGroup(OutlinePanel.FILTER, true) {
     init {
-        templatePresentation.description = "Hide types of changes from the Changes tree and the structural outline"
+        templatePresentation.description = "Hide changes from the Changes tree and the structural outline"
         templatePresentation.icon = AllIcons.General.Filter
-        ChangeType.withoutCommentOnly.forEach { add(HideChangeTypeAction(it)) }
+        add(Separator(OutlinePanel.CHANGE_TYPES_SECTION))
+        ChangeType.entries.forEach { add(HideChangeTypeAction(it)) }
         // changes-tree/09 R16: the outline's Hide Reviewed, the same setting.
-        addSeparator()
+        add(Separator(OutlinePanel.REVIEW_STATE_SECTION))
         add(HideReviewedAction())
-        // outline/26 R33: the outline's Show Only Review Later, the same setting.
-        add(OnlyReviewLaterAction())
+        // outline/26 R33, outline/39 R5: the outline's Show choices, the same setting.
+        add(Separator(OutlinePanel.SHOW_ONLY_SECTION))
+        ShowOnly.entries.forEach { add(ShowOnlyAction(it)) }
+        add(Separator(SHARED))
+        add(ClearFilterAction())
     }
 
-    private class OnlyReviewLaterAction : DumbAwareToggleAction(ONLY_REVIEW_LATER) {
+    override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+    // As the outline's filter button (outline/32 R4): a dot while the filter hides rows.
+    override fun update(e: AnActionEvent) {
+        super.update(e)
+        e.presentation.icon = if (isActive()) DotIcon.FILTER else AllIcons.General.Filter
+    }
+
+    private class ClearFilterAction : DumbAwareAction(OutlinePanel.CLEAR_FILTER, "Show every change again", null) {
         override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
-        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().onlyReviewLater
+        override fun update(e: AnActionEvent) {
+            e.presentation.isEnabled = isActive()
+        }
 
-        override fun setSelected(e: AnActionEvent, state: Boolean) {
-            SmartDiffSettings.getInstance().onlyReviewLater = state
+        override fun actionPerformed(e: AnActionEvent) {
+            SmartDiffSettings.getInstance().clearFilter()
             notifyChangesTreeSettingsChanged()
         }
     }
 
-    private class HideReviewedAction : DumbAwareToggleAction(HIDE_REVIEWED) {
+    private class ShowOnlyAction(private val only: ShowOnly) : DumbAwareToggleAction(OutlinePanel.showOnlyText(only)) {
+        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+        override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().showOnly == only
+
+        // Choosing the selected one again keeps it: one of them is always on.
+        override fun setSelected(e: AnActionEvent, state: Boolean) {
+            if (!state) return
+            SmartDiffSettings.getInstance().showOnly = only
+            notifyChangesTreeSettingsChanged()
+        }
+    }
+
+    private class HideReviewedAction : DumbAwareToggleAction(OutlinePanel.HIDE_REVIEWED) {
         override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
         override fun isSelected(e: AnActionEvent): Boolean = SmartDiffSettings.getInstance().hideReviewed
@@ -93,13 +129,14 @@ class ChangesTreeHideChangeTypesGroup : DefaultActionGroup("Hide Change Types", 
         }
     }
 
-    companion object {
-        const val HIDE_REVIEWED = "Hide Reviewed"
-        const val ONLY_REVIEW_LATER = "Show Only Review Later"
-    }
-
     private class HideChangeTypeAction(private val type: ChangeType) : DumbAwareToggleAction(type.text) {
         override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
+
+        // Offered only while the outline marks them (outline/11 R9, declarations/08 R14).
+        override fun update(e: AnActionEvent) {
+            super.update(e)
+            e.presentation.isEnabledAndVisible = type in offeredTypes()
+        }
 
         override fun isSelected(e: AnActionEvent): Boolean = type in SmartDiffSettings.getInstance().hiddenChangeTypes
 
@@ -108,6 +145,20 @@ class ChangesTreeHideChangeTypesGroup : DefaultActionGroup("Hide Change Types", 
             settings.hiddenChangeTypes =
                 if (state) settings.hiddenChangeTypes + type else settings.hiddenChangeTypes - type
             notifyChangesTreeSettingsChanged()
+        }
+    }
+
+    companion object {
+        /** The header above "Clear Filter", which says where else the filter applies (changes-tree/04 R24). */
+        const val SHARED = "Shared with the Outline"
+
+        private fun offeredTypes(): List<ChangeType> =
+            SmartDiffSettings.getInstance().let { ChangeType.forOutline(it.markCommentOnly, it.markRewriteOnly) }
+
+        /** Whether the filter hides rows of the trees. */
+        internal fun isActive(): Boolean {
+            val settings = SmartDiffSettings.getInstance()
+            return offeredTypes().any { it in settings.hiddenChangeTypes } || settings.hideReviewed || settings.showOnly != ShowOnly.ALL
         }
     }
 }

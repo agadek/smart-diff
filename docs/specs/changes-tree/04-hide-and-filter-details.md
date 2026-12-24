@@ -68,10 +68,12 @@ The result is a `FilteredRows(rows, hiddenCount)` value. `ChangeType` has five e
 
 The tree first had its own filter (decision of 2026-11-05, issue #112). The [fewer controls](../../ROADMAP.md#fewer-controls) review found that this gave two "Hide Change Types" menus and two settings groups for the same rules, each to test and to keep in step, so the tree now reads the outline's filter.
 
-- The tree's menu, the outline's menu, the merge outline's menu and the Settings page all read and write `SmartDiffSettings.hiddenChangeTypes`. `ChangesTreeFilter.filter` takes that set. The tree's menu lists `ChangeType.withoutCommentOnly`, since the tree has no comment-only or rewrite-only labels; when the shared set hides them, the tree has no row with only those tags, so nothing extra is hidden there.
-- `hiddenChangeTypes` is in `treeSignature`, so a change moves the tree revision and the listener rebuilds every open tree (R20). It is still not in `analysisSignature`, so the summary cache is kept (R18).
+- The tree's menu, the outline's menu, the merge outline's menu and the Settings page all read and write `SmartDiffSettings.hiddenChangeTypes`. `ChangesTreeFilter.filter` takes that set. The tree's rows say `changed` for a comment-only or rewrite-only change, so the filter looks at the row's node and takes the label the outline would give it (R25). Without that, hiding comment-only changes left them in the tree while the outline hid them.
+- `hiddenChangeTypes`, `hideReviewed`, `onlyReviewLater` and `onlyChangedSinceReview` are in `treeSignature`, so a change moves the tree revision and the listener rebuilds every open tree (R20). It is still not in `analysisSignature`, so the summary cache is kept (R18).
 - `OutlineController.setHidden` and `MergeOutlineController.setHidden` rebuild their own rows, store the new display snapshot so their own listener sees no change, and publish `SmartDiffSettings.CHANGED`. Every other open outline rebuilds through its `settingsChanged`, and every open tree through `ChangesSummarySettingsListener` (R20). The tree's actions already published `CHANGED`.
 - The settings page has one group, "Hide from the outline and the Changes tree", with the comment-only and rewrite-only boxes enabled only while those labels are marked (settings/01 R26).
+
+**One menu (R12, R24).** `ChangesTreeFilterGroup` takes its name, section headers and choices from the constants of `OutlinePanel`, so the two menus cannot drift apart. The header above "Clear Filter" says where else the filter applies, because clearing it in one place changes the other. The group keeps the action ID `SmartDiff.ChangesTree.HideChangeTypes`, so a customised menu still finds it. `ChangesTreeFilter.filter(items, settings)` is the one place that reads the filter, for the file rows and for the caret follow (changes-tree/05 R10).
 
 **Migration (R21).** `SettingsState.hiddenChangesTreeChangeTypes` stays as a field only so a stored value can be read. `SmartDiffSettings.loadState` moves it: when the outline's stored filter is empty and the tree's is not, the tree's value becomes `hiddenChangeTypes`; when both are set, the outline's value wins, because it is the one the outline and the SMART Diff viewer already follow. The field is then cleared, so it is never written again. Taking the union instead would hide changes in the outline that the user never hid there, against product rule P3.
 
@@ -135,7 +137,7 @@ The tests name the requirement they check, for example `// changes-tree/04-hide-
 | R9 | `OutlineModelTest` `test a change with one shown label stays in the tree`; the same shown-change regression above |
 | R10 | `OutlineModelTest` `test a hidden container with a shown child stays without labels in the tree` |
 | R11 | `OutlineModelTest` `test uncertain rename candidate and unanalyzed rows are never hidden from the tree` |
-| R12 | `ChangesTreeFilterTest` `test the filter is a hide change types submenu`: the group has one toggle per `ChangeType` and lives in the same action group as the toggles; M1 checks it in the running IDE. |
+| R12 | `ChangesTreeFilterTest` `test the filter has the outline filter's name, sections and entries`: the group has one toggle per `ChangeType` and lives in the same action group as the toggles; M1 checks it in the running IDE. |
 | R13 | `ChangesTreeFilterTest` `test the tree summary counts hidden changes and ends with the hidden count`: `· 2 hidden`; the base counts do not change. |
 | R14 | `ChangesTreeFilterTest` `test a file whose changes are all hidden stays with all hidden in its summary and no rows`: the file remains in the tree, has no children, is still includable, and ends with `· all hidden`. |
 | R15 | `ChangesTreeFilterTest` `test speed search text of a declaration row is its label`: `getTextPresentation` equals the outline label for shown rows, and a hidden row is absent. |
@@ -145,6 +147,8 @@ The tests name the requirement they check, for example `// changes-tree/04-hide-
 | R19 | `SmartDiffSettingsTest` `test the outline and the Changes tree share one filter`: the filter starts empty and only `hiddenChangeTypes` is written; `ChangesTreeFilterTest` `test the tree filter is the outline's filter`: the tree's menu writes and reads the outline's setting. |
 | R20 | `ChangesTreeFilterTest` `test the tree filter is the outline's filter`; `OutlineIntegrationTest` `test hiding a change type in the outline tells the Changes trees and the other outlines`: one `CHANGED` event, the tree revision moves and a second open outline drops its added row; `SmartDiffSettingsTest` `test only the changes tree and analysis settings move the tree revision`; `ChangesSummarySettingsListenerTest` `test the change type filter rebuilds the review trees` |
 | R21 | `SmartDiffSettingsTest` `test a stored tree filter moves into the shared filter only when the outline's is empty` |
+| R24 | `ChangesTreeFilterTest` `test the filter has the outline filter's name, sections and entries`, `test the filter's Show choices and Clear Filter change the shared filter and rebuild the trees`; `ReviewProgressTest` `test changes-tree 04 R24 …` |
+| R25 | `ChangesTreeFilterTest` `test the filter offers comment-only and rewrite-only only while they are marked`, `test hidden comment-only and rewrite-only changes leave the tree while they are marked` |
 | R23 | `SmartDiffSettingsTest` `test defaults`; `ChangesTreeFilterTest` `test a new installation leaves the files of the Changes tree as leaves` |
 
 ### Manual checks

@@ -154,7 +154,7 @@ internal fun summarizedRow(
     showDeclarations: Boolean,
 ): SummarizedRow? {
     val review = service.review(summary, scope)
-    val filtered = ChangesTreeFilter.filter(review.progress.items, settings.hiddenChangeTypes, settings.hideReviewed, settings.onlyReviewLater)
+    val filtered = ChangesTreeFilter.filter(review.progress.items, settings)
     val rows = if (showDeclarations) filtered.items else emptyList()
     if (!showSummary && rows.isEmpty()) return null
     val text = if (showSummary) ChangesTreeFilter.summary(summary.text, filtered) + review.progress.suffix else ""

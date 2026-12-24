@@ -395,7 +395,8 @@ class ChangesTreeCaretFollower internal constructor(
                 }
                 val path = innermost(summary.items, side, offset, editor.document)
                     ?: return Target.FileRow(summaryRow, retry = false)
-                val filtered = ChangesTreeFilter.filter(summary.items, settings.hiddenChangeTypes)
+                // The rows the tree shows, with their review state, so a row its filter hides is never looked for (R10).
+                val filtered = ChangesTreeFilter.filter(summaries.review(summary, summaries.changesScope).progress.items, settings)
                 val shown = OutlinePath.of(path).find(filtered.items)
                 if (shown.isEmpty()) Target.FileRow(summaryRow, retry = false) else Target.Declaration(summaryRow, OutlinePath.of(shown))
             }

@@ -79,17 +79,17 @@ enum class ChangeType(val text: String, val tags: Set<Tag>) {
     MOVED("Moved", setOf(Tag.MOVED)),
     FORMATTING_ONLY("Formatting-only", setOf(Tag.FORMATTING_ONLY)),
 
-    /** Offered only in the outline, and only while "Mark comment-only changes" is on (outline/11 R8, R9). */
+    /** Offered only while "Mark comment-only changes" is on (outline/11 R8, R9). */
     COMMENT_ONLY("Comment-only", setOf(Tag.COMMENT_ONLY)),
 
-    /** Offered only in the outline, and only while "Mark rewrite-only changes" is on (declarations/08 R13, R14). */
+    /** Offered only while "Mark rewrite-only changes" is on (declarations/08 R13, R14). */
     REWRITE_ONLY("Rewrite-only", setOf(Tag.REWRITE_ONLY)),
     ;
 
     companion object {
         /**
-         * The change types of views without comment-only and rewrite-only changes: the Changes tree and the merge
-         * outline (outline/11, declarations/08 out of scope).
+         * The change types of views without comment-only and rewrite-only changes: the merge outline (outline/11,
+         * declarations/08 out of scope).
          */
         val withoutCommentOnly: List<ChangeType> get() = entries.filter { it != COMMENT_ONLY && it != REWRITE_ONLY }
 

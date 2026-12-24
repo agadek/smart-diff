@@ -20,7 +20,6 @@ Status: implemented, 2026-12-23; R4 and R5 amended 2026-12-24
 ## Out of scope
 
 - Showing what changed since the review, such as a diff against the reviewed text; the reviewed text is not stored, only its fingerprint.
-- "Show Only Changed Since Review" in the trees' "Hide Change Types" menu.
 - Ordering the outline or the navigation so that changes changed since review come first.
 
 ## References

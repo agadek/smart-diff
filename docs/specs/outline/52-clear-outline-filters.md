@@ -10,7 +10,7 @@ Status: implemented, 2026-12-24; R1, R8, R9 and R11 amended 2026-12-24
 
 - **R1** While the filter hides changes, "Show all" follows `N hidden` in the header as a link, and clicking it does what R3 says.
 - **R2** An outline whose changes are all hidden shows, under its message ([outline/03](03-change-type-filter.md) R7, [outline/29](29-review-thread-details.md) R18), one short line for each thing the filter hides or shows only, such as `Hidden: Added, Moved` or `Only review later`, and a "Clear Filter" link. Each line fits an outline 200 px wide.
-- **R3** "Clear Filter", which ends the filter menu after a separator and is enabled only while the filter hides something, shows every [change type](../../GLOSSARY.md#change-type) and relationship kind again, turns off "Hide Reviewed" and "Show Only Unresolved Comments" and chooses "All Changes", without comparing the file again. The filter that the outlines and the [Changes tree](../../GLOSSARY.md#changes-tree) share is cleared in all of them.
+- **R3** "Clear Filter", which ends the filter menu and is enabled only while the filter hides something, shows every [change type](../../GLOSSARY.md#change-type) and relationship kind again, turns off "Hide Reviewed" and "Show Only Unresolved Comments" and chooses "All Changes", without comparing the file again. The filter that the outlines and the [Changes tree](../../GLOSSARY.md#changes-tree) share is cleared in all of them.
 - **R4** The headers of the filter menu's sections say that a checked entry hides changes: "Hide Change Types", "Hide Relationship Kinds" and "Hide by Review State".
 - **R5** The section "Show" has three choices, of which exactly one is on: "All Changes", the default, "Review Later Only" ([outline/26](26-review-buttons.md) R24) and "Changed Since Review Only" ([outline/39](39-changed-since-review.md) R5).
 - **R6** Turning on either of the last two in any place, such as the Changes tree's menu, turns the other off. Settings of an earlier version with both on show every change.
@@ -22,7 +22,7 @@ Status: implemented, 2026-12-24; R1, R8, R9 and R11 amended 2026-12-24
 
 ## Out of scope
 
-- The menu "Hide Change Types" of the Changes tree and the filter of the [merge outline](../merge/02-merge-outline.md).
+- The filter of the [merge outline](../merge/02-merge-outline.md).
 - The structural summary that Copy Structural Summary writes.
 
 ## References
