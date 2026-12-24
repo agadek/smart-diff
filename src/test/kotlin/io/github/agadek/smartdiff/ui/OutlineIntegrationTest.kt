@@ -596,7 +596,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    // outline/44-calmer-divider R2, R3, R4, R5; settings/01 R58: the arrows also survive a recompare
+    // outline/44-calmer-divider R2, R3, R4, R5; settings/01 R58; outline/41 R22: the arrows also survive a recompare
     fun `test outline 44 the SMART Diff viewer shows apply arrows only on the pointed and the caret change`() {
         val diffSettings = DiffSettings.getSettings()
         val savedOrder = diffSettings.diffToolsOrder
@@ -608,6 +608,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             awaitChanges(viewer) { it.size == 2 && !viewer.changedRuns.isEmpty }
             fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
             fun arrows(line: Int) = viewer.arrowsUi(change(line))!!.arrowCount
+            // outline/41 R22: changes colored by their kind draw their own accept operations, under the same rule.
+            awaitChanges(viewer) { changes -> changes.all { it is KindDiffChange } }
+            assertTrue(listOf(1, 3).all { viewer.arrowsUi(change(it)) is KindDiffChangeUi })
             assertEquals("R2: the change the caret opens in has its arrows", listOf(2, 0), listOf(arrows(1), arrows(3)))
             viewer.editor2.caretModel.moveToLogicalPosition(LogicalPosition(0, 0))
             assertEquals("R2: no change has arrows while neither the pointer nor the caret is on one", listOf(0, 0), listOf(arrows(1), arrows(3)))
