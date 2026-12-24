@@ -251,6 +251,21 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     override fun createTitles(): List<JComponent?> = SideTitles.tag(super.createTitles())
 
     /**
+     * The toolbar's count: while the outline lists changes and the setting is on, the outline's changes and reviewed
+     * ones, with the line blocks in grey after them; otherwise the native `N differences` (outline/46 R2, R4).
+     */
+    override fun getStatusTextMessage(): String? {
+        val count = OutlineController.of(this)?.toolbarCount() ?: return super.getStatusTextMessage()
+        return count.label(diffChanges.count { !it.isSkipped })
+    }
+
+    /** Updates the toolbar's count after the outline or its reviewed marks changed (outline/46 R3). */
+    internal fun outlineChanged() = statusPanel.update()
+
+    /** The toolbar's count as it reads now, for tests. */
+    internal fun statusText(): String? = getStatusTextMessage()
+
+    /**
      * Whether the viewer highlights words or characters; any other policy is left as the native viewer shows it
      * (declarations/10 R15). Splitting by words splits a change by its inner fragments, so replacing them would leave
      * the split and the highlights out of step.

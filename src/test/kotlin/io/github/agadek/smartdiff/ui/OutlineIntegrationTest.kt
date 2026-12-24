@@ -537,6 +537,41 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/46-toolbar-count R2, R3, R4; settings/01 R60
+    fun `test outline 46 the SMART Diff viewer's toolbar counts the outline's changes`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val shown = open(history(FORMATTED_OLD, FORMATTED_NEW, "Counter.java"))
+            val viewer = shown.viewer as FilteringDiffViewer
+            val outline = shown.awaitResult()
+            awaitChanges(viewer) { it.size == 2 }
+            val changes = outline.reviewed.markable.size
+            assertTrue("the outline lists changes", changes > 0)
+            val grey = ColorUtil.toHtmlColor(UIUtil.getContextHelpForeground())
+            assertEquals(
+                "R2: the outline's changes, then the line blocks in grey",
+                "<html>${ToolbarCount.plural(changes, "change")} · <font color=\"$grey\">2 line blocks</font></html>",
+                viewer.statusText(),
+            )
+
+            outline.panel.selectRow(outline.panel.changeRows().first { it.isChange }.item)
+            outline.markSelected(true)
+            val reviewed = outline.reviewed.markable.count { it in outline.reviewed.reviewed }
+            assertTrue("a change is marked", reviewed > 0)
+            assertTrue("R3: marking a change updates the count", viewer.statusText()!!.contains("$reviewed/$changes reviewed"))
+
+            settings.outlineCountInToolbar = false
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+            assertTrue("R4: with the setting off the toolbar counts the differences", viewer.statusText()!!.contains("2"))
+            assertFalse("R4: with the setting off it does not count the outline's changes", viewer.statusText()!!.contains("change"))
+        } finally {
+            settings.outlineCountInToolbar = true
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
     // outline/47-side-titles R2, R4; settings/01 R61
     fun `test outline 47 the SMART Diff viewer's side titles start with Before and After`() {
         val diffSettings = DiffSettings.getSettings()

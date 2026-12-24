@@ -343,6 +343,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.quietChangesInCode)
     }
 
+    // outline/46-toolbar-count R1; settings/01-settings-page R60
+    fun `test outline 46 R1 counting the outline's changes in the toolbar is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.outlineCountInToolbar)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.outlineCountInToolbar = false
+
+        assertFalse(settings.state.outlineCountInToolbar)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.outlineCountInToolbar)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { outlineCountInToolbar = false })
+        assertFalse("a stored false value is read back", settings.outlineCountInToolbar)
+    }
+
     // outline/47-side-titles R1; settings/01-settings-page R61
     fun `test outline 47 R1 labelling the sides Before and After is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

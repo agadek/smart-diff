@@ -358,8 +358,8 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertFalse(configurable.isModified)
             val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
             assertEquals(
-                "after the next file checkbox",
-                boxes.indexOf("Continue review navigation in the next file") + 1,
+                "after the toolbar count checkbox",
+                boxes.indexOf("Count the outline's changes in the toolbar") + 1,
                 boxes.indexOf("Single-key review shortcuts in the outline"),
             )
             findBox(panel, "Review navigation in the outline").isSelected = false
@@ -440,6 +440,29 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             assertTrue("isModified follows the checkbox", configurable.isModified)
             configurable.apply()
             assertTrue("applying stores the setting", settings.foldQuietDeclarations)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 46 R1 the toolbar count checkbox follows the next file checkbox and stores the setting`() {
+        // outline/46-toolbar-count R1; settings/01-settings-page R60
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Count the outline's changes in the toolbar")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Continue review navigation in the next file") + 1, boxes.indexOf("Count the outline's changes in the toolbar"))
+            findBox(panel, "Review navigation in the outline").isSelected = false
+            assertTrue("not tied to review navigation", box.isEnabled)
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.outlineCountInToolbar)
         } finally {
             configurable.disposeUIResources()
         }
@@ -634,7 +657,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             ),
             listOf(
                 "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed",
-                "Continue review navigation in the next file", "Single-key review shortcuts in the outline", "Show key hints at the bottom of the outline",
+                "Continue review navigation in the next file", "Count the outline's changes in the toolbar", "Single-key review shortcuts in the outline", "Show key hints at the bottom of the outline",
                 "Show review buttons on changes", "Show review comments in the outline",
                 "Show review thread details in the outline",
             ),

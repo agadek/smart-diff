@@ -4,6 +4,7 @@
 
 ### Added
 
+- One count in the toolbar: in the SMART Diff viewer, the diff toolbar counts the changes the outline lists, such as "13 changes · 2/13 reviewed", with the line blocks in grey after it, so the toolbar and the outline give one count. "Count the outline's changes in the toolbar", on the "Review" settings page, brings back the native count.
 - Say which side is which: in the SMART Diff viewer, the title above the left code starts with a bold "Before" and the one above the right code with "After", followed by the platform's own title. "Label the sides Before and After", on the "In the Code" settings page, turns the tags off.
 - A calmer divider: in the SMART Diff viewer, the arrows that apply or revert a change show only on the change under the pointer and the change with the caret, so the relationship markers stand out. "Show apply arrows only where you point", on the "In the Code" settings page, shows them on every change again.
 - Code labels as chips: the labels at the end of declaration lines in the diff are small rounded chips, grey for quiet changes, blue for moves and purple for extracted or inlined code. They name other methods without their parameter lists, show the full text in a tooltip, and select their row in the outline when clicked.
