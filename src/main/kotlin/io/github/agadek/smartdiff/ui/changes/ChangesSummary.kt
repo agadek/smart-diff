@@ -658,8 +658,9 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
     /**
      * The `Refactoring only` row that the commit details would show for the [changes] of one commit, computed on the
      * calling background thread without a tree (changes-tree/14 R2). It stops at the first file that keeps the commit
-     * unmarked, takes the summaries a tree already has, and stores none. Null when a file's renamed usages cannot be
-     * grouped now because the project is indexing, so the answer may differ later.
+     * unmarked, takes the summaries a tree already has, and stores none. Null when the answer may differ later: a file
+     * cannot be read now, its comparison or the grouping of its renamed usages ran out of time, or the project is
+     * indexing.
      */
     internal fun refactoringOnly(changes: List<Change>): CommitVerdict? {
         val stamp = currentAnalysisStamp()
@@ -667,8 +668,9 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         val verdicts = mutableListOf<RefactoringVerdict>()
         for (change in changes) {
             val request = request(change, stamp) ?: return CommitVerdict(null)
-            val (summary, verdict) = computedElsewhere(request.key, null)?.let { Summarized(it.summary, it.verdict) } ?: summarize(request)
-            if (summary?.usagesDeferred == true) return null
+            val known = computedElsewhere(request.key, null)?.takeUnless { it.summary?.retryable == true }
+            val (summary, verdict, unreadable) = known?.let { Summarized(it.summary, it.verdict) } ?: summarize(request)
+            if (unreadable || summary?.usagesDeferred == true || summary?.retryable == true) return null
             summaries += summary
             verdicts += verdict ?: return CommitVerdict(null)
         }
@@ -800,16 +802,16 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         val languageId = request.languageId ?: return Summarized(null)
         val (oldText, newText) = when (request.missingSide) {
             MissingSide.NONE -> {
-                val old = oldContent ?: return Summarized(null)
-                val new = newContent ?: return Summarized(null)
+                val old = oldContent ?: return Summarized(null, unreadable = true)
+                val new = newContent ?: return Summarized(null, unreadable = true)
                 old to new
             }
             MissingSide.OLD -> {
-                val new = newContent ?: return Summarized(null)
+                val new = newContent ?: return Summarized(null, unreadable = true)
                 "" to new
             }
             MissingSide.NEW -> {
-                val old = oldContent ?: return Summarized(null)
+                val old = oldContent ?: return Summarized(null, unreadable = true)
                 old to ""
             }
         }
@@ -897,8 +899,8 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         }
     }
 
-    /** A file's summary, as the trees show it, and its refactoring-only verdict (changes-tree/12). */
-    private data class Summarized(val summary: FileSummary?, val verdict: RefactoringVerdict? = null)
+    /** A file's summary, as the trees show it, its refactoring-only verdict (changes-tree/12), and whether a side could not be read. */
+    private data class Summarized(val summary: FileSummary?, val verdict: RefactoringVerdict? = null, val unreadable: Boolean = false)
 
     /**
      * The refactoring-only verdict of one compared file (changes-tree/12 R6 to R12); a failure to decide gives no

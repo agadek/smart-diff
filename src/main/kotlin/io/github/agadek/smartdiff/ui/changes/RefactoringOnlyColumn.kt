@@ -14,6 +14,12 @@ import com.intellij.vcs.log.ui.table.VcsLogIconCellRenderer
 import com.intellij.vcs.log.ui.table.column.VcsLogCustomColumn
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
+import java.awt.Container
+import java.awt.Point
+import java.awt.event.HierarchyEvent
+import javax.swing.CellRendererPane
+import javax.swing.JComponent
+import javax.swing.JTable
 import javax.swing.table.TableCellRenderer
 
 /**
@@ -43,17 +49,29 @@ class RefactoringOnlyColumn : VcsLogCustomColumn<String> {
 
     override fun createTableCellRenderer(table: VcsLogGraphTable): TableCellRenderer {
         ApiGuard.run(GuardedFeature.GIT_LOG_COLUMN, fallback = {}) {
-            RefactoringOnlyCommits.getInstance(table.logData.project).repaintOnMarks(table)
+            RefactoringOnlyCommits.getInstance(table.logData.project).watch(table) { shownCommits(it) }
         }
         return Renderer()
     }
 
     private class Renderer : VcsLogIconCellRenderer() {
+        init {
+            // The new UI puts this renderer into panels after asking it for a row, the first time and whenever it makes
+            // new ones, so the tooltip also goes to panels it is put into later.
+            addHierarchyListener { if (it.changeFlags and HierarchyEvent.PARENT_CHANGED.toLong() != 0L) shareTooltip() }
+        }
+
         override fun customize(table: VcsLogGraphTable, value: Any?, selected: Boolean, hasFocus: Boolean, row: Int, column: Int) {
-            val tag = value as? String ?: return
-            if (tag.isEmpty()) return
-            append(tag, SimpleTextAttributes.REGULAR_ATTRIBUTES)
-            toolTipText = RefactoringOnly.TOOLTIP
+            val tag = (value as? String).orEmpty()
+            toolTipText = RefactoringOnly.TOOLTIP.takeIf { tag.isNotEmpty() }
+            shareTooltip()
+            if (tag.isNotEmpty()) append(tag, SimpleTextAttributes.REGULAR_ATTRIBUTES)
+        }
+
+        /** Gives this row's tooltip to the panels the log put this renderer into, as a table asks only the outermost one. */
+        private fun shareTooltip() {
+            generateSequence<Container>(parent) { it.parent }.takeWhile { it !is CellRendererPane && it !is JTable }
+                .forEach { (it as? JComponent)?.toolTipText = toolTipText }
         }
 
         /** As wide as the tag, so the column takes no more room than it needs. */
@@ -73,9 +91,28 @@ class RefactoringOnlyColumn : VcsLogCustomColumn<String> {
          * still loading have no single parent, and are never compared (changes-tree/14 R3).
          */
         internal fun tag(project: Project, details: VcsShortCommitDetails?, loader: CommitChangesLoader): String {
-            if (details == null || details.parents.size != 1) return NONE
-            val commit = LogCommit(details.root, details.id.asString())
+            val commit = commitOf(details) ?: return NONE
             return if (RefactoringOnlyCommits.getInstance(project).isMarked(commit, loader)) TAG else NONE
+        }
+
+        private fun commitOf(details: VcsShortCommitDetails?): LogCommit? =
+            details?.takeIf { it.parents.size == 1 }?.let { LogCommit(it.root, it.id.asString()) }
+
+        /** The commits of the rows [table] shows now; none while it is hidden, as in another tab (changes-tree/14 R4). */
+        private fun shownCommits(table: JComponent): Set<LogCommit> {
+            if (table !is VcsLogGraphTable || !table.isShowing) return emptySet()
+            return ApiGuard.run(GuardedFeature.GIT_LOG_COLUMN, fallback = { emptySet() }) {
+                shownRows(table).mapNotNullTo(HashSet()) { commitOf(table.model.getCommitMetadata(it)) }
+            }
+        }
+
+        /** The rows of [table] inside its visible part, partly shown ones included. */
+        internal fun shownRows(table: JTable): IntRange {
+            val visible = table.visibleRect
+            if (visible.isEmpty || table.rowCount == 0) return IntRange.EMPTY
+            val first = table.rowAtPoint(visible.location)
+            val last = table.rowAtPoint(Point(visible.x, visible.y + visible.height - 1))
+            return if (first < 0) IntRange.EMPTY else first..(if (last < 0) table.rowCount - 1 else last)
         }
 
         /** Reads changes as the log's own commit details do. */

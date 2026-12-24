@@ -14,9 +14,9 @@ import com.intellij.openapi.vcs.VcsException
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.util.concurrency.AppExecutorUtil
+import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import org.jetbrains.annotations.TestOnly
-import java.util.Collections
 import java.util.WeakHashMap
 import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeUnit
@@ -35,15 +35,18 @@ fun interface CommitChangesLoader {
  * Which commits of the Git log's list are refactoring-only (changes-tree/14).
  *
  * The log asks for a commit only when it paints the commit's row, so only rows the user has seen are ever compared. A
- * commit not known yet waits until no new row was painted for [QUIET_MILLIS] and is then compared on one background
- * thread, newest request first, stopping at its first file that is not refactoring-only. What was found is kept for the
- * session, since a commit never changes.
+ * commit not known yet waits until no new row was painted for [QUIET_MILLIS]. The ones still on screen are then compared
+ * on one background thread, newest request first, each up to its first file that is not refactoring-only; the ones
+ * scrolled past are dropped. What was found is kept for the session, since a commit never changes.
  */
 @Service(Service.Level.PROJECT)
 class RefactoringOnlyCommits(private val project: Project) : Disposable {
 
     /** What a kept answer depends on besides the commit. */
     private data class Stamp(val analysis: ChangesSummaryService.AnalysisStamp, val rewriteRules: Set<Any>, val crossFileMoves: Boolean)
+
+    /** How often a commit could not be decided, and when it may be tried again, by [System.nanoTime]. */
+    private class Undecided(val times: Int, val retryAt: Long)
 
     private val lock = Any()
     private val known = object : LinkedHashMap<LogCommit, Boolean>(16, 0.75f, true) {
@@ -53,6 +56,9 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
     /** Commits to compare, in the order they were last asked for. */
     private val waiting = LinkedHashMap<LogCommit, CommitChangesLoader>()
     private val running = HashSet<LogCommit>()
+
+    /** Commits that could not be decided for a passing reason, such as a busy computer. */
+    private val undecided = HashMap<LogCommit, Undecided>()
     private var stamp: Stamp? = null
 
     /** When a commit not asked for before was last asked for, by [System.nanoTime]. */
@@ -66,12 +72,18 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
 
     private val executor = AppExecutorUtil.createBoundedScheduledExecutorService("SMART Diff refactoring-only commits", 1)
 
-    /** The log tables to repaint when a commit gets its mark; used on the event dispatch thread only. */
-    private val tables: MutableSet<JComponent> = Collections.newSetFromMap(WeakHashMap())
+    /** The log tables, each with what gives the commits it shows now; used on the event dispatch thread only. */
+    private val tables = WeakHashMap<JComponent, (JComponent) -> Set<LogCommit>>()
 
-    /** Repaints [table] whenever a commit gets its mark. */
-    fun repaintOnMarks(table: JComponent) {
-        tables += table
+    /** Test seam: how long an undecided commit waits before each new try. Production never sets it. */
+    internal var retryMillis: List<Long> = RETRY_MILLIS
+
+    /**
+     * Repaints [table] whenever a commit gets its mark, and compares only the commits that [shown] says a table shows
+     * once scrolling has stopped. [shown] is called with the table, so it must not hold on to it.
+     */
+    fun watch(table: JComponent, shown: (JComponent) -> Set<LogCommit>) {
+        tables[table] = shown
     }
 
     /**
@@ -84,6 +96,7 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
         synchronized(lock) {
             useStamp(current)
             known[commit]?.let { return it }
+            undecided[commit]?.let { if (System.nanoTime() - it.retryAt < 0) return false }
             if (commit in running || PowerSaveMode.isEnabled() || DumbService.isDumb(project)) return false
             val isNew = waiting.remove(commit) == null
             waiting[commit] = loader
@@ -98,8 +111,34 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
     private fun schedule() {
         if (isScheduled || isDisposed) return
         isScheduled = true
-        executor.schedule(::run, QUIET_MILLIS, TimeUnit.MILLISECONDS)
+        executor.schedule(::settle, QUIET_MILLIS, TimeUnit.MILLISECONDS)
     }
+
+    /** Starts a run with the commits on screen once no new row was painted for [QUIET_MILLIS], else waits again. */
+    private fun settle() {
+        val isQuiet = synchronized(lock) {
+            isScheduled = false
+            if (waiting.isEmpty() || isDisposed) return
+            isQuiet().also { if (!it) schedule() else isScheduled = true }
+        }
+        if (!isQuiet) return
+        ApplicationManager.getApplication().invokeLater({
+            if (!isDisposed && !project.isDisposed) {
+                dropScrolledPast()
+                executor.execute(::run)
+            }
+        }, ModalityState.any())
+    }
+
+    /** Drops the waiting commits that no table shows any more; they are asked for again when shown again (R4). */
+    private fun dropScrolledPast() {
+        if (tables.isEmpty()) return
+        val shown = tables.entries.flatMapTo(HashSet()) { (table, commits) -> commits(table) }
+        synchronized(lock) { waiting.keys.retainAll(shown) }
+    }
+
+    /** Whether no new row was painted for [QUIET_MILLIS]; called with [lock] held. */
+    private fun isQuiet(): Boolean = System.nanoTime() - lastNew >= TimeUnit.MILLISECONDS.toNanos(QUIET_MILLIS)
 
     private fun run() {
         try {
@@ -126,8 +165,11 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
      */
     private fun nextBatch(): Map<LogCommit, CommitChangesLoader>? = synchronized(lock) {
         val last = waiting.keys.lastOrNull() ?: return null
-        if (System.nanoTime() - lastNew < TimeUnit.MILLISECONDS.toNanos(QUIET_MILLIS)) return null
-        val batch = waiting.entries.toList().asReversed().filter { it.key.root == last.root }.take(BATCH).associate { it.key to it.value }
+        if (!isQuiet()) return null
+        // A commit tried before is read alone, since one that Git cannot read fails the whole command.
+        val batch = if (last in undecided) mapOf(last to waiting.getValue(last)) else {
+            waiting.entries.toList().asReversed().filter { it.key.root == last.root && it.key !in undecided }.take(BATCH).associate { it.key to it.value }
+        }
         waiting -= batch.keys
         running += batch.keys
         batch
@@ -143,19 +185,35 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
         } catch (e: CancellationException) {
             return
         } catch (e: Exception) {
-            // Git cannot read these commits, for example in a shallow clone; asking again would fail again.
             thisLogger().info("Cannot read the changes of ${batch.size} commits", e)
             emptyMap()
         }
         for (commit in batch.keys) {
             if (isDisposed || project.isDisposed || !isOn()) return
-            // Not known now, for example because indexing started: the row asks again when it is painted next.
-            val marked = isRefactoringOnly(changes[commit.hash].orEmpty()) ?: continue
+            val marked = changes[commit.hash]?.let(::isRefactoringOnly)
             val stored = synchronized(lock) {
-                (stamp == used).also { if (it) known[commit] = marked }
+                (stamp == used).also { if (it) if (marked != null) decided(commit, marked) else notDecided(commit) }
             }
-            if (stored && marked) repaint()
+            if (stored && marked == true) repaint()
         }
+    }
+
+    /** Keeps the answer for [commit]; called with [lock] held. */
+    private fun decided(commit: LogCommit, marked: Boolean) {
+        undecided -= commit
+        known[commit] = marked
+    }
+
+    /**
+     * Lets the row of [commit] ask again after a while: it could not be read or compared now, for example because the
+     * computer is busy. After the last try it stays unmarked, so a commit Git does not have is not read for ever.
+     * Called with [lock] held.
+     */
+    private fun notDecided(commit: LogCommit) {
+        val times = undecided[commit]?.times ?: 0
+        val delay = retryMillis.getOrNull(times) ?: return decided(commit, false)
+        undecided[commit] = Undecided(times + 1, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(delay))
+        if (!isDisposed) executor.schedule(::repaint, delay, TimeUnit.MILLISECONDS)
     }
 
     /** Whether [changes] get the plain `Refactoring only` title (R2), or null when that cannot be told now. */
@@ -174,13 +232,14 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
         }
     }
 
-    private fun repaint() = ApplicationManager.getApplication().invokeLater({ tables.forEach { it.repaint() } }, ModalityState.any())
+    private fun repaint() = ApplicationManager.getApplication().invokeLater({ tables.keys.forEach { it.repaint() } }, ModalityState.any())
 
     /** Forgets every answer when what they depend on changed (R7); called with [lock] held. */
     private fun useStamp(current: Stamp) {
         if (stamp == current) return
         stamp = current
         known.clear()
+        undecided.clear()
     }
 
     private fun currentStamp(): Stamp {
@@ -193,6 +252,7 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
         synchronized(lock) {
             waiting.clear()
             known.clear()
+            undecided.clear()
         }
     }
 
@@ -202,6 +262,7 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
         val end = System.currentTimeMillis() + 30_000
         while (synchronized(lock) { waiting.isNotEmpty() || running.isNotEmpty() || isScheduled }) {
             check(System.currentTimeMillis() < end) { "the commits are not decided" }
+            UIUtil.dispatchAllInvocationEvents()
             Thread.sleep(20)
         }
     }
@@ -212,6 +273,9 @@ class RefactoringOnlyCommits(private val project: Project) : Disposable {
 
         /** Commits that wait at once, about two screens of the log; the one asked for longest ago is dropped (R5). */
         const val MAX_WAITING = 100
+
+        /** How long an undecided commit waits before each new try; after the last one it stays unmarked. */
+        val RETRY_MILLIS = listOf(2_000L, 15_000L, 60_000L)
 
         /** Commits read with one Git command. */
         const val BATCH = 10

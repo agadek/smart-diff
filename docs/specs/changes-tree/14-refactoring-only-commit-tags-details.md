@@ -17,7 +17,7 @@ changes-tree/12 first ruled a column out because RefactorInsight's worst bugs ca
 
 ### The column
 
-`RefactoringOnlyColumn`, registered in `smartdiff-vcs-log.xml`, which loads with Git (R10). `getValue` takes the row's commit metadata from the table model; the log asks for it only for rows it paints. A commit without exactly one parent gives an empty value, which also covers a row whose metadata is still loading (R3). The renderer extends the log's `VcsLogIconCellRenderer`, which draws the row's selection and highlighters, and asks for the width of the tag. Its tooltip is that of the commit details' row.
+`RefactoringOnlyColumn`, registered in `smartdiff-vcs-log.xml`, which loads with Git (R10). `getValue` takes the row's commit metadata from the table model; the log asks for it only for rows it paints. A commit without exactly one parent gives an empty value, which also covers a row whose metadata is still loading (R3). The renderer extends the log's `VcsLogIconCellRenderer`, which draws the row's selection and highlighters, and asks for the width of the tag. The log draws a cell renderer inside a panel of its own, and a table asks only the outer component for a tooltip, so the renderer gives its tooltip, that of the commit details' row, to the panels around it too, also when the log puts it into new ones after asking it for the row (R13).
 
 `isAvailable` is false with the setting off; the log reads it when it builds its columns, so an open log keeps an empty column until it is opened again (R8). Calls into the log's classes run in `ApiGuard` with the feature `GIT_LOG_COLUMN` (R11).
 
@@ -26,12 +26,12 @@ changes-tree/12 first ruled a column out because RefactorInsight's worst bugs ca
 `RefactoringOnlyCommits` is a project service with the answers by repository root and hash, at most 10,000, the least recently used dropped first. A commit never changes, so an answer is dropped only when its stamp does: the analysis stamp of `ChangesSummaryService`, the rewrite-only rules and the cross-file setting (R7).
 
 1. `isMarked` returns a known answer. Otherwise it puts the commit last in the waiting list, drops the oldest beyond 100, and returns false. 100 is about two screens of the log.
-2. A run starts 500 ms later on a thread of its own, so it never delays the summaries of a tree. It does nothing while the last new row is less than 500 ms old, and is scheduled again.
+2. Once no new row was painted for 500 ms, the commits that no log table shows any more are dropped from the list, and a run starts on a thread of its own, so it never delays the summaries of a tree. The shown ones are the rows in each table's visible part. The same happens before a run goes on after more scrolling.
 3. A run takes up to 10 of the commits asked for last, of one repository, and reads their changes with one call of the log provider's `readFullDetails`, as the log's commit details do. For a commit with one parent these are the changes against it.
 4. `ChangesSummaryService.refactoringOnly` decides one commit: the verdict of each file as changes-tree/12 has it, taken from a tree's summaries when one holds it. The first file without a verdict ends it (R6). With a verdict for every file, the cross-file moves between them are matched and `RefactoringOnly.of` gives the row. The commit is marked when the row's title is `Refactoring only` (R2). Nothing is stored in a tree's cache.
 5. A marked commit repaints the open log tables. An unmarked one changes nothing on screen.
 
-A commit is left undecided, and asked for again when its row is next painted, when a file's renamed usages wait for indexing to end or the comparison was canceled. A commit Git cannot read, such as one missing from a shallow clone, is kept as unmarked, so it is not read again and again.
+A commit is left undecided (R12) when Git cannot read it or one of its files, when a comparison or the grouping of renamed usages ran out of time or was canceled, or when that grouping waits for indexing to end. Taking a timeout as an answer once kept a rename commit unmarked for the whole session. After each wait the tables are repainted, so a row on screen asks again, and the commit is then read alone, since one unreadable commit fails the Git command for its whole batch. After the third retry it is kept as unmarked, so a commit missing from a shallow clone is not read again and again.
 
 ## Tests
 
@@ -39,7 +39,9 @@ A commit is left undecided, and asked for again when its row is next painted, wh
 | --- | --- |
 | R1, R3 | `RefactoringOnlyCommitsTest`: the column's value for a marked commit, a merge, a first commit and a row without details; a commit of 101 files reads none of them |
 | R2 | `RefactoringOnlyCommitsTest`: a reformatted commit is marked; one with a changed method, one with a changed comment and one with half of a cross-file move are not; a whole cross-file move is |
-| R4, R5, R6 | `RefactoringOnlyCommitsTest`: one read for a commit asked for several times, also when Git fails; newest first, at most 100 waiting, nothing read at once; the file after a changed one is not read |
+| R4, R5, R6 | `RefactoringOnlyCommitsTest`: one read for a commit asked for several times; only the commits on screen; the rows in a table's visible part; newest first, at most 100 waiting, nothing read at once; the file after a changed one is not read |
+| R12 | `RefactoringOnlyCommitsTest`: a timed-out comparison is tried again and then marked; timed-out usages and an unreadable file give no answer; a commit Git cannot read is given up after the retries |
+| R13 | `RefactoringOnlyColumnTest`: a log table gives the tooltip at a tag, and none at a row without one |
 | R7, R8, R9 | `RefactoringOnlyCommitsTest`: another read after a setting changed; none with the setting off or in power save mode |
 | R10 | `OptionalDescriptorTest`: only `smartdiff-vcs-log.xml` registers the column, and it loads in the test IDE |
 | R11 | Plugin Verifier on 2025.1 and 2026.3, and `ArchitectureTest`, which allows the column API only in `RefactoringOnlyColumn` |
