@@ -42,6 +42,7 @@
 
 ### Fixed
 
+- Looking at history no longer changes your review marks: opening an older commit in the Git log, a pull request or Compare with Branch for a file you reviewed in Local Changes used to turn its reviewed changes into `changed since review`, though the working copy never changed. A mark now belongs to the review it was made in. Other diffs still show it where the text is the same, but only a diff of that review can drop it or mark it changed since review. Marks from before this release count as marks of Local Changes.
 - Labels in the code are shown once again: since labels moved above a line that is too narrow for them, a diff could show every label twice, such as `moved moved`.
 - The merge outline no longer stays on "Comparing…" when the merge window opens from the Conflicts dialog or another dialog; before, it showed the rows only after it was turned off and on again.
 

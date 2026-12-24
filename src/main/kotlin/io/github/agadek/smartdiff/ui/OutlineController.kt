@@ -16,6 +16,7 @@ import com.intellij.openapi.editor.event.CaretEvent
 import com.intellij.openapi.editor.event.CaretListener
 import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.keymap.Keymap
 import com.intellij.openapi.keymap.KeymapManagerListener
 import com.intellij.openapi.progress.ProcessCanceledException
@@ -48,6 +49,7 @@ import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
 import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
 import io.github.agadek.smartdiff.ui.review.ReviewThreadsAdapter
 import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
+import io.github.agadek.smartdiff.ui.changes.ReviewContexts
 import io.github.agadek.smartdiff.ui.changes.StructuralSummaryCopy
 import io.github.agadek.smartdiff.ui.changes.SummaryMarkdown
 import com.intellij.openapi.diagnostic.thisLogger
@@ -206,6 +208,13 @@ class OutlineController internal constructor(
 
     /** A file path inside the project, or null when marks must stay local to this open diff (outline/12 R10). */
     internal val fileKey: String? = ReviewedMarks.keyOf(file?.path, project.basePath)
+
+    /**
+     * The review this diff belongs to, from the change it shows, or for a diff built from no change, whether its new side
+     * is the file's own document (outline/12 R18).
+     */
+    internal val markContext: MarkContext = change?.let(ReviewContexts::of)
+        ?: MarkContext(MarkContext.UNKNOWN_BASE, working = file != null && FileDocumentManager.getInstance().getCachedDocument(file) === newDocument)
 
     /** Marks of a diff without a file key; they go away with the controller (outline/12 R10). */
     private val localMarks = mutableListOf<ReviewedMark>()
@@ -1119,7 +1128,7 @@ class OutlineController internal constructor(
         val entries = nodes.mapNotNull { node ->
             val path = reviewed.paths[node] ?: return@mapNotNull null
             val fingerprint = reviewed.fingerprints[node] ?: return@mapNotNull null
-            ReviewedMark(path = path, fingerprint = fingerprint, markedAt = System.currentTimeMillis(), state = state)
+            ReviewedMark(path = path, fingerprint = fingerprint, markedAt = System.currentTimeMillis(), state = state, context = markContext.key)
         }
         if (fileKey == null) {
             if (set) {
@@ -1135,7 +1144,7 @@ class OutlineController internal constructor(
         } else if (set) {
             marks.add(fileKey, entries, state)
         } else {
-            marks.removePaths(fileKey, entries.mapTo(HashSet()) { it.path }, state)
+            marks.removePaths(fileKey, entries.mapTo(HashSet()) { it.path }, state, markContext, entries.mapTo(HashSet()) { it.path to it.fingerprint })
         }
     }
 
@@ -1251,7 +1260,7 @@ class OutlineController internal constructor(
             }
             applied
         } else {
-            marks.apply(fileKey, result, request, whitespacePolicy, dropStale)
+            marks.apply(fileKey, result, request, whitespacePolicy, dropStale, markContext)
         }
         val reviewedNodes = reviewed.reviewed
         val laterNodes = reviewed.later

@@ -5,6 +5,7 @@ import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonRequest
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
+import io.github.agadek.smartdiff.ui.MarkContext
 import io.github.agadek.smartdiff.ui.OutlineItem
 import io.github.agadek.smartdiff.ui.OutlineModel
 import io.github.agadek.smartdiff.ui.ReviewedMark
@@ -17,7 +18,8 @@ import java.util.IdentityHashMap
  * What a tree summary keeps to match reviewed marks after the file texts are let go (changes-tree/09 details, "What a
  * summary keeps"): the markable nodes of the compared result, with each one's declaration path and fingerprint.
  * [fileKey] is the file's key in the project, or null for a file outside it, whose marks live in the tree's scope under
- * [localKey] (R19).
+ * [localKey] (R19). [context] is the review the tree's comparison belongs to; null treats every mark as its own
+ * (outline/12 R18).
  */
 class ReviewIndex internal constructor(
     val fileKey: String?,
@@ -25,6 +27,7 @@ class ReviewIndex internal constructor(
     val markable: Set<ChangeNode>,
     val paths: Map<ChangeNode, String>,
     val fingerprints: Map<ChangeNode, String>,
+    val context: MarkContext? = null,
 ) {
     /** The nodes of [marks] that match a markable node by path and fingerprint (R13); review-later flags are not reviewed (outline/26 R17). */
     fun reviewed(marks: List<ReviewedMark>): Set<ChangeNode> {
@@ -49,8 +52,11 @@ class ReviewIndex internal constructor(
         val keys = marks.mapTo(HashSet()) { it.path to it.fingerprint }
         val changedKeys = marks.filter { it.isChanged }.mapTo(HashSet()) { it.path to it.fingerprint }
         val shown = markable.mapTo(HashSet()) { paths[it] to fingerprints[it] }
-        // A reviewed or changed-since-review mark is stale when no node of its path has its text (outline/12 R8).
-        val stalePaths = marks.filter { !it.isLater && it.path to it.fingerprint !in shown }.mapTo(HashSet()) { it.path }
+        // A reviewed or changed-since-review mark is stale when no node of its path has its text (outline/12 R8), and only
+        // in a comparison of the review it was made in (outline/12 R18).
+        val stalePaths = marks.filter { mark ->
+            !mark.isLater && mark.path to mark.fingerprint !in shown && (context == null || context.owns(mark))
+        }.mapTo(HashSet()) { it.path }
         return markable.filterTo(identitySetOf()) { node ->
             val key = paths[node] to fingerprints[node]
             key in changedKeys || (key !in keys && paths[node] in stalePaths)
@@ -61,7 +67,7 @@ class ReviewIndex internal constructor(
     fun marksOf(nodes: Collection<ChangeNode>, state: String = ReviewedMark.REVIEWED): List<ReviewedMark> = nodes.mapNotNull { node ->
         val path = paths[node] ?: return@mapNotNull null
         val fingerprint = fingerprints[node] ?: return@mapNotNull null
-        ReviewedMark(fileKey ?: localKey, path, fingerprint, state = state)
+        ReviewedMark(fileKey ?: localKey, path, fingerprint, state = state, context = context?.key.orEmpty())
     }
 
     companion object {
@@ -72,6 +78,7 @@ class ReviewIndex internal constructor(
             result: ComparisonResult,
             request: ComparisonRequest,
             whitespacePolicy: WhitespacePolicy,
+            context: MarkContext? = null,
         ): ReviewIndex {
             val markable = ReviewedMarks.markable(result, request.oldText, request.newText, whitespacePolicy)
             val allPaths = ReviewedMarks.paths(result)
@@ -81,7 +88,7 @@ class ReviewIndex internal constructor(
                 paths[node] = allPaths[node] ?: continue
                 fingerprints[node] = ReviewedMarks.fingerprint(node, request)
             }
-            return ReviewIndex(ReviewedMarks.keyOf(path, project.basePath), "local:$path", identitySetOf(markable), paths, fingerprints)
+            return ReviewIndex(ReviewedMarks.keyOf(path, project.basePath), "local:$path", identitySetOf(markable), paths, fingerprints, context)
         }
     }
 }
