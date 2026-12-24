@@ -25,14 +25,15 @@ Status: implemented, 2026-11-16; R17 implemented with [review navigation](16-rev
 - **R15** Marks never change how a declaration is matched, classified or labelled, and are never sent outside the IDE.
 - **R16** The Changes tree and the review trees show and set the same marks, as [changes-tree/09](../changes-tree/09-review-progress.md) specifies.
 - **R17** While "Review navigation in the outline" is on, the context menu also has "Mark Reviewed and Next", "Next Change" and "Previous Change" ([outline/16](16-review-navigation.md)).
-- **R18** A mark belongs to the review it was made in: the revision of the diff's earlier side, and whether its later side is the working copy. Local Changes, a commit in the Git log, a pull request and Compare with Branch are different reviews of the same file. A diff of another review shows the marks whose text it shows unchanged, and never drops a mark, makes it changed since review, or unmarks a mark on other text.
-- **R19** A mark stored before R18 belongs to the working copy's review. A mark of the working copy that a diff of the working copy shows unchanged moves to that diff's review, so marks keep working after a commit or a pull moves the earlier side.
+- **R18** A mark belongs to the review it was made in: Local Changes, the pull and merge requests, or any other diff by the revision of its earlier side and whether its later side is the working copy, such as a commit in the Git log or Compare with Branch. Local Changes stays one review when a commit or a pull moves its earlier side, and so do pull requests when they are rebased. A diff of another review shows the marks whose text it shows unchanged, and never drops a mark, makes it changed since review, or unmarks a mark on other text.
+- **R19** A mark stored before R18 belongs to Local Changes.
 
 ## Out of scope
 
 - The Changes tree, its summary and its declaration rows; [changes-tree/09](../changes-tree/09-review-progress.md) brings the marks there (R16).
 - The merge outline and [three-sided diffs](../../GLOSSARY.md#three-sided-diff).
 - Sharing marks between people or with a pull request service.
+- Telling one pull request from another: the GitHub and GitLab plugins give a diff's pull request number only through internal classes, so all of them are one review, and a second request that changes the same declaration differently makes it changed since review.
 - Marking a whole file as reviewed from the Changes tree, which [changes-tree/09](../changes-tree/09-review-progress.md) adds (R16).
 
 ## References

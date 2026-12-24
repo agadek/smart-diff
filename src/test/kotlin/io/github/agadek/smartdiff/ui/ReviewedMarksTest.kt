@@ -245,7 +245,7 @@ class ReviewedMarksTest : BasePlatformTestCase() {
 
     fun `test outline 12 R18 a diff of another review reads a mark but never drops it`() {
         // outline/12-reviewed-marks R18
-        val local = MarkContext("abc123", working = true)
+        val local = MarkContext.LOCAL
         val olderCommit = MarkContext("def456", working = false)
         val path = ReviewedMarks.paths(result)[node]!!
         val fingerprint = ReviewedMarks.fingerprint(node, request)
@@ -268,7 +268,7 @@ class ReviewedMarksTest : BasePlatformTestCase() {
 
     fun `test outline 12 R18 the review a mark was made in still drops it on other text`() {
         // outline/12-reviewed-marks R18, outline/39-changed-since-review R1
-        val local = MarkContext("abc123", working = true)
+        val local = MarkContext.LOCAL
         val path = ReviewedMarks.paths(result)[node]!!
         service.add("src/A.java", listOf(ReviewedMark(path = path, fingerprint = ReviewedMarks.fingerprint(node, request), markedAt = 1, context = local.key)))
 
@@ -282,7 +282,7 @@ class ReviewedMarksTest : BasePlatformTestCase() {
 
     fun `test outline 12 R18 unmarking in another review leaves the other text's mark`() {
         // outline/12-reviewed-marks R18
-        val local = MarkContext("abc123", working = true)
+        val local = MarkContext.LOCAL
         val olderCommit = MarkContext("def456", working = false)
         val path = ReviewedMarks.paths(result)[node]!!
         service.add("src/A.java", listOf(ReviewedMark(path = path, fingerprint = "local text", markedAt = 1, context = local.key)))
@@ -293,36 +293,41 @@ class ReviewedMarksTest : BasePlatformTestCase() {
         assertEquals(listOf("local text"), service.marksFor("src/A.java").map { it.fingerprint })
     }
 
-    fun `test outline 12 R19 a mark with no review belongs to the working copy and follows it`() {
+    fun `test outline 12 R19 a mark with no review belongs to Local Changes`() {
         // outline/12-reviewed-marks R19
-        val olderCommit = MarkContext("def456", working = false)
-        val local = MarkContext("abc123", working = true)
         val path = ReviewedMarks.paths(result)[node]!!
-        val fingerprint = ReviewedMarks.fingerprint(node, request)
-        service.add("src/A.java", listOf(ReviewedMark(path = path, fingerprint = fingerprint, markedAt = 1)))
-
-        val older = request.copy(newText = "xyz text here\n")
-        assertTrue("a commit diff does not own a mark with no review",
-            service.apply("src/A.java", result, older, WhitespacePolicy.INSIGNIFICANT, dropStale = true, context = olderCommit).stale.isEmpty())
-        assertEquals(1, service.marksFor("src/A.java").size)
-
-        service.apply("src/A.java", result, request, WhitespacePolicy.INSIGNIFICANT, dropStale = true, context = local)
-        assertEquals("the working copy adopts it", local.key, service.marksFor("src/A.java").single().context)
-
-        val afterCommit = MarkContext("fff999", working = true)
-        service.apply("src/A.java", result, request, WhitespacePolicy.INSIGNIFICANT, dropStale = true, context = afterCommit)
-        assertEquals("it follows the working copy to a new base", afterCommit.key, service.marksFor("src/A.java").single().context)
-        service.apply("src/A.java", result, request, WhitespacePolicy.INSIGNIFICANT, dropStale = true, context = olderCommit)
-        assertEquals("a commit diff never adopts it", afterCommit.key, service.marksFor("src/A.java").single().context)
-
+        service.add("src/A.java", listOf(ReviewedMark(path = path, fingerprint = ReviewedMarks.fingerprint(node, request), markedAt = 1)))
         val edited = request.copy(newText = "xyz text here\n")
-        assertTrue("and the working copy still drops it on other text",
-            node in service.apply("src/A.java", result, edited, WhitespacePolicy.INSIGNIFICANT, dropStale = true, context = afterCommit).changed)
+
+        for (other in listOf(MarkContext("def456", working = false), MarkContext("branch", working = true))) {
+            val applied = service.apply("src/A.java", result, edited, WhitespacePolicy.INSIGNIFICANT, dropStale = true, context = other)
+            assertTrue("$other does not own the mark", applied.stale.isEmpty())
+        }
+        assertEquals(listOf(ReviewedMark.REVIEWED), service.marksFor("src/A.java").map { it.state })
+
+        val local = service.apply("src/A.java", result, edited, WhitespacePolicy.INSIGNIFICANT, dropStale = true, context = MarkContext.LOCAL)
+        assertTrue("Local Changes does", node in local.changed)
+    }
+
+    fun `test outline 12 R18 marking again in another review keeps a Local Changes mark one`() {
+        // outline/12-reviewed-marks R18
+        val path = ReviewedMarks.paths(result)[node]!!
+        val commit = MarkContext("def456", working = false)
+        fun mark(context: MarkContext) = listOf(ReviewedMark(path = path, fingerprint = "text", markedAt = 1, context = context.key))
+
+        service.add("src/A.java", mark(MarkContext.LOCAL))
+        service.add("src/A.java", mark(commit))
+        assertEquals(MarkContext.LOCAL.key, service.marksFor("src/A.java").single().context)
+
+        service.clear("src/A.java")
+        service.add("src/A.java", mark(commit))
+        service.add("src/A.java", mark(MarkContext.LOCAL))
+        assertEquals("a mark set in Local Changes moves there", MarkContext.LOCAL.key, service.marksFor("src/A.java").single().context)
     }
 
     fun `test outline 12 R18 a tree of another review shows no change as changed since review`() {
         // outline/12-reviewed-marks R18, changes-tree/09-review-progress R13
-        val local = MarkContext("abc123", working = true)
+        val local = MarkContext.LOCAL
         val olderCommit = MarkContext("def456", working = false)
         val path = ReviewedMarks.paths(result)[node]!!
         val mark = ReviewedMark(path = path, fingerprint = "local text", markedAt = 1, context = local.key)

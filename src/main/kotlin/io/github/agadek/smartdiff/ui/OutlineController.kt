@@ -123,6 +123,8 @@ class OutlineController internal constructor(
     private val lineComparison: Boolean = false,
     /** The change the diff request shows, when it was built from one; it finds the diff's change set (relationships/09 R3, R4). */
     private val change: Change? = null,
+    /** Whether this is the diff of a pull or merge request, which carries no change (outline/12 R18). */
+    pullRequest: Boolean = false,
 ) : Disposable, OutlineToggleTarget {
 
     val panel = OutlinePanel(this)
@@ -210,10 +212,11 @@ class OutlineController internal constructor(
     internal val fileKey: String? = ReviewedMarks.keyOf(file?.path, project.basePath)
 
     /**
-     * The review this diff belongs to, from the change it shows, or for a diff built from no change, whether its new side
-     * is the file's own document (outline/12 R18).
+     * The review this diff belongs to: pull requests, the review of the change it shows, or for a diff built from no
+     * change, whether its new side is the file's own document (outline/12 R18).
      */
-    internal val markContext: MarkContext = change?.let(ReviewContexts::of)
+    internal val markContext: MarkContext = MarkContext.PULL_REQUEST.takeIf { pullRequest }
+        ?: change?.let { ReviewContexts.of(project, it) }
         ?: MarkContext(MarkContext.UNKNOWN_BASE, working = file != null && FileDocumentManager.getInstance().getCachedDocument(file) === newDocument)
 
     /** Marks of a diff without a file key; they go away with the controller (outline/12 R10). */

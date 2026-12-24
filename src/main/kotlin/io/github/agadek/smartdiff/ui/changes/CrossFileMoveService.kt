@@ -9,7 +9,7 @@ import com.intellij.openapi.vcs.FilePath
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ContentRevision
 import com.intellij.openapi.vcs.VcsException
-import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.vcsUtil.VcsUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import com.intellij.openapi.vcs.history.VcsRevisionNumber
 import io.github.agadek.smartdiff.ui.CrossFileFile
@@ -97,32 +97,11 @@ class CrossFileMoveService(private val project: Project) : Disposable {
     /**
      * The changes of the local change list that holds [change], or the file at [filePath] (R4). `ChangeListManager` is
      * not resolvable from the plugin's dependencies in 2026.3 although it is still present, so it is called by
-     * reflection through the loaders [ChangesDiff] uses; null when it cannot be reached or holds no such change.
+     * reflection in [LocalChanges]; null when it cannot be reached or holds no such change.
      */
     private fun localChangeList(change: Change?, filePath: String?): List<Change>? {
-        for (loader in ChangesDiff.classLoaders()) {
-            try {
-                val managerClass = Class.forName(CHANGE_LIST_MANAGER, false, loader)
-                val manager = managerClass.getMethod("getInstance", Project::class.java).invoke(null, project) ?: return null
-                val own = change ?: filePath?.let { path ->
-                    LocalFileSystem.getInstance().findFileByPath(path)?.let { file ->
-                        managerClass.getMethod("getChange", com.intellij.openapi.vfs.VirtualFile::class.java).invoke(manager, file) as? Change
-                    }
-                } ?: return null
-                val getChangeList = managerClass.getMethod("getChangeList", Change::class.java)
-                val list = getChangeList.invoke(manager, own) ?: return null
-                // The declared type's method, as the list's own class may not be public.
-                val changes = getChangeList.returnType.getMethod("getChanges").invoke(list) as? Collection<*> ?: return null
-                return changes.filterIsInstance<Change>()
-            } catch (e: ClassNotFoundException) {
-                // The next loader may see the class.
-            } catch (e: ReflectiveOperationException) {
-                return null
-            } catch (e: LinkageError) {
-                // The next loader may see a compatible copy.
-            }
-        }
-        return null
+        val own = change ?: filePath?.let { LocalChanges.changeOf(project, VcsUtil.getFilePath(it, false)) } ?: return null
+        return LocalChanges.listOf(project, own)
     }
 
     companion object {
@@ -246,8 +225,6 @@ class CrossFileMoveService(private val project: Project) : Disposable {
                 }
             }
         }
-
-        private const val CHANGE_LIST_MANAGER = "com.intellij.openapi.vcs.changes.ChangeListManager"
 
         private const val CHANGE_PRODUCER = "com.intellij.openapi.vcs.changes.actions.diff.ChangeDiffRequestProducer"
     }

@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui.changes
 
+import com.intellij.diff.requests.DiffRequest
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
@@ -60,6 +61,9 @@ interface ReviewTreeAdapter {
      * possible (R11). Returns whether a diff was shown.
      */
     fun open(tree: ChangesTree, node: ReviewSummaryNode, path: OutlinePath): Boolean
+
+    /** Whether [request] is a file's diff in a pull or merge request this adapter's trees show (outline/12 R18). */
+    fun isPullRequestDiff(request: DiffRequest): Boolean = false
 
     /** Whether this tree gets the `Refactoring only` row (changes-tree/12 R1); only the Git log's commit details do. */
     val marksRefactoringOnly: Boolean get() = false

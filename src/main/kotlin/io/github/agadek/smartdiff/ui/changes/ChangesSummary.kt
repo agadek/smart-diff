@@ -836,7 +836,7 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         // changes-tree/09 details: keep the paths and fingerprints of the markable nodes, not the texts.
         val review = if (analyzed) {
             val path = (request.change.afterRevision ?: request.change.beforeRevision)?.file?.path
-            path?.let { ReviewIndex.of(project, it, result, comparison, WhitespacePolicy.INSIGNIFICANT, ReviewContexts.of(request.change)) }
+            path?.let { ReviewIndex.of(project, it, result, comparison, WhitespacePolicy.INSIGNIFICANT, ReviewContexts.of(project, request.change)) }
         } else {
             null
         }
