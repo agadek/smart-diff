@@ -68,7 +68,7 @@ class ReviewProgressIconTest {
         /** The background and text of selected rows in Light, Dark, Darcula and High contrast, with and without the focus. */
         val SELECTIONS = listOf(
             0xD4E2FF to 0x000000, 0x2675BF to 0xFFFFFF, 0xDFE1E5 to 0x000000, 0xD5D5D5 to 0x000000, 0x2E436E to 0xDFE1E5,
-            0x43454A to 0xDFE1E5, 0x2F65CA to 0xFFFFFF, 0x0D293E to 0xBBBBBB, 0x3333FF to 0xFFFFFF, 0x000000 to 0xFFFFFF,
+            0x43454A to 0xDFE1E5, 0x2F65CA to 0xDEDEDE, 0x0D293E to 0xBBBBBB, 0x3333FF to 0xFFFFFF, 0x000000 to 0xFFFFFF,
         )
     }
 }

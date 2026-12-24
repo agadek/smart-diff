@@ -73,7 +73,7 @@ internal data class ReviewProgressIcon(val base: Icon?, val reviewed: Int, val t
 
         /** How opaque the track is, so that it is about 3:1 on the row, a selected one or not. */
         private const val TRACK_ALPHA = 153
-        private const val SELECTED_TRACK_ALPHA = 179
+        private const val SELECTED_TRACK_ALPHA = 210
 
         /** The color of the filled part on a row whose text is [text]. */
         internal fun progress(text: Color, selected: Boolean): Color = if (selected) text else PROGRESS
