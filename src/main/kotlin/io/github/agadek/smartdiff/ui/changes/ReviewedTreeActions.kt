@@ -9,6 +9,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import io.github.agadek.smartdiff.engine.api.ChangeNode
+import io.github.agadek.smartdiff.ui.ClearMarks
 import io.github.agadek.smartdiff.ui.ReviewedMark
 import io.github.agadek.smartdiff.ui.ReviewedMarks
 import io.github.agadek.smartdiff.ui.identitySetOf
@@ -120,19 +121,36 @@ internal object ReviewedTreeMarks {
         }
     }
 
-    /** Removes every mark and review-later flag of the selected files (R8, outline/26 R36). */
-    fun clear(project: Project, targets: List<ReviewTarget>) {
+    /**
+     * Removes every mark and review-later flag of the selected files (R8, outline/26 R36), and returns what puts them back
+     * (outline/54 R16).
+     */
+    fun clear(project: Project, targets: List<ReviewTarget>): () -> Unit {
+        val restore = mutableListOf<() -> Unit>()
         for ((index, group) in byFile(targets.filter { it.isFileRow })) {
             val key = index.fileKey
             if (key != null) {
-                ReviewedMarks.getInstance(project).clear(key)
+                val marks = ReviewedMarks.getInstance(project)
+                val removed = marks.clear(key)
+                restore += { marks.restore(key, removed) }
             } else {
                 val scope = group.first().review.scope
-                scope.localMarks.remove(index.localKey)
+                val removed = scope.localMarks.remove(index.localKey).orEmpty()
                 scope.rebuild()
+                restore += {
+                    if (!scope.isDisposed) {
+                        scope.localMarks.merge(index.localKey, removed) { now, old -> now + ReviewedMarks.missing(now, old) }
+                        scope.rebuild()
+                    }
+                }
             }
         }
+        return { restore.forEach { it() } }
     }
+
+    /** The names of the selected files that have something to clear. */
+    fun clearedFiles(targets: List<ReviewTarget>): List<String> =
+        byFile(targets.filter { canClear(listOf(it)) }).keys.map { (it.fileKey ?: it.localKey).substringAfterLast('/') }
 
     private fun byFile(targets: List<ReviewTarget>): Map<ReviewIndex, List<ReviewTarget>> = targets.groupBy { it.index }
 
@@ -156,8 +174,12 @@ abstract class ReviewedTreeAction(text: String) : DumbAwareAction(text) {
 
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
-        run(project, ReviewedTreeMarks.targets(ReviewedTreeMarks.tree(e)))
+        val tree = ReviewedTreeMarks.tree(e)
+        run(project, tree, ReviewedTreeMarks.targets(tree))
     }
+
+    /** Runs on the rows selected in [tree]. */
+    internal open fun run(project: Project, tree: JTree?, targets: List<ReviewTarget>) = run(project, targets)
 }
 
 /** "Mark as Reviewed" in a tree's context menu (changes-tree/09 R6). */
@@ -184,10 +206,12 @@ class RemoveReviewLaterInTreeAction : ReviewedTreeAction("Remove Review Later") 
     override fun run(project: Project, targets: List<ReviewTarget>) = ReviewedTreeMarks.unflag(project, targets)
 }
 
-/** "Clear Reviewed Marks" on a file row (changes-tree/09 R8). */
-class ClearReviewedInTreeAction : ReviewedTreeAction("Clear Reviewed Marks") {
+/** "Clear Reviewed Marks…" on a file row (changes-tree/09 R8), which asks first and can be undone (outline/54 R15, R16). */
+class ClearReviewedInTreeAction : ReviewedTreeAction("Clear Reviewed Marks…") {
     override fun enabled(targets: List<ReviewTarget>) = ReviewedTreeMarks.canClear(targets)
-    override fun run(project: Project, targets: List<ReviewTarget>) = ReviewedTreeMarks.clear(project, targets)
+    override fun run(project: Project, tree: JTree?, targets: List<ReviewTarget>) =
+        ClearMarks.ask(project, tree, ReviewedTreeMarks.clearedFiles(targets)) { ReviewedTreeMarks.clear(project, targets) }
+    override fun run(project: Project, targets: List<ReviewTarget>) = run(project, null, targets)
 }
 
 /**

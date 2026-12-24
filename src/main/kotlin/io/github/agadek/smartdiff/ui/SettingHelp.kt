@@ -122,11 +122,11 @@ object SettingHelp {
             off = "The toolbar counts the differences, as in the native diff.",
         ),
         "Single-key review shortcuts in the outline" to ToggleHelp(
-            on = "While the outline has the focus, Shift+Space marks the change reviewed and goes to the next unreviewed one, J and K step through the changes, L flags the change for later, C comments on it, N and Shift+N go to the next and previous unresolved comment, E expands the declaration and ? lists the keys.",
+            on = "While the outline has the focus, Space marks the change reviewed and goes to the next unreviewed one, Shift+Space marks or unmarks it, J and K step through the changes, L flags the change for later, C comments on it, N and Shift+N go to the next and previous unresolved comment, E expands the declaration and ? lists the keys. Space, Shift+Space, J and K work in a read-only editor of the diff too, where nothing is typed, unless the IdeaVim plugin is on.",
             off = "In the outline, only Space (toggle the reviewed mark) and Enter (go to the code) work without a modifier; the Ctrl+Alt+Shift shortcuts work either way.",
         ),
         "Show key hints at the bottom of the outline" to ToggleHelp(
-            on = "The status line under the outline lists the review keys, such as Shift+Space next unreviewed, J/K move, L later and ? keys, after the review progress.",
+            on = "The status line under the outline lists the review keys, such as Space next unreviewed, J/K move, L later and ? keys, after the review progress.",
             off = "The status line shows only the review progress and messages; the keys keep working and ? still lists them. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
         "Find in the outline" to ToggleHelp(
@@ -167,7 +167,7 @@ object SettingHelp {
             off = "Reviewed declarations look the same as the others in the editors, as before this feature. The outline still shows their check marks.",
         ),
         "Show review buttons on changes" to ToggleHelp(
-            on = "While the pointer is over a change in the outline, the row shows a Mark as Reviewed button and a Review Later button at its right edge. A flag for later is shown as `review later`, and \"Review Later Only\" in the outline's filter menu shows only flagged changes.",
+            on = "While the pointer is over a change in the outline, the row shows a Mark as Reviewed button and a Review Later button at its right edge. While the outline is minimized, the change under the pointer or at the caret in an editor shows them after its first line. A flag for later is shown as `review later`, and \"Review Later Only\" in the outline's filter menu shows only flagged changes.",
             off = "Rows show no buttons, as before this feature. Space and the context menu still mark and flag changes.",
         ),
         "Show review comments in the outline" to ToggleHelp(

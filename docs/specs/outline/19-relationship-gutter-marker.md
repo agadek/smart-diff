@@ -1,6 +1,6 @@
 # Relationship gutter marker
 
-Status: implemented, 2026-12-01
+Status: implemented, 2026-12-01; R3 amended 2026-12-24
 
 **Description:** Each [declaration](../../GLOSSARY.md#declaration) that takes part in a [relationship](../../GLOSSARY.md#relationship) the outline lists gets one [relationship marker](../../GLOSSARY.md#relationship-marker) in each editor's gutter, which shows how many relationships it has and opens a list of them. It replaces the separate [moved-code marker](../../GLOSSARY.md#moved-code-marker) for that declaration. A setting turns it off.
 
@@ -10,7 +10,7 @@ Status: implemented, 2026-12-01
 
 - **R1** "Group relationship markers in the editor gutter" on the settings page is on by default.
 - **R2** While it is on, each declaration that the shown view lists in a move, rename with usages, [kind change](../../GLOSSARY.md#kind-change), [extraction](../../GLOSSARY.md#extraction), [inlining](../../GLOSSARY.md#inlining) or [code move](../../GLOSSARY.md#code-move) has one relationship marker on each side where it exists, at the first line of its range there.
-- **R3** A declaration with a relationship marker has no separate moved-code marker.
+- **R3** A declaration with a relationship marker has no separate moved-code marker, and declarations that start on the same line share one marker ([outline/54](54-one-key-per-action.md) R13).
 - **R4** A relationship marker of a declaration with two or more relationships shows their number.
 - **R5** The marker's tooltip lists its relationships, one line each, with the wording of the [refactorings view](../../GLOSSARY.md#refactorings-view) rows.
 - **R6** Clicking the marker of a declaration with one relationship does what clicking a moved-code marker does, for that relationship's row.

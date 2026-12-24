@@ -1,6 +1,6 @@
 # A shorter outline context menu
 
-Status: implemented, 2026-12-22
+Status: implemented, 2026-12-22; R3 amended 2026-12-24
 
 **Description:** The outline's context menu lists the row's own actions first, then the move actions while they apply, then a "Go To" submenu for every action that moves to another row and Copy Structural Summary, then Clear Reviewed Marks.
 
@@ -10,7 +10,7 @@ Status: implemented, 2026-12-22
 
 - **R1** The menu starts with the selected row's own actions, in this order: Mark as Reviewed, Unmark Reviewed, Review Later, Remove Review Later, Comment on This Change, Show Review Threads and Expand Declaration, each shown while it applies.
 - **R2** After a separator come Go to Moved Declaration, Compare with Original and Compare Moved Code, each shown while it applies; after another separator, a "Go To" submenu with Mark Reviewed and Next, Next Change, Previous Change, Next Commented Change, Previous Commented Change, Next Unresolved Comment and Previous Unresolved Comment, and Copy Structural Summary.
-- **R3** Clear Reviewed Marks comes last, after a separator.
+- **R3** Clear Reviewed Marks in This File… comes last, after a separator.
 - **R4** Each action keeps its text, shortcut, visibility and effect; where another spec places an action in the outline's context menu next to another, the action is where R1 to R3 put it.
 
 ## Out of scope

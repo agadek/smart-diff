@@ -312,11 +312,135 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         val buttons = shown.outline.editorButtons
         buttons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
         val item = buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))!!
-        assertEquals("Mark as Reviewed (Space)", buttons.tooltipText(RowButtons.Button.REVIEWED, item))
+        // outline/54 R12: both editors are read-only, where Shift+Space toggles the mark.
+        val key = OutlineKeys.Key.TOGGLE.text
+        assertFalse("the editor is read-only", com.intellij.diff.util.DiffUtil.isEditable(shown.viewer.editor2))
+        assertEquals("Mark as Reviewed ($key)", buttons.tooltipText(RowButtons.Button.REVIEWED, item))
         assertTrue(buttons.tooltipText(RowButtons.Button.LATER, item).startsWith("Review Later"))
         buttons.click(RowButtons.Button.REVIEWED)
         val after = buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))!!
-        assertEquals("Unmark Reviewed (Space)", buttons.tooltipText(RowButtons.Button.REVIEWED, after))
+        assertEquals("Unmark Reviewed ($key)", buttons.tooltipText(RowButtons.Button.REVIEWED, after))
+    }
+
+    fun `test outline 54 R12 the tooltip in an editable editor names no key that types there`() {
+        // outline/54-one-key-per-action R12
+        val shown = open(localRequest()).awaitResult()
+        val editor = shown.viewer.editor2
+        assertTrue("the working copy can be edited", com.intellij.diff.util.DiffUtil.isEditable(editor))
+        val buttons = shown.outline.editorButtons
+        val item = buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))!!
+        val shortcut = com.intellij.openapi.keymap.KeymapUtil.getFirstKeyboardShortcutText("SmartDiff.MarkReviewedAndNext")
+        assertTrue(shortcut.isNotEmpty())
+        assertEquals("Mark as Reviewed ($shortcut marks and goes to the next)", buttons.tooltipText(RowButtons.Button.REVIEWED, item, editor))
+        settings.reviewNavigation = false
+        assertEquals("without that action, no key", "Mark as Reviewed", buttons.tooltipText(RowButtons.Button.REVIEWED, item, editor))
+        settings.reviewNavigation = true
+        shown.outline.toggleReviewed(item)
+        val after = buttons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))!!
+        assertEquals("nothing there unmarks", "Unmark Reviewed", buttons.tooltipText(RowButtons.Button.REVIEWED, after, editor))
+    }
+
+    fun `test outline 54 R10 R11 the buttons show only while the outline is minimized, also at the caret`() {
+        // outline/54-one-key-per-action R10, R11
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        val editor = shown.viewer.editor2
+        val buttons = outline.editorButtons
+        fun title() = (buttons.shown?.renderer as? EditorReviewButtons.ButtonsRenderer)?.item?.title
+
+        editor.caretModel.moveToOffset(NEW.indexOf("return 4"))
+        PlatformTestUtil.waitWithEventsDispatching("no buttons at the caret", { title() == "method delta()" }, 10)
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 2"))
+        assertEquals("the pointer's declaration comes first", "method beta()", title())
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, 0)
+        PlatformTestUtil.waitWithEventsDispatching("the buttons go back to the caret", { title() == "method delta()" }, 10)
+
+        outline.setMinimised(false)
+        assertNull("the open outline has the buttons", buttons.shown)
+        buttons.hover(editor, EditorReviewButtons.Side.NEW, NEW.indexOf("return 2"))
+        assertNull(buttons.shown)
+        outline.setMinimised(true)
+        assertEquals("minimized again, they are at the caret", "method delta()", title())
+
+        editor.caretModel.moveToOffset(0)
+        PlatformTestUtil.waitWithEventsDispatching("no declaration at the caret", { buttons.shown == null }, 10)
+    }
+
+    fun `test outline 54 R9 the keys act on the declaration at the caret while the outline is minimized`() {
+        // outline/54-one-key-per-action R9
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        outline.editorFocusedOverride = true
+        outline.outlineFocusedOverride = false
+        shown.viewer.editor2.caretModel.moveToOffset(NEW.indexOf("return 4"))
+        outline.fireCaretFollow()
+        assertEquals("method delta()", outline.panel.selectedItem()?.title)
+        outline.panel.runKey(OutlineKeys.Key.TOGGLE)
+        assertTrue(rows(outline).toString(), rows(outline).any { it.startsWith("method delta()") && it.endsWith("reviewed") })
+    }
+
+    fun `test outline 54 R5 R6 R7 the review keys work in a read-only editor only`() {
+        // outline/54-one-key-per-action R5, R6, R7
+        val shown = open(localRequest()).awaitResult()
+        val outline = shown.outline
+        val readOnly = shown.viewer.editor1
+        val editable = shown.viewer.editor2
+        fun actions(editor: Editor) = com.intellij.openapi.actionSystem.ex.ActionUtil.getActions(editor.contentComponent)
+            .filterIsInstance<EditorReviewKeys.KeyAction>()
+        fun event(action: EditorReviewKeys.KeyAction, component: java.awt.Component) = TestActionEvent.createTestEvent(
+            action,
+            com.intellij.openapi.actionSystem.impl.SimpleDataContext.builder()
+                .add(com.intellij.openapi.actionSystem.PlatformCoreDataKeys.CONTEXT_COMPONENT, component).build(),
+        )
+        fun enabled(editor: Editor, component: java.awt.Component = editor.contentComponent): Boolean {
+            val states = actions(editor).map { action -> event(action, component).also(action::update).presentation.isEnabled }.toSet()
+            return states.single()
+        }
+        assertEquals("Space, Shift+Space, J and K", OutlineKeys.EDITOR_KEYS, actions(readOnly).map { it.key })
+        for (action in actions(readOnly)) {
+            val stroke = (action.shortcutSet.shortcuts.single() as com.intellij.openapi.actionSystem.KeyboardShortcut).firstKeyStroke
+            assertEquals(action.key, OutlineKeys.of(stroke.keyCode, stroke.modifiers and InputEvent.SHIFT_DOWN_MASK))
+        }
+        assertTrue("on the read-only side", enabled(readOnly))
+        val letters = com.intellij.openapi.actionSystem.ex.ActionUtil.ALLOW_PlAIN_LETTER_SHORTCUTS
+        assertEquals("the platform lets J and K through there", true, readOnly.contentComponent.getClientProperty(letters))
+        assertNull("and takes them for typing where the file is edited", editable.contentComponent.getClientProperty(letters))
+        assertFalse("not where typing edits the file", enabled(editable))
+        assertFalse("not in a field inside the editor", enabled(readOnly, javax.swing.JTextField()))
+
+        OutlineKeys.vimForTests = true
+        try {
+            assertFalse("not with IdeaVim", enabled(readOnly))
+        } finally {
+            OutlineKeys.vimForTests = null
+        }
+        settings.singleKeyReview = false
+        assertFalse("not with the single keys off", enabled(readOnly))
+        settings.singleKeyReview = true
+        settings.reviewNavigation = false
+        assertFalse("not with review navigation off", enabled(readOnly))
+        settings.reviewNavigation = true
+
+        outline.panel.tree.clearSelection()
+        fun press(key: OutlineKeys.Key) = actions(readOnly).single { it.key == key }.let { it.actionPerformed(event(it, readOnly.contentComponent)) }
+        press(OutlineKeys.Key.NEXT)
+        val first = outline.panel.selectedItem()!!.title
+        press(OutlineKeys.Key.MARK_AND_NEXT)
+        assertEquals("Space marks the change", 1, outline.reviewed.reviewed.size)
+        assertFalse("and goes on", outline.panel.selectedItem()!!.title == first)
+        press(OutlineKeys.Key.PREVIOUS)
+        press(OutlineKeys.Key.TOGGLE)
+        assertTrue("Shift+Space takes the mark off", outline.reviewed.reviewed.isEmpty())
+
+        outline.setOutlineVisible(false)
+        assertFalse("not without the outline", enabled(readOnly))
+    }
+
+    private fun localRequest(): SimpleDiffRequest {
+        val local = myFixture.addFileToProject("local/Fixture.java", NEW).virtualFile
+        return SimpleDiffRequest(
+            "local", DiffContents.vcsRevision(project, OLD, "/repo/Fixture.java"), DiffContents.localFile(project, local), "HEAD", "Current",
+        )
     }
 
     fun `test outline 37 R2 R3 R5 R7 a reviewed method fades in both editors until it is unmarked`() {
@@ -410,7 +534,12 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
 
     private inner class Shown(val viewer: TwosideTextDiffViewer) {
         val outline: OutlineController = OutlineController.of(viewer) ?: error("no outline attached")
-        fun awaitResult(): Shown = apply { PlatformTestUtil.waitWithEventsDispatching("no result", { outline.state is OutlineState.Shown }, 10) }
+
+        /** Waits for the outline and minimizes it, as the editors show the buttons only then (outline/54 R10). */
+        fun awaitResult(): Shown = apply {
+            PlatformTestUtil.waitWithEventsDispatching("no result", { outline.state is OutlineState.Shown }, 10)
+            outline.setMinimised(true)
+        }
     }
 
     private fun open(request: SimpleDiffRequest): Shown {

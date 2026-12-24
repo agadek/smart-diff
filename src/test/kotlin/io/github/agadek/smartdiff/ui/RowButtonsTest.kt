@@ -87,12 +87,16 @@ class RowButtonsTest : BasePlatformTestCase() {
     fun `test outline 26 R5 R9 tooltips name the action and its shortcut`() {
         assertEquals("Mark as Reviewed (Space)", buttons.tooltip(RowButtons.Button.REVIEWED, markable))
         assertEquals("no shortcut, none shown", "Review Later", buttons.tooltip(RowButtons.Button.LATER, markable))
+        val keyed = RowButtons(tree, target, toggleKey = { "Shift+Space" }) { shortcuts[it].orEmpty() }
+        assertEquals("outline/54 R1: the key that marks now", "Mark as Reviewed (Shift+Space)", keyed.tooltip(RowButtons.Button.REVIEWED, markable))
         shortcuts = mapOf(OutlinePanel.REVIEW_LATER_ACTION to "Ctrl+L", OutlinePanel.REMOVE_REVIEW_LATER_ACTION to "Ctrl+Shift+L")
         assertEquals("Review Later (Ctrl+L)", buttons.tooltip(RowButtons.Button.LATER, markable))
         allReviewed = true
         allLater = true
         assertEquals("Unmark Reviewed (Space)", buttons.tooltip(RowButtons.Button.REVIEWED, markable))
         assertEquals("Remove Review Later (Ctrl+Shift+L)", buttons.tooltip(RowButtons.Button.LATER, markable))
+        shortcuts = mapOf(OutlinePanel.REVIEW_LATER_ACTION to "Ctrl+L")
+        assertEquals("outline/54 R8: Review Later's shortcut removes the flag too", "Remove Review Later (Ctrl+L)", buttons.tooltip(RowButtons.Button.LATER, markable))
     }
 
     // outline/26-review-buttons R6, R7, R8, R11

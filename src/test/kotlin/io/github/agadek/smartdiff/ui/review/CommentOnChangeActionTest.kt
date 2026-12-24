@@ -88,7 +88,7 @@ class CommentOnChangeActionTest : BasePlatformTestCase() {
         val names = listOf("\$default", "Mac OS X", "Mac OS X 10.5+", "Default for XWin", "Default for GNOME", "Default for KDE")
         val keymaps = names.mapNotNull(manager::getKeymap) + manager.activeKeymap
         assertTrue("the default keymap is checked", keymaps.any { it.name == "\$default" })
-        val strokes = listOf("control alt shift SEMICOLON", "meta alt shift SEMICOLON").map(KeyStroke::getKeyStroke)
+        val strokes = listOf("control alt shift QUOTE", "meta alt shift QUOTE").map(KeyStroke::getKeyStroke)
         for (keymap in keymaps) {
             val shortcuts = keymap.getShortcuts(CommentOnChangeAction.ID).filterIsInstance<KeyboardShortcut>()
             assertTrue("the action has its shortcut in ${keymap.name}: $shortcuts", shortcuts.any { it.firstKeyStroke in strokes })
@@ -250,6 +250,10 @@ class CommentOnChangeActionTest : BasePlatformTestCase() {
         val model = FakeModel()
         shown.viewer.editor2.putUserData(CodeReviewCommentableEditorModel.KEY, model)
         assertTrue(outline.canComment(hello))
+        // outline/54 R10: the editors show the buttons while the outline is minimized.
+        val minimised = io.github.agadek.smartdiff.ui.SmartDiffSettings.getInstance().outlineMinimised
+        outline.setMinimised(true)
+        io.github.agadek.smartdiff.ui.SmartDiffSettings.getInstance().outlineMinimised = minimised
         outline.editorButtons.show((outline.state as OutlineState.Shown).items)
         outline.editorButtons.hover(shown.viewer.editor2, io.github.agadek.smartdiff.ui.EditorReviewButtons.Side.NEW, NEW.indexOf("return \"hello\""))
         val renderer = outline.editorButtons.shown?.renderer as? io.github.agadek.smartdiff.ui.EditorReviewButtons.ButtonsRenderer

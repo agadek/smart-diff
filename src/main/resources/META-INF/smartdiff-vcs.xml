@@ -97,8 +97,8 @@
                     description="Take the review-later flag off the selected files or declarations"/>
             <action id="SmartDiff.ChangesTree.ClearReviewed"
                     class="io.github.agadek.smartdiff.ui.changes.ClearReviewedInTreeAction"
-                    text="Clear Reviewed Marks"
-                    description="Unmark every change of the selected files"/>
+                    text="Clear Reviewed Marks…"
+                    description="Unmark every change of the selected files, after a question"/>
         </group>
         <!-- changes-tree/13 R1 to R3: what the trees' context menus get. Mark as Reviewed and Unmark Reviewed stay at the top
              level; the plugin's other actions are in one "SMART Diff" submenu. -->
