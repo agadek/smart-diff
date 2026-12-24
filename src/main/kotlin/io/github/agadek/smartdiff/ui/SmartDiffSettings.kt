@@ -134,6 +134,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Count the behaviour changes inside a declaration whose own labels are quiet (outline/30 R1, settings/01 R47). */
         var showChangesInside: Boolean = true
 
+        /** Start the SMART Diff viewer's side titles with "Before" and "After" (outline/47 R1, settings/01 R61). */
+        var sideTitleTags: Boolean = true
+
         /** Highlight the changed runs inside changed lines in the SMART Diff viewer (declarations/10 R1). */
         var highlightChangedTokens: Boolean = true
 
@@ -419,6 +422,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.showChangesInside
         set(value) = update { showChangesInside = value }
 
+    /** Whether the SMART Diff viewer's side titles start with "Before" and "After" (outline/47 R1). Display-only. */
+    var sideTitleTags: Boolean
+        get() = current.sideTitleTags
+        set(value) = update { sideTitleTags = value }
+
     /**
      * Whether the SMART Diff viewer highlights changed runs in place of the native word highlights (declarations/10 R1).
      * Display-only: applying it rebuilds open outlines from the kept result without comparing again (R18).
@@ -581,6 +589,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.linkCrossFileMoves = old.linkCrossFileMoves
             it.showOldSignature = old.showOldSignature
             it.showChangesInside = old.showChangesInside
+            it.sideTitleTags = old.sideTitleTags
             it.highlightChangedTokens = old.highlightChangedTokens
             it.arrowsWherePointing = old.arrowsWherePointing
             it.mergeGroupedBySide = old.mergeGroupedBySide
