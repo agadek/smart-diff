@@ -1751,6 +1751,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         override val secondLineText: String? get() = if (hasSecondLine) secondLine.getCharSequence(false).toString() else null
 
+        /** Where the title starts after a reviewed row's check mark; the second line starts there too. */
+        override var secondLineStart: Int = 0
+            private set
+
         private fun firstLineWidth(): Int = super.getPreferredSize().width
 
         /** The theme's row height, which every other tree gives its rows, and a row without a second line has. */
@@ -1759,6 +1763,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** Draws [note] into the second line, shortened to [available]; returns whether it fits whole. */
         private fun showSecondLine(note: RowLabel, available: Int, query: OutlineFind.Query?): Boolean {
             hasSecondLine = true
+            secondLineStart = if (drawnReviewed) getFontMetrics(font).stringWidth("$REVIEWED_MARK ") else 0
             secondLine.font = font
             secondLine.background = background
             fun draw(text: String) {
@@ -1770,7 +1775,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             }
             fun fits(text: String): Boolean {
                 draw(text)
-                return secondLine.preferredSize.width <= available
+                return secondLineStart + secondLine.preferredSize.width <= available
             }
             if (fits(note.text)) return true
             draw(RowShortener.shorten(note.text, emptyList()) { fits(it.title) }.title)
@@ -1781,7 +1786,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             val first = super.getPreferredSize()
             if (!hasSecondLine) return Dimension(first.width, firstLineHeight())
             val second = secondLine.preferredSize
-            return Dimension(maxOf(first.width, second.width), firstLineHeight() + second.height)
+            return Dimension(maxOf(first.width, secondLineStart + second.width), firstLineHeight() + second.height)
         }
 
         override fun getHeight(): Int = if (paintingFirstLine) minOf(firstLineHeight(), super.getHeight()) else super.getHeight()
@@ -1795,8 +1800,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                 paintingFirstLine = false
             }
             val top = firstLineHeight()
-            secondLine.setSize(width, height - top)
-            val graphics = g.create(0, top, width, height - top)
+            secondLine.setSize(width - secondLineStart, height - top)
+            val graphics = g.create(secondLineStart, top, width - secondLineStart, height - top)
             try {
                 secondLine.paint(graphics)
             } finally {
@@ -1877,6 +1882,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal interface SecondLine {
         /** The text of the row's second line, or null without one. */
         val secondLineText: String?
+
+        /** Where the second line starts, from the row's left edge. */
+        val secondLineStart: Int
     }
 
     internal companion object {

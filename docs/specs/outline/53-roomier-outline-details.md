@@ -30,7 +30,7 @@ The panel's title and sentence wrap, and each link has a row of its own, so the 
 
 ### The second line (R8, R9)
 
-`RowLabel.isNote` marks a label that says what a row is related to: extracted, inlined and moved notes, and usages. When the renderer finds that a row does not fit, it takes the notes out of the first line and puts them in `secondLine`, drawn in the small label font under the first, from the title's start. The first line is then shortened as before if it still does not fit ([outline/17](17-quieter-outline-rows.md) R7). The tree's fixed row height is off, and the renderer gives the first line `JBUI.CurrentTheme.Tree.rowHeight()`, the height the tree had, so one-line rows are as high as before. The [reviewed mark](../../GLOSSARY.md#reviewed-mark) and the comment mark stay on the first line, and the second one may use the comment mark's room.
+`RowLabel.isNote` marks a label that says what a row is related to: extracted, inlined and moved notes, and usages. When the renderer finds that a row does not fit, it takes the notes out of the first line and puts them in `secondLine`, drawn in the small label font under the first, from the title's start, which on a reviewed row is after the check mark. The first line is then shortened as before if it still does not fit ([outline/17](17-quieter-outline-rows.md) R7). The tree's fixed row height is off, and the renderer gives the first line `JBUI.CurrentTheme.Tree.rowHeight()`, the height the tree had, so one-line rows are as high as before. The [reviewed mark](../../GLOSSARY.md#reviewed-mark) and the comment mark stay on the first line, and the second one may use the comment mark's room.
 
 ## Tests
 

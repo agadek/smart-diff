@@ -65,6 +65,7 @@ import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
+import com.intellij.ui.InplaceButton
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
@@ -1722,6 +1723,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             val bounds = SwingUtilities.convertRectangle(part.parent, part.bounds, panel)
             assertTrue("${part.text} is inside: $bounds", bounds.width > 0 && bounds.x + bounds.width <= panel.width)
         }
+        fun boundsIn(part: Component) = SwingUtilities.convertRectangle(part.parent, part.bounds, panel)
+        val close = boundsIn(UIUtil.findComponentsOfType(panel.endOfReview, InplaceButton::class.java).single())
+        assertTrue("the close button is inside: $close", close.width > 0 && close.height > 0 && close.x >= 0 && close.x + close.width <= panel.width)
+        for (text in UIUtil.findComponentsOfType(panel.endOfReview, OutlinePanel.WrappedLabel::class.java)) {
+            assertTrue("the text ends before the close button: ${boundsIn(text)}, $close", boundsIn(text).let { it.x + it.width } <= close.x)
+        }
 
         link("Show It").doClick()
         assertTrue("the filter is cleared", settings.hiddenChangeTypes.isEmpty())
@@ -1807,6 +1814,19 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val shortest = render(outline) { it.note == note }.second
         assertTrue("a second line that does not fit is shortened: ${second(shortest)}", second(shortest)!!.contains("…"))
         assertEquals("and the tooltip has the whole row", "<html>${OutlinePanel.escape(item.label)}</html>", shortest.toolTipText)
+        assertEquals("the second line starts under the title", 0, (shortest as OutlinePanel.SecondLine).secondLineStart)
+
+        // On a reviewed row it starts under the title too, not under the check mark, and still ends inside the row.
+        val unreviewedWidth = second(shortest)!!.length
+        outline.toggleReviewed(item)
+        val reviewed = render(outline) { it.note == note }.second
+        assertTrue(reviewed.getCharSequence(false).startsWith("✓ "))
+        val titleStart = (0 until reviewed.preferredSize.width).first { reviewed.findFragmentAt(it) == 1 } - (0 until 20).first { reviewed.findFragmentAt(it) == 0 }
+        val start = (reviewed as OutlinePanel.SecondLine).secondLineStart
+        assertTrue("the second line starts at $start, the title at $titleStart", start > 0 && kotlin.math.abs(start - titleStart) <= 1)
+        assertTrue("the room for the check mark is taken off", second(reviewed)!!.length < unreviewedWidth)
+        assertTrue("the row fits: ${tree.getPathBounds(path(outline) { it.note == note })}", tree.getPathBounds(path(outline) { it.note == note })!!.let { it.x + it.width } <= tree.width)
+        outline.toggleReviewed(item)
 
         settings.quieterOutlineRows = false
         publishSettingsChanged()
