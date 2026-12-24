@@ -1,0 +1,2 @@
+<!-- Empty on purpose. In IntelliJ 2026.3 the Git log's classes moved from the core into the bundled plugin com.intellij.platform.vcs; this optional dependency puts them on SMART Diff's class loader for the Git log's SMART Diff column (changes-tree/14). Earlier versions have no such plugin and skip it, as the core has the classes. -->
+<idea-plugin/>

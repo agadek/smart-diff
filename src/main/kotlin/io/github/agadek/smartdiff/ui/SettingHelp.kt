@@ -179,8 +179,8 @@ object SettingHelp {
             off = "Comment marks count the commented lines in grey, as before this feature.",
         ),
         "Mark refactoring-only commits in the Git log" to ToggleHelp(
-            on = "When every change of the commit selected in the Git log is a move, a rename, a renamed usage, or a formatting-only, comment-only or rewrite-only change, its commit details start with a `Refactoring only` row that counts the files and names the labels found. With changed comments the row says `Refactoring and comments only`, or `Comments only`. A rename with weaker evidence keeps the commit unmarked. It is decided from the summaries the commit details already show, only for the selected commit.",
-            off = "The commit details show only the changed files, as before this feature.",
+            on = "When every change of the commit selected in the Git log is a move, a rename, a renamed usage, or a formatting-only, comment-only or rewrite-only change, its commit details start with a `Refactoring only` row that counts the files and names the labels found. With changed comments the row says `Refactoring and comments only`, or `Comments only`. A rename with weaker evidence keeps the commit unmarked. The \"SMART Diff\" column of the commit list tags such commits `refactoring only`, except those with changed comments; it compares the commits on screen in the background, once each.",
+            off = "The commit details show only the changed files, no commit in the list has a tag, and none is compared for one.",
         ),
         "Group relationship markers in the editor gutter" to ToggleHelp(
             on = "A declaration with relationships has one gutter icon in each editor, with their number, a tooltip listing them and a click to jump to one.",

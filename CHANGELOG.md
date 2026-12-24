@@ -4,6 +4,7 @@
 
 ### Added
 
+- See which commits only refactor without opening them: the Git log's commit list has a "SMART Diff" column that tags such commits `refactoring only`. The commits on screen are checked in the background once you stop scrolling. Hide the column in the log's "Columns" menu, or turn it off with "Mark refactoring-only commits in the Git log".
 - The same review keys in the outline and in read-only editors: Space marks the change reviewed and goes to the next unreviewed one, Shift+Space marks or unmarks it, and J and K step through the changes. In an editor you can edit, the keys type as always. Until now Space only marked or unmarked the change.
 - One shortcut to review later: Ctrl+Alt+Shift+; flags the change, and takes the flag off again. "Comment on This Change" moved to Ctrl+Alt+Shift+', the key beside it.
 - Calmer editors: a line has one SMART Diff icon at most, which turns grey on reviewed code, and the review buttons show in the editors only while the outline is minimized, then also on the declaration at the caret. Their tooltips name only keys that work there.

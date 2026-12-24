@@ -1,9 +1,11 @@
 package io.github.agadek.smartdiff
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.vcs.log.ui.table.column.VcsLogCustomColumn
 import io.github.agadek.smartdiff.ui.changes.GitHubTreeAdapter
 import io.github.agadek.smartdiff.ui.changes.GitLabTreeAdapter
 import io.github.agadek.smartdiff.ui.changes.GitLogTreeAdapter
+import io.github.agadek.smartdiff.ui.changes.RefactoringOnlyColumn
 import io.github.agadek.smartdiff.ui.changes.ReviewTreeAdapter
 import io.github.agadek.smartdiff.ui.review.ReviewThreadSource
 import io.github.agadek.smartdiff.ui.review.github.GitHubReviewThreads
@@ -43,6 +45,15 @@ class OptionalDescriptorTest : BasePlatformTestCase() {
         assertEquals(listOf(GitLogTreeAdapter::class.java.name), adapters("smartdiff-vcs-log.xml"))
         assertEquals(listOf(GitHubTreeAdapter::class.java.name), adapters("smartdiff-github.xml"))
         assertEquals(listOf(GitLabTreeAdapter::class.java.name), adapters("smartdiff-gitlab.xml"))
+    }
+
+    fun `test changes-tree 14 R10 the Git log column loads only with Git`() {
+        // changes-tree/14-refactoring-only-commit-tags R10
+        assertEquals(listOf(RefactoringOnlyColumn::class.java.name), adapters("smartdiff-vcs-log.xml", "vcsLogCustomColumn"))
+        for (file in optionalDependencies().keys - "smartdiff-vcs-log.xml" + "plugin.xml") {
+            assertEquals(file, emptyList<String>(), adapters(file, "vcsLogCustomColumn"))
+        }
+        assertTrue("the test IDE bundles Git", VcsLogCustomColumn.KEY.extensionList.any { it is RefactoringOnlyColumn })
     }
 
     fun `test no other descriptor registers a review tree adapter`() {

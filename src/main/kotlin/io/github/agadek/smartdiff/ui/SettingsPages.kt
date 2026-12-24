@@ -444,7 +444,7 @@ class ChangesTreeSettingsPage : SmartDiffSettingsPage(TITLE) {
         row {
             toggle("Mark refactoring-only commits in the Git log")
                 .bindSelected(settings::markRefactoringOnlyCommits)
-                .comment("The commit details of a commit whose every change is a move, a rename, a formatting, comment or rewrite-only change start with a \"Refactoring only\" row.")
+                .comment("The commit details of a commit whose every change is a move, a rename, a formatting, comment or rewrite-only change start with a \"Refactoring only\" row, and the log's SMART Diff column tags the commit.")
         }
     }
 
