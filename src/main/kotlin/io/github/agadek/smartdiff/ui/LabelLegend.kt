@@ -242,11 +242,11 @@ internal object LabelLegend {
 }
 
 /**
- * A kind's swatch in the legend: its line color with a 1 px border in the theme's border color, so a faint color, such as
- * formatting-only's light grey on a light popup, is still seen (outline/41 R19).
+ * A kind's swatch in the legend: its line color with a 1 px grey border at least 3:1 against the popup in light and dark
+ * themes, so a faint color, such as formatting-only's light grey on a light popup, is still seen (outline/41 R19).
  */
 internal class Swatch(val color: Color) : Icon {
-    val border: Color get() = JBColor.border()
+    val border: Color get() = BORDER
 
     override fun paintIcon(c: Component?, g: Graphics, x: Int, y: Int) {
         val size = iconWidth
@@ -260,7 +260,10 @@ internal class Swatch(val color: Color) : Icon {
 
     override fun getIconHeight(): Int = JBUI.scale(SIZE)
 
-    private companion object {
-        const val SIZE = 10
+    companion object {
+        private const val SIZE = 10
+        internal const val LIGHT_BORDER = 0x878787
+        internal const val DARK_BORDER = 0x8c8f94
+        private val BORDER = JBColor(Color(LIGHT_BORDER), Color(DARK_BORDER))
     }
 }

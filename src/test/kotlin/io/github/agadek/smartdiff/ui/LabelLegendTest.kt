@@ -2,7 +2,6 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.HyperlinkLabel
-import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Confidence
@@ -139,8 +138,9 @@ class LabelLegendTest : BasePlatformTestCase() {
             val swatches = lines.mapNotNull { it.icon as? Swatch }
             assertEquals("every swatch is a bordered swatch", swatched.size, swatches.size)
             for (swatch in swatches) assertFalse("a swatch's border differs from its fill", swatch.border.rgb == swatch.color.rgb)
-            val formatting = swatches.single { it.color == KindColors.line(ChangeKind.FORMATTING_ONLY) }
-            assertEquals(JBColor.border(), formatting.border)
+            // The border is at least 3:1 against the light popups (New UI, classic) and the dark ones (Dark, Darcula, its popups).
+            for (background in listOf(0xf7f8fa, 0xffffff, 0xf2f2f2)) assertTrue(contrast(Swatch.LIGHT_BORDER, background) >= 3.0)
+            for (background in listOf(0x2b2d30, 0x1e1f22, 0x2b2b2b, 0x3c3f41)) assertTrue(contrast(Swatch.DARK_BORDER, background) >= 3.0)
             val labels = UIUtil.findComponentsOfType(panel, JLabel::class.java).map { it.text }
             assertTrue(LabelLegend.CAN_SKIM in labels)
             val links = UIUtil.findComponentsOfType(panel, HyperlinkLabel::class.java)
@@ -166,6 +166,17 @@ class LabelLegendTest : BasePlatformTestCase() {
             assertTrue("${kind.label} is a legend label", kind.label in labels)
             assertEquals(kind.label, KindColors.displayName(kind).lowercase())
         }
+    }
+
+    /** The WCAG contrast ratio of two sRGB colors. */
+    private fun contrast(a: Int, b: Int): Double {
+        fun luminance(rgb: Int): Double {
+            fun channel(shift: Int) = ((rgb shr shift) and 0xff) / 255.0
+            fun linear(c: Double) = if (c <= 0.04045) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+            return 0.2126 * linear(channel(16)) + 0.7152 * linear(channel(8)) + 0.0722 * linear(channel(0))
+        }
+        val (high, low) = listOf(luminance(a), luminance(b)).sortedDescending()
+        return (high + 0.05) / (low + 0.05)
     }
 }
 
