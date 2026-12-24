@@ -466,6 +466,27 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 44 R1 the apply arrows checkbox ends the In the Code page and stores the setting`() {
+        // outline/44-calmer-divider R1; settings/01-settings-page R58
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Show apply arrows only where you point")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Highlight changed tokens in the SMART Diff viewer") + 1, boxes.indexOf("Show apply arrows only where you point"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.arrowsWherePointing)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 41 R1 to R3 the kind checkbox, its contrast and the colors link`() {
         // outline/41-colors-by-kind-of-change R1, R2, R3; settings/01-settings-page R54, R55, R56
         val configurable = AllSettingsPages()
@@ -604,7 +625,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(
                 "Show change labels in the code", "Fold quiet declarations in the code", "Color changes by kind", "Fade reviewed code in the editors", "Mark moved code in the editors",
-                "Group relationship markers in the editor gutter", "Follow moved code in the editors", "Highlight changed tokens in the SMART Diff viewer",
+                "Group relationship markers in the editor gutter", "Follow moved code in the editors", "Highlight changed tokens in the SMART Diff viewer", "Show apply arrows only where you point",
             ),
             listOf(
                 "Review navigation in the outline", "Mention hidden unreviewed changes when all shown ones are reviewed",

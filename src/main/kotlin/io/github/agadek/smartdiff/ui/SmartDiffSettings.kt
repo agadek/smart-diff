@@ -143,6 +143,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Highlight the changed runs inside changed lines in the SMART Diff viewer (declarations/10 R1). */
         var highlightChangedTokens: Boolean = true
 
+        /** Show the SMART Diff viewer's apply and revert arrows only on the change under the pointer or the caret (outline/44 R1, settings/01 R58). */
+        var arrowsWherePointing: Boolean = true
+
         /** List merge rows grouped by side instead of as the base's container tree. */
         var mergeGroupedBySide: Boolean = true
 
@@ -438,6 +441,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.highlightChangedTokens
         set(value) = update { highlightChangedTokens = value }
 
+    /** Whether the SMART Diff viewer shows its apply arrows only where the reviewer points (outline/44 R1). Display-only. */
+    var arrowsWherePointing: Boolean
+        get() = current.arrowsWherePointing
+        set(value) = update { arrowsWherePointing = value }
+
     var mergeGroupedBySide: Boolean
         get() = current.mergeGroupedBySide
         set(value) = update { mergeGroupedBySide = value }
@@ -589,6 +597,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.showOldSignature = old.showOldSignature
             it.showChangesInside = old.showChangesInside
             it.highlightChangedTokens = old.highlightChangedTokens
+            it.arrowsWherePointing = old.arrowsWherePointing
             it.mergeGroupedBySide = old.mergeGroupedBySide
             it.mergeHideBothSides = old.mergeHideBothSides
             it.hiddenChangeTypes = old.hiddenChangeTypes

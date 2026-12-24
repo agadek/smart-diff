@@ -12,7 +12,16 @@ import com.intellij.diff.tools.util.base.HighlightPolicy
 import com.intellij.diff.util.DiffUserDataKeysEx
 import com.intellij.diff.util.DiffUtil
 import com.intellij.diff.util.Side
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.event.CaretEvent
+import com.intellij.openapi.editor.event.CaretListener
+import com.intellij.openapi.editor.event.EditorMouseEvent
+import com.intellij.openapi.editor.event.EditorMouseEventArea
+import com.intellij.openapi.editor.event.EditorMouseMotionListener
+import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.IconLoader
+import java.util.IdentityHashMap
 import javax.swing.Icon
 
 /**
@@ -114,9 +123,6 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         if (!kindLines.isEmpty) rediff()
     }
 
-    override fun createUi(change: SimpleDiffChange): SimpleDiffChangeUi =
-        if (change is KindDiffChange) KindDiffChangeUi(this, change) else super.createUi(change)
-
     /** Whether [side]'s editor can be edited, for a [KindDiffChangeUi]'s accept operations (outline/41 R22). */
     internal fun editable(side: Side): Boolean = isEditable(side)
 
@@ -124,12 +130,133 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     internal fun forLocalChanges(): Boolean =
         DiffUtil.isUserDataFlagSet(DiffUserDataKeysEx.LAST_REVISION_WITH_LOCAL, context) && !isEditable(Side.LEFT) && isEditable(Side.RIGHT)
 
+    /** Disposed with the viewer; holds the listeners of the calmer divider (outline/44). */
+    private val arrowsDisposable = Disposer.newDisposable("SMART Diff apply arrows")
+
+    /** The UI of each change shown, to show or hide its apply arrows (outline/44 R2). */
+    private val changeUis = IdentityHashMap<SimpleDiffChange, ArrowsChangeUi>()
+
+    /** The change under the pointer, kept until the pointer is on another line of an editor (outline/44 R2, R3). */
+    internal var pointedChange: SimpleDiffChange? = null
+        private set
+
+    /** The change with the caret of the editor the caret last moved in (outline/44 R2). */
+    internal var caretChange: SimpleDiffChange? = null
+        private set
+
+    /** The side and line last pointed at, to find [pointedChange] again after the changes are replaced (outline/44 R2). */
+    private var pointedLine: Pair<Side, Int>? = null
+
+    /** The side the caret last moved in; null until it moves, when the current side counts (outline/44 R2). */
+    private var caretSide: Side? = null
+
+    override fun onInit() {
+        super.onInit()
+        for ((editor, side) in listOf(editor1 to Side.LEFT, editor2 to Side.RIGHT)) {
+            editor.addEditorMouseMotionListener(object : EditorMouseMotionListener {
+                override fun mouseMoved(e: EditorMouseEvent) = pointerMoved(editor, side, e)
+            }, arrowsDisposable)
+            editor.caretModel.addCaretListener(object : CaretListener {
+                override fun caretPositionChanged(event: CaretEvent) = caretMoved(side, event.newPosition.line)
+            }, arrowsDisposable)
+        }
+        ApplicationManager.getApplication().messageBus.connect(arrowsDisposable)
+            .subscribe(SmartDiffSettings.CHANGED, SmartDiffSettings.Listener { refreshArrows() })
+    }
+
+    override fun onDispose() {
+        Disposer.dispose(arrowsDisposable)
+        changeUis.clear()
+        super.onDispose()
+    }
+
+    /**
+     * A change colored by its kind draws its kind's words and its own apply operations (outline/41 R10, R22); every change
+     * shows its arrows only where the pointer or the caret is (outline/44 R2).
+     */
+    override fun createUi(change: SimpleDiffChange): SimpleDiffChangeUi =
+        (if (change is KindDiffChange) KindDiffChangeUi(this, change) else ArrowsChangeUi(this, change)).also { changeUis[change] = it }
+
+    /** Whether [change] shows its apply arrows now (outline/44 R2, R5). */
+    internal fun showsArrows(change: SimpleDiffChange): Boolean =
+        !SmartDiffSettings.getInstance().arrowsWherePointing || change === pointedChange || change === caretChange
+
+    /** The UI of [change], for tests. */
+    internal fun arrowsUi(change: SimpleDiffChange): ArrowsChangeUi? = changeUis[change]
+
+    internal fun forget(change: SimpleDiffChange, ui: ArrowsChangeUi) {
+        if (changeUis[change] === ui) changeUis.remove(change)
+        if (pointedChange === change) pointedChange = null
+        if (caretChange === change) caretChange = null
+    }
+
+    private fun pointerMoved(editor: Editor, side: Side, e: EditorMouseEvent) {
+        val area = e.area
+        if (area != EditorMouseEventArea.EDITING_AREA && area != EditorMouseEventArea.LINE_MARKERS_AREA &&
+            area != EditorMouseEventArea.LINE_NUMBERS_AREA && area != EditorMouseEventArea.ANNOTATIONS_AREA
+        ) return
+        val line = editor.xyToLogicalPosition(e.mouseEvent.point).line
+        if (pointedChange?.let { holds(it, side, line) } == true) return
+        pointAt(side, line)
+    }
+
+    /**
+     * The pointer is on [line] of [side]: that line's change shows its arrows; on a line with no change the last pointed
+     * change keeps them, so the pointer can travel to the arrows (outline/44 R2, R3).
+     */
+    internal fun pointAt(side: Side, line: Int) {
+        val change = changeAt(side, line) ?: return
+        pointedLine = side to line
+        if (change === pointedChange) return
+        val previous = pointedChange
+        pointedChange = change
+        previous?.let { changeUis[it]?.refresh() }
+        changeUis[change]?.refresh()
+    }
+
+    /** The caret is on [line] of [side] (outline/44 R2). */
+    internal fun caretMoved(side: Side, line: Int) {
+        caretSide = side
+        val change = changeAt(side, line)
+        if (change === caretChange) return
+        val previous = caretChange
+        caretChange = change
+        previous?.let { changeUis[it]?.refresh() }
+        change?.let { changeUis[it]?.refresh() }
+    }
+
+    /** The change whose lines on [side] hold [line]; an insertion holds the line it sits before (outline/44 R2). */
+    private fun changeAt(side: Side, line: Int): SimpleDiffChange? = diffChanges.firstOrNull { holds(it, side, line) }
+
+    private fun holds(change: SimpleDiffChange, side: Side, line: Int): Boolean {
+        val start = change.getStartLine(side)
+        val end = change.getEndLine(side)
+        return if (start == end) line == start else line in start until end
+    }
+
+    /**
+     * Finds the pointed and the caret's change again among new changes, which replaced the old ones and so cleared
+     * them, and shows their arrows: after a recompare, and at open when the caret already sits in a change (outline/44 R2).
+     */
+    private fun findArrowChangesAgain() {
+        val previous = listOfNotNull(pointedChange, caretChange)
+        pointedChange = pointedLine?.let { (side, line) -> changeAt(side, line) }
+        val side = caretSide ?: currentSide
+        caretChange = changeAt(side, getEditor(side).caretModel.logicalPosition.line)
+        (previous + listOfNotNull(pointedChange, caretChange)).distinct().forEach { changeUis[it]?.refresh() }
+    }
+
+    /** Shows or hides every change's arrows after the setting changed (outline/44 R4). */
+    private fun refreshArrows() {
+        changeUis.values.toList().forEach { it.refresh() }
+    }
+
     override fun apply(changes: List<SimpleDiffChange>?, isContentsEqual: Boolean): Runnable {
         val lines = hiddenLines
         val runs = changedRuns.takeIf { highlightsByWord() } ?: ChangedRuns.NONE
         val kinds = kindLines
         val contrast = wordHighlightContrast
-        if (changes == null || (lines.isEmpty && runs.isEmpty && kinds.isEmpty)) return super.apply(changes, isContentsEqual)
+        if (changes == null || (lines.isEmpty && runs.isEmpty && kinds.isEmpty)) return afterApply(super.apply(changes, isContentsEqual))
         val filtered = changes.map { change ->
             val oldStart = change.getStartLine(Side.LEFT)
             val oldEnd = change.getEndLine(Side.LEFT)
@@ -152,7 +279,13 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
                 else -> SimpleDiffChange(change.index, fragment, change.isExcluded, skipped)
             }
         }
-        return super.apply(filtered, isContentsEqual)
+        return afterApply(super.apply(filtered, isContentsEqual))
+    }
+
+    /** [applied], then the arrows found again on the new changes (outline/44 R2). */
+    private fun afterApply(applied: Runnable): Runnable = Runnable {
+        applied.run()
+        findArrowChangesAgain()
     }
 
     /** [fragment] with an empty, non-null list of inner fragments, so the platform draws no words of its own (R10). */
@@ -168,4 +301,49 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         val policy = textSettings.highlightPolicy
         return policy == HighlightPolicy.BY_WORD || policy == HighlightPolicy.BY_CHAR
     }
+}
+
+/**
+ * A change's highlights with its apply and revert arrows only while [FilteringDiffViewer.showsArrows] holds for it
+ * (outline/44 R2). The arrows are the platform's own gutter operations, installed and disposed as a whole.
+ */
+internal open class ArrowsChangeUi(private val owner: FilteringDiffViewer, change: SimpleDiffChange) : SimpleDiffChangeUi(owner, change) {
+
+    private var installed = false
+
+    override fun doInstallActionHighlighters() {
+        installed = true
+        if (owner.showsArrows(myChange)) installArrows()
+    }
+
+    /** Adds the change's apply and revert arrows: the platform's own, unless a subclass draws its own (outline/41 R22). */
+    protected open fun installArrows() {
+        super.doInstallActionHighlighters()
+    }
+
+    override fun destroyHighlighter() {
+        super.destroyHighlighter()
+        installed = false
+        owner.forget(myChange, this)
+    }
+
+    override fun invalidate() {
+        super.invalidate()
+        installed = false
+    }
+
+    /** Adds or removes the arrows to match [FilteringDiffViewer.showsArrows], once the change's highlights are in place. */
+    fun refresh() {
+        if (!installed || !myChange.isValid || myChange.isDestroyed) return
+        val show = owner.showsArrows(myChange)
+        if (show && myOperations.isEmpty()) {
+            installArrows()
+        } else if (!show && myOperations.isNotEmpty()) {
+            myOperations.forEach { it.dispose() }
+            myOperations.clear()
+        }
+    }
+
+    /** How many gutter operations the change has now, for tests. */
+    internal val arrowCount: Int get() = myOperations.size
 }

@@ -3,7 +3,6 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.diff.fragments.DiffFragment
 import com.intellij.diff.fragments.LineFragment
 import com.intellij.diff.tools.simple.SimpleDiffChange
-import com.intellij.diff.tools.simple.SimpleDiffChangeUi
 import com.intellij.diff.util.DiffDrawUtil
 import com.intellij.diff.util.DiffGutterOperation
 import com.intellij.diff.util.DiffGutterRenderer
@@ -91,7 +90,7 @@ class KindDiffChange(
  * which the platform offers only to its own modified type (R22).
  */
 internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private val change: KindDiffChange) :
-    SimpleDiffChangeUi(viewer, change) {
+    ArrowsChangeUi(viewer, change) {
 
     override fun installHighlighter(previousChange: SimpleDiffChange?) {
         super.installHighlighter(previousChange)
@@ -107,7 +106,8 @@ internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private
         }
     }
 
-    override fun doInstallActionHighlighters() {
+    /** The accept operations, shown only where the pointer or the caret is, as every change's (outline/44 R2). */
+    override fun installArrows() {
         if (change.isSkipped) return
         myOperations.add(acceptOperation(Side.LEFT))
         myOperations.add(acceptOperation(Side.RIGHT))
