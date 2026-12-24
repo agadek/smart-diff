@@ -109,6 +109,12 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     internal var caretChange: SimpleDiffChange? = null
         private set
 
+    /** The side and line last pointed at, to find [pointedChange] again after the changes are replaced (outline/44 R2). */
+    private var pointedLine: Pair<Side, Int>? = null
+
+    /** The side the caret last moved in; null until it moves, when the current side counts (outline/44 R2). */
+    private var caretSide: Side? = null
+
     override fun onInit() {
         super.onInit()
         for ((editor, side) in listOf(editor1 to Side.LEFT, editor2 to Side.RIGHT)) {
@@ -149,7 +155,9 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         if (area != EditorMouseEventArea.EDITING_AREA && area != EditorMouseEventArea.LINE_MARKERS_AREA &&
             area != EditorMouseEventArea.LINE_NUMBERS_AREA && area != EditorMouseEventArea.ANNOTATIONS_AREA
         ) return
-        pointAt(side, editor.xyToLogicalPosition(e.mouseEvent.point).line)
+        val line = editor.xyToLogicalPosition(e.mouseEvent.point).line
+        if (pointedChange?.let { holds(it, side, line) } == true) return
+        pointAt(side, line)
     }
 
     /**
@@ -158,15 +166,17 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
      */
     internal fun pointAt(side: Side, line: Int) {
         val change = changeAt(side, line) ?: return
+        pointedLine = side to line
         if (change === pointedChange) return
         val previous = pointedChange
         pointedChange = change
         previous?.let { changeUis[it]?.refresh() }
-        change?.let { changeUis[it]?.refresh() }
+        changeUis[change]?.refresh()
     }
 
     /** The caret is on [line] of [side] (outline/44 R2). */
     internal fun caretMoved(side: Side, line: Int) {
+        caretSide = side
         val change = changeAt(side, line)
         if (change === caretChange) return
         val previous = caretChange
@@ -176,10 +186,24 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     }
 
     /** The change whose lines on [side] hold [line]; an insertion holds the line it sits before (outline/44 R2). */
-    private fun changeAt(side: Side, line: Int): SimpleDiffChange? = diffChanges.firstOrNull { change ->
+    private fun changeAt(side: Side, line: Int): SimpleDiffChange? = diffChanges.firstOrNull { holds(it, side, line) }
+
+    private fun holds(change: SimpleDiffChange, side: Side, line: Int): Boolean {
         val start = change.getStartLine(side)
         val end = change.getEndLine(side)
-        if (start == end) line == start else line in start until end
+        return if (start == end) line == start else line in start until end
+    }
+
+    /**
+     * Finds the pointed and the caret's change again among new changes, which replaced the old ones and so cleared
+     * them, and shows their arrows: after a recompare, and at open when the caret already sits in a change (outline/44 R2).
+     */
+    private fun findArrowChangesAgain() {
+        val previous = listOfNotNull(pointedChange, caretChange)
+        pointedChange = pointedLine?.let { (side, line) -> changeAt(side, line) }
+        val side = caretSide ?: currentSide
+        caretChange = changeAt(side, getEditor(side).caretModel.logicalPosition.line)
+        (previous + listOfNotNull(pointedChange, caretChange)).distinct().forEach { changeUis[it]?.refresh() }
     }
 
     /** Shows or hides every change's arrows after the setting changed (outline/44 R4). */
@@ -191,7 +215,7 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         val lines = hiddenLines
         val runs = changedRuns.takeIf { highlightsByWord() } ?: ChangedRuns.NONE
         val quiet = quietLines
-        if (changes == null || (lines.isEmpty && runs.isEmpty && quiet.isEmpty)) return super.apply(changes, isContentsEqual)
+        if (changes == null || (lines.isEmpty && runs.isEmpty && quiet.isEmpty)) return afterApply(super.apply(changes, isContentsEqual))
         val filtered = changes.map { change ->
             val hidden = lines.covers(
                 change.getStartLine(Side.LEFT), change.getEndLine(Side.LEFT),
@@ -213,7 +237,13 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
                 else -> SimpleDiffChange(change.index, fragment, change.isExcluded, skipped)
             }
         }
-        return super.apply(filtered, isContentsEqual)
+        return afterApply(super.apply(filtered, isContentsEqual))
+    }
+
+    /** [applied], then the arrows found again on the new changes (outline/44 R2). */
+    private fun afterApply(applied: Runnable): Runnable = Runnable {
+        applied.run()
+        findArrowChangesAgain()
     }
 
     /**

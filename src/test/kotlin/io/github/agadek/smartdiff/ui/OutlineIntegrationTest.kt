@@ -39,6 +39,7 @@ import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.markup.HighlighterLayer
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.keymap.KeymapUtil
@@ -533,7 +534,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    // outline/44-calmer-divider R2, R3, R4, R5; settings/01 R58
+    // outline/44-calmer-divider R2, R3, R4, R5; settings/01 R58: the arrows also survive a recompare
     fun `test outline 44 the SMART Diff viewer shows apply arrows only on the pointed and the caret change`() {
         val diffSettings = DiffSettings.getSettings()
         val savedOrder = diffSettings.diffToolsOrder
@@ -566,6 +567,13 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             settings.arrowsWherePointing = true
             ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
             assertEquals("R4: turning it on hides the others at once", listOf(2, 0), listOf(arrows(1), arrows(3)))
+
+            viewer.editor2.caretModel.moveToLogicalPosition(LogicalPosition(3, 0))
+            assertEquals("R2: the real caret's change has them", listOf(2, 2), listOf(arrows(1), arrows(3)))
+            val old = viewer.diffChanges.toList()
+            viewer.rediff()
+            awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { change -> old.any { it === change } } }
+            assertEquals("R2: after a recompare the pointed and the caret's change still have them", listOf(2, 2), listOf(arrows(1), arrows(3)))
         } finally {
             diffSettings.diffToolsOrder = savedOrder
         }

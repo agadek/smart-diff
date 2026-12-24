@@ -9,7 +9,7 @@ Status: implemented, 2026-12-23
 ## Requirements
 
 - **R1** "Show apply arrows only where you point", last on the "In the Code" settings page, is on by default.
-- **R2** While it is on, a change in the SMART Diff viewer has its apply and revert arrows only while it is the change under the pointer or the change with the caret, in either editor. A change holds the lines it spans on each side; an insertion or a deletion holds the line it sits before.
+- **R2** While it is on, a change in the SMART Diff viewer has its apply and revert arrows only while it is the change under the pointer or the change with the caret, in either editor. A change holds the lines it spans on each side; an insertion or a deletion holds the line it sits before. When the viewer compares again, as it does after each edit, the change now at the pointed line and the change now at the caret keep their arrows, as does a change the caret is already in when the diff opens.
 - **R3** The change under the pointer stays the same while the pointer is on lines with no change, in the editors' text or gutter, or outside the editors, so the pointer can travel to the arrows and click them.
 - **R4** Changing the setting shows or hides the arrows in open diffs at once, without comparing again.
 - **R5** With the setting off, every change has its arrows as in the native viewer.
