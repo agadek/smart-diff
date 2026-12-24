@@ -74,6 +74,12 @@ internal fun Row.toggle(text: String, help: ToggleHelp = SettingHelp.of(text)): 
 /** Settings | Tools | SMART Diff | Outline (settings/04 R3). */
 class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
     override fun Panel.content() {
+        // settings/01 R52, outline/38 R1.
+        row {
+            toggle("Minimize the outline in narrow diff windows")
+                .bindSelected(settings::minimiseOutlineWhenNarrow)
+                .comment("A diff narrower than about 1600 pixels opens with the outline as a strip at the right edge, so the code has the width. Click the strip to open it.")
+        }
         row {
             toggle("Compact outline header")
                 .bindSelected(settings::compactOutlineHeader)
