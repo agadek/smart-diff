@@ -13,11 +13,9 @@ import com.intellij.openapi.editor.markup.HighlighterTargetArea
 import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.wm.IdeFocusManager
 import com.intellij.ui.ColorUtil
-import com.intellij.ui.JBColor
 import com.intellij.ui.scale.JBUIScale
 import io.github.agadek.smartdiff.engine.api.TextRange
 import java.awt.BasicStroke
-import java.awt.Color
 import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.RenderingHints
@@ -167,7 +165,7 @@ internal class OutlineNavigator(
     private fun frame(editor: Editor, range: TextRange) {
         val highlighter = add(editor, range, null, HighlighterTargetArea.LINES_IN_RANGE)
         highlighter.customRenderer = Frame
-        highlighter.setErrorStripeMarkColor(FRAME_COLOR)
+        highlighter.setErrorStripeMarkColor(MarkerColors.frame(editor.colorsScheme))
         highlighter.isThinErrorStripeMark = false
         frames += highlighter
     }
@@ -196,9 +194,10 @@ internal class OutlineNavigator(
             val g2 = g.create() as Graphics2D
             try {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
-                g2.color = ColorUtil.withAlpha(FRAME_COLOR, 0.12)
+                val color = MarkerColors.frame(editor.colorsScheme)
+                g2.color = ColorUtil.withAlpha(color, 0.12)
                 g2.fillRoundRect(x, top, width, bottom - top - 1, arc, arc)
-                g2.color = FRAME_COLOR
+                g2.color = color
                 g2.stroke = BasicStroke(JBUIScale.scale(2f))
                 g2.drawRoundRect(x, top, width, bottom - top - 1, arc, arc)
             } finally {
@@ -210,8 +209,6 @@ internal class OutlineNavigator(
     private fun clamp(editor: Editor, offset: Int) = offset.coerceIn(0, editor.document.textLength)
 
     private companion object {
-        /** Orange, so the frame differs from the diff's green, blue and gray in light and dark themes. */
-        val FRAME_COLOR: Color = JBColor(Color(0xE0, 0x7B, 0x00), Color(0xF2, 0xA0, 0x3D))
         val DETAIL: TextAttributesKey = EditorColors.SEARCH_RESULT_ATTRIBUTES
     }
 }

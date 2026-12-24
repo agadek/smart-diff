@@ -234,7 +234,7 @@ internal class MergeResultPane(
         editor.markupModel
             .addRangeHighlighter(null, start, end, HighlighterLayer.SELECTION - 1, HighlighterTargetArea.LINES_IN_RANGE)
             .also {
-                MergeOutlineFrame.install(it)
+                MergeOutlineFrame.install(editor, it)
                 into += it
             }
     }

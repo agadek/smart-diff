@@ -12,7 +12,7 @@ Status: implemented, 2026-11-30
 - **R2** While it is on, the header's first row holds the [engine dropdown](../../GLOSSARY.md#engine-dropdown) when it shows, the view dropdown and the Filter button of [outline/32](32-outline-filter-and-view-switcher.md), an overflow button, and the help button of the [label legend](20-label-legend.md) while that feature is on.
 - **R3** While it is on, the summary line is on the header's second row, alone, and wraps instead of being cut off when the panel is narrow.
 - **R4** The summary line's text is the same as with the setting off.
-- **R5** Each count of the summary line has the colour its change type has in the rows, and parts with no row colour stay grey.
+- **R5** Each count of the summary line has the colour its label has in the rows ([outline/51](51-one-color-per-kind.md) R1, R3, R7), and parts with no row colour stay in the secondary colour.
 - **R6** The overflow menu holds Refresh, the settings action `SMART Diff Settings`, "Change Colors…" ([outline/41](41-colors-by-kind-of-change.md) R18), Minimize and Hide, with their shortcuts where they have one.
 - **R7** Every action reachable from the header with the setting off is reachable with it on.
 - **R8** The header's first row fits in the outline's [minimum width](09-outline-minimum-width.md).

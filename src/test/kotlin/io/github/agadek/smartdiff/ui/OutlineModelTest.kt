@@ -102,7 +102,7 @@ class OutlineModelTest {
         for (quiet in listOf(false, true)) assertEquals(expected, fragments(item, quiet).map { it.first })
         assertEquals("the text and its attributes are the same", fragments(item, false).toString(), fragments(item, true).toString())
         assertEquals(item.label, fragments(item, true).joinToString("") { it.first }.removePrefix("✓ ") + ", reviewed")
-        assertEquals(SimpleTextAttributes.GRAYED_ATTRIBUTES, fragments(item, true).last().second)
+        assertEquals(LabelColors.secondary(), fragments(item, true).last().second.fgColor)
     }
 
     @Test

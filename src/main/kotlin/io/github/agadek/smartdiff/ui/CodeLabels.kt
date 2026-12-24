@@ -5,6 +5,7 @@ import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorCustomElementRenderer
 import com.intellij.openapi.editor.Inlay
+import com.intellij.openapi.editor.colors.EditorColorsScheme
 import com.intellij.openapi.editor.colors.EditorFontType
 import com.intellij.openapi.editor.event.VisibleAreaListener
 import com.intellij.openapi.editor.event.EditorMouseEvent
@@ -13,7 +14,6 @@ import com.intellij.openapi.editor.event.EditorMouseMotionListener
 import com.intellij.openapi.editor.markup.TextAttributes
 import com.intellij.ide.IdeTooltip
 import com.intellij.ide.IdeTooltipManager
-import com.intellij.ui.JBColor
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.scale.JBUIScale
 import io.github.agadek.smartdiff.engine.api.Subject
@@ -43,16 +43,52 @@ data class CodeLabelTarget(
     val path: OutlinePath? = null,
 )
 
-/** The tint of a code label's chip (outline/43 R2). */
-enum class CodeLabelKind(internal val fill: JBColor, internal val foreground: JBColor) {
-    /** Quiet labels such as `formatting-only` or `rename candidate`: grey. */
-    QUIET(JBColor(Color(0xEB, 0xEC, 0xF0), Color(0x39, 0x3B, 0x40)), JBColor(Color(0x5A, 0x5D, 0x6B), Color(0xA8, 0xAD, 0xBD))),
+/**
+ * What a code label's chip is tinted by (outline/43 R2): the change kind whose color it takes, or null for code extracted
+ * or inlined, which has a color of its own.
+ */
+enum class CodeLabelKind(internal val changeKind: ChangeKind?) {
+    ADDED(ChangeKind.ADDED),
+    REMOVED(ChangeKind.REMOVED),
 
-    /** Moved code: blue. */
-    MOVE(JBColor(Color(0xE3, 0xEC, 0xFD), Color(0x25, 0x32, 0x4D)), JBColor(Color(0x2D, 0x5F, 0xC7), Color(0x8C, 0xB3, 0xFF))),
+    /** Also `rename candidate` and `signature changed`. */
+    CHANGED(ChangeKind.CHANGED),
 
-    /** Code extracted or inlined: purple. */
-    LINK(JBColor(Color(0xF0, 0xE8, 0xFC), Color(0x37, 0x2C, 0x4A)), JBColor(Color(0x71, 0x3F, 0xC9), Color(0xC3, 0xA2, 0xF5))),
+    /** Moved code. */
+    MOVE(ChangeKind.MOVED),
+
+    /** Code extracted or inlined. */
+    LINK(null),
+
+    USAGES_RENAMED(ChangeKind.USAGES_RENAMED),
+    REWRITE_ONLY(ChangeKind.REWRITE_ONLY),
+    COMMENT_ONLY(ChangeKind.COMMENT_ONLY),
+
+    /** `formatting-only`, and any label without a kind. */
+    QUIET(ChangeKind.FORMATTING_ONLY),
+    ;
+
+    /**
+     * The chip's fill in [scheme]: a shade stronger than the kind's line color, as its word color is, so the chip shows on
+     * a line of its own kind (outline/43 R2).
+     */
+    internal fun fill(scheme: EditorColorsScheme): Color =
+        WordColor.of(changeKind?.let { KindColors.fill(it, scheme) } ?: MarkerColors.related(scheme), scheme.defaultBackground, FILL_CONTRAST)
+
+    /** The chip's text in [scheme], in the hue of its fill. */
+    internal fun foreground(scheme: EditorColorsScheme): Color = fill(scheme).let { ReadableColor.of(it, it, TEXT_CONTRAST) }
+
+    companion object {
+        private const val FILL_CONTRAST = 10
+        internal const val TEXT_CONTRAST = 4.5
+
+        /** The kind of a row with [tags]: one that needs reading comes before the quiet ones, in the order of outline/41 R4. */
+        internal fun of(tags: Collection<Tag>): CodeLabelKind {
+            val kinds = tags.mapNotNull { it.changeKind }
+            val kind = kinds.firstOrNull { !it.quiet } ?: kinds.maxByOrNull { it.rank } ?: return QUIET
+            return entries.first { it.changeKind == kind }
+        }
+    }
 }
 
 /** Draws a code label as a chip after a line's text (outline/24 R8, R9; outline/43 R1, R2). */
@@ -88,9 +124,9 @@ internal class CodeLabelRenderer(val text: String, val target: CodeLabelTarget? 
                 graphics.font = font(editor)
                 val inset = JBUIScale.scale(1)
                 val arc = JBUIScale.scale(ARC)
-                graphics.color = kind.fill
+                graphics.color = kind.fill(editor.colorsScheme)
                 graphics.fillRoundRect(x, y + inset, chipWidth(editor, text), editor.lineHeight - 2 * inset, arc, arc)
-                graphics.color = kind.foreground
+                graphics.color = kind.foreground(editor.colorsScheme)
                 graphics.drawString(text, x + JBUIScale.scale(PADDING), y + editor.ascent)
             } finally {
                 graphics.dispose()
@@ -341,8 +377,8 @@ internal class CodeLabels(
         }
 
         /**
-         * The chip's tint (outline/43 R2): purple for a note about extracted or inlined code, else blue for a move,
-         * else grey.
+         * What the chip is tinted by (outline/43 R2): a note about extracted or inlined code, else a move, else the kind of
+         * the row's labels.
          */
         fun kind(item: OutlineItem): CodeLabelKind {
             val node = item.node
@@ -350,18 +386,25 @@ internal class CodeLabels(
             return when {
                 node != null && (node.extractedFrom.isNotEmpty() || node.extractedTo.isNotEmpty() ||
                     node.inlinedFrom.isNotEmpty() || node.inlinedInto.isNotEmpty()) -> CodeLabelKind.LINK
-                node == null && LINK_PREFIXES.any { note.startsWith(it) } -> CodeLabelKind.LINK
+                node == null && noteKind(note) == CodeLabelKind.LINK -> CodeLabelKind.LINK
                 Tag.MOVED in item.tags || (node != null && node.codeMovedTo.isNotEmpty()) -> CodeLabelKind.MOVE
-                node == null && MOVE_PREFIXES.any { note.startsWith(it) } -> CodeLabelKind.MOVE
-                else -> CodeLabelKind.QUIET
+                node == null && noteKind(note) == CodeLabelKind.MOVE -> CodeLabelKind.MOVE
+                else -> CodeLabelKind.of(item.tags)
             }
         }
 
-        /** The fixed starts of a link note, for a row without a node; a declaration name inside a note never counts. */
+        /** What [note] says by its fixed start: extracted or inlined code, a move, or null for anything else (outline/51 R3). */
+        internal fun noteKind(note: String): CodeLabelKind? = when {
+            LINK_PREFIXES.any { note.startsWith(it) } -> CodeLabelKind.LINK
+            MOVE_PREFIXES.any { note.startsWith(it) } -> CodeLabelKind.MOVE
+            else -> null
+        }
+
+        /** The fixed starts of a link note; a declaration name inside a note never counts. */
         private val LINK_PREFIXES = listOf("extracted from ", "code extracted to ", "code inlined from ", "inlined into ")
 
-        /** The fixed starts of a move note, for a row without a node. */
-        private val MOVE_PREFIXES = listOf("code moved to ", "moved code ", "from ")
+        /** The fixed starts of a move note, to or from another file included (relationships/09 R10). */
+        private val MOVE_PREFIXES = listOf("code moved to ", "moved code ", "moved unchanged ", "moved with ", "from ")
 
         /** The tooltip of [target]'s chip: its full text, and what a click does when it has a row (outline/43 R4, R5). */
         fun tooltipText(target: CodeLabelTarget): String =

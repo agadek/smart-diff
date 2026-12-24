@@ -30,7 +30,6 @@ import com.intellij.diff.util.Side
 import com.intellij.diff.util.DiffUtil
 import com.intellij.openapi.diff.DiffBundle
 import com.intellij.diff.tools.util.base.HighlightPolicy
-import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.ide.util.PropertiesComponent
 import com.intellij.lang.Language
@@ -1382,14 +1381,13 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         maskEngines(manyChangesEngine())
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
         fun span(color: java.awt.Color, text: String) = "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>$text</span>"
-        val grey = UIUtil.getContextHelpForeground()
         assertEquals(
             listOf(
-                span(TextDiffType.MODIFIED.getMarkerColor(null)!!, "1 changed"),
-                span(TextDiffType.INSERTED.getMarkerColor(null)!!, "1 added"),
-                span(REMOVED_COLOR, "1 removed"),
-                span(grey, "1 moved"),
-                span(grey, "1 formatting-only"),
+                span(LabelColors.kind(ChangeKind.CHANGED), "1 changed"),
+                span(LabelColors.kind(ChangeKind.ADDED), "1 added"),
+                span(LabelColors.kind(ChangeKind.REMOVED), "1 removed"),
+                span(LabelColors.kind(ChangeKind.MOVED), "1 moved"),
+                span(LabelColors.kind(ChangeKind.FORMATTING_ONLY), "1 formatting-only"),
             ).joinToString(" · ", "<html>", "</html>"),
             panel.compactSummary.text,
         )
@@ -3476,8 +3474,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals("one usage is highlighted on each side", 2, highs.size)
         assertEquals(
             "the usage has the first palette colour",
-            setOf(RelationshipPalette.colour(0)),
-            highs.map { it.getTextAttributes(null)?.backgroundColor }.toSet(),
+            setOf(MarkerColors.usage(0)),
+            highs.map { it.textAttributesKey }.toSet(),
         )
         assertTrue("the palette stays above the navigator's usage detail", highs.all { it.layer >= HighlighterLayer.SELECTION })
         assertTrue("both editors have the usage colour", highs.any { it.document === shown.viewer.editor1.document } && highs.any { it.document === shown.viewer.editor2.document })

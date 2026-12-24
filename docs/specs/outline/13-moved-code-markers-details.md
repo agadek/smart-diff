@@ -33,7 +33,7 @@ On each highlighter:
 
 - `gutterIconRenderer` is a `MovedCodeGutterIcon`, a `GutterIconRenderer` with `Alignment.LEFT`. The platform draws it at the highlighter's first line (R2). Its icon is one `AllIcons` icon used on both sides (R4); `AllIcons.Actions.MoveTo2` is the first choice, and any public `AllIcons` arrow that Plugin Verifier accepts on the whole supported range is fine. `equals` and `hashCode` compare the side and the target, as `GutterIconRenderer` requires.
 - The tooltip (R5) is `"<title>: Moved from line N"` on the new side and `"<title>: Moved to line N"` on the old side, where N is `document.getLineNumber(otherRange.start) + 1` in the other editor's document.
-- `errorStripeMarkColor` is a single `JBColor` constant, `MOVED_MARK`, a muted blue with light and dark values, and `isThinErrorStripeMark` is true, so the mark sits beside the diff's own change marks instead of covering them (R6). `errorStripeTooltip` is the same text as the gutter tooltip.
+- `errorStripeMarkColor` is `MarkerColors.movedMark(editor.colorsScheme)`, the moved kind's hue at a contrast of at least 3:1 with the editor's background, and `isThinErrorStripeMark` is true, so the mark sits beside the diff's own change marks instead of covering them (R6). `errorStripeTooltip` is the same text as the gutter tooltip.
 - `getClickAction()` returns a `DumbAwareAction` that calls `onClick(target.path)` (R7).
 
 The ranges are offsets into the compared texts, which are the editors' documents in a two-sided diff, as `RelationshipHighlights` already relies on.
@@ -76,7 +76,7 @@ Adding highlighters cannot fail on valid ranges; ranges are clamped first. If a 
 | R3 | `MovedCodeMarkersTest` `test outline 13 R3 hidden moved rows have no marker`: hiding `MOVED` in the change type filter, and hiding `MOVE` in the relationship kind filter in the refactorings view, removes the markers |
 | R4 | `MovedCodeMarkersTest` `test outline 13 R4 the icon is the same on both sides and adds no colour`: both renderers return the same icon; the highlighters have no text attributes |
 | R5 | `MovedCodeMarkersTest` `test outline 13 R5 the tooltip names the other side's line`: the new side reads `applyDiscount: Moved from line 42`, the old side `applyDiscount: Moved to line 17` for the fixture's positions |
-| R6 | `MovedCodeMarkersTest` `test outline 13 R6 each marker has a thin scrollbar mark`: every highlighter has `errorStripeMarkColor == MOVED_MARK` and a thin mark |
+| R6 | `MovedCodeMarkersTest` `test outline 13 R6 each marker has a thin scrollbar mark`: every highlighter has `errorStripeMarkColor == MarkerColors.movedMark(scheme)` and a thin mark |
 | R7 | `OutlineIntegrationTest` `test outline 13 R7 clicking a marker selects the row`: performing the click action selects the moved row and the navigator frames both ranges |
 | R8 | `OutlineIntegrationTest` `test outline 13 R8 clicking a marker while minimised shows the panel`: with the outline minimized, the click shows the full panel and selects the row |
 | R9 | `OutlineIntegrationTest` `test outline 13 R9 hiding the outline removes the markers`: hiding removes every moved-code highlighter, and showing adds them back |

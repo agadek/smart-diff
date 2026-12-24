@@ -149,6 +149,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [47 Say which side is which](outline/47-side-titles.md) | implemented, 2026-12-23 |
 | [48 Point people to the SMART Diff viewer](outline/48-smart-diff-viewer-notice.md) | implemented, 2026-12-24 |
 | [49 Say why the outline is missing in the unified viewer](outline/49-unified-viewer-notice.md) | implemented, 2026-12-24 |
+| [51 One color per kind](outline/51-one-color-per-kind.md) | implemented, 2026-12-24 |
 
 ## Changes tree
 

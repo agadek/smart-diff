@@ -19,7 +19,7 @@ Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../
 - **R9** A row shows its [evidence](../../GLOSSARY.md#evidence) when expanded.
 - **R10** Selecting a row frames both declarations and every grouped usage.
 - **R11** A declaration row that is absent on one side says `not present` on that side.
-- **R12** Each rename has its own theme-safe highlight colour for its usages in both editors, from a palette of 6 that repeats.
+- **R12** Each rename has its own theme-safe highlight colour for its usages in both editors, from a palette of 6 that repeats, each a key of the color scheme ([outline/51](../outline/51-one-color-per-kind.md) R8).
 - **R13** The [change type filter](../../GLOSSARY.md#change-type-filter) works in both views.
 - **R14** The [relationship kind filter](../../GLOSSARY.md#relationship-kind-filter) hides relationships by kind, and a relationship row is hidden when all of its kinds are hidden.
 - **R15** A relationship never hides an [uncertain](../../GLOSSARY.md#uncertain), [unanalyzed](../../GLOSSARY.md#unanalyzed) or changed declaration, which keeps its labels and notes in `Other changes` beside the relationship row.

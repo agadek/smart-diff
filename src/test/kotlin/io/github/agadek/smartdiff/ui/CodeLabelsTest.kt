@@ -91,7 +91,7 @@ class CodeLabelsTest {
         )
         val item = OutlineItem(ItemKind.CHANGE, "total", listOf(Tag.RENAME_CANDIDATE), node.oldRange, node.newRange, node = node)
         assertEquals(
-            listOf(CodeLabelTarget(TextRange(0, 5), TextRange(10, 15), "rename candidate", "sum", "total")),
+            listOf(CodeLabelTarget(TextRange(0, 5), TextRange(10, 15), "rename candidate", "sum", "total", CodeLabelKind.CHANGED)),
             CodeLabels.targets(listOf(item)).withoutPaths(),
         )
     }
@@ -103,7 +103,11 @@ class CodeLabelsTest {
     fun `test outline 43 R2 a chip is tinted by the kind of change`() {
         // outline/43-code-label-chips R2
         assertEquals(CodeLabelKind.QUIET, CodeLabels.kind(row("a()", Tag.FORMATTING_ONLY)))
-        assertEquals(CodeLabelKind.QUIET, CodeLabels.kind(row("a()", Tag.RENAME_CANDIDATE)))
+        assertEquals("a rename candidate needs reading", CodeLabelKind.CHANGED, CodeLabels.kind(row("a()", Tag.RENAME_CANDIDATE)))
+        assertEquals(CodeLabelKind.COMMENT_ONLY, CodeLabels.kind(row("a()", Tag.COMMENT_ONLY)))
+        assertEquals(CodeLabelKind.REWRITE_ONLY, CodeLabels.kind(row("a()", Tag.FORMATTING_ONLY, Tag.REWRITE_ONLY)))
+        assertEquals(CodeLabelKind.USAGES_RENAMED, CodeLabels.kind(row("a()", Tag.RENAMED)))
+        assertEquals("a label without a kind", CodeLabelKind.QUIET, CodeLabels.kind(row("a()", Tag.UNANALYZED)))
         assertEquals(CodeLabelKind.MOVE, CodeLabels.kind(row("a()", Tag.MOVED)))
         assertEquals(CodeLabelKind.MOVE, CodeLabels.kind(row("a()", Tag.COMMENT_ONLY, note = "code moved to b()")))
         assertEquals(CodeLabelKind.LINK, CodeLabels.kind(row("a()", Tag.ADDED, note = "extracted from summary(Order)")))

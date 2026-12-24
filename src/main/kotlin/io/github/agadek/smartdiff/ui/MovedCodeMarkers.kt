@@ -13,7 +13,6 @@ import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
-import com.intellij.ui.JBColor
 import com.intellij.ui.LayeredIcon
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.awt.RelativePoint
@@ -156,9 +155,9 @@ internal class RelationshipCountIcon(val text: String) : Icon {
         try {
             graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
             graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
-            graphics.color = BACKGROUND
+            graphics.color = MarkerColors.badgeBackground()
             graphics.fillRoundRect(x, y, iconWidth, iconHeight, iconHeight, iconHeight)
-            graphics.color = FOREGROUND
+            graphics.color = MarkerColors.badgeForeground()
             graphics.font = font
             val metrics = graphics.fontMetrics
             graphics.drawString(text, x + (iconWidth - metrics.stringWidth(text)) / 2, y + (iconHeight - metrics.height) / 2 + metrics.ascent)
@@ -171,8 +170,6 @@ internal class RelationshipCountIcon(val text: String) : Icon {
         private const val FONT_SIZE = 8f
         private const val HEIGHT = 10
         private const val WIDE = 14
-        val BACKGROUND: JBColor = JBColor(0x2F5D8C, 0x9CC5EC)
-        val FOREGROUND: JBColor = JBColor(0xFFFFFF, 0x1E1F22)
 
         /** The related-items icon with [count] on it. */
         fun of(count: Int): LayeredIcon = LayeredIcon(2).apply {
@@ -268,16 +265,13 @@ internal class MovedCodeMarkers(
         val otherLine = otherEditor.document.getLineNumber(otherRange.start.coerceIn(0, otherEditor.document.textLength)) + 1
         val tooltip = if (newSide) "${target.title}: Moved from line $otherLine" else "${target.title}: Moved to line $otherLine"
         if (icon) highlighter.gutterIconRenderer = MovedCodeGutterIcon(target, newSide, tooltip, onClick)
-        highlighter.setErrorStripeMarkColor(MOVED_MARK)
+        highlighter.setErrorStripeMarkColor(MarkerColors.movedMark(editor.colorsScheme))
         highlighter.isThinErrorStripeMark = true
         highlighter.errorStripeTooltip = tooltip
         highlighters += highlighter
     }
 
     companion object {
-        /** Muted blue, with a lighter value for light themes and a brighter one for dark themes (R6). */
-        val MOVED_MARK: JBColor = JBColor(0x4C78A8, 0x82B0DC)
-
         /**
          * The moved rows among [items], children included, in new-side line order. Group rows and rows without both
          * ranges cannot be marked; a row listed twice gets one target per row (outline/13 details).

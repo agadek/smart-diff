@@ -3,8 +3,10 @@ package io.github.agadek.smartdiff.ui.changes
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNodeRenderer
 import com.intellij.ui.SimpleTextAttributes
 import io.github.agadek.smartdiff.ui.SummaryPart
+import io.github.agadek.smartdiff.ui.SummaryRole
 import io.github.agadek.smartdiff.ui.Tag
-import io.github.agadek.smartdiff.ui.tagColor
+import io.github.agadek.smartdiff.ui.secondaryAttributes
+import io.github.agadek.smartdiff.ui.summaryColor
 
 /**
  * How a file row of the Changes tree and the review trees draws its summary (changes-tree/01 R15 to R18): the counts of
@@ -49,7 +51,7 @@ internal object TreeSummaryText {
                 quiet.map { SummaryPart(it.first) }
             }
         val labelled = (behaviour + quiet).mapTo(HashSet()) { it.first }
-        return ordered + all.filter { it !in labelled }.map { SummaryPart(it) }
+        return ordered + all.filter { it !in labelled }.map { SummaryPart(it, role = SummaryRole.of(it)) }
     }
 
     /** The row's tooltip: [tooltip], then the full summary when its quieter counts are folded (R17); null for neither. */
@@ -71,8 +73,7 @@ internal object TreeSummaryText {
         renderer.append(prefix, SimpleTextAttributes.GRAYED_ATTRIBUTES)
         parts.forEachIndexed { i, part ->
             if (i > 0) renderer.append(SEPARATOR, SimpleTextAttributes.GRAYED_ATTRIBUTES)
-            val color = part.tag?.let(::tagColor)
-            renderer.append(part.text, if (color == null) SimpleTextAttributes.GRAYED_ATTRIBUTES else SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, color))
+            renderer.append(part.text, summaryColor(part)?.let { SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, it) } ?: secondaryAttributes())
         }
         tooltip(summary, tooltip)?.let { renderer.toolTipText = it }
     }

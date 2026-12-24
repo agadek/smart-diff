@@ -21,22 +21,78 @@
   </option>
   <option name="SMARTDIFF_KIND_COMMENT_ONLY">
     <value>
-      <option name="BACKGROUND" value="e4eab0"/>
+      <option name="BACKGROUND" value="f3ecdc"/>
     </value>
   </option>
   <option name="SMARTDIFF_KIND_REWRITE_ONLY">
     <value>
-      <option name="BACKGROUND" value="c2e1ed"/>
+      <option name="BACKGROUND" value="f3ecdc"/>
     </value>
   </option>
   <option name="SMARTDIFF_KIND_FORMATTING_ONLY">
     <value>
-      <option name="BACKGROUND" value="f0f0f0"/>
+      <option name="BACKGROUND" value="f3ecdc"/>
     </value>
   </option>
   <option name="SMARTDIFF_KIND_USAGES_RENAMED">
     <value>
-      <option name="BACKGROUND" value="f2dfd3"/>
+      <option name="BACKGROUND" value="f3ecdc"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_RELATED_CODE">
+    <value>
+      <option name="BACKGROUND" value="e6dafa"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_RELATIONSHIP_BADGE">
+    <value>
+      <option name="FOREGROUND" value="ffffff"/>
+      <option name="BACKGROUND" value="6b3fa0"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_SELECTION_FRAME">
+    <value>
+      <option name="EFFECT_COLOR" value="e07b00"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_REVIEWED_CODE">
+    <value>
+      <option name="FOREGROUND" value="9a9da3"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_CHANGED_SINCE_REVIEW">
+    <value>
+      <option name="FOREGROUND" value="9a5b00"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_RENAME_USAGE_1">
+    <value>
+      <option name="BACKGROUND" value="ffe0b2"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_RENAME_USAGE_2">
+    <value>
+      <option name="BACKGROUND" value="c8e6c9"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_RENAME_USAGE_3">
+    <value>
+      <option name="BACKGROUND" value="bbdefb"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_RENAME_USAGE_4">
+    <value>
+      <option name="BACKGROUND" value="f8bbd0"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_RENAME_USAGE_5">
+    <value>
+      <option name="BACKGROUND" value="d1c4e9"/>
+    </value>
+  </option>
+  <option name="SMARTDIFF_RENAME_USAGE_6">
+    <value>
+      <option name="BACKGROUND" value="fff9c4"/>
     </value>
   </option>
 </list>

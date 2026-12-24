@@ -88,7 +88,7 @@ object RefactoringsModel {
         var next = 0
         for (relationship in visibleRelationships(result, hiddenKinds)) {
             if (RelationshipKind.RENAME !in relationship.kinds || RelationshipKind.RENAME in hiddenKinds) continue
-            colours[relationship] = next % RelationshipPalette.SIZE
+            colours[relationship] = next % MarkerColors.USAGES
             next++
         }
         return colours

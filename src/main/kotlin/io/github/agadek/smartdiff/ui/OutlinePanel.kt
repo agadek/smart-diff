@@ -1,6 +1,5 @@
 package io.github.agadek.smartdiff.ui
 
-import com.intellij.diff.util.TextDiffType
 import com.intellij.icons.AllIcons
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.actionSystem.ActionManager
@@ -32,7 +31,6 @@ import com.intellij.ui.DocumentAdapter
 import com.intellij.ui.DoubleClickListener
 import com.intellij.ui.HyperlinkLabel
 import com.intellij.ui.InplaceButton
-import com.intellij.ui.JBColor
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SearchTextField
@@ -1861,11 +1859,11 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val FOLD_QUIET_DECLARATIONS = "Fold Quiet Declarations in Code"
 
         /**
-         * [parts] as HTML, each in the color of its label's rows; the separators and the rest stay grey. A line breaks
+         * [parts] as HTML, each in the color of its label's rows; the rest is secondary. A line breaks
          * only at a separator, never inside a part (outline/15 R12).
          */
         fun summaryHtml(parts: List<SummaryPart>): String = parts.joinToString(" · ", "<html>", "</html>") { part ->
-            val color = if (part.tag == null) UIUtil.getContextHelpForeground() else tagColor(part.tag) ?: UIUtil.getLabelForeground()
+            val color = summaryColor(part) ?: LabelColors.secondary()
             "<span style='color:#${ColorUtil.toHex(color)};white-space:nowrap'>${escape(part.text)}</span>"
         }
 
@@ -1926,32 +1924,37 @@ internal const val CHANGED_SINCE_REVIEW_LABEL = "changed since review"
  * One label after a row's title. A [separate] label is drawn after a grey comma, as the change labels are; any other
  * label carries its comma in its own attributes.
  */
-internal class RowLabel(val text: String, val attributes: SimpleTextAttributes, val separate: Boolean = false)
+internal class RowLabel(
+    val text: String,
+    val attributes: SimpleTextAttributes,
+    val separate: Boolean = false,
+    /** The label in a tooltip or an accessible name, without a marker that only the eye needs. */
+    val spoken: String = text,
+)
 
 /** The labels of [item] in order; a [quiet] row leaves out high confidence (outline/17 R6, R11). */
 internal fun rowLabels(item: OutlineItem, quiet: Boolean): List<RowLabel> =
     item.tags.map { RowLabel(it.text, tagAttributes(it), separate = true) } +
         listOfNotNull(ChangesInside.label(item)?.let { RowLabel(it, tagAttributes(Tag.CHANGED), separate = true) }) +
-        greyLabels(item, quiet).map { RowLabel(it, SimpleTextAttributes.GRAYED_ATTRIBUTES) } +
+        listOfNotNull(item.note).map { RowLabel(it, noteAttributes(it)) } +
+        confidenceLabels(item, quiet).map { RowLabel(it, secondaryAttributes()) } +
         listOfNotNull(if (item.later) RowLabel(REVIEW_LATER_LABEL, SimpleTextAttributes.REGULAR_ATTRIBUTES) else null) +
-        listOfNotNull(if (item.changedSinceReview) RowLabel(CHANGED_SINCE_REVIEW_LABEL, tagAttributes(Tag.CHANGED), separate = true) else null)
+        listOfNotNull(if (item.changedSinceReview) changedSinceReviewLabel() else null)
 
-/** The texts of [rowLabels]. */
+/** The texts of [rowLabels], without markers. */
 internal fun rowLabelTexts(item: OutlineItem, quiet: Boolean): List<String> =
-    item.tags.map { it.text } + listOfNotNull(ChangesInside.label(item)) + greyLabels(item, quiet) +
+    item.tags.map { it.text } + listOfNotNull(ChangesInside.label(item)) + listOfNotNull(item.note) + confidenceLabels(item, quiet) +
     listOfNotNull(if (item.later) REVIEW_LATER_LABEL else null) +
     listOfNotNull(if (item.changedSinceReview) CHANGED_SINCE_REVIEW_LABEL else null)
 
-private fun greyLabels(item: OutlineItem, quiet: Boolean): List<String> {
-    val confidence = item.confidence?.takeUnless { quiet && it == Confidence.HIGH }
-    return listOfNotNull(item.note, confidence?.name?.lowercase())
-}
+private fun confidenceLabels(item: OutlineItem, quiet: Boolean): List<String> =
+    listOfNotNull(item.confidence?.takeUnless { quiet && it == Confidence.HIGH }?.name?.lowercase())
 
 /** The text of a quiet [item] in full (outline/17 R8). */
 private fun quietText(item: OutlineItem): String {
     val labels = rowLabels(item, quiet = true)
     val title = SignatureTitles.shown(item)
-    val texts = labels.map { it.text } + listOfNotNull(if (item.reviewed) REVIEWED_LABEL else null)
+    val texts = labels.map { it.spoken } + listOfNotNull(if (item.reviewed) REVIEWED_LABEL else null)
     return if (texts.isEmpty()) title else title + "  " + texts.joinToString(", ")
 }
 
@@ -2019,26 +2022,33 @@ private fun appendRow(
 }
 
 /** How a row draws a change label; the label legend draws it the same way (outline/20 R4). */
-internal fun tagAttributes(tag: Tag): SimpleTextAttributes =
-    if (tag in OutlineModel.COLORED_TAGS) SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, tagColor(tag)) else SimpleTextAttributes.GRAYED_ATTRIBUTES
+internal fun tagAttributes(tag: Tag): SimpleTextAttributes = tagColor(tag)?.let(::colored) ?: secondaryAttributes()
 
-/**
- * The color of a change label, in the rows and in the summary line; only [OutlineModel.COLORED_TAGS] have one
- * (outline/15 R5). Changed and added take the IDE's modified and inserted diff colors; removed takes [REMOVED_COLOR],
- * since the IDE's deleted diff color is the grey of quiet labels in the bundled themes (outline/01 R29).
- */
-internal fun tagColor(tag: Tag): Color? = when (tag) {
-    Tag.ADDED -> TextDiffType.INSERTED.getMarkerColor(null)
-    Tag.REMOVED -> REMOVED_COLOR
-    Tag.CHANGED, Tag.SIGNATURE_CHANGED -> TextDiffType.MODIFIED.getMarkerColor(null)
-    else -> null
+/** How a row draws a label that says nothing about the kind of change, such as a confidence (outline/51 R4). */
+internal fun secondaryAttributes(): SimpleTextAttributes = colored(LabelColors.secondary())
+
+/** The label of a change whose text changed after its review: a marker and a warning color of its own (outline/51 R7). */
+internal fun changedSinceReviewLabel(): RowLabel =
+    RowLabel("▲ $CHANGED_SINCE_REVIEW_LABEL", colored(LabelColors.changedSinceReview()), separate = true, spoken = CHANGED_SINCE_REVIEW_LABEL)
+
+private fun colored(color: Color) = SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, color)
+
+/** The attributes of a row's [note]: extracted, inlined and moved code in their colors (outline/51 R3). */
+private fun noteAttributes(note: String): SimpleTextAttributes = when (CodeLabels.noteKind(note)) {
+    CodeLabelKind.LINK -> colored(LabelColors.related())
+    CodeLabelKind.MOVE -> colored(LabelColors.kind(ChangeKind.MOVED))
+    else -> secondaryAttributes()
 }
 
-/** The red of a removed declaration's label in light themes (outline/01 R29). */
-internal val REMOVED_LIGHT: Color = Color(0xC7, 0x22, 0x2D)
+/**
+ * The color of a change label, in the rows and in the summary line: its change kind's, readable on the tree's background
+ * (outline/15 R5, outline/51 R1, R2). Only [OutlineModel.COLORED_TAGS] have one.
+ */
+internal fun tagColor(tag: Tag): Color? = tag.changeKind?.let(LabelColors::kind)
 
-/** The red of a removed declaration's label in dark themes (outline/01 R29). */
-internal val REMOVED_DARK: Color = Color(0xFF, 0x8F, 0x8F)
-
-/** The red of a removed declaration's label, readable on the light and the dark themes' panel backgrounds (outline/01 R29). */
-internal val REMOVED_COLOR: Color = JBColor(REMOVED_LIGHT, REMOVED_DARK)
+/** The color of [part] of a summary, or null for the secondary one. */
+internal fun summaryColor(part: SummaryPart): Color? = when (part.role) {
+    SummaryRole.RELATED -> LabelColors.related()
+    SummaryRole.CHANGED_SINCE_REVIEW -> LabelColors.changedSinceReview()
+    null -> part.tag?.let(::tagColor)
+}

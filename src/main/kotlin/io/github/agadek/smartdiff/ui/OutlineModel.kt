@@ -42,7 +42,31 @@ enum class Tag(val text: String) {
  * One part of the summary line, such as `3 changed`. [tag] is the change label whose row color the part takes, or null
  * when the part has no color of its own and stays grey (outline/15 R5).
  */
-data class SummaryPart(val text: String, val tag: Tag? = null)
+data class SummaryPart(
+    val text: String,
+    val tag: Tag? = null,
+    /** What the part counts when that is not a change label, for its color (outline/51 R3, R7). */
+    val role: SummaryRole? = null,
+)
+
+/** A count of the summary line that has a color of its own without being a change label's. */
+enum class SummaryRole {
+    /** `extracted` and `inlined`. */
+    RELATED,
+
+    /** `changed since review`. */
+    CHANGED_SINCE_REVIEW,
+    ;
+
+    companion object {
+        /** The role of the count [text], such as `2 extracted`, or null for none. */
+        fun of(text: String): SummaryRole? = when (text.substringAfter(' ')) {
+            "extracted", "inlined" -> RELATED
+            CHANGED_SINCE_REVIEW_LABEL -> CHANGED_SINCE_REVIEW
+            else -> null
+        }
+    }
+}
 
 /**
  * A type of change the user can hide from the outline (technical specification §10). Uncertain, rename candidate and
@@ -238,8 +262,8 @@ object OutlineModel {
     /** The title of the file region row when its change is import-only (outline/25 R29). */
     internal const val IMPORTS_TITLE = "imports"
 
-    /** The change labels the rows draw in a diff color; every other label is grey (outline/15 R5). */
-    internal val COLORED_TAGS: List<Tag> = listOf(Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.ADDED, Tag.REMOVED)
+    /** The change labels the rows draw in the color of their change kind; every other label is secondary (outline/15 R5, outline/51 R1). */
+    internal val COLORED_TAGS: List<Tag> = Tag.entries.filter { it.changeKind != null }
 
     /**
      * The "File region" row (outline/01 R15, R28). It frames only the parts of the region that changed: its first changed
@@ -437,8 +461,8 @@ object OutlineModel {
         val uncolored = listOfNotNull(
             hiddenCount(result, hidden, markCommentOnly, reviewedSet, hideReviewed, rewriteOnly, laterSet, onlyLater, unresolved).takeIf { it > 0 }?.let { "$it hidden" },
         ) + reviewedPart + note
-        return counts.filterValues { it > 0 }.map { (label, n) -> SummaryPart("$n $label", COLORED_TAGS.firstOrNull { it.text == label }) } +
-            uncolored.map { SummaryPart(it) }
+        return counts.filterValues { it > 0 }.map { (label, n) -> SummaryPart("$n $label", COLORED_TAGS.firstOrNull { it.text == label }, SummaryRole.of("$n $label")) } +
+            uncolored.map { SummaryPart(it, role = SummaryRole.of(it)) }
     }
 
     /**
