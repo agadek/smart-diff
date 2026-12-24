@@ -42,6 +42,34 @@ val treeSitterHelpers = treeSitterRoot.map { it.dir("helpers") }
 val windowsHost = System.getProperty("os.name").lowercase().startsWith("windows")
 val helperName = if (windowsHost) "smartdiff-treesitter.exe" else "smartdiff-treesitter"
 
+/**
+ * Downloads [url] to [file] with connect and read timeouts, trying up to 3 times, 5 and then 10 s apart, when the
+ * download fails with an IOException other than a missing file: a timeout, a reset connection, or an HTTP 429 or 5xx
+ * answer. GitHub's archive downloads sometimes hang or time out on CI runners; without timeouts a stalled connection
+ * never failed, and without retries one slow answer failed the whole job. The caller still checks the SHA-256.
+ */
+fun download(url: String, file: File) {
+    val attempts = 3
+    var backoffMillis = 5_000L
+    for (attempt in 1..attempts) {
+        try {
+            val connection = URI(url).toURL().openConnection().apply {
+                connectTimeout = 30_000
+                readTimeout = 60_000
+            }
+            connection.getInputStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+            return
+        } catch (e: java.io.IOException) {
+            file.delete()
+            // A missing file (HTTP 404) will not appear on a retry.
+            if (attempt == attempts || e is java.io.FileNotFoundException) throw e
+            logger.warn("Downloading $url failed (${e.message}); retrying in ${backoffMillis / 1000} s, attempt ${attempt + 1} of $attempts.")
+            Thread.sleep(backoffMillis)
+            backoffMillis *= 2
+        }
+    }
+}
+
 val fetchTreeSitterSources by tasks.registering {
     group = "build"
     description = "Downloads the pinned Tree-sitter runtime and grammar sources and checks their SHA-256 (ADR 0016)."
@@ -54,7 +82,7 @@ val fetchTreeSitterSources by tasks.registering {
             val file = dir.resolve("${source.name}.tar.gz")
             fun digest() = MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
             if (!file.exists() || digest() != source.sha256) {
-                URI(source.url).toURL().openStream().use { input -> file.outputStream().use { input.copyTo(it) } }
+                download(source.url, file)
             }
             val actual = digest()
             check(actual == source.sha256) { "${source.url} has SHA-256 $actual, expected ${source.sha256}" }
