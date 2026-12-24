@@ -449,7 +449,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHidden(ChangeType.CHANGED, true)
         assertEquals(emptyList<String>(), rows(outline))
         // outline/52 R2: the empty outline names what the filter hides and offers to clear it.
-        assertEquals(listOf("All changes are hidden by the filter", "Hidden: Changed, Added", OutlinePanel.CLEAR_FILTER), emptyLines(outline))
+        assertEquals(listOf("The filter hides every change", "Hidden: Changed, Added", OutlinePanel.CLEAR_FILTER), emptyLines(outline))
 
         // Another diff starts with the same filter.
         assertEquals(emptyList<String>(), rows(open(history(KOTLIN_OLD, KOTLIN_NEW, "Greeter.kt")).awaitResult()))
@@ -3305,7 +3305,13 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         )
         click(link.x / 2, link.y + link.height / 2)
         assertTrue("a click beside the link does nothing", panel.filterActive())
-        click(link.x + link.width / 2, link.y + link.height / 2)
+        // The link's box reaches the position after its last letter.
+        val label = panel.compactSummary
+        val view = label.getClientProperty(BasicHTML.propertyKey) as View
+        val after = view.document.getText(0, view.document.length).indexOf(OutlinePanel.SHOW_ALL) + OutlinePanel.SHOW_ALL.length
+        val area = Rectangle(label.insets.left, 0, label.width - label.insets.left - label.insets.right, label.height)
+        assertEquals(view.modelToView(after, area, Position.Bias.Forward).bounds.x.toFloat(), (link.x + link.width).toFloat(), 1.5f)
+        click(link.x + link.width - 2, link.y + link.height / 2)
 
         assertFalse(panel.filterActive())
         assertEquals(emptySet<ChangeType>(), settings.hiddenChangeTypes)
@@ -3316,10 +3322,24 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         settings.showOnly = ShowOnly.REVIEW_LATER
         publishSettingsChanged()
-        assertEquals(listOf("All changes are hidden by the filter", "Showing only review later", OutlinePanel.CLEAR_FILTER), emptyLines(outline))
+        assertEquals(listOf("The filter hides every change", "Only review later", OutlinePanel.CLEAR_FILTER), emptyLines(outline))
         clear.actionPerformed(TestActionEvent.createTestEvent(clear))
         assertEquals(ShowOnly.ALL, settings.showOnly)
         assertEquals(3, rows(outline).size)
+    }
+
+    fun `test outline 52 R2 the empty outline's lines fit a narrow outline`() {
+        // outline/52-clear-outline-filters R2
+        settings.markCommentOnly = true
+        settings.markRewriteOnly = true
+        settings.hideReviewed = true
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        ChangeType.entries.forEach { outline.setHidden(it, true) }
+        val lines = ShowOnly.entries.flatMap { outline.setShowOnly(it); emptyLines(outline) }.distinct()
+        assertTrue("$lines", lines.containsAll(listOf("The filter hides every change", "Hidden: Formatting-only", "Hidden: reviewed changes", "Only changed since review")))
+        for (type in ChangeType.entries) assertTrue("${type.text} is named in $lines", lines.any { type.text in it })
+        val metrics = outline.panel.tree.getFontMetrics(outline.panel.tree.font)
+        for (line in lines) assertTrue("'$line' is ${metrics.stringWidth(line)} px wide", metrics.stringWidth(line) <= JBUI.scale(200))
     }
 
     fun `test outline 52 R5 the Show choices exclude each other`() {

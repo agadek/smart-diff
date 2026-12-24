@@ -1022,9 +1022,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             val start = view.document.getText(0, view.document.length).lastIndexOf(SHOW_ALL)
             if (start < 0) return null
             val area = Rectangle(insets.left, insets.top, width - insets.left - insets.right, height - insets.top - insets.bottom)
-            val first = view.modelToView(start, area, Position.Bias.Forward).bounds
-            val last = view.modelToView(start + SHOW_ALL.length - 1, area, Position.Bias.Forward).bounds
-            return first.union(last)
+            return view.modelToView(start, Position.Bias.Forward, start + SHOW_ALL.length, Position.Bias.Backward, area).bounds
         }
 
         private fun isOverShowAll(point: Point): Boolean = showAllBounds()?.contains(point) == true
@@ -1603,15 +1601,13 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         val settings = SmartDiffSettings.getInstance()
         val types = ChangeType.forOutline(settings.markCommentOnly, settings.markRewriteOnly).filter { it in settings.hiddenChangeTypes }
         val kinds = if (settings.outlineView == OutlineView.REFACTORINGS) settings.hiddenRelationshipKinds else emptySet()
-        // Two names a line: the outline can be narrow, and an empty text does not wrap.
-        fun lines(names: List<String>) = names.chunked(2).map { "Hidden: ${it.joinToString(", ")}" }
-        return lines(types.map { it.text }) + lines(kinds.map(::relationshipKindText)) + listOfNotNull(
+        return hiddenLines(types.map { it.text }) + hiddenLines(kinds.map(::relationshipKindText)) + listOfNotNull(
             "Hidden: reviewed changes".takeIf { settings.hideReviewed },
-            "Showing only unresolved comments".takeIf { controller.onlyUnresolvedComments },
+            "Only unresolved comments".takeIf { controller.onlyUnresolvedComments },
             when (settings.showOnly) {
                 ShowOnly.ALL -> null
-                ShowOnly.REVIEW_LATER -> "Showing only review later"
-                ShowOnly.CHANGED_SINCE_REVIEW -> "Showing only changed since review"
+                ShowOnly.REVIEW_LATER -> "Only review later"
+                ShowOnly.CHANGED_SINCE_REVIEW -> "Only changed since review"
             },
         )
     }
@@ -1920,6 +1916,15 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val NO_UNRESOLVED_COMMENTS = "No unresolved comments"
         const val FOLD_QUIET_DECLARATIONS = "Fold Minor Declarations in Code"
 
+        /** The most characters of a line under the empty outline's message, so it fits a narrow outline: that text does not wrap. */
+        internal const val EMPTY_LINE_LENGTH = 28
+
+        /** `Hidden: Changed, Added`, with as many of [names] in each line as fit (outline/52 R2). */
+        internal fun hiddenLines(names: List<String>): List<String> = names.fold(emptyList()) { lines, name ->
+            val joined = lines.lastOrNull()?.let { "$it, $name" }
+            if (joined != null && joined.length <= EMPTY_LINE_LENGTH) lines.dropLast(1) + joined else lines + "Hidden: $name"
+        }
+
         /**
          * The parts of a summary the header shows, as a file row of the trees orders them: the changes since the review,
          * the counts in reading order, with many minor ones folded, then the rest. It is without the progress the status line or the toolbar already shows (outline/52 R9 to R11).
@@ -1970,7 +1975,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
 /** The empty-text line of the outline tree (languages/06 R8); the tooltip says where the outline came from. */
 internal fun structureViewEmptyText(result: ComparisonResult, hiddenCount: Int): String {
-    val empty = if (hiddenCount > 0) "All changes are hidden by the filter" else "No structural changes"
+    val empty = if (hiddenCount > 0) "The filter hides every change" else "No structural changes"
     return if (result.analysisNote == AnalysisNote.STRUCTURE_VIEW) {
         "$empty. The outline comes from the IDE's structure view."
     } else {

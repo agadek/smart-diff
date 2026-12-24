@@ -8,7 +8,7 @@ Status: implemented, 2026-12-24
 
 ### What the filter hides (R2, R3)
 
-`OutlinePanel.filterLines()` lists the active parts of the filter in the menu's order, two names a line, because the outline can be narrow and a tree's empty text does not wrap. A hidden comment-only or rewrite-only type counts only while its label is on, and a hidden relationship kind only in the refactorings view. `filterActive()`, which the filter button's dot uses ([outline/32](32-outline-filter-and-view-switcher.md) R4), is true while there is a line, so the dot, "Clear Filter" and the empty text always agree.
+`OutlinePanel.filterLines()` lists the active parts of the filter in the menu's order. `hiddenLines` starts a new line before one gets longer than 28 characters, because the outline can be narrow and a tree's empty text does not wrap. A hidden comment-only or rewrite-only type counts only while its label is on, and a hidden relationship kind only in the refactorings view. `filterActive()`, which the filter button's dot uses ([outline/32](32-outline-filter-and-view-switcher.md) R4), is true while there is a line, so the dot, "Clear Filter" and the empty text always agree.
 
 `OutlineController.clearFilter()` clears the stored filters in one settings change, turns off the window's "Show Only Unresolved Comments", rebuilds the rows from the kept result and publishes the settings change, so other outlines and the trees follow, as hiding a change type does.
 
@@ -29,7 +29,7 @@ The summary line keeps its text, which the trees, the copied summary and the cla
 | Requirement | Test |
 | --- | --- |
 | R1, R3 | `OutlineIntegrationTest` `test outline 52 R1 R3 Show all and Clear Filter turn every filter off` |
-| R2 | The same test, and `test hiding a change type rebuilds the outline and is remembered`; `CommentMarksEditorTest` for the message about unresolved comments |
+| R2 | The same test, `test outline 52 R2 the empty outline's lines fit a narrow outline`, and `test hiding a change type rebuilds the outline and is remembered`; `CommentMarksEditorTest` for the message about unresolved comments |
 | R4, R7, R8 | `OutlineIntegrationTest` `test outline 32 R2 the filter menu has its sections in order`; `QuietFoldsEditorTest` `test outline 25 R2 R3 …` |
 | R5, R6 | `OutlineIntegrationTest` `test outline 52 R5 the Show choices exclude each other`; `SmartDiffSettingsTest` `test outline 52 R5 R6 …` |
 | R9, R11 | `HeaderSummaryTest`; `OutlineIntegrationTest` `test outline 46 …` and `test outline 26 R21 R22 R28 …` |

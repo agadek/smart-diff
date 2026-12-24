@@ -181,7 +181,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
                 banner.isVisible = state.banner != null
                 banner.accessibleContext.accessibleName = state.banner.orEmpty()
                 setTree(state.items)
-                tree.emptyText.text = if (state.hiddenCount > 0) "All changes are hidden by the filter" else "No structural changes"
+                tree.emptyText.text = if (state.hiddenCount > 0) "The filter hides every change" else "No structural changes"
                 (body.layout as CardLayout).show(body, TREE)
                 if (reselect != null && !reselect(reselect)) controller.selection.clear()
             }
