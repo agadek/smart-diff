@@ -31,7 +31,8 @@ The tree is built only while the setting is on and at least one change of the fi
 
 - **A reviewed row on one side only,** such as an added method: only its side has a range, so only that editor fades.
 - **A reviewed container with a member that is not reviewed:** the container is not shown reviewed, so only its reviewed members fade (R4).
-- **Two rows on the same first line:** each gets its own check mark; the gutter draws equal renderers once.
+- **A line with a moved-code or relationship marker:** no check mark; the marker says it ([outline/54](54-one-key-per-action-details.md)).
+- **Two rows on the same first line:** the first gets the check mark, as a line has one icon at most (outline/54 R13).
 
 ## Tests
 

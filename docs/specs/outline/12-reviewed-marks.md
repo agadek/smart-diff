@@ -1,6 +1,6 @@
 # Reviewed marks
 
-Status: implemented, 2026-11-16; R17 implemented with [review navigation](16-review-navigation.md), 2026-11-30; R4 and R6 amended with the check mark and `N/M reviewed`, implemented 2026-12-22; R8 amended and R18, R19 added so that other revisions cannot drop marks, implemented 2026-12-24
+Status: implemented, 2026-11-16; R17 implemented with [review navigation](16-review-navigation.md), 2026-11-30; R4 and R6 amended with the check mark and `N/M reviewed`, implemented 2026-12-22; R8 amended and R18, R19 added so that other revisions cannot drop marks, implemented 2026-12-24; R2 and R11 amended 2026-12-24
 
 **Description:** The reviewer can mark a change in the [structural outline](../../GLOSSARY.md#structural-outline) as [reviewed](../../GLOSSARY.md#reviewed-mark), and the [summary line](../../GLOSSARY.md#summary-line) shows how many of the file's changes are reviewed. A mark is dropped when that [declaration](../../GLOSSARY.md#declaration) changes again.
 
@@ -9,7 +9,7 @@ Status: implemented, 2026-11-16; R17 implemented with [review navigation](16-rev
 ## Requirements
 
 - **R1** A change row and the [file region](../../GLOSSARY.md#file-region) row of the two-sided outline can be marked reviewed and unmarked again.
-- **R2** "Mark as Reviewed" and "Unmark Reviewed" are in the outline's context menu, and Space toggles the mark of the selected row.
+- **R2** "Mark as Reviewed" and "Unmark Reviewed" are in the outline's context menu, and Shift+Space toggles the mark of the selected row, as Space does while single-key review shortcuts or review navigation are off ([outline/54](54-one-key-per-action.md) R1, R3, R4).
 - **R3** Marking a row with change rows under it, or a group such as `Formatting-only (3)`, marks those change rows too, and unmarking it unmarks them.
 - **R4** A reviewed row starts with a grey check mark `✓` in place of a `reviewed` [label](../../GLOSSARY.md#label), its title is greyed, and its accessible name still ends with `reviewed`.
 - **R5** A container shown only because of changes under it is shown reviewed, as R4 says, when every change row under it is reviewed.
@@ -18,7 +18,7 @@ Status: implemented, 2026-11-16; R17 implemented with [review navigation](16-rev
 - **R8** A mark stays while the declaration's text on both sides is the same as when it was marked, and is dropped once an outline of the review it was made in (R18) shows it with different text on either side; the change is then [changed since review](39-changed-since-review.md).
 - **R9** Marks are kept per project when the diff is closed, when the file's other changes are edited and when the IDE restarts.
 - **R10** A diff whose file has no path in the project keeps its marks only while it is open.
-- **R11** "Clear Reviewed Marks" in the context menu unmarks every change of the file.
+- **R11** "Clear Reviewed Marks in This File…" in the context menu unmarks every change of the file, after a question and with an Undo ([outline/54](54-one-key-per-action.md) R15, R16).
 - **R12** "Hide Reviewed" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu is off by default, and with it on the outline leaves out reviewed changes as it does a hidden [change type](../../GLOSSARY.md#change-type).
 - **R13** The [refactorings view](../../GLOSSARY.md#refactorings-view) shows the same marks, and marking a relationship row marks every declaration it links.
 - **R14** Marking or unmarking a row never compares the file again, keeps the selection, and updates every open outline of the same file.

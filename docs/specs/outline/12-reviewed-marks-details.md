@@ -41,8 +41,8 @@ A stored mark is `(fileKey, path, fingerprint, markedAt, state, context)`.
 
 ### Actions (R2, R11, R14)
 
-- An `ActionGroup` installed on the outline tree with `PopupHandler.installPopupMenu` holds "Mark as Reviewed", "Unmark Reviewed" and, after a separator, "Clear Reviewed Marks". Mark is enabled when the selected row has an unreviewed node, Unmark when it has a reviewed one, Clear when the file has any mark.
-- Space in the outline tree toggles the selected row: when every node of the row is reviewed it unmarks them, otherwise it marks them. The key listener that handles Enter handles `VK_SPACE` too and consumes it. The outline tree has no speed search, so Space has no other meaning there.
+- An `ActionGroup` installed on the outline tree with `PopupHandler.installPopupMenu` holds "Mark as Reviewed", "Unmark Reviewed" and, after a separator, "Clear Reviewed Marks in This File…". Mark is enabled when the selected row has an unreviewed node, Unmark when it has a reviewed one, Clear when the file has any mark.
+- Shift+Space in the outline tree, and Space while it does not go to the next change ([outline/54](54-one-key-per-action-details.md)), toggles the selected row: when every node of the row is reviewed it unmarks them, otherwise it marks them. The key listener that handles Enter handles `VK_SPACE` too and consumes it. The outline tree has no speed search, so Space has no other meaning there.
 - Marking calls `ReviewedMarks.mark(fileKey, nodes)` with each node's path and fingerprint computed from the shown request; nothing compares again (R14).
 
 ### Edge cases

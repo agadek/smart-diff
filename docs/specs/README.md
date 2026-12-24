@@ -152,6 +152,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [51 One color per kind](outline/51-one-color-per-kind.md) | implemented, 2026-12-24 |
 | [52 Clear outline filters and counts](outline/52-clear-outline-filters.md) | implemented, 2026-12-24 |
 | [53 A roomier outline](outline/53-roomier-outline.md) | implemented, 2026-12-24 |
+| [54 One key per review action](outline/54-one-key-per-action.md) | implemented, 2026-12-24 |
 
 ## Changes tree
 

@@ -1,6 +1,6 @@
 # Review progress in the Changes tree
 
-Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `N/M reviewed`, implemented 2026-12-22; R1 and R2 amended with the progress ring, R21 to R23 added, implemented 2026-12-24
+Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `N/M reviewed`, implemented 2026-12-22; R1 and R2 amended with the progress ring, R21 to R23 added, implemented 2026-12-24; R8 amended 2026-12-24
 
 **Description:** The [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree) show the outline's [reviewed marks](../../GLOSSARY.md#reviewed-mark): each file has a small progress icon before its name that says how much of it is reviewed, reviewed declaration rows say so, and a whole file or one declaration can be marked from the tree.
 
@@ -15,7 +15,7 @@ Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `
 - **R5** A container row shown only for the changes under it is shown reviewed when every change under it is reviewed.
 - **R6** "Mark as Reviewed" and "Unmark Reviewed" are in the tree's context menu on declaration rows and on summarized file rows.
 - **R7** A file row stands for every change of its file that can be marked, and a container or group row for the changes under it.
-- **R8** "Clear Reviewed Marks" on a file row unmarks every change of the file.
+- **R8** "Clear Reviewed Marks…" on a file row unmarks every change of the file, after a question and with an Undo ([outline/54](../outline/54-one-key-per-action.md) R15, R16).
 - **R9** With several rows selected, an action applies to every selected row.
 - **R10** The actions are disabled on a file row without a summary, on a file row that shows a reason instead of a summary, and on rows with nothing to mark or unmark.
 - **R11** Space in the tree keeps the platform's meaning and is not bound to the marks.

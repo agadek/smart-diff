@@ -295,10 +295,20 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         replace(current.marks.filterNot { mark -> mark.fileKey == fileKey && mark.path to mark.fingerprint in keys })
     }
 
-    /** Removes every mark and review-later flag of one file (outline/12 R11, outline/26 R22). */
-    fun clear(fileKey: String) {
-        if (!hasMarks(fileKey)) return
+    /** Removes every mark and review-later flag of one file and returns them (outline/12 R11, outline/26 R22). */
+    fun clear(fileKey: String): List<ReviewedMark> {
+        val removed = marksFor(fileKey)
+        if (removed.isEmpty()) return removed
         replace(current.marks.filterNot { it.fileKey == fileKey })
+        publish(fileKey)
+        return removed
+    }
+
+    /** Puts back the marks [clear] returned, except where the same text got a new mark since (outline/54 R16). */
+    fun restore(fileKey: String, removed: List<ReviewedMark>) {
+        val back = missing(marksFor(fileKey), removed)
+        if (back.isEmpty()) return
+        replace(current.marks + back)
         publish(fileKey)
     }
 
@@ -325,6 +335,12 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
     }
 
     companion object {
+        /** The marks of [removed] whose path and text have no mark in [now] (outline/54 R16). */
+        internal fun missing(now: List<ReviewedMark>, removed: List<ReviewedMark>): List<ReviewedMark> {
+            val taken = now.mapTo(HashSet()) { it.path to it.fingerprint }
+            return removed.filter { it.path to it.fingerprint !in taken }
+        }
+
         /** At most this many marks per project; 10 000 are about 1.5 MB in the workspace file (outline/12 R9). */
         const val LIMIT = 10_000
 

@@ -366,7 +366,7 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
         row {
             toggle("Single-key review shortcuts in the outline")
                 .bindSelected(settings::singleKeyReview)
-                .comment("While the outline has the focus, Shift+Space, J, K, L, C, N and E run the review actions; ? lists them.")
+                .comment("While the outline has the focus, Space, J, K, L, C, N and E run the review actions; ? lists them. Space, J and K also work in the read-only editors of the diff.")
         }
         // settings/01 R49, outline/35 R1.
         row {
@@ -378,7 +378,7 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
         row {
             toggle("Show review buttons on changes")
                 .bindSelected(settings::showReviewButtons)
-                .comment("While the pointer is over a change in the outline, buttons mark it as reviewed or flag it to review later.")
+                .comment("While the pointer is over a change in the outline, buttons mark it as reviewed or flag it to review later. The editors show them while the outline is minimized.")
         }
         // settings/01 R44, outline/28 R1.
         lateinit var reviewCommentMarks: Cell<JBCheckBox>

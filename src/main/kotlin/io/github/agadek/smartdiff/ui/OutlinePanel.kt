@@ -328,8 +328,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     /** The nodes a mark of the selected row is put on; empty without a selection. */
     private fun selectedNodes() = selectedItem()?.let(controller.reviewed::nodesOf).orEmpty()
 
-    internal val clearReviewedAction = object : DumbAwareAction("Clear Reviewed Marks", "Remove every reviewed mark and review-later flag of this file", null) {
-        override fun actionPerformed(e: AnActionEvent) = controller.clearReviewedMarks()
+    internal val clearReviewedAction = object : DumbAwareAction(CLEAR_REVIEWED, "Remove every reviewed mark and review-later flag of this file", null) {
+        override fun actionPerformed(e: AnActionEvent) = controller.askAndClearReviewedMarks()
         override fun update(e: AnActionEvent) {
             e.presentation.isEnabledAndVisible = controller.hasReviewedMarks()
         }
@@ -603,7 +603,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             override fun toggleLater(item: OutlineItem) = controller.toggleLater(item)
             override fun canComment(item: OutlineItem) = controller.canComment(item)
             override fun comment(item: OutlineItem) = controller.commentOn(item)
-        }, singleKeys = OutlineKeys::enabled)
+        }, singleKeys = OutlineKeys::enabled, toggleKey = OutlineKeys::toggleKey)
         tree.accessibleContext.accessibleName = "Structural outline"
         tree.addTreeSelectionListener {
             if (!wheelSelectionChange) wheelAccumulator = 0.0
@@ -619,16 +619,16 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             override fun keyPressed(e: KeyEvent) {
                 controller.outlineUsed()
                 if (e.keyCode == KeyEvent.VK_ENTER) selectedItem()?.let { controller.navigator.navigate(it); e.consume() }
-                // outline/31 R2: single keys, Shift+Space among them, while the setting is on.
+                // outline/31 R2, outline/54 R1: single keys, Space among them, while the setting is on.
                 val key = if (OutlineKeys.enabled()) OutlineKeys.of(e) else null
-                // outline/31 R12: with review navigation off, Shift+Space toggles the mark as Space does.
+                // outline/54 R4: with review navigation off, Space toggles the mark as Shift+Space does.
                 val plainSpace = key == OutlineKeys.Key.MARK_AND_NEXT && !SmartDiffSettings.getInstance().reviewNavigation
                 if (key != null && !plainSpace) {
                     runKey(key)
                     e.consume()
                     return
                 }
-                // The outline tree has no speed search, so Space only toggles the mark (outline/12 R2).
+                // The outline tree has no speed search, so Space toggles the mark (outline/12 R2, outline/54 R4).
                 if (e.keyCode == KeyEvent.VK_SPACE) {
                     selectedItem()?.let { controller.toggleReviewed(it) }
                     e.consume()
@@ -1166,11 +1166,12 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      * R5): each branch checks what the action's update checks, so a key does nothing where its action is hidden.
      * The controller is called directly because the platform's action runner waits for the focus to settle first.
      */
-    private fun runKey(key: OutlineKeys.Key) {
+    internal fun runKey(key: OutlineKeys.Key) {
         val settings = SmartDiffSettings.getInstance()
         val item = selectedItem()
         when (key) {
             OutlineKeys.Key.MARK_AND_NEXT -> if (settings.reviewNavigation && hasChangeRows()) controller.markAndNext()
+            OutlineKeys.Key.TOGGLE -> item?.let(controller::toggleReviewed)
             OutlineKeys.Key.NEXT -> if (settings.reviewNavigation && hasChangeRows()) controller.goToChange(forward = true)
             OutlineKeys.Key.PREVIOUS -> if (settings.reviewNavigation && hasChangeRows()) controller.goToChange(forward = false)
             OutlineKeys.Key.LATER -> item?.takeIf { controller.reviewed.nodesOf(it).isNotEmpty() }?.let(controller::toggleLater)
@@ -1950,6 +1951,9 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val COMMENT_ON_CHANGE_ACTION = "SmartDiff.CommentOnChange"
         const val SHOW_REVIEW_THREADS_ACTION = "SmartDiff.ShowReviewThreads"
         const val GO_TO_MENU = "Go To"
+
+        /** The context menu's last entry, which asks before it clears (outline/54 R15). */
+        const val CLEAR_REVIEWED = "Clear Reviewed Marks in This File…"
 
         /** The "Go To" submenu's actions, in order (outline/33 R2). */
         val GO_TO_ACTIONS = listOf(

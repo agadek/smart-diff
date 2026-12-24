@@ -11,6 +11,7 @@ import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.IconLoader
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
@@ -32,6 +33,7 @@ import io.github.agadek.smartdiff.engine.api.Status
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
+import java.awt.GraphicsEnvironment
 
 /** The moved-code markers of the shown outline rows (outline/13 R1 to R6). */
 class MovedCodeMarkersTest : BasePlatformTestCase() {
@@ -213,6 +215,65 @@ class MovedCodeMarkersTest : BasePlatformTestCase() {
         shown.outline.setHiddenRelationshipKind(RelationshipKind.MOVE, false)
         shown.outline.setOutlineVisible(false)
         assertTrue("hiding the outline removes them", grouped(shown).isEmpty())
+    }
+
+    fun `test outline 54 R13 a line has one icon at most`() {
+        // outline/54-one-key-per-action R13
+        val shown = open(history()).awaitResult()
+        val markers = shown.outline.movedMarkers
+        val editor = shown.viewer.editor2
+        // Two declarations and a moved one that start on one line.
+        val start = rangeOf(NEW, DISCOUNT)!!.start
+        val whole = TextRange(start, start + 6)
+        val part = TextRange(start + 2, start + 6)
+        fun target(title: String, range: TextRange) =
+            RelationshipTarget(null, range, listOf(RelationshipRow(title, OutlinePath(emptyList()), setOf(RelationshipKind.EXTRACT))))
+        fun iconsOf() = editor.markupModel.allHighlighters.mapNotNull { it.gutterIconRenderer }
+            .filter { it is MovedCodeGutterIcon || it is RelationshipGutterIcon }
+        val moved = MovedTarget(OutlinePath(emptyList()), "a", part, part)
+
+        markers.show(listOf(moved), listOf(target("extracted a", whole), target("extracted b", part)))
+        assertEquals("<html>extracted a<br>extracted b</html>", iconsOf().single().tooltipText)
+        assertEquals("the scrollbar marks stay", 2, markers.shown.size)
+
+        markers.show(listOf(moved, MovedTarget(OutlinePath(emptyList()), "b", whole, whole)))
+        assertTrue("without relationships, the first moved declaration's icon", iconsOf().single().tooltipText!!.startsWith("a: Moved from line"))
+        assertEquals(4, markers.shown.size)
+    }
+
+    fun `test outline 54 R14 a reviewed declaration's marker says so instead of a second icon`() = withIconsDrawn {
+        // outline/54-one-key-per-action R14
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        val editor = shown.viewer.editor2
+        val row = (outline.state as OutlineState.Shown).items.single { it.title.contains("applyDiscount") }
+        fun icons() = editor.markupModel.allHighlighters.filter { it.gutterIconRenderer?.javaClass?.name?.startsWith("io.github.agadek.smartdiff") == true }
+            .groupBy { editor.document.getLineNumber(it.startOffset) }
+        outline.toggleReviewed(row)
+        val line = editor.document.getLineNumber(rangeOf(NEW, DISCOUNT)!!.start)
+        val icon = icons().getValue(line).single().gutterIconRenderer
+        assertEquals("<html>moved applyDiscount<br>${row.title}: reviewed</html>", icon!!.tooltipText)
+        assertFalse("drawn in grey", icon.icon == AllIcons.Actions.MoveTo2)
+        assertTrue("the text still fades", outline.reviewedFades.shown.any { it.document === editor.document })
+        assertTrue("one icon on every line", icons().values.all { it.size == 1 })
+
+        outline.toggleReviewed(row)
+        assertEquals("<html>moved applyDiscount</html>", icons().getValue(line).single().gutterIconRenderer!!.tooltipText)
+
+        settings.markMovedCode = false
+        outline.toggleReviewed(row)
+        assertEquals("without markers the check mark is back", "${row.title}: reviewed", icons().getValue(line).single().gutterIconRenderer!!.tooltipText)
+        outline.toggleReviewed(row)
+    }
+
+    /** Runs [test] with real icons: without a display the platform draws none and returns an icon itself as its grey one. */
+    private fun withIconsDrawn(test: () -> Unit) {
+        IconLoader.activate()
+        try {
+            test()
+        } finally {
+            if (GraphicsEnvironment.isHeadless()) IconLoader.deactivate()
+        }
     }
 
     fun `test outline 19 R4 R10 the count shows on the icon`() {

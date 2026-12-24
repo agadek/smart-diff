@@ -68,11 +68,12 @@ every moved or extracted declaration of the change set, so *Compare Next File* s
 
 ### Reviewed marks and filters
 
-Mark a change as reviewed from the context menu or with Space, follow `N/M reviewed` in the summary line, and hide
+In the outline and in read-only editors, Space marks a change reviewed and goes to the next one, and Shift+Space marks or
+unmarks it. Follow `N/M reviewed` in the summary line, and hide
 reviewed rows with the reviewed filter. The change type filter hides chosen kinds from the outline, the SMART Diff
 side-by-side viewer can fade them, and formatting-only changes stay apart from content changes.
 
-While the pointer is over a change, *Mark as Reviewed*, *Review Later* and, in a pull request, *Comment on This Change*
+While the pointer is over a change in the outline, *Mark as Reviewed*, *Review Later* and, in a pull request, *Comment on This Change*
 appear beside it. *Mark Reviewed and Next* (Ctrl+Alt+Shift+Space, on macOS Cmd+Alt+Shift+Space),
 *Next Change* and *Previous Change* step through the changes from the editors or the outline and go on into the next
 file of a multi-file diff. With *List behaviour changes first* on, changed, added and removed declarations come before

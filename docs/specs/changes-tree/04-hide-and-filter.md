@@ -19,7 +19,7 @@ Status: implemented, 2026-11-06; one filter shared with the outline (R16, R17 re
 - **R9** A change is hidden only when all of its labels are hidden.
 - **R10** A hidden change with shown changes inside it stays as a container without labels.
 - **R11** Uncertain, [rename candidate](../../GLOSSARY.md#rename-candidate) and [unanalyzed](../../GLOSSARY.md#unanalyzed) changes are never hidden.
-- **R12** The tree's filter is set from the same menu as the toggles, in a "SMART Diff Filter" submenu, whose icon has a dot while the filter hides changes.
+- **R12** The tree's filter is set from the same menu as the toggles, in a "SMART Diff Filter" submenu. While the filter hides changes, the submenu's icon has a dot and its description is "SMART Diff Filter: some changes are hidden", as on the outline's button ([outline/32](../outline/32-outline-filter-and-view-switcher.md) R4).
 - **R13** The summary still counts every change and, when the filter hides some, ends with how many are hidden, such as `· 2 hidden`.
 - **R14** A file whose every change is hidden stays in the tree, with no declaration rows, and its summary, when shown, ends with `· all hidden`.
 - **R15** Speed search in the tree finds declaration rows by their labels.

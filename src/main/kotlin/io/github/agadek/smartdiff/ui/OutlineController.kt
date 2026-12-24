@@ -148,9 +148,13 @@ class OutlineController internal constructor(
 
     internal val codeLabels = CodeLabels(viewer, ::revealFromMarker)
 
-    /** The review buttons on the declaration under the pointer in the diff editors (outline/26 R37 to R44). */
+    /**
+     * The review buttons on the declaration under the pointer or at the caret in the diff editors (outline/26 R37 to R44),
+     * only while the outline, whose rows have them, is minimized to its strip (outline/54 R10).
+     */
     internal val editorButtons = EditorReviewButtons(viewer, object : EditorReviewButtons.Target {
-        override val enabled: Boolean get() = !disposed && isOutlineVisible && SmartDiffSettings.getInstance().showReviewButtons
+        override val enabled: Boolean
+            get() = !disposed && isOutlineVisible && isMinimised && SmartDiffSettings.getInstance().showReviewButtons
         override fun isMarkable(item: OutlineItem) = reviewed.nodesOf(item).isNotEmpty()
         override fun allReviewed(item: OutlineItem) = !isUnreviewed(item)
         override fun allLater(item: OutlineItem) = !hasUnflagged(item)
@@ -468,6 +472,8 @@ class OutlineController internal constructor(
         // The editors' Expand Declaration action finds this controller through its user data (outline/14 R2).
         oldEditor?.putUserData(EDITOR_KEY, this)
         newEditor?.putUserData(EDITOR_KEY, this)
+        // outline/54 R5: Space, Shift+Space, J and K in the read-only editors.
+        listOfNotNull(oldEditor, newEditor).distinct().forEach { EditorReviewKeys.install(this, it) }
         if (!settingsSubscribed) {
             settingsSubscribed = true
             // outline/38 R1: decide once, at the diff's first size on screen.
@@ -733,6 +739,8 @@ class OutlineController internal constructor(
             removeStrip()
             splitter.secondComponent = panel
         }
+        // outline/54 R10: the editors' review buttons show only while the outline is minimized.
+        editorButtons.outlineChanged()
         updateViewerNotice()
         splitter.revalidate()
         splitter.repaint()
@@ -1260,16 +1268,32 @@ class OutlineController internal constructor(
         }
     }
 
-    /** Removes every mark of this file (outline/12 R11). */
-    fun clearReviewedMarks() {
-        if (fileKey == null) {
-            if (localMarks.isEmpty()) return
-            localMarks.clear()
-            rebuild()
-        } else {
-            marks.clear(fileKey)
+    /** Asks, removes every mark of this file and offers them back (outline/12 R11, outline/54 R15, R16). */
+    fun askAndClearReviewedMarks() {
+        if (disposed || !hasReviewedMarks()) return
+        val name = fileName ?: file?.name ?: "this file"
+        ClearMarks.ask(project, viewer.component, listOf(name), ::clearReviewedMarks)
+    }
+
+    /** Removes every mark of this file and returns what puts them back (outline/12 R11, outline/54 R16). */
+    internal fun clearReviewedMarks(): () -> Unit {
+        if (fileKey != null) {
+            val removed = marks.clear(fileKey)
+            return { marks.restore(fileKey, removed) }
+        }
+        val removed = localMarks.toList()
+        localMarks.clear()
+        if (removed.isNotEmpty()) rebuild()
+        return {
+            if (!disposed) {
+                localMarks += ReviewedMarks.missing(localMarks, removed)
+                rebuild()
+            }
         }
     }
+
+    /** Whether the review keys of a read-only editor have change rows to act on (outline/54 R5). */
+    internal fun takesReviewKeys(): Boolean = !disposed && isOutlineVisible && panel.hasChangeRows()
 
     /** Switches this outline and every later one to [view], without comparing the file again (relationships/06 R1, R2). */
     fun setOutlineView(view: OutlineView) = setAndRebuild(SmartDiffSettings.getInstance()::outlineView, view)
@@ -1432,17 +1456,6 @@ class OutlineController internal constructor(
         )
         if (fileKey != null && dropStale && reviewed.stale.isNotEmpty()) marks.publish(fileKey)
         updateEndOfReview()
-        if (settings.markMovedCode) {
-            val grouped = if (settings.groupRelationshipMarkers) {
-                // relationships/09 R20: a cross-file move adds its row to the declaration's marker.
-                CrossFileMoves.targets(items, RelationshipTargets.from(items, result, view))
-            } else {
-                emptyList()
-            }
-            movedMarkers.show(MovedCodeMarkers.targets(items), grouped)
-        } else {
-            movedMarkers.clear()
-        }
         // outline/24 R2, R10, R13: the container tree's labels in both views, only while the setting is on. The review
         // buttons in the editors use the same rows, whether code labels are on or off (outline/26 R38, R39).
         val containerTree = if (view == OutlineView.REFACTORINGS) {
@@ -1484,7 +1497,20 @@ class OutlineController internal constructor(
         } else {
             KindLines.NONE
         }
-        if (fadeReviewed) reviewedFades.show(ReviewedFades.targets(fullTree)) else reviewedFades.clear()
+        val faded = if (fadeReviewed) ReviewedFades.targets(fullTree) else emptyList()
+        if (settings.markMovedCode) {
+            val grouped = if (settings.groupRelationshipMarkers) {
+                // relationships/09 R20: a cross-file move adds its row to the declaration's marker.
+                CrossFileMoves.targets(items, RelationshipTargets.from(items, result, view))
+            } else {
+                emptyList()
+            }
+            movedMarkers.show(MovedCodeMarkers.targets(items), grouped, faded)
+        } else {
+            movedMarkers.clear()
+        }
+        // outline/54 R14: a line with a marker gets no check mark of its own, so this comes after the markers.
+        reviewedFades.show(faded, movedMarkers.oldIconLines, movedMarkers.newIconLines)
         if (view == OutlineView.REFACTORINGS) {
             usageHighlights.show(result, settings.hiddenRelationshipKinds)
         } else {
@@ -1743,7 +1769,8 @@ class OutlineController internal constructor(
 
     /** Selects the row of the last caret position when conditions allow (outline/07 R1-R8, R10). */
     private fun followLastCaret(afterResult: Boolean = false) {
-        if (disposed || !isOutlineVisible || isMinimised || state !is OutlineState.Shown || isOutlineFocused()) return
+        // outline/54 R9: a minimized outline follows too, so the keys and shortcuts act on the declaration at the caret.
+        if (disposed || !isOutlineVisible || state !is OutlineState.Shown || isOutlineFocused()) return
         if (!afterResult && debounce.isRunning) {
             // A comparison is pending while the document debounce runs; the shown result is stale until the next one (R8).
             caretFollowPending = true
@@ -1758,7 +1785,7 @@ class OutlineController internal constructor(
         if (match != null && match !== panel.selectedItem() && panel.isShown(match)) {
             panel.reveal(OutlinePath.of(pathTo(shown.items, match)), scrollEditors = false)
             // outline/42: moved code brings its other end into view in the other editor.
-            if (SmartDiffSettings.getInstance().followMovedCode && match.moved && match.frames.isEmpty() && panel.selectedItem() === match) {
+            if (!isMinimised && SmartDiffSettings.getInstance().followMovedCode && match.moved && match.frames.isEmpty() && panel.selectedItem() === match) {
                 navigator.follow(match, fromOld = side == CaretSide.OLD)
             }
         }

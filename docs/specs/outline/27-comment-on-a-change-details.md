@@ -56,7 +56,7 @@ GitHub accepts a multi-line comment only inside one diff hunk, and both plugins 
 
 `actionPerformed` puts the caret on the target's first line in the target side's editor, scrolls it into view and, as the platform's own action does, calls `requestComment` from `scrollingModel.runActionOnScrollingFinished`, so the plugin's editor opens in view and takes the focus itself (R8). It works from the outline or either editor (R9).
 
-Default shortcut in `$default`: `control alt shift SEMICOLON` (`control alt shift M` is taken by Extract Function to Scope), checked like outline/16 R8 by a test that asks the default keymap, the bundled macOS keymaps and the GNOME and KDE keymaps for every action on the keystroke, with the GitHub and GitLab plugins loaded.
+Default shortcut in `$default`: `control alt shift QUOTE` (`control alt shift M` is taken by Extract Function to Scope and `control alt shift C` by Copy Reference; the semicolon is Review Later's, [outline/54](54-one-key-per-action.md) R8), checked like outline/16 R8 by a test that asks the default keymap, the bundled macOS keymaps and the GNOME and KDE keymaps for every action on the keystroke, with the GitHub and GitLab plugins loaded.
 
 ### 5. From a review tree (R11, R12)
 

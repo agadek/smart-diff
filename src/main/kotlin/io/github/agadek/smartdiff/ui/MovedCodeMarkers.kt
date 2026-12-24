@@ -13,6 +13,7 @@ import com.intellij.openapi.editor.markup.RangeHighlighter
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
+import com.intellij.openapi.util.IconLoader
 import com.intellij.ui.LayeredIcon
 import com.intellij.ui.SimpleListCellRenderer
 import com.intellij.ui.awt.RelativePoint
@@ -44,11 +45,13 @@ internal class MovedCodeGutterIcon(
     private val newSide: Boolean,
     tooltip: String,
     private val onClick: (OutlinePath) -> Unit,
+    /** The reviewed declaration that starts on the line, which the icon says and shows in grey (outline/54 R14). */
+    private val reviewed: String? = null,
 ) : GutterIconRenderer() {
 
-    private val tooltipTextValue = tooltip
+    private val tooltipTextValue = if (reviewed == null) tooltip else "$tooltip. ${ReviewedFades.tooltip(reviewed)}"
 
-    override fun getIcon(): Icon = AllIcons.Actions.MoveTo2
+    override fun getIcon(): Icon = greyWhen(reviewed != null, AllIcons.Actions.MoveTo2)
 
     override fun getAlignment(): GutterIconRenderer.Alignment = GutterIconRenderer.Alignment.LEFT
 
@@ -61,10 +64,13 @@ internal class MovedCodeGutterIcon(
     }
 
     override fun equals(other: Any?): Boolean =
-        other is MovedCodeGutterIcon && newSide == other.newSide && target == other.target
+        other is MovedCodeGutterIcon && newSide == other.newSide && target == other.target && tooltipTextValue == other.tooltipTextValue
 
     override fun hashCode(): Int = 31 * target.hashCode() + if (newSide) 1 else 0
 }
+
+/** [icon], in grey on a reviewed declaration's line, as its text is (outline/54 R14). */
+private fun greyWhen(reviewed: Boolean, icon: Icon): Icon = if (reviewed) IconLoader.getDisabledIcon(icon) else icon
 
 /** The gutter icon of a declaration's relationships, on its first line (outline/19 R4 to R7). */
 internal class RelationshipGutterIcon(
@@ -74,24 +80,32 @@ internal class RelationshipGutterIcon(
     private val chooser: (List<RelationshipRow>, AnActionEvent, (RelationshipRow) -> Unit) -> Unit,
     /** Offers a cross-file move's two actions (relationships/09 R21). */
     private val crossFile: (CrossFileLink, AnActionEvent) -> Unit = { _, _ -> },
+    /** The reviewed declaration that starts on the line, which the icon says and shows in grey (outline/54 R14). */
+    private val reviewed: String? = null,
 ) : GutterIconRenderer() {
 
     private val rows get() = target.rows
 
-    private val iconValue: Icon = when {
-        rows.size > 1 -> RelationshipCountIcon.of(rows.size)
-        RelationshipKind.MOVE in rows.single().kinds -> AllIcons.Actions.MoveTo2
-        else -> AllIcons.Nodes.Related
-    }
+    private val iconValue: Icon = greyWhen(
+        reviewed != null,
+        when {
+            rows.size > 1 -> RelationshipCountIcon.of(rows.size)
+            RelationshipKind.MOVE in rows.single().kinds -> AllIcons.Actions.MoveTo2
+            else -> AllIcons.Nodes.Related
+        },
+    )
+
+    /** What the icon says, one line for each relationship and one for a reviewed declaration. */
+    private val lines: List<String> get() = rows.map { it.title } + listOfNotNull(reviewed?.let(ReviewedFades::tooltip))
 
     override fun getIcon(): Icon = iconValue
 
     override fun getAlignment(): GutterIconRenderer.Alignment = GutterIconRenderer.Alignment.LEFT
 
     override fun getTooltipText(): String =
-        rows.joinToString("<br>", "<html>", "</html>") { OutlinePanel.escape(it.title) }
+        lines.joinToString("<br>", "<html>", "</html>") { OutlinePanel.escape(it) }
 
-    override fun getAccessibleName(): String = rows.joinToString(", ") { it.title }
+    override fun getAccessibleName(): String = lines.joinToString(", ")
 
     override fun getClickAction(): AnAction = object : DumbAwareAction() {
         override fun actionPerformed(e: AnActionEvent) {
@@ -105,7 +119,7 @@ internal class RelationshipGutterIcon(
     }
 
     override fun equals(other: Any?): Boolean =
-        other is RelationshipGutterIcon && newSide == other.newSide && target === other.target
+        other is RelationshipGutterIcon && newSide == other.newSide && target === other.target && reviewed == other.reviewed
 
     override fun hashCode(): Int = 31 * System.identityHashCode(target) + if (newSide) 1 else 0
 
@@ -200,24 +214,58 @@ internal class MovedCodeMarkers(
 
     /**
      * Replaces the markers with those of [targets] and of the declarations of [grouped]; a viewer that is not a two-sided
-     * text diff gets none. A moved declaration that is in [grouped] keeps only its scrollbar mark (outline/19 R3, R9).
+     * text diff gets none. A line has one icon at most (outline/54 R13): the relationships of every declaration that starts
+     * on it, or else its first moved declaration, while the others keep only their scrollbar marks (outline/19 R3, R9). An
+     * icon on the first line of one of [reviewed] says so (outline/54 R14).
      */
-    fun show(targets: List<MovedTarget>, grouped: List<RelationshipTarget> = emptyList()) {
+    fun show(targets: List<MovedTarget>, grouped: List<RelationshipTarget> = emptyList(), reviewed: List<ReviewedTarget> = emptyList()) {
         clear()
         val two = viewer as? TwosideTextDiffViewer ?: return
-        val coveredOld = grouped.mapNotNullTo(HashSet()) { it.oldRange?.start }
-        val coveredNew = grouped.mapNotNullTo(HashSet()) { it.newRange?.start }
-        for (target in targets) {
-            add(two.editor1, target.oldRange, target, newSide = false, otherRange = target.newRange, otherEditor = two.editor2, icon = target.oldRange.start !in coveredOld)
-            add(two.editor2, target.newRange, target, newSide = true, otherRange = target.oldRange, otherEditor = two.editor1, icon = target.newRange.start !in coveredNew)
-        }
-        for (target in grouped) {
-            target.oldRange?.let { addRelationships(two.editor1, it, target, newSide = false) }
-            target.newRange?.let { addRelationships(two.editor2, it, target, newSide = true) }
+        for (newSide in listOf(false, true)) {
+            val editor = if (newSide) two.editor2 else two.editor1
+            val icons = if (newSide) newIconLines else oldIconLines
+            val titles = reviewedLines(editor, reviewed, newSide)
+            val byLine = grouped.mapNotNull { target -> (if (newSide) target.newRange else target.oldRange)?.let { it to target } }
+                .groupBy { (range, _) -> lineOf(editor, range) }
+            for ((line, onLine) in byLine) {
+                if (addRelationships(editor, onLine.first().first, merged(onLine.map { it.second }), newSide, titles[line])) icons += line
+            }
+            for (target in targets) {
+                val line = lineOf(editor, if (newSide) target.newRange else target.oldRange)
+                val icon = line !in icons
+                if (add(two, target, newSide, icon, titles[line]) && icon) icons += line
+            }
         }
     }
 
+    /** The lines of each editor with an icon, which then get no other one (outline/54 R13, R14). */
+    internal val oldIconLines = HashSet<Int>()
+    internal val newIconLines = HashSet<Int>()
+
+    /** The title of the first reviewed declaration that starts on each line of [editor]. */
+    private fun reviewedLines(editor: Editor, reviewed: List<ReviewedTarget>, newSide: Boolean): Map<Int, String> {
+        val titles = HashMap<Int, String>()
+        for (target in reviewed) {
+            val range = (if (newSide) target.newRange else target.oldRange) ?: continue
+            val start = ReviewedFades.firstOffset(editor.document, range) ?: continue
+            titles.putIfAbsent(editor.document.getLineNumber(start), target.title)
+        }
+        return titles
+    }
+
+    private fun lineOf(editor: Editor, range: TextRange): Int =
+        editor.document.getLineNumber(range.start.coerceIn(0, editor.document.textLength))
+
+    /** One target for the declarations that start on one line, each relationship listed once (outline/54 R13). */
+    private fun merged(targets: List<RelationshipTarget>): RelationshipTarget {
+        val first = targets.first()
+        if (targets.size == 1) return first
+        return RelationshipTarget(first.oldRange, first.newRange, targets.flatMap { it.rows }.distinctBy { row -> row.title to row.path.steps.map { it.kind to it.title } })
+    }
+
     fun clear() {
+        oldIconLines.clear()
+        newIconLines.clear()
         highlighters.forEach { it.dispose() }
         highlighters.clear()
         relationships.forEach { it.dispose() }
@@ -244,31 +292,30 @@ internal class MovedCodeMarkers(
         )
     }
 
-    private fun addRelationships(editor: Editor, range: TextRange, target: RelationshipTarget, newSide: Boolean) {
-        val highlighter = addHighlighter(editor, range) ?: return
+    /** Adds the relationship marker of [target] and says whether it is there, as an empty range has none. */
+    private fun addRelationships(editor: Editor, range: TextRange, target: RelationshipTarget, newSide: Boolean, reviewed: String?): Boolean {
+        val highlighter = addHighlighter(editor, range) ?: return false
         highlighter.gutterIconRenderer = RelationshipGutterIcon(
-            target, newSide, onClick, { rows, e, chosen -> chooser(rows, e, chosen) }, { link, e -> crossFile(link, e) },
+            target, newSide, onClick, { rows, e, chosen -> chooser(rows, e, chosen) }, { link, e -> crossFile(link, e) }, reviewed,
         )
         relationships += highlighter
+        return true
     }
 
-    private fun add(
-        editor: Editor,
-        range: TextRange,
-        target: MovedTarget,
-        newSide: Boolean,
-        otherRange: TextRange,
-        otherEditor: Editor,
-        icon: Boolean,
-    ) {
-        val highlighter = addHighlighter(editor, range) ?: return
+    /** Adds the marks of a moved declaration on one side, with its [icon] or only the scrollbar mark; false when it has none. */
+    private fun add(two: TwosideTextDiffViewer, target: MovedTarget, newSide: Boolean, icon: Boolean, reviewed: String?): Boolean {
+        val editor = if (newSide) two.editor2 else two.editor1
+        val otherEditor = if (newSide) two.editor1 else two.editor2
+        val otherRange = if (newSide) target.oldRange else target.newRange
+        val highlighter = addHighlighter(editor, if (newSide) target.newRange else target.oldRange) ?: return false
         val otherLine = otherEditor.document.getLineNumber(otherRange.start.coerceIn(0, otherEditor.document.textLength)) + 1
         val tooltip = if (newSide) "${target.title}: Moved from line $otherLine" else "${target.title}: Moved to line $otherLine"
-        if (icon) highlighter.gutterIconRenderer = MovedCodeGutterIcon(target, newSide, tooltip, onClick)
+        if (icon) highlighter.gutterIconRenderer = MovedCodeGutterIcon(target, newSide, tooltip, onClick, reviewed)
         highlighter.setErrorStripeMarkColor(MarkerColors.movedMark(editor.colorsScheme))
         highlighter.isThinErrorStripeMark = true
         highlighter.errorStripeTooltip = tooltip
         highlighters += highlighter
+        return true
     }
 
     companion object {

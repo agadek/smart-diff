@@ -316,6 +316,11 @@ class ChangesTreeFilterTest : BasePlatformTestCase() {
             entries,
         )
         assertTrue("the filter shares the toggles' group", actions.getChildren(manager).toList().contains(filter))
+
+        fun description() = TestActionEvent.createTestEvent(filter).also(filter::update).presentation.description
+        assertEquals("Hide changes from the Changes tree and the structural outline", description())
+        settings.hideReviewed = true
+        assertEquals("as the outline's button says it", "SMART Diff Filter: some changes are hidden", description())
     }
 
     fun `test the filter offers comment-only and rewrite-only only while they are marked`() {

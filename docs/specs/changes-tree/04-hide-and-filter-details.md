@@ -137,7 +137,7 @@ The tests name the requirement they check, for example `// changes-tree/04-hide-
 | R9 | `OutlineModelTest` `test a change with one shown label stays in the tree`; the same shown-change regression above |
 | R10 | `OutlineModelTest` `test a hidden container with a shown child stays without labels in the tree` |
 | R11 | `OutlineModelTest` `test uncertain rename candidate and unanalyzed rows are never hidden from the tree` |
-| R12 | `ChangesTreeFilterTest` `test the filter has the outline filter's name, sections and entries`: the group has one toggle per `ChangeType` and lives in the same action group as the toggles; M1 checks it in the running IDE. |
+| R12 | `ChangesTreeFilterTest` `test the filter has the outline filter's name, sections and entries`: the group has one toggle per `ChangeType` and lives in the same action group as the toggles, and its description says when changes are hidden; M1 checks it in the running IDE. |
 | R13 | `ChangesTreeFilterTest` `test the tree summary counts hidden changes and ends with the hidden count`: `· 2 hidden`; the base counts do not change. |
 | R14 | `ChangesTreeFilterTest` `test a file whose changes are all hidden stays with all hidden in its summary and no rows`: the file remains in the tree, has no children, is still includable, and ends with `· all hidden`. |
 | R15 | `ChangesTreeFilterTest` `test speed search text of a declaration row is its label`: `getTextPresentation` equals the outline label for shown rows, and a hidden row is absent. |
@@ -157,7 +157,7 @@ M1 is the View Options placement check and M2 checks the toggles; the rest cover
 
 | Check | Steps |
 | --- | --- |
-| M1 View Options placement | On IU 2025.1 and IU 2026.3, in Local Changes and in the Commit tool window, click the eye icon and confirm "Structural Summary", "Declarations" and the "Hide Change Types" submenu appear below the platform's own options. Verified on both: `inViewOptions=true`, `inToolbar=false`. The toolbar fallback is defensive only and is not expected when the group exists (R1, R12). |
+| M1 View Options placement | On IU 2025.1 and IU 2026.3, in Local Changes and in the Commit tool window, click the eye icon and confirm "Structural Summary", "Declarations" and the "SMART Diff Filter" submenu appear below the platform's own options. Verified on both: `inViewOptions=true`, `inToolbar=false`. The toolbar fallback is defensive only and is not expected when the group exists (R1, R12). |
 | M2 Toggles rebuild at once | Toggle each action and watch the tree change without a comparison progress bar or a recomputed summary. Confirm the other toggle and the filter keep their state (R2, R6). |
 | M3 Declarations off | Turn Declarations off: no file has an expand arrow; double-click and Enter on a summarized file row open its diff as for a file without a summary; selection, checkbox and commit include the file only. Turn it on: children return and the file row keeps its diff behavior (R4; after #111). |
 | M4 Structural Summary off | Turn Structural Summary off: no grey summary after any file, and a file with a reason shows no grey reason either; if Declarations is on, its rows remain (R3). |

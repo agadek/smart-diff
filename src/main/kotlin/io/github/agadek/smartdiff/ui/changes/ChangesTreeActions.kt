@@ -70,7 +70,7 @@ class ChangesTreeFollowCaretAction : DumbAwareToggleAction(
  */
 class ChangesTreeFilterGroup : DefaultActionGroup(OutlinePanel.FILTER, true) {
     init {
-        templatePresentation.description = "Hide changes from the Changes tree and the structural outline"
+        templatePresentation.description = DESCRIPTION
         templatePresentation.icon = AllIcons.General.Filter
         add(Separator(OutlinePanel.CHANGE_TYPES_SECTION))
         ChangeType.entries.forEach { add(HideChangeTypeAction(it)) }
@@ -86,10 +86,12 @@ class ChangesTreeFilterGroup : DefaultActionGroup(OutlinePanel.FILTER, true) {
 
     override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.BGT
 
-    // As the outline's filter button (outline/32 R4): a dot while the filter hides rows.
+    // As the outline's filter button (outline/32 R4): a dot and a description that says so while the filter hides rows.
     override fun update(e: AnActionEvent) {
         super.update(e)
-        e.presentation.icon = if (isActive()) DotIcon.FILTER else AllIcons.General.Filter
+        val active = isActive()
+        e.presentation.icon = if (active) DotIcon.FILTER else AllIcons.General.Filter
+        e.presentation.description = if (active) OutlinePanel.FILTER_ACTIVE else DESCRIPTION
     }
 
     private class ClearFilterAction : DumbAwareAction(OutlinePanel.CLEAR_FILTER, "Show every change again", null) {
@@ -151,6 +153,7 @@ class ChangesTreeFilterGroup : DefaultActionGroup(OutlinePanel.FILTER, true) {
     companion object {
         /** The header above "Clear Filter", which says where else the filter applies (changes-tree/04 R24). */
         const val SHARED = "Shared with the Outline"
+        private const val DESCRIPTION = "Hide changes from the Changes tree and the structural outline"
 
         private fun offeredTypes(): List<ChangeType> =
             SmartDiffSettings.getInstance().let { ChangeType.forOutline(it.markCommentOnly, it.markRewriteOnly) }
