@@ -361,6 +361,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.sideTitleTags)
     }
 
+    // outline/44-calmer-divider R1; settings/01-settings-page R58
+    fun `test outline 44 R1 apply arrows only where you point is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.arrowsWherePointing)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.arrowsWherePointing = false
+
+        assertFalse(settings.state.arrowsWherePointing)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.arrowsWherePointing)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { arrowsWherePointing = false })
+        assertFalse("a stored false value is read back", settings.arrowsWherePointing)
+    }
+
     // outline/42-follow-moved-code R1; settings/01-settings-page R57
     fun `test outline 42 R1 following moved code is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())
