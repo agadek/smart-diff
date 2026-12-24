@@ -28,6 +28,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Whether a visible outline starts minimised to its strip in a new diff window (outline/02 R14). */
         var outlineMinimised: Boolean = false
 
+        /** Whether a diff narrower than about 1600 pixels starts with the outline minimised (outline/38 R1, settings/01 R52). */
+        var minimiseOutlineWhenNarrow: Boolean = true
+
         /** Whether the Local Changes and Commit tree shows each file's structural summary. */
         var showChangesSummary: Boolean = true
 
@@ -213,6 +216,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var outlineMinimised: Boolean
         get() = current.outlineMinimised
         set(value) = update { outlineMinimised = value }
+
+    /** Whether a narrow diff starts with the outline minimised (outline/38 R1). Read when a diff opens: no new comparison. */
+    var minimiseOutlineWhenNarrow: Boolean
+        get() = current.minimiseOutlineWhenNarrow
+        set(value) = update { minimiseOutlineWhenNarrow = value }
 
     var showChangesSummary: Boolean
         get() = current.showChangesSummary
@@ -540,6 +548,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         val next = SettingsState().also {
             it.showOutline = old.showOutline
             it.outlineMinimised = old.outlineMinimised
+            it.minimiseOutlineWhenNarrow = old.minimiseOutlineWhenNarrow
             it.showChangesSummary = old.showChangesSummary
             it.showChangesDeclarations = old.showChangesDeclarations
             it.followChangesTreeCaret = old.followChangesTreeCaret
