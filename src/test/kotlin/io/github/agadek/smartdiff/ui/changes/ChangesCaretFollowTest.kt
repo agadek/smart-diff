@@ -85,6 +85,9 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.ui.ChangeType
+import io.github.agadek.smartdiff.ui.ReviewedMarks
+import io.github.agadek.smartdiff.ui.ReviewedMarksState
+import io.github.agadek.smartdiff.ui.ShowOnly
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import java.awt.AWTEvent
 import java.awt.Component
@@ -777,6 +780,47 @@ class ChangesCaretFollowTest : BasePlatformTestCase() {
         val fileOnlyFollower = follower(fileOnlyTree) { editor.contentComponent }
         fileOnlyFollower.followNow(editor, NEW_TEXT.indexOf("return 2"))
         assertSame("with declarations off the file row is selected", fileOnlyRow, fileOnlyTree.selectionPath?.lastPathComponent)
+    }
+
+    fun `test changes-tree 05 R10 a row hidden by its review state is never selected and a shown one still is`() {
+        // changes-tree/05-changes-tree-caret-follow R10; changes-tree/04-hide-and-filter R22, R24
+        maskEngines(RangeEngine())
+        val (editor, file) = configuredFile("ReviewedCart.java", NEW_TEXT)
+        val change = change(file)
+
+        /** The row a caret at [text] selects in a tree built with the settings and marks of now. */
+        fun selectedAt(text: String): Any? {
+            val tree = summarizedTree(change)
+            follower(tree) { editor.contentComponent }.followNow(editor, NEW_TEXT.indexOf(text))
+            return tree.selectionPath?.lastPathComponent
+        }
+        fun label(row: Any?) = (row as? DeclarationNode)?.item?.label
+        fun target(title: String) = listOf(ReviewedTreeMarks.targetOf(declarationRow(summarizedTree(change), title))!!)
+
+        try {
+            ReviewedTreeMarks.mark(project, target("method total()"))
+            settings.hideReviewed = true
+            assertEquals("the nearest shown row above the reviewed method", "class Cart  changed", label(selectedAt("return 2")))
+            assertEquals("a shown method", "method added()  added", label(selectedAt("void added()")))
+
+            settings.hideReviewed = false
+            settings.showOnly = ShowOnly.CHANGED_SINCE_REVIEW
+            assertTrue("nothing changed since review, so the file row", selectedAt("return 2") is SummaryChangeNode)
+
+            settings.showOnly = ShowOnly.ALL
+            ReviewedTreeMarks.flag(project, target("method added()"))
+            settings.showOnly = ShowOnly.REVIEW_LATER
+            assertTrue("the flagged method", label(selectedAt("void added()")).orEmpty().startsWith("method added()"))
+            assertEquals("the class is only a container here", "class Cart", label(selectedAt("return 2")))
+
+            settings.showOnly = ShowOnly.ALL
+            val fileRow = summaryRow(summarizedTree(change), file)
+            ReviewedTreeMarks.mark(project, listOf(ReviewedTreeMarks.targetOf(fileRow)!!))
+            settings.hideReviewed = true
+            assertTrue("every change is reviewed, so the file row", selectedAt("return 2") is SummaryChangeNode)
+        } finally {
+            ReviewedMarks.getInstance(project).loadState(ReviewedMarksState())
+        }
     }
 
     fun `test changing only the follow setting neither clears the summary cache nor rebuilds the tree`() {

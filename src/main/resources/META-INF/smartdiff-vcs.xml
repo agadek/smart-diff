@@ -35,8 +35,8 @@
                 text="Follow Caret"
                 description="Select the changed declaration, or the file, under the editor's caret in the Changes tree"/>
         <group id="SmartDiff.ChangesTree.HideChangeTypes"
-               class="io.github.agadek.smartdiff.ui.changes.ChangesTreeHideChangeTypesGroup"
-               text="Hide Change Types"
+               class="io.github.agadek.smartdiff.ui.changes.ChangesTreeFilterGroup"
+               text="SMART Diff Filter"
                popup="true"/>
         <!-- Added to the public ChangesView.ViewOptions group at runtime, or to ChangesViewToolbar when the build has
              no such group. See changes-tree/04 R1. -->

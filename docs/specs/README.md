@@ -161,7 +161,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [01 Changes tree summary](changes-tree/01-changes-tree-summary.md) | implemented, 2026-10-22; R15 to R18 implemented 2026-12-22, amended with `+N minor`, implemented 2026-12-24 |
 | [02 Declarations in the Changes tree](changes-tree/02-changes-tree-declarations.md) | implemented, 2026-11-01; R23 implemented 2026-12-22; off by default since 2026-12-24 |
 | [03 Coverage and scale](changes-tree/03-coverage-and-scale.md) | implemented, 2026-11-04 |
-| [04 Hide and filter](changes-tree/04-hide-and-filter.md) | implemented, 2026-11-06; R23 implemented 2026-12-24 |
+| [04 Hide and filter](changes-tree/04-hide-and-filter.md) | implemented, 2026-11-06; R23 to R25 implemented 2026-12-24 |
 | [05 Changes tree caret follow](changes-tree/05-changes-tree-caret-follow.md) | implemented, 2026-11-07; R14 implemented 2026-12-24 |
 | [06 Summaries for added and deleted files](changes-tree/06-added-deleted-file-summaries.md) | implemented, 2026-11-15 |
 | [07 Summaries in the Git log and pull requests](changes-tree/07-review-tree-summaries.md) | implemented, 2026-11-17; R23 implemented 2026-12-24 |

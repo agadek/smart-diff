@@ -48,7 +48,7 @@ Status: implemented, 2026-12-15; R20, R24, R26, R28 and R31 amended 2026-12-24; 
 - **R30** Declaration rows of the Changes tree and the review trees show the buttons of R2 to R13 while the pointer is over them, and summarized file rows show "Mark as Reviewed" and "Review Later" for the whole file; a tree button's tooltip shows the shortcut of the tree's own action, never Space ([changes-tree/09](../changes-tree/09-review-progress.md) R11).
 - **R31** The trees show the label `review later` and the summary part `K to review later` by the rules of R18 to R20 and [changes-tree/09](../changes-tree/09-review-progress.md) R22.
 - **R32** "Review Later" and "Remove Review Later" are in the trees' context menu next to "Mark as Reviewed", with the same rules as changes-tree/09 R6 to R10.
-- **R33** "Show Only Review Later" is in the trees' "Hide Change Types" menu and is the same setting as the outline's "Review Later Only"; file rows are never hidden.
+- **R33** "Review Later Only" is in the Changes tree's "SMART Diff Filter" menu and is the same setting as the outline's "Review Later Only"; file rows are never hidden.
 - **R36** "Clear Reviewed Marks…" on a file row of a tree removes the file's review-later flags too, as R22 does in the outline.
 
 ### Diff editors

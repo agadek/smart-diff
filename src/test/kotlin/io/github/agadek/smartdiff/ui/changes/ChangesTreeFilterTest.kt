@@ -1,9 +1,13 @@
 package io.github.agadek.smartdiff.ui.changes
 
+import com.intellij.icons.AllIcons
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.DataContext
 import com.intellij.openapi.actionSystem.DefaultActionGroup
+import com.intellij.openapi.actionSystem.Separator
+import com.intellij.openapi.actionSystem.ToggleAction
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.BooleanGetter
 import com.intellij.openapi.vcs.changes.Change
@@ -15,6 +19,7 @@ import com.intellij.openapi.vcs.changes.ui.NoneChangesGroupingFactory
 import com.intellij.openapi.vcs.changes.ui.TreeModelBuilder
 import com.intellij.openapi.vcs.changes.ui.VcsTreeModelData
 import com.intellij.testFramework.ExtensionTestUtil
+import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.vcsUtil.VcsUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
@@ -25,6 +30,7 @@ import io.github.agadek.smartdiff.engine.api.ComparisonResult
 import io.github.agadek.smartdiff.engine.api.Content
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.EngineId
+import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import io.github.agadek.smartdiff.engine.api.Limits
 import io.github.agadek.smartdiff.engine.api.Presence
 import io.github.agadek.smartdiff.engine.api.Status
@@ -32,7 +38,13 @@ import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
 import io.github.agadek.smartdiff.ui.ChangeType
+import io.github.agadek.smartdiff.ui.DotIcon
+import io.github.agadek.smartdiff.ui.ItemKind
+import io.github.agadek.smartdiff.ui.OutlineItem
+import io.github.agadek.smartdiff.ui.OutlinePanel
+import io.github.agadek.smartdiff.ui.ShowOnly
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
+import io.github.agadek.smartdiff.ui.Tag
 import java.util.concurrent.atomic.AtomicInteger
 
 /** Hide and filter in the Changes tree: actions, toggles, filter and summary (changes-tree/04). */
@@ -284,25 +296,103 @@ class ChangesTreeFilterTest : BasePlatformTestCase() {
         assertTrue("summaries() notices the new analysis stamp", engine.calls.get() > calls)
     }
 
-    fun `test the filter is a hide change types submenu`() {
-        // changes-tree/04-hide-and-filter R12
+    fun `test the filter has the outline filter's name, sections and entries`() {
+        // changes-tree/04-hide-and-filter R12, R24
         ChangesTreeActions.installNow()
         val manager = ActionManager.getInstance()
         val actions = manager.getAction(ChangesTreeActions.GROUP_ID) as DefaultActionGroup
         val filter = manager.getAction("SmartDiff.ChangesTree.HideChangeTypes") as DefaultActionGroup
-        val labels = filter.getChildren(manager).map { it.templatePresentation.text }
 
-        // outline/11-comment-only-changes, out of scope: the Changes tree never gains the comment-only entry
-        // changes-tree/09-review-progress R16: after the change types, a separator and Hide Reviewed;
-        // outline/26-review-buttons R33: then Show Only Review Later
-        assertEquals("one toggle per change type", ChangeType.withoutCommentOnly.map { it.text }, labels.dropLast(3))
-        assertEquals(listOf(null, "Hide Reviewed", "Show Only Review Later"), labels.takeLast(3))
-        assertFalse("the tree has no comment-only filter", ChangeType.COMMENT_ONLY.text in labels)
+        assertEquals("SMART Diff Filter", filter.templatePresentation.text)
+        assertEquals(OutlinePanel.FILTER, filter.templatePresentation.text)
+        assertTrue(filter.isPopup)
+        val entries = filter.getChildren(manager).map { if (it is Separator) "-- ${it.text}" else it.templatePresentation.text }
+        assertEquals(
+            listOf("-- Hide Change Types") + ChangeType.entries.map { it.text } +
+                listOf(
+                    "-- Hide by Review State", "Hide Reviewed", "-- Show", "All Changes", "Review Later Only", "Changed Since Review Only",
+                    "-- Shared with the Outline", "Clear Filter",
+                ),
+            entries,
+        )
         assertTrue("the filter shares the toggles' group", actions.getChildren(manager).toList().contains(filter))
-        val viewOptions = manager.getAction(ChangesTreeActions.VIEW_OPTIONS_GROUP_ID) as? DefaultActionGroup
-        if (viewOptions != null && viewOptions.containsAction(actions)) {
-            assertTrue("the submenu is in the View Options menu", viewOptions.containsAction(actions))
-        }
+
+        fun description() = TestActionEvent.createTestEvent(filter).also(filter::update).presentation.description
+        assertEquals("Hide changes from the Changes tree and the structural outline", description())
+        settings.hideReviewed = true
+        assertEquals("as the outline's button says it", "SMART Diff Filter: some changes are hidden", description())
+    }
+
+    fun `test the filter offers comment-only and rewrite-only only while they are marked`() {
+        // changes-tree/04-hide-and-filter R25
+        fun offered() = ChangesTreeFilterGroup().getChildren(null).filterIsInstance<ToggleAction>().filter { action ->
+            TestActionEvent.createTestEvent(action).also(action::update).presentation.isVisible
+        }.mapNotNull { it.templatePresentation.text }
+        assertFalse(offered().toString(), ChangeType.COMMENT_ONLY.text in offered() || ChangeType.REWRITE_ONLY.text in offered())
+
+        settings.markCommentOnly = true
+        settings.markRewriteOnly = true
+
+        assertTrue(offered().toString(), ChangeType.COMMENT_ONLY.text in offered() && ChangeType.REWRITE_ONLY.text in offered())
+    }
+
+    fun `test hidden comment-only and rewrite-only changes leave the tree while they are marked`() {
+        // changes-tree/04-hide-and-filter R25
+        val rule = EquivalenceRule.entries.first()
+        fun node(name: String, commentOnly: Boolean = false, rules: Set<EquivalenceRule> = emptySet()) = ChangeNode(
+            Subject.Region(name), TextRange(0, 1), TextRange(0, 1), Presence.MATCHED,
+            content = Content.CHANGED, commentOnly = commentOnly, rewriteRules = rules,
+        )
+        fun item(title: String, node: ChangeNode) =
+            OutlineItem(ItemKind.CHANGE, title, listOf(Tag.CHANGED), node.oldRange, node.newRange, emptyList(), node = node)
+        val items = listOf(item("documented", node("a", commentOnly = true)), item("rewritten", node("b", rules = setOf(rule))), item("edited", node("c")))
+        fun titles() = ChangesTreeFilter.filter(items, settings).items.map { it.title }
+        settings.hiddenChangeTypes = setOf(ChangeType.COMMENT_ONLY, ChangeType.REWRITE_ONLY)
+        assertEquals("nothing is hidden while they are not marked", listOf("documented", "rewritten", "edited"), titles())
+
+        settings.markCommentOnly = true
+        assertEquals(listOf("rewritten", "edited"), titles())
+        settings.markRewriteOnly = true
+        assertEquals(listOf("edited"), titles())
+        assertEquals(2, ChangesTreeFilter.filter(items, settings).hiddenCount)
+
+        settings.hiddenChangeTypes = setOf(ChangeType.CHANGED)
+        assertEquals("they are not hidden as changed, as in the outline", listOf("documented", "rewritten"), titles())
+    }
+
+    fun `test the filter's Show choices and Clear Filter change the shared filter and rebuild the trees`() {
+        // changes-tree/04-hide-and-filter R20, R24
+        val group = ChangesTreeFilterGroup()
+        val entries = group.getChildren(null).associateBy { it.templatePresentation.text }
+        fun choose(text: String) = (entries.getValue(text) as ToggleAction).let { it.setSelected(TestActionEvent.createTestEvent(it), true) }
+        val clear = entries.getValue(OutlinePanel.CLEAR_FILTER)
+        fun clearEnabled() = TestActionEvent.createTestEvent(clear).also(clear::update).presentation.isEnabled
+        fun icon() = TestActionEvent.createTestEvent(group).also(group::update).presentation.icon
+        var told = 0
+        ApplicationManager.getApplication().messageBus.connect(testRootDisposable)
+            .subscribe(SmartDiffSettings.CHANGED, SmartDiffSettings.Listener { told++ })
+        assertFalse(clearEnabled())
+        assertSame(AllIcons.General.Filter, icon())
+        val revision = settings.treeRevision
+
+        choose("Changed Since Review Only")
+        assertEquals(ShowOnly.CHANGED_SINCE_REVIEW, settings.showOnly)
+        assertEquals("the trees are rebuilt", revision + 1, settings.treeRevision)
+        choose("Review Later Only")
+        assertEquals("the choices exclude each other", ShowOnly.REVIEW_LATER, settings.showOnly)
+        assertEquals(revision + 2, settings.treeRevision)
+        assertEquals(2, told)
+        assertTrue(clearEnabled())
+        assertSame(DotIcon.FILTER, icon())
+
+        settings.hiddenChangeTypes = setOf(ChangeType.ADDED)
+        settings.hideReviewed = true
+        clear.actionPerformed(TestActionEvent.createTestEvent(clear))
+        assertEquals(emptySet<ChangeType>(), settings.hiddenChangeTypes)
+        assertFalse(settings.hideReviewed)
+        assertEquals(ShowOnly.ALL, settings.showOnly)
+        assertEquals("the outlines and trees are told", 3, told)
+        assertFalse(clearEnabled())
     }
 
     fun `test the tree summary counts hidden changes and ends with the hidden count`() {
@@ -555,14 +645,5 @@ class ChangesTreeFilterTest : BasePlatformTestCase() {
                 ),
             ),
         )
-    }
-
-    fun `test the filter has no rewrite-only entry`() {
-        // declarations/08-equivalence-rules, out of scope: the Changes tree never gains the rewrite-only entry
-        ChangesTreeActions.installNow()
-        val manager = ActionManager.getInstance()
-        val filter = manager.getAction("SmartDiff.ChangesTree.HideChangeTypes") as DefaultActionGroup
-        val labels = filter.getChildren(manager).map { it.templatePresentation.text }
-        assertFalse("the tree has no rewrite-only filter: $labels", ChangeType.REWRITE_ONLY.text in labels)
     }
 }

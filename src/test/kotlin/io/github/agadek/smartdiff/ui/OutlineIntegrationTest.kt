@@ -1289,7 +1289,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         // outline/15-compact-outline-header R2, R6, R7; outline/10-outline-settings-button R10
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
         val buttons = actionsOf(panel.toolbar)
-        assertEquals(listOf("Outline View", "Filter", "What the Labels Mean", "More"), buttons.map { it.templatePresentation.text })
+        assertEquals(listOf("Outline View", "SMART Diff Filter", "What the Labels Mean", "More"), buttons.map { it.templatePresentation.text })
         assertSame(panel.overflowAction, buttons.last())
         assertTrue("the overflow opens as a menu", panel.overflowAction.isPopup)
         assertEquals(AllIcons.Actions.More, panel.overflowAction.templatePresentation.icon)
@@ -3323,7 +3323,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertTrue(filter.isPopup)
         val headers = filter.getChildren(null).filterIsInstance<Separator>().map { it.text }
         assertEquals(
-            listOf(OutlinePanel.CHANGE_TYPES_SECTION, OutlinePanel.REVIEW_STATE_SECTION, OutlinePanel.SHOW_ONLY_SECTION, null),
+            listOf(OutlinePanel.CHANGE_TYPES_SECTION, OutlinePanel.REVIEW_STATE_SECTION, OutlinePanel.SHOW_ONLY_SECTION, OutlinePanel.SHARED_FILTER),
             headers,
         )
         val entries = filter.getChildren(null).toList()
@@ -3333,7 +3333,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(ChangeType.entries.map { it.text }, entries.drop(1).take(ChangeType.entries.size).map { it.templatePresentation.text })
         // outline/52 R3, R5, R7: the menu only filters, and ends with Clear Filter.
         assertEquals(
-            listOf(OutlinePanel.HIDE_REVIEWED, OutlinePanel.ONLY_UNRESOLVED_COMMENTS, OutlinePanel.SHOW_ONLY_SECTION, "All Changes", "Review Later Only", "Changed Since Review Only", null, OutlinePanel.CLEAR_FILTER),
+            listOf(OutlinePanel.HIDE_REVIEWED, OutlinePanel.ONLY_UNRESOLVED_COMMENTS, OutlinePanel.SHOW_ONLY_SECTION, "All Changes", "Review Later Only", "Changed Since Review Only", OutlinePanel.SHARED_FILTER, OutlinePanel.CLEAR_FILTER),
             entries.takeLast(8).map { if (it is Separator) it.text else it.templatePresentation.text },
         )
         // outline/52 R8

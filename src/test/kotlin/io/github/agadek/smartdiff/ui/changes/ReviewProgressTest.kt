@@ -18,6 +18,7 @@ import com.intellij.vcsUtil.VcsUtil
 import io.github.agadek.smartdiff.ui.ReviewedMark
 import io.github.agadek.smartdiff.ui.ReviewedMarks
 import io.github.agadek.smartdiff.ui.ReviewedMarksState
+import io.github.agadek.smartdiff.ui.ShowOnly
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import javax.swing.tree.DefaultTreeModel
 import javax.swing.tree.TreePath
@@ -127,6 +128,20 @@ class ReviewProgressTest : BasePlatformTestCase() {
             rows(node),
         )
         assertEquals("the stale mark stays", listOf(ReviewedMark.REVIEWED), marks.marksFor(fileKey).map { it.state })
+    }
+
+    fun `test changes-tree 04 R24 Changed Since Review Only hides the other rows of the tree`() {
+        // changes-tree/04-hide-and-filter R24; outline/39-changed-since-review R5
+        val change = cart()
+        val index = summary(change).review!!
+        val path = index.paths.getValue(index.markable.first { index.paths[it]!!.endsWith("isEmpty()") })
+        marks.add(fileKey, listOf(ReviewedMark(fileKey, path, "0".repeat(64), context = index.context!!.key)))
+        settings.showOnly = ShowOnly.CHANGED_SINCE_REVIEW
+
+        val node = file(change)
+
+        assertEquals(listOf("class Cart", "  method isEmpty()  added, changed since review"), rows(node))
+        assertEquals("1 changed · 1 added · 1 hidden · 1 changed since review", node.summary)
     }
 
     fun `test outline 12 R18 a mark on other text from another review is only read by the tree`() {
@@ -398,11 +413,9 @@ class ReviewProgressTest : BasePlatformTestCase() {
         val node = file(change)
 
         assertEquals(listOf("class Cart", "  method isEmpty()  added, review later"), rows(node))
-        assertTrue(node.summary.startsWith("1 changed · 1 added · "))
-        assertTrue(node.summary.endsWith("1 to review later"))
+        assertEquals("the class is not counted as hidden", "1 changed · 1 added · 1 hidden · 1 to review later", node.summary)
         val hidden = cart("${project.basePath}/src/Other.java")
         assertTrue("a file with nothing flagged keeps its row", files(listOf(hidden)).getValue(hidden).summary.isNotEmpty())
-        assertTrue(ChangesTreeHideChangeTypesGroup().getChildren(null).any { it.templateText == ChangesTreeHideChangeTypesGroup.ONLY_REVIEW_LATER })
     }
 
     fun `test outline 26 R36 Clear Reviewed Marks removes the file's flags too`() {
