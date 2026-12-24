@@ -53,7 +53,7 @@ class CodeLabelsTest {
         // outline/24-labels-in-the-code R2
         val child = row("inner()", Tag.REWRITE_ONLY, old = TextRange(20, 25), new = TextRange(30, 35))
         val targets = CodeLabels.targets(listOf(row("Outer", children = listOf(child))))
-        assertEquals(listOf(CodeLabelTarget(TextRange(20, 25), TextRange(30, 35), "rewrite-only")), targets.withoutPaths())
+        assertEquals(listOf(CodeLabelTarget(TextRange(20, 25), TextRange(30, 35), "rewrite-only", kind = CodeLabelKind.REWRITE_ONLY)), targets.withoutPaths())
     }
 
     @Test
