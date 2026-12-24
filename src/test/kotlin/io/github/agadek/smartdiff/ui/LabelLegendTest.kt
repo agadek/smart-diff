@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.HyperlinkLabel
+import com.intellij.ui.JBColor
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Confidence
@@ -135,6 +136,11 @@ class LabelLegendTest : BasePlatformTestCase() {
             val lines = UIUtil.findComponentsOfType(panel, SimpleColoredComponent::class.java)
             val swatched = lines.filter { it.icon != null }.map { it.getCharSequence(false).toString() }
             assertEquals("one swatch per kind entry", entries().count { it.kind != null }, swatched.size)
+            val swatches = lines.mapNotNull { it.icon as? Swatch }
+            assertEquals("every swatch is a bordered swatch", swatched.size, swatches.size)
+            for (swatch in swatches) assertFalse("a swatch's border differs from its fill", swatch.border.rgb == swatch.color.rgb)
+            val formatting = swatches.single { it.color == KindColors.line(ChangeKind.FORMATTING_ONLY) }
+            assertEquals(JBColor.border(), formatting.border)
             val labels = UIUtil.findComponentsOfType(panel, JLabel::class.java).map { it.text }
             assertTrue(LabelLegend.CAN_SKIM in labels)
             val links = UIUtil.findComponentsOfType(panel, HyperlinkLabel::class.java)

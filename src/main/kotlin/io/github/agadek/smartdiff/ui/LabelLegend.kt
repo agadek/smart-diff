@@ -9,7 +9,6 @@ import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.components.JBLabel
-import com.intellij.util.ui.ColorIcon
 import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import io.github.agadek.smartdiff.engine.api.Confidence
@@ -19,7 +18,12 @@ import io.github.agadek.smartdiff.engine.api.RelationshipEndpoint
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
+import com.intellij.ui.JBColor
 import java.awt.BorderLayout
+import java.awt.Color
+import java.awt.Component
+import java.awt.Graphics
+import javax.swing.Icon
 import java.awt.GridBagConstraints
 import java.awt.GridBagLayout
 import javax.swing.JComponent
@@ -195,7 +199,7 @@ internal object LabelLegend {
             val label = SimpleColoredComponent().apply {
                 isOpaque = false
                 val color = entry.kind?.takeIf { byKind }?.let { KindColors.line(it) }
-                if (color != null) icon = ColorIcon(JBUI.scale(SWATCH), color)
+                if (color != null) icon = Swatch(color)
                 entry.fragments.forEach { append(it.text, it.attributes) }
                 if (entry.optIn) append(" $OPT_IN", SimpleTextAttributes.GRAYED_ATTRIBUTES)
             }
@@ -212,8 +216,6 @@ internal object LabelLegend {
         grid.add(link, constraints(0, row).apply { gridwidth = 2; insets = JBUI.insetsTop(if (byKind) 2 else 8) })
         return JPanel(BorderLayout()).apply { add(ScrollPaneFactory.createScrollPane(grid, true), BorderLayout.CENTER) }
     }
-
-    private const val SWATCH = 10
 
     private fun constraints(x: Int, y: Int) = GridBagConstraints().apply {
         gridx = x
@@ -237,4 +239,28 @@ internal object LabelLegend {
     }
 
     private const val COLOR_OF = "color of"
+}
+
+/**
+ * A kind's swatch in the legend: its line color with a 1 px border in the theme's border color, so a faint color, such as
+ * formatting-only's light grey on a light popup, is still seen (outline/41 R19).
+ */
+internal class Swatch(val color: Color) : Icon {
+    val border: Color get() = JBColor.border()
+
+    override fun paintIcon(c: Component?, g: Graphics, x: Int, y: Int) {
+        val size = iconWidth
+        g.color = color
+        g.fillRect(x, y, size, size)
+        g.color = border
+        g.drawRect(x, y, size - 1, size - 1)
+    }
+
+    override fun getIconWidth(): Int = JBUI.scale(SIZE)
+
+    override fun getIconHeight(): Int = JBUI.scale(SIZE)
+
+    private companion object {
+        const val SIZE = 10
+    }
 }
