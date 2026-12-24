@@ -113,6 +113,12 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Show a `Refactoring only` row in the Git log's commit details (changes-tree/12 R18, settings/01 R45). */
         var markRefactoringOnlyCommits: Boolean = true
 
+        /** Tick "Viewed" in a pull or merge request once a file is fully reviewed (changes-tree/15 R6, settings/01 R63). */
+        var tickViewedFiles: Boolean = false
+
+        /** Whether the offer to tick "Viewed" was answered; not on the settings page (changes-tree/15 R5). */
+        var tickViewedFilesAnswered: Boolean = false
+
         /** Whether the label legend was opened once, or its earlier notice closed; not on the settings page (outline/20 R10). */
         var labelLegendHintShown: Boolean = false
 
@@ -494,6 +500,22 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.markRefactoringOnlyCommits
         set(value) = update { markRefactoringOnlyCommits = value }
 
+    /**
+     * Whether a fully reviewed file of a pull or merge request is ticked "Viewed" there (changes-tree/15 R6). Changing it
+     * answers the offer too.
+     */
+    var tickViewedFiles: Boolean
+        get() = current.tickViewedFiles
+        set(value) = update {
+            if (value != tickViewedFiles) tickViewedFilesAnswered = true
+            tickViewedFiles = value
+        }
+
+    /** Whether the offer of [tickViewedFiles] was answered, so it is not made again (changes-tree/15 R5). */
+    var tickViewedFilesAnswered: Boolean
+        get() = current.tickViewedFilesAnswered
+        set(value) = update { tickViewedFilesAnswered = value }
+
     /** Whether declarations moved to another file are linked (relationships/09 R1). Display-only: no new comparison (R25). */
     var linkCrossFileMoves: Boolean
         get() = current.linkCrossFileMoves
@@ -679,6 +701,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.reviewCommentMarks = old.reviewCommentMarks
             it.reviewThreadDetails = old.reviewThreadDetails
             it.markRefactoringOnlyCommits = old.markRefactoringOnlyCommits
+            it.tickViewedFiles = old.tickViewedFiles
+            it.tickViewedFilesAnswered = old.tickViewedFilesAnswered
             it.labelLegendHintShown = old.labelLegendHintShown
             it.outlineUsed = old.outlineUsed
             it.smartDiffViewerNoticeDone = old.smartDiffViewerNoticeDone

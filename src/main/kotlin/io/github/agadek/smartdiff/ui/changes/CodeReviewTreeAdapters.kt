@@ -25,6 +25,7 @@ abstract class CodeReviewTreeAdapter(
     final override val name: String,
     private val toolWindowId: String,
     private val pluginPackage: String,
+    private val viewedPlace: String,
 ) : ReviewTreeAdapter {
 
     override fun accepts(tree: ChangesTree): Boolean {
@@ -45,6 +46,10 @@ abstract class CodeReviewTreeAdapter(
 
     /** The request's own diff carries its [RefComparisonChange], and no [Change]. */
     override fun isPullRequestDiff(request: DiffRequest): Boolean = request.getUserData(RefComparisonChange.KEY) != null
+
+    override val hasViewedFiles: Boolean get() = true
+
+    override fun viewedFiles(tree: ChangesTree): ViewedFiles? = CodeReviewViewedFiles.of(tree, viewedPlace)
 
     override fun open(tree: ChangesTree, node: ReviewSummaryNode, path: OutlinePath): Boolean = openThroughTree(tree, node, path)
 
@@ -76,7 +81,7 @@ internal class LazyGitRevision(
 }
 
 /** The changes of a GitHub pull request, registered by `smartdiff-github.xml`. */
-class GitHubTreeAdapter : CodeReviewTreeAdapter("GitHub pull request", "Pull Requests", "org.jetbrains.plugins.github.")
+class GitHubTreeAdapter : CodeReviewTreeAdapter("GitHub pull request", "Pull Requests", "org.jetbrains.plugins.github.", "on GitHub")
 
 /** The changes of a GitLab merge request, registered by `smartdiff-gitlab.xml`. */
-class GitLabTreeAdapter : CodeReviewTreeAdapter("GitLab merge request", "Merge Requests", "org.jetbrains.plugins.gitlab.")
+class GitLabTreeAdapter : CodeReviewTreeAdapter("GitLab merge request", "Merge Requests", "org.jetbrains.plugins.gitlab.", "in the merge request")

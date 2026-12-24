@@ -1,6 +1,6 @@
 # Review progress in the Changes tree
 
-Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `N/M reviewed`, implemented 2026-12-22; R1 and R2 amended with the progress ring, R21 to R23 added, implemented 2026-12-24; R8 amended 2026-12-24
+Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `N/M reviewed`, implemented 2026-12-22; R1 and R2 amended with the progress ring, R21 to R23 added, implemented 2026-12-24; R8 and R20 amended 2026-12-24
 
 **Description:** The [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree) show the outline's [reviewed marks](../../GLOSSARY.md#reviewed-mark): each file has a small progress icon before its name that says how much of it is reviewed, reviewed declaration rows say so, and a whole file or one declaration can be marked from the tree.
 
@@ -27,14 +27,14 @@ Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `
 - **R17** File rows are never hidden, and marks never change which changes a commit includes.
 - **R18** The Git log's commit details and the changes of GitHub pull requests and GitLab merge requests show the same text, rows and actions.
 - **R19** A file with no path in the project keeps the marks set in a tree only while that tree is open.
-- **R20** Marks never change how a declaration is matched, classified or labelled, are never sent outside the IDE, and never read or change the pull request service's own state.
+- **R20** Marks never change how a declaration is matched, classified or labelled, and are never sent outside the IDE; only a fully reviewed file's viewed state is set in its request, when the user turned that on ([changes-tree/15](15-viewed-when-reviewed.md)).
 - **R21** The tooltip of a file row with the ring or the check mark lists the whole [summary line](../../GLOSSARY.md#summary-line) in the row's order, every minor count included, and ends with `N/M reviewed` or `all reviewed`.
 - **R22** `C changed since review` comes before the counts of the row's summary, and `K to review later` ([outline/26](../outline/26-review-buttons.md) R31) after them.
 - **R23** The filled part of the ring and the circle it runs on stand out from the row, selected or not, with a contrast of about 3:1 or more in the bundled themes.
 
 ## Out of scope
 
-- Syncing with GitHub's or GitLab's "Viewed" state, or sharing marks between people.
+- Marking changes reviewed from GitHub's or GitLab's "Viewed" state, or sharing marks between people.
 - A diff since the last review, or review state per pull request revision.
 - The merge outline and [three-sided diffs](../../GLOSSARY.md#three-sided-diff).
 - Marking files that have no summary.
