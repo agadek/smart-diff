@@ -9,10 +9,10 @@ Status: implemented, 2026-12-23
 ## Requirements
 
 - **R1** A code label is drawn as a chip: a rounded fill, inset from the top and bottom of its line, with the label's text in the editor's font inside it. After the line's text the chip keeps the gap of outline/24; on a line of its own (outline/24 R15) it starts where the header's code starts.
-- **R2** The chip is tinted by kind: purple when the row's note is about extracted or inlined code, else blue when the row is moved or its note is about moved code, else grey. Each tint has a light and a dark theme colour, and its text stays readable on its fill.
+- **R2** The chip is tinted by kind: purple when the row's change was extracted or inlined, else blue when the row is moved or its code moved, else grey. The kind comes from the change itself, or for a row without one from the fixed start of its note (such as `extracted from ` or `code moved to `), never from a word inside a declaration's name. Each tint has a light and a dark theme colour, and its text stays readable on its fill.
 - **R3** The chip's text leaves out the parameter list after each name it gives, such as `describeItems` for `describeItems(Order, StringBuilder)`; a qualified name keeps its container, such as `Outer.summary`.
-- **R4** Hovering a chip shows a tooltip with the label's full text, parameter lists included and never cut, and says that a click selects its row.
-- **R5** Clicking a chip selects its row in the outline, restoring a minimized outline and closing the find field when the field hides the row, as clicking a moved-code marker does ([outline/13](13-moved-code-markers.md) R7). Like a click on the row, it scrolls both editors to the declaration and puts the caret at its first line; the press itself does not place the caret at the chip.
+- **R4** Hovering the chip itself, not the gap before it, shows a tooltip with the label's full text, parameter lists included and never cut, and says that a click selects its row.
+- **R5** Clicking a chip selects its row in the outline, restoring a minimized outline and closing the find field when the field hides the row, as clicking a moved-code marker does ([outline/13](13-moved-code-markers.md) R7). Like a click on the row, it scrolls both editors to the declaration and puts the caret at its first line; the press itself does not place the caret at the chip. A press in the gap between the line's end and the chip is the editor's, not a chip click.
 - **R6** Everything else stays as outline/24 sets it: which declarations get a label, its words and order, the 80-character cut, one label per line, and the setting.
 
 ## Out of scope

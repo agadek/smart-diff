@@ -103,6 +103,24 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
         assertFalse("another inlay is not a chip", shown.outline.codeLabels.click(null))
     }
 
+    fun `test outline 43 R5 a press in the gap before a chip is not a chip click`() {
+        // outline/43-code-label-chips R4, R5: only the chip's own rectangle reacts
+        val shown = open(history()).awaitResult()
+        val editor = shown.viewer.editor2
+        val labels = shown.outline.codeLabels
+        val chip = inlays(editor).first { (it.renderer as? CodeLabelRenderer)?.text == "moved" }
+        val bounds = chip.bounds!!
+        val chipStart = bounds.x + CodeLabelRenderer.gap(editor)
+        val y = bounds.y + bounds.height / 2
+        val before = shown.outline.panel.selectedItem()
+
+        assertFalse("the gap is not on the chip", labels.onChip(chip, java.awt.Point(chipStart - 1, y)))
+        assertFalse("a press in the gap leaves the selection", labels.click(chip, java.awt.Point(bounds.x + 1, y)))
+        assertSame(before, shown.outline.panel.selectedItem())
+        assertTrue("the chip itself is", labels.onChip(chip, java.awt.Point(chipStart, y)))
+        assertTrue(labels.click(chip, java.awt.Point(chipStart + 2, y)))
+    }
+
     fun `test outline 43 R1 R2 a chip is wider than its text by its padding and has its kind`() {
         // outline/43-code-label-chips R1, R2
         val shown = open(history()).awaitResult()

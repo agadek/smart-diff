@@ -21,6 +21,7 @@ import io.github.agadek.smartdiff.engine.api.TextRange
 import java.awt.Color
 import java.awt.Graphics
 import java.awt.Graphics2D
+import java.awt.Point
 import java.awt.Rectangle
 import java.awt.RenderingHints
 
@@ -108,7 +109,7 @@ internal class CodeLabelRenderer(val text: String, val target: CodeLabelTarget? 
  * Draws a code label that does not fit after its line's text as a chip on a line of its own above it, indented as the
  * line's code is (outline/24 R15).
  */
-internal class CodeLabelBlockRenderer(val text: String, private val indent: Int, val target: CodeLabelTarget? = null) : EditorCustomElementRenderer {
+internal class CodeLabelBlockRenderer(val text: String, val indent: Int, val target: CodeLabelTarget? = null) : EditorCustomElementRenderer {
 
     override fun calcWidthInPixels(inlay: Inlay<*>): Int = indent + CodeLabelRenderer.chipWidth(inlay.editor, text)
 
@@ -142,10 +143,10 @@ internal class CodeLabels(
         if (!updating && targets.isNotEmpty() && placedWidths[editor] != editor.scrollingModel.visibleArea.width) show(targets)
     }
 
-    /** Clicking a chip selects its row and keeps the caret where it is (outline/43 R5). */
+    /** Clicking a chip selects its row; a press in the gap before it is left to the editor (outline/43 R5). */
     private val clickListener = object : EditorMouseListener {
         override fun mousePressed(e: EditorMouseEvent) {
-            if (click(e.inlay)) e.consume()
+            if (click(e.inlay, e.mouseEvent.point)) e.consume()
         }
 
         override fun mouseExited(e: EditorMouseEvent) = hideTooltip()
@@ -154,7 +155,7 @@ internal class CodeLabels(
     /** A chip under the pointer shows its full text (outline/43 R4). */
     private val hoverListener = object : EditorMouseMotionListener {
         override fun mouseMoved(e: EditorMouseEvent) {
-            val target = targetOf(e.inlay)
+            val target = targetOf(e.inlay)?.takeIf { onChip(e.inlay!!, e.mouseEvent.point) }
             if (target == null) {
                 hideTooltip()
                 return
@@ -177,12 +178,28 @@ internal class CodeLabels(
         tooltipTarget = null
     }
 
-    /** Selects the row of the chip [inlay] draws; false when it is not one of these chips (outline/43 R5). */
-    internal fun click(inlay: Inlay<*>?): Boolean {
+    /**
+     * Selects the row of the chip [inlay] draws when [point], in the editor's content coordinates, is on the chip itself
+     * rather than in the gap before it; null [point] counts as on the chip. False when it is not one of these chips or
+     * the point is in the gap (outline/43 R5).
+     */
+    internal fun click(inlay: Inlay<*>?, point: Point? = null): Boolean {
+        if (inlay != null && point != null && !onChip(inlay, point)) return false
         val path = targetOf(inlay)?.path ?: return false
         hideTooltip()
         onClick(path)
         return true
+    }
+
+    /** Whether [point] is on the chip [inlay] draws, past the gap an after-line-end label leaves before it (outline/43 R4, R5). */
+    internal fun onChip(inlay: Inlay<*>, point: Point): Boolean {
+        val bounds = inlay.bounds ?: return true
+        val start = when (val renderer = inlay.renderer) {
+            is CodeLabelRenderer -> bounds.x + CodeLabelRenderer.gap(inlay.editor)
+            is CodeLabelBlockRenderer -> bounds.x + renderer.indent
+            else -> bounds.x
+        }
+        return point.x >= start
     }
 
     /** The target of the chip [inlay] draws, or null when it is not one of these labels. */
@@ -328,13 +345,23 @@ internal class CodeLabels(
          * else grey.
          */
         fun kind(item: OutlineItem): CodeLabelKind {
+            val node = item.node
             val note = item.note.orEmpty()
             return when {
-                "extracted" in note || "inlined" in note -> CodeLabelKind.LINK
-                Tag.MOVED in item.tags || "moved" in note -> CodeLabelKind.MOVE
+                node != null && (node.extractedFrom.isNotEmpty() || node.extractedTo.isNotEmpty() ||
+                    node.inlinedFrom.isNotEmpty() || node.inlinedInto.isNotEmpty()) -> CodeLabelKind.LINK
+                node == null && LINK_PREFIXES.any { note.startsWith(it) } -> CodeLabelKind.LINK
+                Tag.MOVED in item.tags || (node != null && node.codeMovedTo.isNotEmpty()) -> CodeLabelKind.MOVE
+                node == null && MOVE_PREFIXES.any { note.startsWith(it) } -> CodeLabelKind.MOVE
                 else -> CodeLabelKind.QUIET
             }
         }
+
+        /** The fixed starts of a link note, for a row without a node; a declaration name inside a note never counts. */
+        private val LINK_PREFIXES = listOf("extracted from ", "code extracted to ", "code inlined from ", "inlined into ")
+
+        /** The fixed starts of a move note, for a row without a node. */
+        private val MOVE_PREFIXES = listOf("code moved to ", "moved code ", "from ")
 
         /** The tooltip of [target]'s chip: its full text, and what a click does when it has a row (outline/43 R4, R5). */
         fun tooltipText(target: CodeLabelTarget): String =

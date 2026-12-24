@@ -111,6 +111,15 @@ class CodeLabelsTest {
     }
 
     @Test
+    fun `test outline 43 R2 a name in a note does not decide the tint`() {
+        // outline/43-code-label-chips R2: the note's fixed start counts, not a word inside a declaration's name
+        assertEquals(CodeLabelKind.MOVE, CodeLabels.kind(row("a()", Tag.COMMENT_ONLY, note = "code moved to extractedData()")))
+        assertEquals(CodeLabelKind.MOVE, CodeLabels.kind(row("a()", Tag.COMMENT_ONLY, note = "from removedItems()")))
+        assertEquals(CodeLabelKind.QUIET, CodeLabels.kind(row("a()", Tag.FORMATTING_ONLY, note = "uses inlinedCache")))
+        assertEquals(CodeLabelKind.QUIET, CodeLabels.kind(row("a()", Tag.FORMATTING_ONLY, note = "calls movedItems()")))
+    }
+
+    @Test
     fun `test outline 43 R3 R4 the chip drops parameter lists and the tooltip keeps them`() {
         // outline/43-code-label-chips R3, R4
         val item = row("summary()", Tag.CHANGED, note = "code extracted to describeItems(Order, StringBuilder)")
