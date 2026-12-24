@@ -33,7 +33,7 @@ Status: implemented, 2026-12-04; R26 added 2026-12-24
 - **R23** A cross-file move never changes a file's comparison result, its relationships, its summary line or its [reviewed marks](../../GLOSSARY.md#reviewed-mark).
 - **R24** With the setting off, the outline, the editors and the trees are the same as before this feature.
 - **R25** Changing the setting updates open outlines without comparing their file again.
-- **R26** A diff of one file of a change that is in no change set (R5), such as one from a file's history, says `One file: moves to other files not shown` under the outline's summary while a removed or added declaration has at least 10 tokens and the setting is on, with a tooltip that says where such moves show.
+- **R26** A diff of one file of a change that is in no change set (R5), such as one from a file's history, says `One file: moves to other files not shown` under the outline's summary while a removed or added declaration has at least 10 tokens and the setting is on, with a tooltip that says where such moves show; there is no note when the diff may come from a tree that does not record all its changes, because its summaries are off or it has 500 files or more.
 
 ## Out of scope
 

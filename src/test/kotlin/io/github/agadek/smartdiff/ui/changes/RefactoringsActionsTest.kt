@@ -92,7 +92,7 @@ class RefactoringsActionsTest : BasePlatformTestCase() {
         var hidden = false
     }
 
-    private fun finish(message: String, list: String, bullets: Int): Pair<Document, Said> {
+    private fun finish(message: String, list: String, bullets: Int, readOnly: Boolean = false): Pair<Document, Said> {
         val oldShower = InsertRefactoringsBalloon.shower
         val oldStatus = StructuralSummaryCopy.statusWriter
         var status = ""
@@ -103,6 +103,7 @@ class RefactoringsActionsTest : BasePlatformTestCase() {
                 Said(text, undo).also { said = it }.let { Disposable { it.hidden = true } }
             }
             val document = EditorFactory.getInstance().createDocument(message)
+            document.setReadOnly(readOnly)
             val result = RefactoringsCopy.Result(RefactoringsMarkdown.Output(list, bullets, 0), 0)
             InsertRefactoringsAction().finish(project, document, null, result)
             assertEquals("the balloon and the status bar say the same", status, said.text)
@@ -141,6 +142,17 @@ class RefactoringsActionsTest : BasePlatformTestCase() {
         assertEquals("Fix order lookup", document.text)
         assertEquals("No refactorings found", said.text)
         assertNull(said.undo)
+    }
+
+    // changes-tree/11 R29
+    fun `test R29 a read-only commit message is said to be why nothing was inserted`() {
+        val (document, said) = finish("Fix order lookup", "- Rename `a` to `b` in `A.java`", 1, readOnly = true)
+        assertEquals("Fix order lookup", document.text)
+        assertEquals("Refactorings not inserted: the commit message is read-only", said.text)
+        assertNull(said.undo)
+
+        val (_, none) = finish("Fix order lookup", "", 0, readOnly = true)
+        assertEquals("No refactorings found", none.text)
     }
 }
 

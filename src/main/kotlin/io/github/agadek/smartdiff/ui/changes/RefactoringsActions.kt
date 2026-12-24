@@ -32,6 +32,9 @@ import javax.swing.event.HyperlinkEvent
 /** Collection, status text and commit message editing of Copy and Insert Refactorings (changes-tree/11). */
 internal object RefactoringsCopy {
 
+    /** Said in place of the count when the commit message cannot be edited (R29). */
+    const val READ_ONLY = "Refactorings not inserted: the commit message is read-only"
+
     /** The formatted list and how many listed files were left out because they were not analyzed (R18, R26). */
     class Result(val output: RefactoringsMarkdown.Output, val notAnalyzed: Int)
 
@@ -249,10 +252,11 @@ class InsertRefactoringsAction : DumbAwareAction(
     /** Inserts the list and says so in the status bar and in a balloon that can take it back (R22, R25, R28, R29). */
     internal fun finish(project: Project, document: Document, context: Component?, result: RefactoringsCopy.Result) {
         val before = document.text
-        val inserts = result.output.text.isNotEmpty() && document.isWritable
+        val found = result.output.text.isNotEmpty()
+        val inserts = found && document.isWritable
         if (inserts) RefactoringsCopy.insert(project, document, result.output.text)
         val after = document.text
-        val status = RefactoringsCopy.status("inserted", result)
+        val status = if (found && !inserts) RefactoringsCopy.READ_ONLY else RefactoringsCopy.status("inserted", result)
         StructuralSummaryCopy.statusWriter(project, status)
         val undo: (() -> Unit)? = if (inserts) ({ RefactoringsCopy.undoInsert(project, document, before, after) }) else null
         InsertRefactoringsBalloon.show(project, document, context, status, undo)

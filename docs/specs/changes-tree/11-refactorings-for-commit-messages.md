@@ -36,7 +36,7 @@ Status: implemented, 2026-12-14; R27 amended, R28 and R29 added 2026-12-24
 - **R26** When files were left out under R18, the status bar line adds how many, such as `Refactorings copied (4), 2 files not analyzed`.
 - **R27** The list contains no source code, no heading, no footer and no plugin name, and neither action adds a notification to the IDE's notification list or sends anything outside the IDE.
 - **R28** After "Insert Refactorings" added the list, a balloon at the commit message says so with the text of the status bar and an "Undo" link, which gives the message back as it was; the balloon goes away after 15 seconds or when the message changes.
-- **R29** When "Insert Refactorings" changes nothing, the balloon says why, as the status bar does, and has no link.
+- **R29** When "Insert Refactorings" changes nothing, the balloon says why, as the status bar does, and has no link: `No refactorings found`, or `Refactorings not inserted: the commit message is read-only`.
 
 ## Example
 

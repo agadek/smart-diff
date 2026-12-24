@@ -43,22 +43,38 @@ class CrossFileMoveService(private val project: Project) : Disposable {
     }
 
     /**
-     * The change set of the diff that shows [change], or the file at [filePath] when the diff gives no change: the
-     * changes of the tree it was opened from (R3), or the local change list that holds it (R4); null when there is none
-     * (R5).
+     * What [lookUp] found: the diff's change [set], or null, and then whether the diff [isSingleFile], one file of a
+     * change shown without the others (relationships/09 R26).
      */
-    fun changeSetOf(change: Change?, filePath: String?): ChangeSet? {
+    class LookUp(val set: ChangeSet?, val isSingleFile: Boolean = false)
+
+    /**
+     * The change set of the diff that shows [change], or the file at [filePath] when the diff gives no change: the
+     * changes of the tree it was opened from (R3), or the local change list that holds it (R4); none when neither holds
+     * it (R5). Only a diff with a [change] that no tree holds is one of a single file: two files compared by hand have
+     * no others, and a tree that shows no summaries or too many files does not record all its changes, so the diff may
+     * well come from it (R26).
+     */
+    fun lookUp(change: Change?, filePath: String?): LookUp {
         val sets = ChangesSummaryService.getInstance(project).changeSets()
         val found = choose(
             sets, change, filePath,
             isLocal = { isLocal(it) },
             localSet = { localChangeList(change, null) ?: localChangeList(null, filePath) },
             pathIndex = { set -> indexOf(set, null, filePath) },
-        ) ?: return null
+        ) ?: return LookUp(null, isSingleFile = change != null && treesKeepChanges(sets))
         val (set, index) = found
-        if (index >= ChangesSummaryModifier.MAX_FILES) return null
-        return ChangeSet(set.take(ChangesSummaryModifier.MAX_FILES), index, project.basePath)
+        if (index >= ChangesSummaryModifier.MAX_FILES) return LookUp(null)
+        return LookUp(ChangeSet(set.take(ChangesSummaryModifier.MAX_FILES), index, project.basePath))
     }
+
+    /**
+     * Whether [sets] hold every change the open trees show: with both of these settings off a review tree leaves the
+     * platform's rows alone and records none, and a tree records no more than [ChangesSummaryModifier.MAX_FILES].
+     */
+    private fun treesKeepChanges(sets: List<List<Change>>): Boolean =
+        SmartDiffSettings.getInstance().let { it.showChangesSummary || it.showReviewTreeDeclarations } &&
+            sets.none { it.size >= ChangesSummaryModifier.MAX_FILES }
 
     /** Whether [change] is a change of the working copy: its new side is the current file, or a local change list holds it. */
     private fun isLocal(change: Change): Boolean =
@@ -77,7 +93,7 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         val chain: List<CrossFileLink>,
         /** The index of the diff's own file in the change set, or -1. */
         val own: Int = -1,
-        /** Whether this file has code that may have moved, but its diff is in no change set to look it up in (relationships/09 R26). */
+        /** Whether this file has code that may have moved, but its diff has none of the change's other files (relationships/09 R26). */
         val movesUnknown: Boolean = false,
     )
 
