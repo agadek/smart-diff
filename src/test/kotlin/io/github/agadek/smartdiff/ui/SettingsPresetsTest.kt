@@ -1,10 +1,12 @@
 package io.github.agadek.smartdiff.ui
 
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.util.JDOMUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.util.ui.UIUtil
+import com.intellij.util.xmlb.XmlSerializer
 import java.awt.Component
 import javax.swing.JButton
 import javax.swing.JComponent
@@ -106,6 +108,43 @@ class SettingsPresetsTest : BasePlatformTestCase() {
         } finally {
             pages.disposeUIResources()
         }
+    }
+
+    fun `test settings 05 R1 R3 an applied change renames the match and ends Undo`() {
+        // settings/05-calmer-settings R1, R3
+        val pages = AllSettingsPages()
+        try {
+            val panel = pages.createComponent()
+            pages.reset()
+            val undo = UIUtil.findComponentsOfType(panel, ActionLink::class.java).single { it.text == SmartDiffConfigurable.UNDO }
+            buttons(panel).single { it.text == SettingsPreset.EVERYTHING.text }.doClick()
+            assertTrue("Undo shows", undo.isVisible)
+
+            findBox(panel, "Mark moved code in the editors").isSelected = false
+            pages.apply()
+            assertTrue("the label follows Apply without a reset: ${labels(panel)}", SmartDiffConfigurable.CUSTOM in labels(panel))
+            assertFalse("Undo would revert the applied change", undo.isVisible)
+            assertFalse(settings.markMovedCode)
+        } finally {
+            pages.disposeUIResources()
+        }
+    }
+
+    fun `test settings 05 R10 settings saved with the retired switches still load`() {
+        // settings/05-calmer-settings R10
+        val xml = """
+            <SettingsState>
+              <option name="mentionHiddenUnreviewed" value="false" />
+              <option name="reviewThreadDetails" value="false" />
+              <option name="markMovedCode" value="false" />
+              <option name="hiddenChangeTypes" value="${ChangeType.MOVED.name}" />
+            </SettingsState>
+        """.trimIndent()
+        val state = XmlSerializer.deserialize(JDOMUtil.load(xml), SmartDiffSettings.SettingsState::class.java)
+        settings.loadState(state)
+        assertFalse("other values stay", settings.markMovedCode)
+        assertEquals(setOf(ChangeType.MOVED), settings.hiddenChangeTypes)
+        assertTrue("the rest keep their defaults", settings.reviewCommentMarks)
     }
 
     fun `test settings 05 R8 the viewer group says how to pick the viewer`() {

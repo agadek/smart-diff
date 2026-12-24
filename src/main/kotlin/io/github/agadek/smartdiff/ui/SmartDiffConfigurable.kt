@@ -2,9 +2,11 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.ide.DataManager
 import com.intellij.lang.Language
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.observable.properties.AtomicBooleanProperty
 import com.intellij.openapi.options.ex.Settings
+import com.intellij.openapi.util.Disposer
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
 import com.intellij.ui.dsl.builder.Cell
@@ -26,6 +28,12 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
 
     /** The switches as they were before the last preset button, so "Undo" can put them back (settings/05 R3). */
     private var beforePreset: Map<PresetSwitch, Boolean>? = null
+
+    /** True while a preset button or Undo stores the switches, so their own notice does not drop [beforePreset]. */
+    private var presetting = false
+
+    /** Listens to applied settings while the page's controls exist (settings/05 R2, R3). */
+    private var listening: Disposable? = null
 
     override fun Panel.content() {
         // settings/05 R1 to R3: presets set the switches of every page at once.
@@ -52,6 +60,17 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
             }.visibleIf(undoShown)
         }.rowComment(PRESETS_HELP)
         onReset { refreshMatch() }
+        // settings/05 R2, R3: any applied change renames the match, and a change after a preset ends its Undo.
+        listening?.let(Disposer::dispose)
+        val connection = Disposer.newDisposable("SMART Diff presets").also { listening = it }
+        ApplicationManager.getApplication().messageBus.connect(connection)
+            .subscribe(SmartDiffSettings.CHANGED, SmartDiffSettings.Listener {
+                refreshMatch()
+                if (!presetting) {
+                    beforePreset = null
+                    undoShown.set(false)
+                }
+            })
         group(MAIN_GROUP) {
             row {
                 toggle("Show structural outline automatically")
@@ -147,8 +166,19 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
 
     /** Tells open diffs that the switches changed and shows the new values on every open SMART Diff page (settings/05 R2). */
     private fun settingsApplied() {
-        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        presetting = true
+        try {
+            ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+        } finally {
+            presetting = false
+        }
         SmartDiffSettingsPage.resetOpenPages()
+    }
+
+    override fun disposeUIResources() {
+        listening?.let(Disposer::dispose)
+        listening = null
+        super.disposeUIResources()
     }
 
     /** Shows the child page in the open Settings dialog; outside the dialog there is nothing to select. */
