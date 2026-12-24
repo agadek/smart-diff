@@ -1542,6 +1542,7 @@ class OutlineController internal constructor(
     private var crossFileChain: List<CrossFileLink> = emptyList()
     private var crossFileOwn = -1
     private var crossFileFor: ComparisonResult? = null
+    private var movesUnknown = false
     private var crossFileRequested: ComparisonResult? = null
     private var crossFileJob = 0L
 
@@ -1591,11 +1592,13 @@ class OutlineController internal constructor(
                 val shown = state as? OutlineState.Shown ?: return@invokeLater
                 if (shown.result !== result) return@invokeLater
                 val before = if (crossFileFor === result) crossFileLinks else emptyMap()
+                val noteBefore = singleFileNote()
                 crossFileLinks = links
+                movesUnknown = matched.movesUnknown
                 crossFileChain = matched.chain
                 crossFileOwn = matched.own
                 crossFileFor = result
-                if (notes(before) != notes(links)) rebuild()
+                if (notes(before) != notes(links) || noteBefore != singleFileNote()) rebuild()
             }, ModalityState.any())
         }
     }
@@ -1606,9 +1609,23 @@ class OutlineController internal constructor(
     private fun crossFileLinksOf(request: ComparisonRequest, result: ComparisonResult, formattingInline: Boolean): CrossFileMoveService.Matched {
         if (project.isDefault || disposed) return NO_CROSS_FILE
         val service = CrossFileMoveService.getInstance(project)
-        val set = service.changeSetOf(change, file?.path) ?: return NO_CROSS_FILE
+        val set = service.changeSetOf(change, file?.path)
+        // Two files compared by hand have no change, and no other files to look in.
+        if (set == null && change == null) return NO_CROSS_FILE
         val items = OutlineModel.build(result, request.oldText, request.newText, formattingInline)
-        return service.matchedOf(set, CrossFileMoves.candidates(items, request.oldText, request.newText), crossFileScope)
+        val own = CrossFileMoves.candidates(items, request.oldText, request.newText)
+        if (set == null) return CrossFileMoveService.Matched(emptyMap(), emptyList(), movesUnknown = CrossFileMoves.mayHaveMoved(own))
+        return service.matchedOf(set, own, crossFileScope)
+    }
+
+    /**
+     * What the header says when the shown diff has one file of a change without the others, so code moved to or from
+     * another file only reads as removed or added; null when moves are looked up or turned off (relationships/09 R26).
+     */
+    internal fun singleFileNote(): String? {
+        val shown = state as? OutlineState.Shown ?: return null
+        if (!movesUnknown || !SmartDiffSettings.getInstance().linkCrossFileMoves || crossFileFor !== shown.result) return null
+        return SINGLE_FILE_NOTE
     }
 
     /** The "Compare Moved Code" chain of the shown result, or nothing while the setting is off (relationships/12 R2, R16). */
@@ -1973,6 +1990,11 @@ class OutlineController internal constructor(
         /** The grey note while the reference pass runs, and after it could not run (relationships/04 R2, R17). */
         const val RESOLVING = "Resolving usages…"
         const val USAGES_NOT_GROUPED = "usages not grouped"
+
+        /** The header's note in a diff of one file without the rest of its change, and its tooltip (relationships/09 R26). */
+        const val SINGLE_FILE_NOTE = "One file: moves to other files not shown"
+        const val SINGLE_FILE_TOOLTIP = "This diff has one file of the change without the others, so code moved to or from another file " +
+            "only reads as removed or added. Open the file from its whole commit or change list to see such moves."
 
         /** The fallback whitespace policy before the pass reports the parsed dialect; Scala keeps its stricter policy. */
         internal fun whitespacePolicy(languageId: String): WhitespacePolicy = when (languageId) {

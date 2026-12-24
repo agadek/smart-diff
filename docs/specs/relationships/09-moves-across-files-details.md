@@ -57,6 +57,12 @@ Thresholds: 0.7 is the rename pairing floor of the declaration matcher (`RENAME_
 
 A file whose result is not analyzed or partly analyzed takes part only with the declarations it analyzed; a file with no summary yet takes no part until it has one. A failure while matching is logged as a warning and leaves the rows without notes. When the other file cannot be read, Compare with Original shows "Cannot read <file>" in a balloon; when its diff cannot be opened, "Cannot open <file>".
 
+### The note of a single-file diff (R26)
+
+`OutlineController.crossFileLinksOf` finds no change set for a diff whose request carries a change that no tree and no local change list holds. It then returns no links and sets `Matched.movesUnknown` when one of the file's removed or added candidates has `MIN_TOKENS` tokens, so the note only shows where a move could have been found. A request without a change, as in Compare Files, has no other files to look in and gets no note. The panel shows the note in the line under the summary that says `Resolving usages…`, and that text wins.
+
+The note has no "Open commit" link: the plugin knows the file's revision but not every host's way to open the commit, and the platform offers "Select in Git Log" in the file history itself.
+
 ## Tests
 
 | Requirement | Check |
@@ -65,6 +71,7 @@ A file whose result is not analyzed or partly analyzed takes part only with the 
 | R6, R7, R8, R9 | `CrossFileMovesTest`: a moved method is paired; a moved method with a small edit is paired and one with a different body is not; a subject removed twice is not paired; two candidates in one file are not paired; a short getter is not paired; a moved class pairs and its members do not pair on their own |
 | R10, R11, R12, R23 | `CrossFileMovesTest`: the notes on both ends, the labels kept, a path when two files share a name, rows without links unchanged |
 | R13 | `CrossFileMovesTest` over `FileSummary` candidates built from outline rows of two files |
+| R26 | `OutlineIntegrationTest`: a diff built from a change no tree holds shows the note and its tooltip, and loses them with the setting; a short added method and two files compared without a change show none |
 | R16 | `CrossFileMovesTest`: the line titles and the code cut from the start of its first line |
 | R20 | `CrossFileMovesTest`: the marker target of a linked row and its merge with an existing target |
 | R3 to R5 | `CrossFileMoveServiceTest`: the tree that holds the change itself; a history change of a locally changed file gets no change set; a local change no tree holds takes its local change list; a request without a change is matched by path |

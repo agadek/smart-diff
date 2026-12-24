@@ -1,6 +1,6 @@
 # Moves across files
 
-Status: implemented, 2026-12-04
+Status: implemented, 2026-12-04; R26 added 2026-12-24
 
 **Description:** Links a [declaration](../../GLOSSARY.md#declaration) removed from one file of a [change set](../../GLOSSARY.md#change-set) to the same declaration added in another file of it, as a [cross-file move](../../GLOSSARY.md#cross-file-move). Both rows say where the code went or came from, lead to the other file's diff, and offer "Compare with Original", a side-by-side preview of the old and the new code. A setting turns it off.
 
@@ -33,6 +33,7 @@ Status: implemented, 2026-12-04
 - **R23** A cross-file move never changes a file's comparison result, its relationships, its summary line or its [reviewed marks](../../GLOSSARY.md#reviewed-mark).
 - **R24** With the setting off, the outline, the editors and the trees are the same as before this feature.
 - **R25** Changing the setting updates open outlines without comparing their file again.
+- **R26** A diff of one file of a change that is in no change set (R5), such as one from a file's history, says `One file: moves to other files not shown` under the outline's summary while a removed or added declaration has at least 10 tokens and the setting is on, with a tooltip that says where such moves show.
 
 ## Out of scope
 

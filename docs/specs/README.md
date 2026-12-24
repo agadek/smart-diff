@@ -168,7 +168,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [08 Generated files](changes-tree/08-generated-files.md) | implemented, 2026-11-30; R13 amended and R21 to R24 added 2026-12-03 |
 | [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30; amended with the check mark, implemented 2026-12-22; amended with the progress ring, implemented 2026-12-24 |
 | [10 Copy the structural summary](changes-tree/10-copy-summary.md) | implemented, 2026-11-30 |
-| [11 Refactorings for commit messages](changes-tree/11-refactorings-for-commit-messages.md) | implemented, 2026-12-14 |
+| [11 Refactorings for commit messages](changes-tree/11-refactorings-for-commit-messages.md) | implemented, 2026-12-14; R27 amended, R28 and R29 added 2026-12-24 |
 | [12 Refactoring-only commits](changes-tree/12-refactoring-only-commits.md) | implemented, 2026-12-15; R1, R3 and R6 amended, R20 and R21 added 2026-12-24 |
 | [13 A SMART Diff submenu in the trees' context menus](changes-tree/13-smart-diff-submenu.md) | implemented, 2026-12-22 |
 
@@ -211,7 +211,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [06 Refactorings view](relationships/06-refactorings-view.md) | implemented, 2026-11-09; R21 implemented 2026-12-22 |
 | [07 Relationship validation](relationships/07-relationship-validation.md) | implemented, 2026-11-19 |
 | [08 Moves inside declarations](relationships/08-moves-inside-declarations.md) | implemented, 2026-11-23; R22 and R23 amended and R29 and R30 added 2026-11-30 |
-| [09 Moves across files](relationships/09-moves-across-files.md) | implemented, 2026-12-04 |
+| [09 Moves across files](relationships/09-moves-across-files.md) | implemented, 2026-12-04; R26 added 2026-12-24 |
 | [10 Extractions across files](relationships/10-extractions-across-files.md) | implemented, 2026-12-08 |
 | [11 Edits in moved code](relationships/11-edits-in-moved-code.md) | implemented, 2026-12-14 |
 | [12 Step through moved code](relationships/12-step-through-moved-code.md) | implemented, 2026-12-21 |

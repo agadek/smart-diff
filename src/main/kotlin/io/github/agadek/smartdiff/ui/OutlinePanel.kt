@@ -1067,8 +1067,11 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                 Status.FAILED -> showFallback("Analysis failed", state)
                 Status.ANALYZED, Status.PARTIAL -> {
                     showSummary(state.summaryParts)
-                    usageNote.text = state.usageNote.orEmpty()
-                    usageNote.isVisible = state.usageNote != null
+                    // relationships/09 R26: the note on moves gives way to one on usages.
+                    val singleFile = if (state.usageNote == null) controller.singleFileNote() else null
+                    usageNote.text = state.usageNote ?: singleFile.orEmpty()
+                    usageNote.toolTipText = singleFile?.let { OutlineController.SINGLE_FILE_TOOLTIP }
+                    usageNote.isVisible = usageNote.text.isNotEmpty()
                     setTree(state.items)
                     // outline/29 R18, R25: "No unresolved comments" wins while that filter hides something.
                     emptyText = if (controller.hidesWithoutUnresolved) NO_UNRESOLVED_COMMENTS else structureViewEmptyText(state.result, state.hiddenCount)

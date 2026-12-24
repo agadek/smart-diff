@@ -1,6 +1,6 @@
 # Refactorings for commit messages: details
 
-Status: implemented, 2026-12-14
+Status: implemented, 2026-12-14; R28 and R29 added 2026-12-24
 
 Feature: [Refactorings for commit messages](11-refactorings-for-commit-messages.md)
 
@@ -81,6 +81,10 @@ When the document changed between starting and finishing, the list is still appe
 
 The status line is `Refactorings inserted (N)`, with the same `No refactorings found` and `, N files not analyzed` forms (R25, R26).
 
+### The balloon (R28, R29)
+
+`InsertRefactoringsBalloon` shows a `JBPopupFactory` balloon above the commit message's editor, or above the clicked toolbar when no editor of the document shows, and shows none when neither does. "Undo" does not go through `UndoManager`, which needs a file editor that the commit message does not have. The action keeps the message from before and after the insertion, and `RefactoringsCopy.undoInsert` puts the earlier text back in one command, only while the message is still the later one, so typing is never lost. A document listener hides the balloon at the first change. The IDE's own Undo works as before (R23).
+
 ### Platform APIs
 
 `Vcs.MessageActionGroup` is in the platform from 2025.1 onwards. In 2026.3, `VcsDataKeys` and `CommitWorkflowUi` live in the `intellij.platform.vcs` content module, which the plugin's `com.intellij.modules.vcs` dependency does not resolve for Plugin Verifier. So `CommitMessageData` reads both data keys by their names (`"Vcs.CommitWorkflowUI"`, `"COMMIT_MESSAGE_DOCUMENT"`) and calls the public `getIncludedChanges` by reflection, as the [moves-across-files details](../relationships/09-moves-across-files-details.md) do for `ChangeListManager`. When either is missing at run time, the action stays hidden.
@@ -99,6 +103,7 @@ Both actions use only the clipboard, the commit message document and the status 
 | R18, R26 | `RefactoringsMarkdownTest`: generated and not-analyzed files add no bullet and are counted in the status line; a file without a summary is not counted |
 | R1, R3, R4 | `RefactoringsActionsTest`: "Copy Refactorings" right after "Copy Structural Summary" in the shared menu group; "Insert Refactorings" in `Vcs.MessageActionGroup` and hidden without a commit workflow; `CommitMessageData` keeps the platform's key names and reads `getIncludedChanges()`, null when the method is missing |
 | R23, R24 | `RefactoringsActionsTest`: the list appended in one command, and an empty message getting the list alone; `RefactoringsMarkdownTest`: appending to an empty message, to one with no final line break, one line break, a blank line and a line of spaces |
+| R25, R28, R29 | `RefactoringsActionsTest`: Undo gives the message back and hides the balloon; an edit hides it, and Undo then changes nothing; no refactorings are said without a link |
 | R2, R5, R21, R22, R25 | Shared with "Copy Structural Summary": the same enabled check, file selection, 500-file cut and background awaiting, which `CopyStructuralSummaryActionTest` covers; the clipboard and the status line through the same writers |
 | R27 | `CopyStructuralSummaryArchitectureTest` extended to the new classes: no network, process, notification or file-writing API; formatter output has no heading, footer or plugin name |
 | R3, R15, R22 to R25 | Manual check: in a project with the example's commit, click "Insert Refactorings" in the Commit tool window and in the commit dialog, check the text, its path order and that one Undo removes it; then "Copy Refactorings" on the same files in Local Changes and in the Git log, and on a file with no refactoring |

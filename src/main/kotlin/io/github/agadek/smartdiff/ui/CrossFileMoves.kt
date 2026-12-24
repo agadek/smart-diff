@@ -185,6 +185,9 @@ object CrossFileMoves {
         )
     }
 
+    /** Whether [candidates] hold a removed or added declaration long enough to be part of a move (relationships/09 R8, R26). */
+    fun mayHaveMoved(candidates: List<MoveCandidate>): Boolean = candidates.any { !it.changed && it.tokens.size >= MIN_TOKENS }
+
     /**
      * A changed declaration as an extraction source (relationships/10 R4): its old tokens in order, and which of them
      * its changed runs removed; null when it is of another kind or was not compared by tokens.

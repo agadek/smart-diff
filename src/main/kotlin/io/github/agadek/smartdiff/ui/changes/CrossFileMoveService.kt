@@ -77,6 +77,8 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         val chain: List<CrossFileLink>,
         /** The index of the diff's own file in the change set, or -1. */
         val own: Int = -1,
+        /** Whether this file has code that may have moved, but its diff is in no change set to look it up in (relationships/09 R26). */
+        val movesUnknown: Boolean = false,
     )
 
     /** [linksOf], and the chain of every move and extraction of [set] (relationships/12 R1, R9, R10). */
