@@ -4120,6 +4120,11 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         awaitResult(outline) { it.summary == "2 changed · 1/2 reviewed · 1 changed since review" }
         assertTrue("R3: ${rows(outline)}", rows(outline).contains("  method a()  changed, changed since review"))
+        // outline/51 R7: the marker is drawn, and not read out.
+        fitPanel(outline, 1000)
+        val (_, drawn) = render(outline) { it.title.startsWith("method a()") }
+        assertEquals("method a()  changed, ▲ changed since review", drawn.getCharSequence(false).toString())
+        assertEquals("method a()  changed, changed since review", drawn.accessibleContext.accessibleName)
         assertTrue("R4: ${outline.panel.statusLine.text}", outline.panel.statusLine.text.startsWith("<html>1/2 reviewed · 1 changed since review · "))
         assertEquals(listOf(ReviewedMark.CHANGED, ReviewedMark.REVIEWED), ReviewedMarks.getInstance(project).marksFor(key).map { it.state }.sorted())
 

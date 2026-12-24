@@ -77,25 +77,30 @@ internal object MarkerColors {
  */
 internal object LabelColors {
 
-    /**
-     * The contrast ratio of a label with the tree's background. Above the 4.5 that text needs, so a label is still
-     * readable on the background of a selected row.
-     */
+    /** The contrast ratio of a label with the tree's background, above [READABLE], so a hovered row's label is readable too. */
     const val CONTRAST = 6.0
+
+    /** The least contrast ratio of text with its background, a selected row's included (outline/51 R2). */
+    const val READABLE = 4.5
 
     fun kind(kind: ChangeKind): Color = onTree(KindColors.fill(kind))
 
     /** `extracted from …`, `inlined into …` and their counts. */
     fun related(): Color = onTree(MarkerColors.related())
 
-    fun changedSinceReview(): Color = onTree(
+    /** The key's own color where it can be read, since it is a text color already. */
+    fun changedSinceReview(): Color =
         EditorColorsManager.getInstance().globalScheme.getAttributes(MarkerColors.CHANGED_SINCE_REVIEW)?.foregroundColor
-            ?: KindColors.fill(ChangeKind.CHANGED),
-    )
+            ?.let { readable(it, UIUtil.getTreeBackground()) }
+            ?: kind(ChangeKind.CHANGED)
 
     /** Everything beside the labels: confidence, other notes, hidden counts and separators. */
     fun secondary(): Color = onTree(UIUtil.getContextHelpForeground())
 
     /** [color]'s hue, readable on the tree's background. */
     fun onTree(color: Color): Color = ReadableColor.of(color, UIUtil.getTreeBackground(), CONTRAST)
+
+    /** [color], or the nearest color of its hue that can be read on [background] when it can't. */
+    fun readable(color: Color, background: Color): Color =
+        if (ReadableColor.contrast(color, background) >= READABLE) color else ReadableColor.of(color, background, READABLE)
 }

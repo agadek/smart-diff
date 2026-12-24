@@ -30,6 +30,7 @@ import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.Tag
 import io.github.agadek.smartdiff.ui.changeKind
 import io.github.agadek.smartdiff.ui.outlineMinimumWidth
+import io.github.agadek.smartdiff.ui.readableOn
 import io.github.agadek.smartdiff.ui.secondaryAttributes
 import io.github.agadek.smartdiff.ui.tagAttributes
 import java.awt.BorderLayout
@@ -329,7 +330,7 @@ internal fun appendMergeItem(component: SimpleColoredComponent, item: MergeOutli
     val grey = item.conflict?.resolved == true
     val titleAttributes = when {
         item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
-        grey -> SimpleTextAttributes.GRAYED_ATTRIBUTES
+        grey -> readableOn(component, SimpleTextAttributes.GRAYED_ATTRIBUTES)
         else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
     }
     component.append(item.title, titleAttributes)
@@ -340,13 +341,13 @@ internal fun appendMergeItem(component: SimpleColoredComponent, item: MergeOutli
         } else {
             SimpleTextAttributes(SimpleTextAttributes.STYLE_BOLD, conflictColor())
         }
-        component.append(mark.text, attributes)
+        component.append(mark.text, readableOn(component, attributes))
     }
     item.left?.let { appendSide(component, it, grey) }
     item.right?.let { appendSide(component, it, grey) }
     item.note?.let {
         component.append("  ")
-        component.append(it, secondaryAttributes())
+        component.append(it, readableOn(component, secondaryAttributes()))
     }
 }
 
@@ -355,8 +356,8 @@ private fun conflictColor(): Color = LabelColors.onTree(TextDiffType.CONFLICT.ge
 
 private fun appendSide(component: SimpleColoredComponent, label: MergeSideLabel, grey: Boolean) {
     component.append("  ")
-    component.append("${label.name}: ", if (grey) SimpleTextAttributes.GRAYED_ATTRIBUTES else secondaryAttributes())
-    component.append(label.value, if (grey) SimpleTextAttributes.GRAYED_ATTRIBUTES else attributes(label.tags))
+    component.append("${label.name}: ", readableOn(component, if (grey) SimpleTextAttributes.GRAYED_ATTRIBUTES else secondaryAttributes()))
+    component.append(label.value, readableOn(component, if (grey) SimpleTextAttributes.GRAYED_ATTRIBUTES else attributes(label.tags)))
 }
 
 private fun attributes(tags: List<Tag>): SimpleTextAttributes = when {

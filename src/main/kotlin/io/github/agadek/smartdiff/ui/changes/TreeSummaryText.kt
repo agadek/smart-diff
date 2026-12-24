@@ -5,12 +5,13 @@ import com.intellij.ui.SimpleTextAttributes
 import io.github.agadek.smartdiff.ui.SummaryPart
 import io.github.agadek.smartdiff.ui.SummaryRole
 import io.github.agadek.smartdiff.ui.Tag
+import io.github.agadek.smartdiff.ui.readableOn
 import io.github.agadek.smartdiff.ui.secondaryAttributes
 import io.github.agadek.smartdiff.ui.summaryColor
 
 /**
  * How a file row of the Changes tree and the review trees draws its summary (changes-tree/01 R15 to R18): the counts of
- * behaviour changes first, in their labels' colours, then the quieter counts in grey, folded into one `+N quiet` count
+ * behaviour changes first, in their labels' colours, then the quieter counts in theirs (outline/51 R1, R3), folded into one grey `+N quiet` count
  * when the summary has more than [FOLD_AFTER] counts, then the rest, such as `2 hidden` or `1/2 reviewed`, as they were.
  * The summary text itself, which Copy Structural Summary and the tests read, stays as it is.
  */
@@ -48,7 +49,7 @@ internal object TreeSummaryText {
             if (behaviour.size + quiet.size > FOLD_AFTER && quiet.isNotEmpty()) {
                 listOf(SummaryPart("+${quiet.sumOf { it.third }} quiet"))
             } else {
-                quiet.map { SummaryPart(it.first) }
+                quiet.map { (text, label, _) -> SummaryPart(text, Tag.entries.firstOrNull { it.text == label }, SummaryRole.of(text)) }
             }
         val labelled = (behaviour + quiet).mapTo(HashSet()) { it.first }
         return ordered + all.filter { it !in labelled }.map { SummaryPart(it, role = SummaryRole.of(it)) }
@@ -70,10 +71,11 @@ internal object TreeSummaryText {
     /** Draws [summary] after a file row's name, and sets the row's tooltip from [tooltip] and the full summary (R15 to R17). */
     fun render(renderer: ChangesBrowserNodeRenderer, prefix: String, summary: String, tooltip: String?) {
         val parts = parts(summary)
-        renderer.append(prefix, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+        val secondary = readableOn(renderer, secondaryAttributes())
+        renderer.append(prefix, secondary)
         parts.forEachIndexed { i, part ->
-            if (i > 0) renderer.append(SEPARATOR, SimpleTextAttributes.GRAYED_ATTRIBUTES)
-            renderer.append(part.text, summaryColor(part)?.let { SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, it) } ?: secondaryAttributes())
+            if (i > 0) renderer.append(SEPARATOR, secondary)
+            renderer.append(part.text, summaryColor(part)?.let { readableOn(renderer, SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, it)) } ?: secondary)
         }
         tooltip(summary, tooltip)?.let { renderer.toolTipText = it }
     }

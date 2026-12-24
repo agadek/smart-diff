@@ -59,6 +59,7 @@ import io.github.agadek.smartdiff.ui.review.ReviewThreadPreview
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Color
+import java.awt.Component
 import java.awt.Dimension
 import java.awt.FlowLayout
 import java.awt.Graphics
@@ -1661,8 +1662,11 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         private var drawnReviewed = false
 
         /** [drawn] as a screen reader reads it: a reviewed row says `reviewed` in words, not with its check mark (outline/12 R4). */
-        private fun reviewedName(drawn: String): String =
-            if (drawnReviewed) drawn.removePrefix("$REVIEWED_MARK ").let { if (it.contains("  ")) "$it, $REVIEWED_LABEL" else "$it  $REVIEWED_LABEL" } else drawn
+        private fun reviewedName(row: String): String {
+            // outline/51 R7: the marker of `changed since review` is only for the eye.
+            val drawn = row.replace("$CHANGED_SINCE_REVIEW_MARK $CHANGED_SINCE_REVIEW_LABEL", CHANGED_SINCE_REVIEW_LABEL)
+            return if (drawnReviewed) drawn.removePrefix("$REVIEWED_MARK ").let { if (it.contains("  ")) "$it, $REVIEWED_LABEL" else "$it  $REVIEWED_LABEL" } else drawn
+        }
 
         private fun customizeRow(node: DefaultMutableTreeNode?, item: OutlineItem?) {
             drawnReviewed = item?.reviewed == true
@@ -1702,10 +1706,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             append("  ")
             // outline/29 R6, R7: the unresolved threads in the accent colour, then `/N` in grey while some are resolved.
             if (markUnresolved > 0) {
-                append(markUnresolved.toString(), SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, JBUI.CurrentTheme.Link.Foreground.ENABLED), COMMENT_MARK_TAG)
-                if (markUnresolved < markCount) append("/$markCount", SimpleTextAttributes.GRAYED_ATTRIBUTES, COMMENT_MARK_TAG)
+                append(markUnresolved.toString(), readableOn(this, colored(JBUI.CurrentTheme.Link.Foreground.ENABLED)), COMMENT_MARK_TAG)
+                if (markUnresolved < markCount) append("/$markCount", readableOn(this, secondaryAttributes()), COMMENT_MARK_TAG)
             } else {
-                append(markCount.toString(), SimpleTextAttributes.GRAYED_ATTRIBUTES, COMMENT_MARK_TAG)
+                append(markCount.toString(), readableOn(this, secondaryAttributes()), COMMENT_MARK_TAG)
             }
             ReviewCommentsAdapter.commentIcon()?.let {
                 icon = it
@@ -1920,6 +1924,9 @@ internal const val REVIEW_LATER_LABEL = "review later"
 /** The label of a reviewed change whose text has changed since (outline/39 R3). */
 internal const val CHANGED_SINCE_REVIEW_LABEL = "changed since review"
 
+/** What [CHANGED_SINCE_REVIEW_LABEL] starts with in a row (outline/51 R7). */
+internal const val CHANGED_SINCE_REVIEW_MARK = "▲"
+
 /**
  * One label after a row's title. A [separate] label is drawn after a grey comma, as the change labels are; any other
  * label carries its comma in its own attributes.
@@ -1984,7 +1991,8 @@ private fun appendRow(
     labels: List<RowLabel>,
     query: OutlineFind.Query?,
 ) {
-    fun append(full: String, drawn: String, attributes: SimpleTextAttributes, prefix: String = "") {
+    fun append(full: String, drawn: String, wanted: SimpleTextAttributes, prefix: String = "") {
+        val attributes = readableOn(component, wanted)
         val ranges = query?.let { OutlineFind.drawnRanges(it, full, drawn) }.orEmpty()
         if (ranges.isEmpty()) return component.append(prefix + drawn, attributes)
         if (prefix.isNotEmpty()) component.append(prefix, attributes)
@@ -2003,7 +2011,7 @@ private fun appendRow(
         else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
     }
     // outline/12 R4: a reviewed row starts with a check mark instead of ending with a `reviewed` label.
-    if (item.reviewed) component.append("$REVIEWED_MARK ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+    if (item.reviewed) component.append("$REVIEWED_MARK ", readableOn(component, SimpleTextAttributes.GRAYED_ATTRIBUTES))
     append(SignatureTitles.shown(item), row.title, titleAttributes)
     if (row.labels.isEmpty()) return
     component.append("  ")
@@ -2014,7 +2022,7 @@ private fun appendRow(
             // A grey label after the tags is one fragment with its separator.
             !labels[i].separate -> append(labels[i].text, text, attributes, prefix = ", ")
             else -> {
-                component.append(", ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                component.append(", ", readableOn(component, secondaryAttributes()))
                 append(labels[i].text, text, attributes)
             }
         }
@@ -2029,7 +2037,17 @@ internal fun secondaryAttributes(): SimpleTextAttributes = colored(LabelColors.s
 
 /** The label of a change whose text changed after its review: a marker and a warning color of its own (outline/51 R7). */
 internal fun changedSinceReviewLabel(): RowLabel =
-    RowLabel("▲ $CHANGED_SINCE_REVIEW_LABEL", colored(LabelColors.changedSinceReview()), separate = true, spoken = CHANGED_SINCE_REVIEW_LABEL)
+    RowLabel("$CHANGED_SINCE_REVIEW_MARK $CHANGED_SINCE_REVIEW_LABEL", colored(LabelColors.changedSinceReview()), separate = true, spoken = CHANGED_SINCE_REVIEW_LABEL)
+
+/**
+ * [attributes] with a text color that can be read on the background [component] has now: a tree's renderer has the
+ * selection's background while it draws a selected row, and otherwise the tree's (outline/51 R2).
+ */
+internal fun readableOn(component: Component, attributes: SimpleTextAttributes): SimpleTextAttributes {
+    val color = attributes.fgColor ?: return attributes
+    val readable = LabelColors.readable(color, component.background ?: UIUtil.getTreeBackground())
+    return if (readable == color) attributes else SimpleTextAttributes(attributes.bgColor, readable, attributes.waveColor, attributes.style)
+}
 
 private fun colored(color: Color) = SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, color)
 
