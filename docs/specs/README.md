@@ -139,6 +139,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [36 Quiet changes in the code](outline/36-quiet-changes-in-code.md) | implemented, 2026-12-23; to be replaced by 41 |
 | [37 Reviewed code fades in the editors](outline/37-reviewed-code-fades.md) | implemented, 2026-12-23 |
 | [41 Colors by kind of change](outline/41-colors-by-kind-of-change.md) | proposed, 2026-12-23 |
+| [42 Follow moved code](outline/42-follow-moved-code.md) | implemented, 2026-12-23 |
 
 ## Changes tree
 
