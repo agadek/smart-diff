@@ -41,6 +41,11 @@ internal class OutlineStrip(private val restore: () -> Unit) : JPanel(BorderLayo
             isFocusPainted = false
             border = idleBorder
             verticalAlignment = SwingConstants.TOP
+            // outline/38 R6: the count sits under the icon, in the small font, so it fits the strip's width.
+            verticalTextPosition = SwingConstants.BOTTOM
+            horizontalTextPosition = SwingConstants.CENTER
+            font = JBUI.Fonts.smallFont()
+            iconTextGap = JBUI.scale(2)
             cursor = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
             margin = JBUI.insets(2)
             addActionListener { restore() }
@@ -64,8 +69,14 @@ internal class OutlineStrip(private val restore: () -> Unit) : JPanel(BorderLayo
         show(null)
     }
 
-    /** Shows [detail] in the tooltip and accessible name; null before any result or fallback message. */
-    internal fun show(detail: String?) {
+    /** The number under the icon: the changes left to review, or null for none (outline/38 R6). */
+    internal var count: Int? = null
+        private set
+
+    /** Shows [detail] in the tooltip and accessible name, null before any result or fallback message, and [count] under the icon. */
+    internal fun show(detail: String?, count: Int? = null) {
+        this.count = count
+        restoreButton.text = count?.let { if (it > MAX_COUNT) "$MAX_COUNT+" else "$it" }
         val text = if (detail.isNullOrBlank()) "Structural outline, minimized" else "Structural outline, minimized: $detail"
         toolTipText = text
         accessibleContext?.accessibleName = text
@@ -78,5 +89,8 @@ internal class OutlineStrip(private val restore: () -> Unit) : JPanel(BorderLayo
         const val WIDTH = 24
 
         const val RESTORE = "smartdiff.outline.restore"
+
+        /** Larger counts show as `99+`, which still fits the strip (outline/38 R6). */
+        const val MAX_COUNT = 99
     }
 }
