@@ -3,6 +3,7 @@ package io.github.agadek.smartdiff.ui.changes
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.FilePath
 import com.intellij.openapi.vcs.changes.Change
+import com.intellij.openapi.vfs.VirtualFile
 
 /** The project's local changes, asked through reflection and the loaders [ChangesDiff] uses. */
 internal object LocalChanges {
@@ -12,6 +13,11 @@ internal object LocalChanges {
     /** The change of [file] in Local Changes, or null when it has none or the manager cannot be reached. */
     fun changeOf(project: Project, file: FilePath): Change? = ask(project) { managerClass, manager ->
         managerClass.getMethod("getChange", FilePath::class.java).invoke(manager, file) as? Change
+    }
+
+    /** The change of the file on disk [file], or null as above. */
+    fun changeOf(project: Project, file: VirtualFile): Change? = ask(project) { managerClass, manager ->
+        managerClass.getMethod("getChange", VirtualFile::class.java).invoke(manager, file) as? Change
     }
 
     /** The changes of the local change list that holds [change], or null when none does. */

@@ -9,7 +9,7 @@ import com.intellij.openapi.vcs.FilePath
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ContentRevision
 import com.intellij.openapi.vcs.VcsException
-import com.intellij.vcsUtil.VcsUtil
+import com.intellij.openapi.vfs.LocalFileSystem
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import com.intellij.openapi.vcs.history.VcsRevisionNumber
 import io.github.agadek.smartdiff.ui.CrossFileFile
@@ -100,7 +100,9 @@ class CrossFileMoveService(private val project: Project) : Disposable {
      * reflection in [LocalChanges]; null when it cannot be reached or holds no such change.
      */
     private fun localChangeList(change: Change?, filePath: String?): List<Change>? {
-        val own = change ?: filePath?.let { LocalChanges.changeOf(project, VcsUtil.getFilePath(it, false)) } ?: return null
+        val own = change
+            ?: filePath?.let { LocalFileSystem.getInstance().findFileByPath(it) }?.let { LocalChanges.changeOf(project, it) }
+            ?: return null
         return LocalChanges.listOf(project, own)
     }
 
