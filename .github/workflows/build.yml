@@ -55,6 +55,9 @@ jobs:
           chmod +x */smartdiff-treesitter || true
           ls -R
 
+      - name: Test the Gradle retry script
+        run: .github/scripts/gradlew-retry-test.sh
+
       # Known infrastructure failures (a rate-limited download, the IntelliJ Platform Gradle plugin's
       # ClosedFileSystemException) are retried once inside the step; see .github/scripts/gradlew-retry.sh.
       - name: Build and test
