@@ -119,6 +119,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Mark moved declarations in both editors while the outline shows a result (outline/13 R1). */
         var markMovedCode: Boolean = true
 
+        /** Scroll the other editor to a moved declaration's other end when the caret enters it (outline/42 R1, settings/01 R57). */
+        var followMovedCode: Boolean = true
+
         /** Show one gutter marker for all relationships of a declaration (outline/19 R1, settings/01 R33). */
         var groupRelationshipMarkers: Boolean = true
 
@@ -345,6 +348,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.markMovedCode
         set(value) = update { markMovedCode = value }
 
+    /** Whether the caret entering moved code scrolls the other editor to its other end (outline/42 R1). Display-only. */
+    var followMovedCode: Boolean
+        get() = current.followMovedCode
+        set(value) = update { followMovedCode = value }
+
     /** Whether a declaration's relationships share one gutter marker (outline/19 R1). Display-only: no new comparison (R14). */
     var groupRelationshipMarkers: Boolean
         get() = current.groupRelationshipMarkers
@@ -562,6 +570,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.singleKeyReview = old.singleKeyReview
             it.showKeyHints = old.showKeyHints
             it.markMovedCode = old.markMovedCode
+            it.followMovedCode = old.followMovedCode
             it.groupRelationshipMarkers = old.groupRelationshipMarkers
             it.linkCrossFileMoves = old.linkCrossFileMoves
             it.showOldSignature = old.showOldSignature

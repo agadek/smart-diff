@@ -21,6 +21,7 @@ import java.awt.Color
 import java.awt.Graphics
 import java.awt.Graphics2D
 import java.awt.RenderingHints
+import kotlin.math.roundToInt
 
 /**
  * Shows a selected outline item in the diff editors (technical specification §10): each side's editor scrolls to the
@@ -72,6 +73,40 @@ internal class OutlineNavigator(
         }
     }
 
+    /**
+     * Scrolls the other editor so the other end of the moved [item] sits where the caret's end sits in its editor, and
+     * keeps the pair aligned as a selected row does while Synchronize scrolling is on (outline/42 R2, R3). [item] must be
+     * the selected row, framed on both sides; the caret's editor does not scroll.
+     */
+    fun follow(item: OutlineItem, fromOld: Boolean) {
+        val oldRange = item.oldRange ?: return
+        val newRange = item.newRange ?: return
+        if (oldEditor == null || newEditor == null || frames.size != 2) return
+        val (master, slave) = if (fromOld) oldEditor to newEditor else newEditor to oldEditor
+        val (masterRange, slaveRange) = if (fromOld) oldRange to newRange else newRange to oldRange
+        val top = FrameScrollMapping(scrollFrame(master, masterRange), scrollFrame(slave, slaveRange))
+            .map(master.scrollingModel.visibleArea.y.toDouble())
+            .roundToInt()
+            .coerceAtLeast(0)
+        withSyncDisabled {
+            slave.scrollingModel.disableAnimation()
+            try {
+                slave.scrollingModel.scrollVertically(top)
+            } finally {
+                slave.scrollingModel.enableAnimation()
+            }
+        }
+        followedTop = top
+        if (followsSynchronizedScrolling()) {
+            frameSync = FrameScrollSync(listOf(oldEditor, newEditor), frames.toList(), scrollSupport()?.asScrollPause())
+                .also { it.start() }
+        }
+    }
+
+    /** The top the last [follow] scrolled the other editor to, for tests; cleared with the selection. */
+    internal var followedTop: Int? = null
+        private set
+
     /** Stops keeping the pair aligned, for a document change; the highlighters stay until the next result. */
     fun releaseScrollSync() {
         frameSync?.stop()
@@ -98,6 +133,7 @@ internal class OutlineNavigator(
 
     fun clear() {
         releaseScrollSync()
+        followedTop = null
         highlighters.forEach { it.dispose() }
         highlighters.clear()
         frames.clear()
