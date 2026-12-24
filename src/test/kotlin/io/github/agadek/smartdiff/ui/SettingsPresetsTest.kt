@@ -8,6 +8,7 @@ import com.intellij.util.ui.UIUtil
 import java.awt.Component
 import javax.swing.JButton
 import javax.swing.JComponent
+import javax.swing.JEditorPane
 import javax.swing.JLabel
 
 /** Presets, the short parent page and the collapsed Advanced groups (settings/05-calmer-settings). */
@@ -112,7 +113,8 @@ class SettingsPresetsTest : BasePlatformTestCase() {
         val page = SmartDiffConfigurable()
         try {
             val panel = page.createComponent()!!
-            val texts = UIUtil.findComponentsOfType(panel, JLabel::class.java).mapNotNull { it.text }
+            // A comment row is an editor pane, so read its plain text rather than a label's.
+            val texts = UIUtil.findComponentsOfType(panel, JEditorPane::class.java).map { it.document.getText(0, it.document.length) }
             assertTrue(texts.toString(), texts.any { it.contains(FilteringDiffTool.NAME) && it.contains("viewer menu") })
         } finally {
             page.disposeUIResources()
