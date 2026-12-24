@@ -27,7 +27,7 @@ enum class ChangeKind(val label: String, val quiet: Boolean, val rank: Int) {
 
 /**
  * The line kind of every line of each side, from the container tree without the filter, for the SMART Diff viewer to
- * color each change by its kind (outline/41 R4 to R8). A line's byte is [MUST_READ], [UNKNOWN] or the [ChangeKind.rank]
+ * color each change by its kind (outline/41 R4 to R8). A line's byte is [MUST_READ], [UNKNOWN], [EDITED] or the [ChangeKind.rank]
  * of a quiet kind; blank lines are kept apart, because a change is judged by its other lines when it has any (R5).
  */
 class KindLines private constructor(
@@ -42,13 +42,15 @@ class KindLines private constructor(
 
     /**
      * The kind of a change spanning lines `[oldStart, oldEnd)` and `[newStart, newEnd)`, or null for the diff's own
-     * colors: with [NONE], or when a judged line is unknown and none is must-read (R5 to R7).
+     * colors: with [NONE], when a judged line was edited since the last result (R24), or when a judged line is unknown
+     * and none is must-read (R5 to R7).
      */
     fun kindOf(oldStart: Int, oldEnd: Int, newStart: Int, newEnd: Int): ChangeKind? {
         if (!enabled) return null
         val judgeBlank = !hasOther(oldBlank, oldStart, oldEnd) && !hasOther(newBlank, newStart, newEnd)
         var mustRead = false
         var unknown = false
+        var edited = false
         var best = 0
         fun judge(lines: ByteArray, blank: BitSet, start: Int, end: Int) {
             for (line in start until end) {
@@ -56,6 +58,7 @@ class KindLines private constructor(
                 when (val kind = lines.getOrElse(line) { MUST_READ }) {
                     MUST_READ -> mustRead = true
                     UNKNOWN -> unknown = true
+                    EDITED -> edited = true
                     else -> if (kind > best) best = kind.toInt()
                 }
             }
@@ -63,6 +66,7 @@ class KindLines private constructor(
         judge(old, oldBlank, oldStart, oldEnd)
         judge(new, newBlank, newStart, newEnd)
         return when {
+            edited -> null
             mustRead -> when {
                 newEnd <= newStart -> ChangeKind.REMOVED
                 oldEnd <= oldStart -> ChangeKind.ADDED
@@ -75,7 +79,7 @@ class KindLines private constructor(
 
     /**
      * These kinds after an edit of one side that replaced lines `[startLine, oldEndLine)` with `[startLine, newEndLine)`:
-     * the edited lines are unknown, so the changes on them show the diff's own colors until the next result, and the
+     * the edited lines are [EDITED], so the changes on them show the diff's own colors until the next result, and the
      * lines after them move with the edit, keeping their kinds (R24).
      */
     fun edited(newSide: Boolean, startLine: Int, oldEndLine: Int, newEndLine: Int): KindLines {
@@ -96,7 +100,7 @@ class KindLines private constructor(
                 else -> line - shift
             }
             if (from < 0) {
-                moved[line] = UNKNOWN
+                moved[line] = EDITED
             } else {
                 moved[line] = lines.getOrElse(from) { MUST_READ }
                 if (blank[from]) movedBlank.set(line)
@@ -116,6 +120,9 @@ class KindLines private constructor(
     companion object {
         const val MUST_READ: Byte = 0
         const val UNKNOWN: Byte = -1
+
+        /** A line edited since the last result: a change that holds one shows the diff's own colors, must-read or not (R24). */
+        const val EDITED: Byte = -2
 
         /** No kinds: every change keeps the diff's own colors (R24, R25). */
         val NONE = KindLines(ByteArray(0), ByteArray(0), BitSet(), BitSet(), false)

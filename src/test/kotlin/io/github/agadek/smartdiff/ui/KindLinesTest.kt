@@ -116,6 +116,20 @@ class KindLinesTest {
     }
 
     @Test
+    fun `a change that holds an edited line shows the diff's colors even with must-read lines`() {
+        // R24: typing inside a changed method gives its change the diff's own colors until the next result.
+        val lines = kinds(row("int a()", "1; }", Tag.CHANGED), row("int c()", "3; }", Tag.FORMATTING_ONLY))
+        assertEquals(ChangeKind.CHANGED, lines.kindOf(0, 2, 0, 2))
+        val edited = lines.edited(newSide = true, startLine = 1, oldEndLine = 2, newEndLine = 2)
+        assertNull("the edited line of a() wins over its must-read lines", edited.kindOf(0, 2, 0, 2))
+        assertNull("an edited line inside an added change", edited.kindOf(0, 0, 1, 2))
+        assertEquals("c() keeps its kind", ChangeKind.FORMATTING_ONLY, edited.both(5..5))
+        // R7 still holds for unanalyzed lines: must-read wins over unknown.
+        val unanalyzed = kinds(row("int a()", "1; }", Tag.CHANGED), row("int b()", "2; }", Tag.UNANALYZED))
+        assertEquals(ChangeKind.CHANGED, unanalyzed.kindOf(1, 4, 1, 4))
+    }
+
+    @Test
     fun `none colors nothing`() {
         // R24, R25
         assertTrue(KindLines.NONE.isEmpty)
