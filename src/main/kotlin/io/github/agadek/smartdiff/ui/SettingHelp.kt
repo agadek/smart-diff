@@ -73,6 +73,10 @@ object SettingHelp {
             on = "Moved declarations are marked in the gutter and on the scrollbar of both editors while the outline shows the result.",
             off = "The editors show no moved-code or relationship markers in the gutter or on the scrollbar, as without this feature.",
         ),
+        "Follow moved code in the editors" to ToggleHelp(
+            on = "When the caret enters moved code, the other editor scrolls to its other end and both ends are framed, while the outline is open.",
+            off = "The caret entering moved code selects its outline row and frames both ends, and the other editor stays where it is.",
+        ),
         "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
             on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",

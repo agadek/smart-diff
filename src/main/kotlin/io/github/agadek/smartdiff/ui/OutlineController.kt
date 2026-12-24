@@ -1495,6 +1495,10 @@ class OutlineController internal constructor(
         // A row the find field hides is not selected, and neither is one above it.
         if (match != null && match !== panel.selectedItem() && panel.isShown(match)) {
             panel.reveal(OutlinePath.of(pathTo(shown.items, match)), scrollEditors = false)
+            // outline/42: moved code brings its other end into view in the other editor.
+            if (SmartDiffSettings.getInstance().followMovedCode && match.moved && match.frames.isEmpty() && panel.selectedItem() === match) {
+                navigator.follow(match, fromOld = side == CaretSide.OLD)
+            }
         }
         caretFollowPending = false
     }
