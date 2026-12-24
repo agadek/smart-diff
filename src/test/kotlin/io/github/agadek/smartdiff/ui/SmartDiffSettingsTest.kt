@@ -343,6 +343,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.sideTitleTags)
     }
 
+    // outline/42-follow-moved-code R1; settings/01-settings-page R57
+    fun `test outline 42 R1 following moved code is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.followMovedCode)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.followMovedCode = false
+
+        assertFalse(settings.state.followMovedCode)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.followMovedCode)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { followMovedCode = false })
+        assertFalse("a stored false value is read back", settings.followMovedCode)
+    }
+
     // changes-tree/12-refactoring-only-commits R18; settings/01-settings-page R45
     fun `test changes-tree 12 R18 marking refactoring-only commits is on by default and rebuilds the trees`() {
         settings.loadState(SmartDiffSettings.SettingsState())

@@ -77,6 +77,10 @@ object SettingHelp {
             on = "In the SMART Diff viewer, the titles above the code start with \"Before\" on the left and \"After\" on the right, so it is clear which side is the old code.",
             off = "The titles above the code are the platform's own, as in the native diff.",
         ),
+        "Follow moved code in the editors" to ToggleHelp(
+            on = "When the caret enters moved code, the other editor scrolls to its other end and both ends are framed, while the outline is open.",
+            off = "The caret entering moved code selects its outline row and frames both ends, and the other editor stays where it is.",
+        ),
         "Highlight changed tokens in the SMART Diff viewer" to ToggleHelp(
             on = "Inside changed declarations only the tokens that changed are highlighted, so re-indented or re-wrapped code is not.",
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",

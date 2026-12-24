@@ -276,6 +276,12 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                     .comment("One gutter icon shows how many relationships a declaration has and lists them, while \"Mark moved code in the editors\" is on.")
             }.enabledIf(markMovedCode.selected)
         }
+        // settings/01 R57, outline/42 R1.
+        row {
+            toggle("Follow moved code in the editors")
+                .bindSelected(settings::followMovedCode)
+                .comment("When the caret enters moved code, the other editor scrolls to where it moved, and both ends are framed as when its outline row is selected.")
+        }
         row {
             // settings/01 R61, outline/47 R1
             toggle("Label the sides Before and After")
