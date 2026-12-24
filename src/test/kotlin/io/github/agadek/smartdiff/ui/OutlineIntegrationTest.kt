@@ -547,7 +547,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             awaitChanges(viewer) { it.size == 2 && !viewer.changedRuns.isEmpty }
             fun change(line: Int) = viewer.diffChanges.single { it.getStartLine(Side.RIGHT) == line }
             fun arrows(line: Int) = viewer.arrowsUi(change(line))!!.arrowCount
-            assertEquals("R2: no change has arrows before the pointer or the caret is on one", listOf(0, 0), listOf(arrows(1), arrows(3)))
+            assertEquals("R2: the change the caret opens in has its arrows", listOf(2, 0), listOf(arrows(1), arrows(3)))
+            viewer.editor2.caretModel.moveToLogicalPosition(LogicalPosition(0, 0))
+            assertEquals("R2: no change has arrows while neither the pointer nor the caret is on one", listOf(0, 0), listOf(arrows(1), arrows(3)))
 
             viewer.pointAt(Side.RIGHT, 1)
             assertEquals("R2: the change under the pointer has both arrows", listOf(2, 0), listOf(arrows(1), arrows(3)))

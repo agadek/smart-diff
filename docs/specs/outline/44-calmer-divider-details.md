@@ -27,5 +27,5 @@ The operations are the platform's own, made by `SimpleDiffChangeUi.doInstallActi
 | Requirement | Test |
 | --- | --- |
 | R1 | `SmartDiffSettingsTest` default and stored value; `SmartDiffConfigurableTest` page order and the checkbox; `SettingHelpTest` checks the toggle's help like every other |
-| R2, R3, R4, R5 | `OutlineIntegrationTest` `test outline 44 the SMART Diff viewer shows apply arrows only on the pointed and the caret change`: no arrows at first, then the pointed change's, the other side's change, the pointed change kept over a line with none, the caret's change too, every change with the setting off, and only the pointed change again when it is turned on, then the real caret's change, and both kept after a recompare |
+| R2, R3, R4, R5 | `OutlineIntegrationTest` `test outline 44 the SMART Diff viewer shows apply arrows only on the pointed and the caret change`: the caret's change at open, no arrows once the caret leaves it, then the pointed change's, the other side's change, the pointed change kept over a line with none, the caret's change too, every change with the setting off, and only the pointed change again when it is turned on, then the real caret's change, and both kept after a recompare |
 | R6 | Manual check: applying a change by its arrow and by the keyboard in an editable diff |
