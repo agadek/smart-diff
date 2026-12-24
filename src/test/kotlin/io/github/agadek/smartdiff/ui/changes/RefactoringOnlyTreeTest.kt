@@ -1,6 +1,7 @@
 package io.github.agadek.smartdiff.ui.changes
 
 import com.intellij.openapi.util.BooleanGetter
+import com.intellij.openapi.util.registry.Registry
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNodeRenderer
 import com.intellij.openapi.vcs.changes.ui.VcsTreeModelData
@@ -119,6 +120,41 @@ class RefactoringOnlyTreeTest : BasePlatformTestCase() {
         val text = renderer.getCharSequence(false).toString()
         assertTrue(text, text.startsWith("Comments only"))
         assertTrue(text, text.endsWith("1 file · comment-only"))
+    }
+
+    fun `test changes-tree 12 R21 a renamed method keeps the row only at high confidence`() {
+        // changes-tree/12-refactoring-only-commits R21
+        val old = """
+            class Cart {
+                int total(int[] prices) {
+                    int sum = 0;
+                    for (int price : prices) {
+                        sum += price;
+                    }
+                    return sum;
+                }
+            }
+        """.trimIndent()
+        val rename = listOf(modified("Cart.java", old, old.replace("total(", "totalPrice(")))
+
+        val row = marker(summarized(rename))
+        assertNotNull("a clear rename keeps the row", row)
+        val renderer = ChangesBrowserNodeRenderer(project, BooleanGetter { false }, false)
+        row!!.render(renderer, false, false, false)
+        val text = renderer.getCharSequence(false).toString()
+        assertTrue(text, text.startsWith(RefactoringOnly.TEXT))
+        assertTrue(text, text.endsWith("1 file · rename candidate"))
+
+        // The engine's own score for the same rename, below a stricter high threshold.
+        val key = Registry.get(SmartDiffSettings.CONFIDENCE_KEY)
+        val previous = key.asString()
+        try {
+            key.setValue("1.0,0.7")
+            assertNull("the pairing may be wrong", marker(summarized(rename)))
+        } finally {
+            key.setValue(previous)
+        }
+        assertNotNull("the row is back with the default thresholds", marker(summarized(rename)))
     }
 
     fun `test changes-tree 12 R4 R5 a commit with a behaviour change gets no row`() {
