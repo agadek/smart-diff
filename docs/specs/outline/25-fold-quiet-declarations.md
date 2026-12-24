@@ -1,15 +1,15 @@
 # Fold quiet declarations
 
-Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15; amended with the `imports` title (R29), implemented 2026-12-22; R1 and R2 renamed from "quiet" to "minor", implemented 2026-12-24
+Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15; amended with the `imports` title (R29), implemented 2026-12-22; R1 and R2 renamed from "quiet" to "minor", implemented 2026-12-24; R2 amended 2026-12-24
 
-**Description:** An option folds each [foldable declaration](../../GLOSSARY.md#foldable-declaration), one that was only moved, reformatted, renamed or changed in comments or by a rewrite rule, in both editors of the diff, below its header line. It also folds a [file region](../../GLOSSARY.md#file-region) change that only adds, removes or reorders imports. It is switched per diff window from the change type filter menu, and a setting gives its starting value.
+**Description:** An option folds each [foldable declaration](../../GLOSSARY.md#foldable-declaration), one that was only moved, reformatted, renamed or changed in comments or by a rewrite rule, in both editors of the diff, below its header line. It also folds a [file region](../../GLOSSARY.md#file-region) change that only adds, removes or reorders imports. It is switched per diff window from the outline's "More" menu, and a setting gives its starting value.
 
 **Use case:** A reviewer reads a pull request diff in which a class was split and half of its methods were moved without a change. The moved methods fill screens of red and green that need no reading. With the option on, each moved method shows only its header line and a placeholder such as `… moved, 14 lines`, so the diff shows the methods that changed and the reviewer can still open any folded one with a click. The same move or rename also changes the imports at the top of each file; with the option on, those lines fold into one line such as `… imports only, 6 lines`.
 
 ## Requirements
 
 - **R1** "Fold minor declarations in the code", in the "Interface" group of the settings page after "Show change labels in the code", is off by default.
-- **R2** The outline's [change type filter](../../GLOSSARY.md#change-type-filter) menu ends with "Fold Minor Declarations in Code", after "Hide Reviewed" and a separator.
+- **R2** The outline's "More" menu has "Fold Minor Declarations in Code" ([outline/52](52-clear-outline-filters.md) R8).
 - **R3** In a new diff window the menu entry starts from the setting; switching it changes that diff window only, for each file the window shows after it, and leaves the setting as it is.
 - **R4** Changing the setting updates the open diff windows whose menu entry was not switched, without comparing again.
 - **R5** A declaration is foldable when its row in the [container tree](../../GLOSSARY.md#container-tree) has at least one of the labels `moved`, `formatting-only`, `comment-only`, `rewrite-only` and `rename candidate`, no other label, and no declaration row under it with another label.

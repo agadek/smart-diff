@@ -37,7 +37,7 @@ Comment-only rows are shown inline, never in the formatting-only group (out of s
 
 ### Filter (R2, R8, R9)
 
-- The outline's filter menu in `OutlinePanel` lists `ChangeType.COMMENT_ONLY` only when `markCommentOnly` is on, and ends with a separator and a "Mark Comment-Only Changes" checkbox bound to the same setting (R2).
+- The outline's filter menu in `OutlinePanel` lists `ChangeType.COMMENT_ONLY` only when `markCommentOnly` is on; the checkbox for the labels is on the settings page (R2).
 - When `markCommentOnly` is off, no node has `Tag.COMMENT_ONLY`, so a remembered hidden `COMMENT_ONLY` type hides nothing (R9). The remembered type is kept, so turning the option on again restores it.
 - `SmartDiffConfigurable` adds "Mark comment-only changes" under the formatting-only choice, and a "Comment-only" checkbox in "Hide from the outline" that is enabled only while the option is on (R8, settings/01 R19).
 - `ChangesTreeActions` and `MergeOutlinePanel` iterate `ChangeType.entries` today; they switch to an explicit list without `COMMENT_ONLY`, so neither the Changes tree filter nor the merge outline filter gains the entry (out of scope).

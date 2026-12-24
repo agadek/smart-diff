@@ -345,15 +345,15 @@ class ReviewProgressTest : BasePlatformTestCase() {
 
         ReviewedTreeMarks.flag(project, ReviewedTreeMarks.targets(selected(row)))
 
-        assertEquals("1 changed · 1 added · 1 for later", file(change).summary)
+        assertEquals("1 changed · 1 added · 1 to review later", file(change).summary)
         assertEquals(listOf("class Cart", "  method total()  changed", "  method isEmpty()  added, review later"), rows(file(change)))
         val total = declarations(file(change)).single { it.item.title == "method total()" }
         ReviewedTreeMarks.mark(project, ReviewedTreeMarks.targets(selected(total)))
-        assertEquals("1 changed · 1 added · 1/2 reviewed · 1 for later", file(change).summary)
+        assertEquals("1 changed · 1 added · 1/2 reviewed · 1 to review later", file(change).summary)
         val container = declarations(file(change)).single { it.item.title == "class Cart" }
         ReviewedTreeMarks.flag(project, ReviewedTreeMarks.targets(selected(container)))
         assertEquals("R19: every change flagged", listOf("class Cart  review later", "  method total()  changed, review later", "  method isEmpty()  added, review later"), rows(file(change)))
-        assertEquals("R17: flagging removes the reviewed mark", "1 changed · 1 added · 2 for later", file(change).summary)
+        assertEquals("R17: flagging removes the reviewed mark", "1 changed · 1 added · 2 to review later", file(change).summary)
     }
 
     fun `test outline 26 R32 Review Later and Remove Review Later follow the tree's rules`() {
@@ -398,7 +398,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
 
         assertEquals(listOf("class Cart", "  method isEmpty()  added, review later"), rows(node))
         assertTrue(node.summary.startsWith("1 changed · 1 added · "))
-        assertTrue(node.summary.endsWith("1 for later"))
+        assertTrue(node.summary.endsWith("1 to review later"))
         val hidden = cart("${project.basePath}/src/Other.java")
         assertTrue("a file with nothing flagged keeps its row", files(listOf(hidden)).getValue(hidden).summary.isNotEmpty())
         assertTrue(ChangesTreeHideChangeTypesGroup().getChildren(null).any { it.templateText == ChangesTreeHideChangeTypesGroup.ONLY_REVIEW_LATER })

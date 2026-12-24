@@ -38,6 +38,7 @@ import io.github.agadek.smartdiff.ui.OutlineState
 import io.github.agadek.smartdiff.ui.OutlineView
 import io.github.agadek.smartdiff.ui.ReviewedMarks
 import io.github.agadek.smartdiff.ui.ReviewedMarksState
+import io.github.agadek.smartdiff.ui.ShowOnly
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.plugins.github.api.data.GHActor
@@ -318,7 +319,7 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
         threads[2].resolved.value = true
         outline.pollComments()
         assertEquals("R18", emptyList<String>(), titles(outline))
-        assertEquals(OutlinePanel.NO_UNRESOLVED_COMMENTS, outline.panel.tree.emptyText.text)
+        assertEquals(OutlinePanel.NO_UNRESOLVED_COMMENTS, emptyTitle(outline))
 
         threads[2].resolved.value = false
         outline.pollComments()
@@ -360,19 +361,19 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
         outline.pollComments()
         outline.toggleLater(row(outline, "bye()"))
         outline.toggleLater(row(outline, "count()"))
-        outline.setOnlyReviewLater(true)
+        outline.setShowOnly(ShowOnly.REVIEW_LATER)
         outline.setOnlyUnresolvedComments(true)
         assertEquals("flagged and unresolved", listOf("class Greeter", "count()"), titles(outline))
         outline.toggleLater(row(outline, "count()"))
         assertEquals(emptyList<String>(), titles(outline))
-        assertEquals(OutlinePanel.NO_UNRESOLVED_COMMENTS, outline.panel.tree.emptyText.text)
-        outline.setOnlyReviewLater(false)
+        assertEquals(OutlinePanel.NO_UNRESOLVED_COMMENTS, emptyTitle(outline))
+        outline.setShowOnly(ShowOnly.ALL)
         outline.setOnlyUnresolvedComments(false)
         outline.toggleLater(row(outline, "bye()"))
-        outline.setOnlyReviewLater(true)
+        outline.setShowOnly(ShowOnly.REVIEW_LATER)
         outline.setOnlyUnresolvedComments(true)
         assertEquals("no row flagged", emptyList<String>(), titles(outline))
-        assertEquals("no flagged row still says it", OutlinePanel.NO_UNRESOLVED_COMMENTS, outline.panel.tree.emptyText.text)
+        assertEquals("no flagged row still says it", OutlinePanel.NO_UNRESOLVED_COMMENTS, emptyTitle(outline))
     }
 
     fun `test outline 29 R22 a turned off guard falls back to line counts`() {
@@ -493,6 +494,10 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
         val component = tree.cellRenderer.getTreeCellRendererComponent(tree, node, false, false, node.isLeaf, row, false)
         return (component as SimpleColoredComponent).getCharSequence(false).toString()
     }
+
+    /** The first line of the empty outline's text; what the filter hides follows it (outline/52 R2). */
+    private fun emptyTitle(outline: OutlineController): String =
+        (outline.panel.tree.emptyText.wrappedFragmentsIterable.first() as SimpleColoredComponent).getCharSequence(false).toString()
 
     private fun onlyUnresolvedEntry(outline: OutlineController): ToggleAction {
         val filter = outline.panel.classicToolbar.actionGroup.getChildren(null)

@@ -178,7 +178,7 @@ class EditorReviewButtonsTest : BasePlatformTestCase() {
         val outline = shown.outline
         outline.editorButtons.hover(shown.viewer.editor2, EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))
         outline.editorButtons.click(RowButtons.Button.LATER)
-        outline.setOnlyReviewLater(true)
+        outline.setShowOnly(ShowOnly.REVIEW_LATER)
         assertNull("an unflagged declaration has none", outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 2")))
         assertEquals("method delta()", outline.editorButtons.rowAt(EditorReviewButtons.Side.NEW, NEW.indexOf("return 4"))?.title)
     }

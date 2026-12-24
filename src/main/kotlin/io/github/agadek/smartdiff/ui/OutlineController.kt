@@ -910,12 +910,6 @@ class OutlineController internal constructor(
         ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
     }
 
-    /** Turns comment-only labels on or off in every outline, and rebuilds this one's rows without comparing again (outline/11 R2, R12). */
-    fun setMarkCommentOnly(mark: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::markCommentOnly, mark)
-
-    /** Turns rewrite-only labels on or off in every outline, and rebuilds this one's rows without comparing again (declarations/08 R2, R17). */
-    fun setMarkRewriteOnly(mark: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::markRewriteOnly, mark)
-
     /** Hides or shows reviewed changes in every outline, without comparing again (outline/12 R12). */
     fun setHideReviewed(hide: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::hideReviewed, hide)
 
@@ -927,11 +921,23 @@ class OutlineController internal constructor(
         CommentOnChangeAction.targetFor(this, item)?.let(CommentOnChangeAction::comment)
     }
 
-    /** Shows only the changes flagged for later in every outline, without comparing again (outline/26 R24). */
-    fun setOnlyReviewLater(only: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::onlyReviewLater, only)
+    /** Shows every change, or only those of one review state, in every outline, without comparing again (outline/52 R5). */
+    fun setShowOnly(only: ShowOnly) = setAndRebuild(SmartDiffSettings.getInstance()::showOnly, only)
 
-    /** Shows only the changes that changed since they were reviewed in every outline, without comparing again (outline/39 R5). */
-    fun setOnlyChangedSinceReview(only: Boolean) = setAndRebuild(SmartDiffSettings.getInstance()::onlyChangedSinceReview, only)
+    /**
+     * Turns off everything that hides rows of the outline, in every outline and the Changes tree, and this window's "Show
+     * Only Unresolved Comments", without comparing again (outline/52 R3).
+     */
+    fun clearFilter() {
+        if (disposed) return
+        val settings = SmartDiffSettings.getInstance()
+        settings.clearFilter()
+        context.putUserData(ONLY_UNRESOLVED_COMMENTS, false)
+        rebuild()
+        // As in setHidden: the others and the trees rebuild.
+        displaySnapshot = displaySnapshot(settings)
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
+    }
 
     /** Whether this file has any mark, for the Clear Reviewed Marks action (outline/12 R11). */
     fun hasReviewedMarks(): Boolean = fileKey?.let(marks::hasMarks) ?: localMarks.isNotEmpty()
@@ -1141,15 +1147,19 @@ class OutlineController internal constructor(
 
     /**
      * The toolbar's count: how many changes the outline lists and how many of them are reviewed, counted as the summary
-     * counts them; null while the setting is off or the outline lists no change row (outline/46 R2, R4).
+     * counts them, also while a filter hides every row; null while the setting is off or there is no change to review
+     * (outline/46 R2, R4).
      */
     internal fun toolbarCount(): ToolbarCount? {
         if (disposed || !SmartDiffSettings.getInstance().outlineCountInToolbar) return null
-        if (state !is OutlineState.Shown || !panel.hasChangeRows()) return null
+        if (state !is OutlineState.Shown) return null
         val markable = reviewed.markable
         if (markable.isEmpty()) return null
         return ToolbarCount(markable.size, markable.count { it in reviewed.reviewed })
     }
+
+    /** Whether the diff toolbar shows [toolbarCount], as only the SMART Diff viewer's does (outline/46 R2, R4). */
+    internal fun showsToolbarCount(): Boolean = viewer is FilteringDiffViewer && toolbarCount() != null
 
     /** Selects the next or previous change row, as a click does (outline/16 R5, R6). */
     fun goToChange(forward: Boolean) {
@@ -1401,7 +1411,7 @@ class OutlineController internal constructor(
             CrossFileMoves.annotate(
                 OutlineModel.build(
                     result, request.oldText, request.newText, settings.formattingOnlyInline, hidden, whitespacePolicy,
-                    markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, unresolved,
+                    markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, shownOnly,
                 ),
                 crossFile,
             )

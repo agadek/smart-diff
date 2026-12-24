@@ -170,7 +170,7 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
 
         outline.setHidden(ChangeType.CHANGED, true)
         assertEquals(emptyList<String>(), rows(outline))
-        assertEquals("All changes are hidden by the filter", outline.panel.tree.emptyText.text)
+        assertEquals("The filter hides every change", outline.panel.tree.emptyText.text)
 
         outline.setHidden(ChangeType.CHANGED, false)
         assertTrue(rows(outline).contains("class OrderService"))

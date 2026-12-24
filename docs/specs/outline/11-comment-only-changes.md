@@ -1,6 +1,6 @@
 # Comment-only changes
 
-Status: implemented, 2026-11-16
+Status: implemented, 2026-11-16; R2 amended 2026-12-24
 
 **Description:** An opt-in option marks [changed](../../GLOSSARY.md#changed) [declarations](../../GLOSSARY.md#declaration) whose only difference is in comments as [comment-only](../../GLOSSARY.md#comment-only), and the [change type filter](../../GLOSSARY.md#change-type-filter) can then hide them from the [structural outline](../../GLOSSARY.md#structural-outline).
 
@@ -9,7 +9,7 @@ Status: implemented, 2026-11-16
 ## Requirements
 
 - **R1** "Mark comment-only changes" is off by default, and with it off the outline is the same as without this feature.
-- **R2** The option is a checkbox in the outline's change type filter menu and on the settings page, and both are the same setting.
+- **R2** The option is a checkbox on the settings page. *(Until 2026-12-24 the outline's change type filter menu had it too; [outline/52](52-clear-outline-filters.md) R7.)*
 - **R3** With the option on, a changed declaration whose own source is the same on both sides once comments are left out and whitespace is compared as for [formatting-only](../../GLOSSARY.md#formatting-only) has the label `comment-only` instead of `changed`.
 - **R4** A declaration with its [signature changed](../../GLOSSARY.md#signature-changed), a [parse error](../../GLOSSARY.md#parse-error) on either side, or a change inside a string is never comment-only.
 - **R5** A declaration whose comments and formatting both changed, and nothing else, is comment-only.
