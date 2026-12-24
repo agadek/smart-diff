@@ -1,6 +1,6 @@
 # Review navigation
 
-Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01; R12, R13 and R20 amended 2026-12-24
+Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01; R12, R13 and R20 amended 2026-12-24; R21 retired with [calmer settings](../settings/05-calmer-settings.md) R10, 2026-12-24
 
 **Description:** Keyboard actions step through the [structural outline](../../GLOSSARY.md#structural-outline) like a review queue: "Mark Reviewed and Next", "Next Change" and "Previous Change", each with a default shortcut. A status line at the bottom of the outline shows the progress and the shortcuts. A setting turns it off.
 
@@ -28,7 +28,7 @@ Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01; R12, R13 an
 - **R18** "Next Change" on the last change row and "Previous Change" on the first one leave the selection as it is.
 - **R19** "Mark Reviewed and Next" passes a row that no reviewed mark can be put on, so such a row does not keep "All changes reviewed" from showing.
 - **R20** When no unreviewed change row is left but the change type filter, Hide Reviewed or the find field hides unreviewed changes, the message of R4 is "All shown changes reviewed (N hidden)", where N is the number of unreviewed changes that are hidden. In the last file, the panel of [outline/53](53-roomier-outline.md) R7 shows instead while [end of review](40-end-of-review.md) is on.
-- **R21** "Mention hidden unreviewed changes when all shown ones are reviewed" on the settings page is on by default and is enabled only while "Review navigation in the outline" is on; while it is off, the message is always "All changes reviewed".
+- **R21** *(retired)* "Mention hidden unreviewed changes when all shown ones are reviewed" is gone; the message of R20 always shows ([settings/05](../settings/05-calmer-settings.md) R10).
 
 ## Out of scope
 

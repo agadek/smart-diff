@@ -8,7 +8,7 @@ Status: implemented, 2026-12-13; R15 implemented 2026-12-22
 
 ### Where it plugs in (R2, R10, R11, R14)
 
-`OutlineController.showResult` builds the shown rows and then calls `CodeLabels.show(targets)`, as it does for `MovedCodeMarkers`. The targets come from the container tree's rows: in the container tree they are the shown rows before the riskiest-first order (outline/23); in the refactorings view the controller builds the container tree with `OutlineModel.build` from the same result and the same filter and adds the cross-file notes with `CrossFileMoves.annotate`, so both views show the same code labels (R10). Both use the file order, so the label a line keeps under R6 is the same in both views and with "List behaviour changes first" on or off.
+`OutlineController.showResult` builds the shown rows and then calls `CodeLabels.show(targets)`, as it does for `MovedCodeMarkers`. The targets come from the container tree's rows: in the container tree they are the shown rows before the riskiest-first order (outline/23); in the refactorings view the controller builds the container tree with `OutlineModel.build` from the same result and the same filter and adds the cross-file notes with `CrossFileMoves.annotate`, so both views show the same code labels (R10). Both use the file order, so the label a line keeps under R6 is the same in both views and with "List behavior changes first" on or off.
 
 The controller clears the code labels where it clears the moved-code markers: when the outline is hidden, when a document changes (R11), when a state other than a result is shown and when it is disposed. The setting is part of the controller's `DisplaySnapshot`, so applying the settings page rebuilds open outlines from the kept result without comparing again (R14).
 

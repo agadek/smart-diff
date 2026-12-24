@@ -15,7 +15,7 @@ Status: implemented, 2026-12-24; R1, R8, R9 and R11 amended 2026-12-24
 - **R5** The section "Show" has three choices, of which exactly one is on: "All Changes", the default, "Review Later Only" ([outline/26](26-review-buttons.md) R24) and "Changed Since Review Only" ([outline/39](39-changed-since-review.md) R5).
 - **R6** Turning on either of the last two in any place, such as the Changes tree's menu, turns the other off. Settings of an earlier version with both on show every change.
 - **R7** The filter menu has no entry that hides nothing: "Mark comment-only changes" and "Mark rewrite-only changes" are only on the settings page ([settings/01](../settings/01-settings-page.md) R19, R22).
-- **R8** "Fold Minor Declarations in Code" ([outline/25](25-fold-quiet-declarations.md)) is in the "More" menu, after Copy Structural Summary.
+- **R8** "Fold Minor Declarations in Editors" ([outline/25](25-fold-quiet-declarations.md)) is in the "More" menu, after Copy Structural Summary.
 - **R9** The header shows the counts of the summary line in the order and with the folding of the file rows of the Changes tree ([changes-tree/01](../changes-tree/01-changes-tree-summary.md) R15, R16, [changes-tree/09](../changes-tree/09-review-progress.md) R22): changes since the review first, then behaviour changes, and with more than 4 counts the minor ones as one `+N minor`.
 - **R10** While the header shows less than the summary line, its tooltip has the whole line. The accessible name is always the whole line.
 - **R11** The header leaves out `R/N reviewed` while the diff toolbar ([outline/46](46-toolbar-count.md)) or the status line ([outline/16](16-review-navigation.md) R12) shows it, and `K to review later` and `C changed since review` while the status line shows them.

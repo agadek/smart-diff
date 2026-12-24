@@ -66,7 +66,6 @@ class SettingHelpTest : BasePlatformTestCase() {
         // settings/02-setting-help R5
         val dependsOn = mapOf(
             "Summarize generated files in the Changes tree" to "Mark generated files",
-            "Mention hidden unreviewed changes when all shown ones are reviewed" to "Review navigation in the outline",
             "Show what is left at the end of a review" to "Review navigation in the outline",
             "Continue review navigation in the next file" to "Review navigation in the outline",
             "Group relationship markers in the editor gutter" to "Mark moved code in the editors",

@@ -565,7 +565,7 @@ Application-level, under *Settings → Tools → SMART Diff*:
 | Highlight changed tokens in the SMART Diff viewer | On. Inside declarations compared by tokens, the SMART Diff viewer highlights the changed runs in place of the native word highlights, and selecting a row highlights its runs ([declarations/10](specs/declarations/10-fine-grained-differencing.md)); applying it rebuilds open outlines without comparing again |
 | Show moved lines in files without an engine | On. Compares two-sided diffs of files no engine supports, plain text included, by lines and lists their moved blocks ([engines/04](specs/engines/04-moved-lines.md)); applying the change refreshes open outlines |
 | Hide from the outline and the Changes tree | None. One checkbox per change type of the shared filter (§10, §9.4); also set from the outline toolbar and from the tree's View Options menu, or its toolbar if that group is unavailable |
-| Outline view | Container tree (the default) or the refactorings view (§10); also set from the outline toolbar |
+| Outline view | Structure (the container tree, the default) or the refactorings view (§10); also set from the outline toolbar |
 | Hide from the refactorings view | None. One checkbox per relationship kind: rename, move, kind change, extraction and inlining (§10); also set from the outline toolbar |
 | Size, declaration and time limits | §9.3 |
 

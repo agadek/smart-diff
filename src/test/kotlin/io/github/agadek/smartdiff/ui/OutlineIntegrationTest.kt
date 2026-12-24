@@ -1675,8 +1675,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertNull("a change is left again", panel.endOfReview)
     }
 
-    fun `test outline 40 R1 R8 with the setting off, or hidden changes not mentioned, the one line stays`() {
-        // outline/40-end-of-review R1, R2, R8; outline/53-roomier-outline R7
+    fun `test outline 40 R1 R8 with the setting off the one line stays`() {
+        // outline/40-end-of-review R1, R2, R8
         settings.endOfReviewPanel = false
         val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         val panel = outline.panel
@@ -1684,17 +1684,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         repeat(2) { perform("SmartDiff.MarkReviewedAndNext", outline) }
         assertNull(panel.endOfReview)
         assertEquals(OutlinePanel.ALL_REVIEWED, panel.statusLine.text)
-
         settings.endOfReviewPanel = true
-        settings.mentionHiddenUnreviewed = false
-        outline.clearReviewedMarks()
-        outline.setHidden(ChangeType.ADDED, true)
-        select(outline, "method hello()  changed")
-        perform("SmartDiff.MarkReviewedAndNext", outline)
-        assertNull("a hidden change is still unreviewed", panel.endOfReview)
-        assertEquals(OutlinePanel.ALL_REVIEWED, panel.statusLine.text)
-        settings.mentionHiddenUnreviewed = true
-        outline.setHidden(ChangeType.ADDED, false)
     }
 
     fun `test outline 53 R6 R7 the end of the shown changes names the hidden ones`() {
@@ -2201,23 +2191,6 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         settings.outlineView = OutlineView.REFACTORINGS
         hide(setOf(ChangeType.ADDED))
         assertEquals("the refactorings view", "All shown changes reviewed (1 hidden)", markAllShown(outline))
-    }
-
-    fun `test outline 16 R21 with the setting off the message is always the same`() {
-        // outline/16-review-navigation R21
-        settings.mentionHiddenUnreviewed = false
-        val outline = mixedOutline()
-        settings.hiddenChangeTypes = setOf(ChangeType.ADDED)
-        publishSettingsChanged()
-        assertEquals("All changes reviewed", markAllShown(outline))
-        settings.hiddenChangeTypes = emptySet()
-        outline.clearReviewedMarks()
-        publishSettingsChanged()
-        find(outline, "one")
-        assertEquals("All changes reviewed", markAllShown(outline))
-        settings.mentionHiddenUnreviewed = true
-        outline.clearReviewedMarks()
-        assertEquals("an open outline follows the setting", "All shown changes reviewed (3 hidden)", markAllShown(outline))
     }
 
     fun `test outline 16 R14 R15 the setting off hides everything and switching does not compare`() {

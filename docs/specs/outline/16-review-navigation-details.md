@@ -26,7 +26,7 @@ The order is the outline tree's visible order, depth first, as the user sees it:
 
 When step 4 finds no row, `OutlineController.hiddenUnreviewed()` counts the markable nodes (`Reviewed.markable`) that are not reviewed and that no change row the tree shows stands for (`Reviewed.nodesOf`). A count above 0 gives the message of R20, 0 gives R4's, and with the setting off it is always R4's. Nodes are counted, not rows, so it agrees with the counts of `N/M reviewed`. Hide Reviewed alone hides only reviewed rows, so it adds nothing to N by itself; it counts together with the filter or the find field. The count reads the kept marks and the shown tree and compares nothing.
 
-`SettingsState.mentionHiddenUnreviewed = true`, checkbox "Mention hidden unreviewed changes when all shown ones are reviewed", indented under "Review navigation in the outline" (settings/01 R36). It is read when the message is shown, so open outlines need no update.
+The hidden unreviewed changes are always counted; the setting "Mention hidden unreviewed changes when all shown ones are reviewed" (settings/01 R36) is retired by [settings/05](../settings/05-calmer-settings.md) R10.
 
 ### Showing the row (R6)
 

@@ -110,7 +110,7 @@
                                  instance="io.github.agadek.smartdiff.ui.OutlineSettingsPage"/>
         <applicationConfigurable parentId="io.github.agadek.smartdiff.settings"
                                  id="io.github.agadek.smartdiff.settings.code"
-                                 displayName="In the Code"
+                                 displayName="In the Editors"
                                  groupWeight="50"
                                  instance="io.github.agadek.smartdiff.ui.CodeSettingsPage"/>
         <applicationConfigurable parentId="io.github.agadek.smartdiff.settings"

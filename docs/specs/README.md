@@ -182,6 +182,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [02 Setting help](settings/02-setting-help.md) | implemented, 2026-12-01 |
 | [03 Setting help examples](settings/03-setting-help-examples.md) | implemented, 2026-12-01 |
 | [04 Settings pages](settings/04-settings-pages.md) | implemented, 2026-12-22 |
+| [05 Calmer settings](settings/05-calmer-settings.md) | implemented, 2026-12-24 |
 
 ## Platform
 

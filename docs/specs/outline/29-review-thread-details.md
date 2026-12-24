@@ -1,6 +1,6 @@
 # Review thread details in the outline
 
-Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24
+Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24; R1 and R2 retired and R3 amended with [calmer settings](../settings/05-calmer-settings.md) R10, 2026-12-24
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff), each [comment mark](../../GLOSSARY.md#comment-mark) counts the row's [review threads](../../GLOSSARY.md#review-thread), stands out while any of them is an [unresolved thread](../../GLOSSARY.md#unresolved-thread), and previews the threads in its tooltip. "Next Unresolved Comment" and "Previous Unresolved Comment" step through the rows with unresolved threads, and "Show Only Unresolved Comments" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu hides every other row.
 
@@ -8,9 +8,9 @@ Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24
 
 ## Requirements
 
-- **R1** "Show review thread details in the outline", in the "Interface" group of the settings page right after "Show review comments in the outline" and indented under it, is on by default.
-- **R2** It can be changed only while "Show review comments in the outline" is on.
-- **R3** While both settings are on and the GitHub or GitLab plugin gives thread details, a comment mark shows the number of review threads on the row's lines instead of the number of lines.
+- **R1** *(retired)* "Show review thread details in the outline" is gone; the details follow "Show review comments in the outline" ([settings/05](../settings/05-calmer-settings.md) R10).
+- **R2** *(retired)* See R1.
+- **R3** While "Show review comments in the outline" is on and the GitHub or GitLab plugin gives thread details, a comment mark shows the number of review threads on the row's lines instead of the number of lines.
 - **R4** A resolved thread counts, whether or not the plugin shows it in the editor.
 - **R5** A draft comment that is not yet published, and a new comment still being written, do not count, and a reply that is not yet published is left out of `+N replies` (R9).
 - **R6** A comment mark with at least one unresolved thread shows the number of unresolved threads in the outline's accent colour, followed by `/` and the number of threads when some are resolved.
@@ -29,8 +29,8 @@ Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24
 - **R19** The two navigation actions are in the outline's context menu after "Show Review Threads" and in Keymap under SMART Diff, without default shortcuts, and are shown only in a review diff with thread details.
 - **R20** They work the same way in the [container tree](../../GLOSSARY.md#container-tree) and the [refactorings view](../../GLOSSARY.md#refactorings-view), and from either editor.
 - **R21** Thread details never change the rows' order, labels, counts or [reviewed marks](../../GLOSSARY.md#reviewed-mark), and never resolve, reply to or post a thread.
-- **R22** With either setting off, or when the plugin's thread classes are missing or changed, comment marks, their actions and the status line are those of [outline/28](28-comment-marks.md).
-- **R23** Changing the setting updates open outlines without comparing again.
+- **R22** With "Show review comments in the outline" off, or when the plugin's thread classes are missing or changed, comment marks, their actions and the status line are those of [outline/28](28-comment-marks.md).
+- **R23** Changing "Show review comments in the outline" updates open outlines without comparing again.
 - **R24** The plugin loads, and every other feature is unchanged, when the GitHub and GitLab plugins are missing or disabled, or when their thread classes change.
 - **R25** While "Show Only Unresolved Comments" and "Review Later Only" ([outline/52](52-clear-outline-filters.md) R5) are both on, the outline shows only change rows that are flagged for later and have an unresolved thread, and with none left it says "No unresolved comments" (R18).
 

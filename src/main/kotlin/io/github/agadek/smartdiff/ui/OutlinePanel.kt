@@ -184,7 +184,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal inner class ViewSwitcherAction : ComboBoxAction(), DumbAware {
         init {
             templatePresentation.text = VIEW_SWITCHER
-            templatePresentation.description = "Choose the container tree or the refactorings view"
+            templatePresentation.description = "Choose the structure view or the refactorings view"
         }
 
         override fun createPopupActionGroup(button: JComponent, dataContext: DataContext): DefaultActionGroup = choiceGroup()
@@ -1637,7 +1637,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** The "More" menu's "Fold Minor Declarations in Code" checkbox, for this diff window only (outline/25 R2, R3). */
+    /** The "More" menu's "Fold Minor Declarations in Editors" checkbox, for this diff window only (outline/25 R2, R3). */
     private inner class FoldQuietDeclarationsAction : DumbAwareToggleAction(FOLD_QUIET_DECLARATIONS) {
         override fun isSelected(e: AnActionEvent): Boolean = controller.isFoldingQuietDeclarations
         override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setFoldQuietDeclarations(state)
@@ -1920,7 +1920,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
 
         /** The view switcher's name in Keymap and lists; the toolbar shows the view instead (outline/32 R5). */
         const val VIEW_SWITCHER = "Outline View"
-        const val TREE_VIEW = "Tree"
+        const val TREE_VIEW = "Structure"
         const val REFACTORINGS_VIEW = "Refactorings"
 
         fun viewText(view: OutlineView): String = if (view == OutlineView.REFACTORINGS) REFACTORINGS_VIEW else TREE_VIEW
@@ -1996,7 +1996,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** The filter menu checkbox and the empty outline's message for outline/29 R15, R18. */
         const val ONLY_UNRESOLVED_COMMENTS = "Show Only Unresolved Comments"
         const val NO_UNRESOLVED_COMMENTS = "No unresolved comments"
-        const val FOLD_QUIET_DECLARATIONS = "Fold Minor Declarations in Code"
+        const val FOLD_QUIET_DECLARATIONS = "Fold Minor Declarations in Editors"
 
         /** The most characters of a line under the empty outline's message, so it fits a narrow outline: that text does not wrap. */
         internal const val EMPTY_LINE_LENGTH = 28

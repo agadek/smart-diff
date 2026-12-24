@@ -23,7 +23,7 @@ data class FoldTarget(
 /** The lines a fold hides: from [start], the first hidden line's text after its indentation, to [end], the last line's end (R8). */
 data class FoldSpan(val start: Int, val end: Int, val lines: Int)
 
-/** The "Fold Minor Declarations in Code" state of one diff window, shared by the viewers it shows one after another (R3). */
+/** The "Fold Minor Declarations in Editors" state of one diff window, shared by the viewers it shows one after another (R3). */
 internal object QuietFoldsChoice {
     val FOLD: Key<Boolean> = Key.create("smartdiff.fold.quiet.declarations")
 }

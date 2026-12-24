@@ -410,7 +410,7 @@ _Avoid_: inlay, code annotation, editor badge
 
 ### Foldable declaration
 
-A declaration whose outline row has only the labels moved, formatting-only, comment-only, rewrite-only or rename candidate, with no declaration under it with another label. "Fold Minor Declarations in Code" folds it below its header line in the diff editors.
+A declaration whose outline row has only the labels moved, formatting-only, comment-only, rewrite-only or rename candidate, with no declaration under it with another label. "Fold Minor Declarations in Editors" folds it below its header line in the diff editors.
 _Avoid_: quiet declaration, hidden declaration, collapsed change
 
 ### Refactoring-only
@@ -420,7 +420,7 @@ _Avoid_: pure refactoring, safe commit, no-op commit
 
 ### Import-only change
 
-A change of the file region in which every changed part lies inside a run of top-level import statements: imports added, removed, reordered or changed, and nothing else. "Fold Minor Declarations in Code" folds the run with the placeholder `… imports only, N lines`.
+A change of the file region in which every changed part lies inside a run of top-level import statements: imports added, removed, reordered or changed, and nothing else. "Fold Minor Declarations in Editors" folds the run with the placeholder `… imports only, N lines`.
 _Avoid_: import noise, import diff
 
 ### Behaviour change

@@ -16,8 +16,9 @@ object SettingHelp {
     /** Set on each checkbox and on its help icon, so tests can pair them (settings/02 R8). */
     val KEY: Key<ToggleHelp> = Key.create("smartdiff.settingHelp")
 
-    private const val MARK_MOVED_CODE = "\"Mark moved code in the editors\""
     private const val REVIEW_NAVIGATION = "\"Review navigation in the outline\""
+
+    private const val MARK_MOVED_CODE = "\"Mark moved code in the editors\""
 
     /** Keyed by the checkbox text. */
     val byText: Map<String, ToggleHelp> = mapOf(
@@ -102,12 +103,8 @@ object SettingHelp {
             off = "Evidence and confidence show as rows under each relationship, and long rows scroll sideways, as before this feature.",
         ),
         "Review navigation in the outline" to ToggleHelp(
-            on = "\"Mark Reviewed and Next\", \"Next Change\" and \"Previous Change\" step through the changes, with the progress and the shortcuts at the bottom of the outline.",
+            on = "\"Mark Reviewed and Next\", \"Next Change\" and \"Previous Change\" step through the changes, with the progress and the shortcuts at the bottom of the outline. When every shown change is reviewed but the filter, Hide Reviewed or the find field hides unreviewed ones, the outline says \"All shown changes reviewed (N hidden)\".",
             off = "The outline has no review actions, progress line or shortcut hints, as before this feature.",
-        ),
-        "Mention hidden unreviewed changes when all shown ones are reviewed" to ToggleHelp(
-            on = "When every shown change is reviewed but the filter, Hide Reviewed or the find field hides unreviewed ones, the outline says \"All shown changes reviewed (N hidden)\".",
-            off = "The outline always says \"All changes reviewed\" then. Enabled only while $REVIEW_NAVIGATION is on.",
         ),
         "Continue review navigation in the next file" to ToggleHelp(
             on = "In a diff that shows several files, a second press at the end of a file opens the next or previous file. \"Mark Reviewed and Next\" passes files whose changes are all reviewed and selects the first unreviewed change.",
@@ -146,16 +143,16 @@ object SettingHelp {
             on = "A help button in the outline explains each label, and has a dot until you open it once.",
             off = "The outline has no legend button.",
         ),
-        "List behaviour changes first" to ToggleHelp(
+        "List behavior changes first" to ToggleHelp(
             on = "Inside each class or other container, the outline lists the rows labelled changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed first, then the moved, formatting-only, rewrite-only and comment-only ones. Review navigation follows the same order.",
             off = "The outline lists rows in file order, as before this feature.",
         ),
-        "Show change labels in the code" to ToggleHelp(
-            on = "A declaration whose outline row says moved, formatting-only, comment-only, rewrite-only, rename candidate or where its code went shows those words in a small chip in the color of their kind at the end of its header line in each editor of the diff. Changed, added and removed declarations get no label, since the diff colours show them.",
-            off = "The editors show only the diff's own colours and markers, as before this feature.",
+        "Show change labels in the editors" to ToggleHelp(
+            on = "A declaration whose outline row says moved, formatting-only, comment-only, rewrite-only, rename candidate or where its code went shows those words in a small chip in the color of their kind at the end of its header line in each editor of the diff. Changed, added and removed declarations get no label, since the diff colors show them.",
+            off = "The editors show only the diff's own colors and markers, as before this feature.",
         ),
-        "Fold minor declarations in the code" to ToggleHelp(
-            on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors, and each block of imports whose change only adds, removes or reorders imports. A click on the placeholder opens it. \"Fold Minor Declarations in Code\" in the outline's \"More\" menu switches it for one window.",
+        "Fold minor declarations in the editors" to ToggleHelp(
+            on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors, and each block of imports whose change only adds, removes or reorders imports. A click on the placeholder opens it. \"Fold Minor Declarations in Editors\" in the outline's \"More\" menu switches it for one window.",
             off = "A new diff window folds nothing, as before this feature. The outline's \"More\" menu can still switch folding on for one window.",
         ),
         "Color changes by kind" to ToggleHelp(
@@ -163,7 +160,7 @@ object SettingHelp {
             off = "The SMART Diff viewer draws every change in the diff colors, as before this feature.",
         ),
         "Fade reviewed code in the editors" to ToggleHelp(
-            on = "A declaration marked reviewed in the outline, or a class whose changes are all reviewed, is drawn in grey text in both editors of the diff, with a check mark in the gutter at its first line. Its diff colours stay, and it comes back in full colour once its mark is dropped.",
+            on = "A declaration marked reviewed in the outline, or a class whose changes are all reviewed, is drawn in grey text in both editors of the diff, with a check mark in the gutter at its first line. Its diff colors stay, and it comes back in full color once its mark is dropped.",
             off = "Reviewed declarations look the same as the others in the editors, as before this feature. The outline still shows their check marks.",
         ),
         "Show review buttons on changes" to ToggleHelp(
@@ -171,12 +168,8 @@ object SettingHelp {
             off = "Rows show no buttons, as before this feature. Space and the context menu still mark and flag changes.",
         ),
         "Show review comments in the outline" to ToggleHelp(
-            on = "In a diff opened from a GitHub pull request or a GitLab merge request, each outline row whose code has review threads ends with a comment icon and the number of commented lines, and the status line counts them. \"Next Commented Change\", \"Previous Commented Change\" and \"Show Review Threads\" are in the outline's context menu.",
+            on = "In a diff opened from a GitHub pull request or a GitLab merge request, each outline row whose code has review threads ends with a comment icon. Where the plugin gives thread details, the icon counts the threads, resolved ones included, shows the number of unresolved ones in the accent color and lists each thread's author and first line in its tooltip; otherwise it counts the commented lines. The status line counts them. \"Next Commented Change\", \"Previous Commented Change\", \"Next Unresolved Comment\", \"Show Review Threads\" and the filter menu's \"Show Only Unresolved Comments\" use them.",
             off = "The outline shows no comment marks and no comment actions, as before this feature.",
-        ),
-        "Show review thread details in the outline" to ToggleHelp(
-            on = "A comment mark counts the review threads on the row's code, resolved ones included, and shows the number of unresolved threads in the accent colour; its tooltip lists each thread's author and first line. The status line counts the unresolved threads, \"Next Unresolved Comment\" and \"Previous Unresolved Comment\" step through them, and the filter menu's \"Show Only Unresolved Comments\" hides every other row. Enabled only while \"Show review comments in the outline\" is on.",
-            off = "Comment marks count the commented lines in grey, as before this feature.",
         ),
         "Mark refactoring-only commits in the Git log" to ToggleHelp(
             on = "When every change of the commit selected in the Git log is a move, a rename, a renamed usage, or a formatting-only, comment-only or rewrite-only change, its commit details start with a `Refactoring only` row that counts the files and names the labels found. With changed comments the row says `Refactoring and comments only`, or `Comments only`. A rename with weaker evidence keeps the commit unmarked. The \"SMART Diff\" column of the commit list tags such commits `refactoring only`, except those with changed comments; it compares the commits on screen in the background, once each.",
