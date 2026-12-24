@@ -67,9 +67,6 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** Offer the review navigation actions and the outline's status line (outline/16 R1, settings/01 R30). */
         var reviewNavigation: Boolean = true
 
-        /** Say that hidden changes are unreviewed when all shown ones are reviewed (outline/16 R21, settings/01 R36). */
-        var mentionHiddenUnreviewed: Boolean = true
-
         /** Go on into the next or previous file of the diff window at the end of a file (outline/21 R1, settings/01 R37). */
         var reviewAcrossFiles: Boolean = true
 
@@ -106,9 +103,6 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
         /** Mark outline rows with review threads in a pull or merge request diff (outline/28 R1, settings/01 R44). */
         var reviewCommentMarks: Boolean = true
-
-        /** Count review threads, mark unresolved ones and preview them on the comment marks (outline/29 R1, settings/01 R46). */
-        var reviewThreadDetails: Boolean = true
 
         /** Show a `Refactoring only` row in the Git log's commit details (changes-tree/12 R18, settings/01 R45). */
         var markRefactoringOnlyCommits: Boolean = true
@@ -322,11 +316,6 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.reviewNavigation
         set(value) = update { reviewNavigation = value }
 
-    /** Whether the last message of the review navigation counts hidden unreviewed changes (outline/16 R20, R21). Display-only. */
-    var mentionHiddenUnreviewed: Boolean
-        get() = current.mentionHiddenUnreviewed
-        set(value) = update { mentionHiddenUnreviewed = value }
-
     /**
      * Whether the SMART Diff viewer's toolbar counts the outline's changes (outline/46 R1). Display-only.
      */
@@ -447,7 +436,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.groupRelationshipMarkers
         set(value) = update { groupRelationshipMarkers = value }
 
-    /** Whether the outline lists behaviour changes first (outline/23 R1). Display-only: no new comparison (R12). */
+    /** Whether the outline lists behavior changes first (outline/23 R1). Display-only: no new comparison (R12). */
     var riskiestChangesFirst: Boolean
         get() = current.riskiestChangesFirst
         set(value) = update { riskiestChangesFirst = value }
@@ -457,7 +446,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = current.labelsInCode
         set(value) = update { labelsInCode = value }
 
-    /** The starting value of a diff window's "Fold Minor Declarations in Code" (outline/25 R1, R3). Display-only: no new comparison (R4). */
+    /** The starting value of a diff window's "Fold Minor Declarations in Editors" (outline/25 R1, R3). Display-only: no new comparison (R4). */
     var foldQuietDeclarations: Boolean
         get() = current.foldQuietDeclarations
         set(value) = update { foldQuietDeclarations = value }
@@ -483,14 +472,6 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var reviewCommentMarks: Boolean
         get() = current.reviewCommentMarks
         set(value) = update { reviewCommentMarks = value }
-
-    /**
-     * Whether comment marks count and preview review threads, while [reviewCommentMarks] is on (outline/29 R1, R2).
-     * Display-only: no new comparison (R23).
-     */
-    var reviewThreadDetails: Boolean
-        get() = current.reviewThreadDetails
-        set(value) = update { reviewThreadDetails = value }
 
     /**
      * Whether the Git log's commit details mark a refactoring-only commit (changes-tree/12 R18). It rebuilds the review
@@ -686,7 +667,6 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.disabledEquivalenceRules = old.disabledEquivalenceRules
             it.quieterOutlineRows = old.quieterOutlineRows
             it.reviewNavigation = old.reviewNavigation
-            it.mentionHiddenUnreviewed = old.mentionHiddenUnreviewed
             it.reviewAcrossFiles = old.reviewAcrossFiles
             it.endOfReviewPanel = old.endOfReviewPanel
             it.outlineCountInToolbar = old.outlineCountInToolbar
@@ -699,7 +679,6 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.wordHighlightContrast = old.wordHighlightContrast
             it.fadeReviewedCode = old.fadeReviewedCode
             it.reviewCommentMarks = old.reviewCommentMarks
-            it.reviewThreadDetails = old.reviewThreadDetails
             it.markRefactoringOnlyCommits = old.markRefactoringOnlyCommits
             it.tickViewedFiles = old.tickViewedFiles
             it.tickViewedFilesAnswered = old.tickViewedFilesAnswered

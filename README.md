@@ -36,7 +36,7 @@ the declaration at the caret.
 
 A method whose parameters changed shows what changed in its row, such as `applyDiscount(Order, double → BigDecimal)`.
 Declarations that were only moved, reformatted, rewritten or renamed carry their label, such as `moved` or
-`formatting-only`, at the end of their header line in the code, and *Fold Minor Declarations in Code* folds them, and
+`formatting-only`, at the end of their header line in the code, and *Fold Minor Declarations in Editors* folds them, and
 import-only changes, so the diff shows the code that needs reading. Find (Ctrl+F, on macOS Cmd+F) in the outline keeps
 only the matching rows, and a help button explains each label.
 
@@ -133,8 +133,10 @@ native diff with the reason shown.
 
 ### Settings
 
-*Settings | Tools | SMART Diff* sets whether the outline opens automatically, how formatting-only changes are shown,
-the default engine per language and the analysis limits. The **Structural Outline** toolbar button switches any diff
+*Settings | Tools | SMART Diff* starts with three presets, Minimal, Reviewer (the defaults) and Everything, that set
+every switch at once. Below them are the main settings and the settings of the SMART Diff viewer; the child pages hold
+the rest, with fine-tuning folded into an Advanced group, including how formatting-only changes are shown, the default
+engine per language and the analysis limits. The **Structural Outline** toolbar button switches any diff
 back to the plain native view.
 
 ## Compatibility

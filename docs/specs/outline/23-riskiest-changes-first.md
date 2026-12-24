@@ -8,7 +8,7 @@ Status: implemented, 2026-12-09; `renamed` ([relationships/04](../relationships/
 
 ## Requirements
 
-- **R1** "List behaviour changes first", in the "Interface" group of the settings page, is off by default.
+- **R1** "List behavior changes first", in the "Interface" group of the settings page, is off by default.
 - **R2** While it is on, the [container tree](../../GLOSSARY.md#container-tree) lists, among the declaration and file region rows of each container, the rows with a behaviour change before the other rows.
 - **R3** A row has a behaviour change when it has one of the labels `changed`, `signature changed`, `added`, `removed`, `rename candidate`, `uncertain` or `unanalyzed`.
 - **R4** A row also has a behaviour change when one of the declaration or file region rows under it has one, such as a moved class with a changed method.

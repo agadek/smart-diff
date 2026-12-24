@@ -249,10 +249,6 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
         outline.pollComments()
         assertEquals("answered", 1, outline.panel.commentMarks().rows.getValue(row(outline, "count()")).threads.single().replies)
 
-        setThreadDetails(false)
-        assertFalse(outline.showsThreadDetails)
-        assertTrue("outline/28 marks", accessibleName(outline, "count()").endsWith(", Review comments on 1 line"))
-        setThreadDetails(true)
         assertTrue(outline.showsThreadDetails)
         assertSame("no new comparison", shown, outline.state)
     }
@@ -327,9 +323,6 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
 
         val (_, another) = open()
         assertFalse("R17: a new diff window starts off", another.onlyUnresolvedComments)
-
-        setThreadDetails(false)
-        assertEquals("without details the flag hides nothing", listOf("class Greeter", "hello()", "bye()", "count()"), titles(outline))
     }
 
     fun `test outline 40 R5 the end-of-review panel offers the unresolved comment`() {
@@ -388,12 +381,6 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
         assertTrue(accessibleName(outline, "count()").endsWith(", Review comments on 1 line"))
         assertFalse(isVisible(viewerContext(viewer), NEXT_UNRESOLVED))
         assertTrue(isVisible(viewerContext(viewer), NEXT))
-    }
-
-    /** Changes the setting as the settings page's Apply does, which tells open outlines. */
-    private fun setThreadDetails(on: Boolean) {
-        SmartDiffSettings.getInstance().reviewThreadDetails = on
-        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
     }
 
     /** Changes the setting as the settings page's Apply does, which tells open outlines. */

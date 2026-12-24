@@ -1,6 +1,6 @@
 # Settings pages
 
-Status: implemented, 2026-12-22; R3 amended 2026-12-24
+Status: implemented, 2026-12-22; R3 amended 2026-12-24; R1 to R3 amended with [calmer settings](05-calmer-settings.md), 2026-12-24
 
 **Description:** Settings | Tools | SMART Diff is a short overview page with child pages that group the settings by where each one shows: the outline, the code, review, the Changes tree and Git log, merges and analysis. Each language's rewrite rules fold behind one row, and the merge outline's two remembered choices get a page of their own.
 
@@ -8,13 +8,13 @@ Status: implemented, 2026-12-22; R3 amended 2026-12-24
 
 ## Requirements
 
-- **R1** Settings | Tools | SMART Diff has six child pages, in this order: "Outline", "In the Code", "Review", "Changes Tree and Git Log", "Merge" and "Analysis".
-- **R2** The parent page holds "Show structural outline automatically", "Outline view" and "Show label legend and first-run hint", and links to each child page with a line on what it holds.
-- **R3** The child pages hold:
-  - "Outline": "Minimize the outline in narrow diff windows", "Quieter outline rows", "List behaviour changes first", "Show old and new signature", "Show changes inside minor declarations", "Find in the outline", "Formatting-only changes", a "Labels" group with "Mark comment-only changes" and "Mark rewrite-only changes" with its rules, "Hide from the outline and the Changes tree" and "Hide from the refactorings view".
-  - "In the Code": "Show change labels in the code", "Fold minor declarations in the code", "Color changes by kind", with "Word highlight contrast" indented under it, "Fade reviewed code in the editors", "Mark moved code in the editors", "Group relationship markers in the editor gutter", indented under it, "Follow moved code in the editors", "Label the sides Before and After", "Highlight changed tokens in the SMART Diff viewer" and "Show apply arrows only where you point".
-  - "Review": "Review navigation in the outline" with its three indented settings, "Count the outline's changes in the toolbar", "Single-key review shortcuts in the outline", "Show key hints at the bottom of the outline", "Show review buttons on changes", and "Show review comments in the outline" with "Show review thread details in the outline" indented under it.
-  - "Changes Tree and Git Log": "Show structural summary in the Changes tree", "Show declarations in the Changes tree", "Show declarations in the Git log and pull requests", "Follow the caret in the Changes tree", "Mark generated files" with "Summarize generated files in the Changes tree" indented under it, "Mark refactoring-only commits in the Git log" and "Mark fully reviewed files as viewed in pull requests".
+- **R1** Settings | Tools | SMART Diff has six child pages, in this order: "Outline", "In the Editors", "Review", "Changes Tree and Git Log", "Merge" and "Analysis".
+- **R2** The parent page holds the presets and the "Main" and "SMART Diff Viewer Only" groups of [settings/05](05-calmer-settings.md) R1, R7 and R8, and links to each child page with a line on what it holds.
+- **R3** The child pages hold, each with the "Advanced" group of [settings/05](05-calmer-settings.md) R9 last where it has one:
+  - "Outline": "List behavior changes first", "Formatting-only changes", a "Labels" group with "Mark comment-only changes" and "Mark rewrite-only changes" with its rules, "Hide from the outline and the Changes tree" and "Hide from the refactorings view".
+  - "In the Editors": "Fold minor declarations in the editors", "Fade reviewed code in the editors" and "Mark moved code in the editors".
+  - "Review": "Review navigation in the outline" with "Show what is left at the end of a review" indented under it, "Single-key review shortcuts in the outline" and "Show review comments in the outline".
+  - "Changes Tree and Git Log": "Show declarations in the Changes tree", "Show declarations in the Git log and pull requests", "Follow the caret in the Changes tree", "Mark generated files" with "Summarize generated files in the Changes tree" indented under it, "Mark refactoring-only commits in the Git log" and "Mark fully reviewed files as viewed in pull requests".
   - "Merge": the settings of R8 and R9.
   - "Analysis": "Use the IDE's structure view for other languages", "Show moved lines in files without an engine", "Compare languages the IDE cannot parse with Tree-sitter", "Detect code moved inside declarations", "Link code moved or extracted to another file", "Default Comparison Engine" and "Limits".
 - **R4** Each setting keeps its text, default, stored value, help icon and the setting it depends on; where another spec places a setting in the "Interface" group or at a place on the settings page, the setting is on the page R3 names, and a setting added later goes on the page where it shows.

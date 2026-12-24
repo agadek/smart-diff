@@ -1,6 +1,5 @@
 package io.github.agadek.smartdiff.ui
 
-import com.intellij.ide.DataManager
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.observable.properties.AtomicBooleanProperty
 import com.intellij.openapi.options.BoundConfigurable
@@ -16,7 +15,6 @@ import com.intellij.ui.dsl.builder.RightGap
 import com.intellij.ui.dsl.builder.Row
 import com.intellij.ui.dsl.builder.bind
 import com.intellij.ui.dsl.builder.bindIntText
-import com.intellij.ui.dsl.builder.bindIntValue
 import com.intellij.ui.dsl.builder.bindItem
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.panel
@@ -30,7 +28,6 @@ import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
-import java.awt.Component
 import javax.swing.JList
 
 /**
@@ -42,7 +39,12 @@ abstract class SmartDiffSettingsPage(displayName: String) : BoundConfigurable(di
     /** The page's rows. */
     protected abstract fun Panel.content()
 
-    override fun createPanel(): DialogPanel = panel { content() }
+    override fun createPanel(): DialogPanel = panel { content() }.also { open += this }
+
+    override fun disposeUIResources() {
+        open -= this
+        super.disposeUIResources()
+    }
 
     override fun apply() {
         super.apply()
@@ -52,6 +54,12 @@ abstract class SmartDiffSettingsPage(displayName: String) : BoundConfigurable(di
     protected val settings: SmartDiffSettings get() = SmartDiffSettings.getInstance()
 
     companion object {
+        /** The SMART Diff pages whose controls exist, so a preset can show its values on each (settings/05 R2). */
+        private val open: MutableSet<SmartDiffSettingsPage> = LinkedHashSet()
+
+        /** Reads every open SMART Diff page again from the stored settings; unapplied changes there are dropped. */
+        fun resetOpenPages() = open.toList().forEach { it.reset() }
+
         /** The id of the parent page in plugin.xml; each child's id adds its own suffix. */
         const val PARENT_ID = "io.github.agadek.smartdiff.settings"
         const val OUTLINE_ID = "$PARENT_ID.outline"
@@ -74,42 +82,14 @@ internal fun Row.toggle(text: String, help: ToggleHelp = SettingHelp.of(text)): 
     return box
 }
 
-/** Settings | Tools | SMART Diff | Outline (settings/04 R3). */
+/** Settings | Tools | SMART Diff | Outline (settings/04 R3, settings/05 R9). */
 class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
     override fun Panel.content() {
-        // settings/01 R52, outline/38 R1.
-        row {
-            toggle("Minimize the outline in narrow diff windows")
-                .bindSelected(settings::minimiseOutlineWhenNarrow)
-                .comment("A diff narrower than about 1600 pixels opens with the outline as a strip at the right edge, so the code has the width. Click the strip to open it.")
-        }
-        row {
-            toggle("Quieter outline rows")
-                .bindSelected(settings::quieterOutlineRows)
-                .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and give rows that are too long for the outline a second line or shorten them.")
-        }
         // settings/01 R40, outline/23 R1.
         row {
-            toggle("List behaviour changes first")
+            toggle("List behavior changes first")
                 .bindSelected(settings::riskiestChangesFirst)
-                .comment("Inside each class or other container, the outline lists behaviour changes (changed, signature changed, added, removed, rename candidate) before moved, formatting-only, rewrite-only and comment-only ones.")
-        }
-        // settings/01 R39, outline/22 R1.
-        row {
-            toggle("Show old and new signature")
-                .bindSelected(settings::showOldSignature)
-                .comment("A changed signature shows what changed, such as applyDiscount(Order, double → BigDecimal), in the outline, the Changes tree and copied summaries.")
-        }
-        // settings/01 R47, outline/30 R1.
-        row {
-            toggle("Show changes inside minor declarations")
-                .bindSelected(settings::showChangesInside)
-                .comment("A class that was only reformatted, moved or renamed but holds changed, added or removed members says so, such as formatting-only, 7 changes inside, in the outline and the trees.")
-        }
-        row {
-            toggle("Find in the outline")
-                .bindSelected(settings::findInOutline)
-                .comment("The Find shortcut in the outline opens a field that keeps only the rows whose text matches.")
+                .comment("Inside each class or other container, the outline lists behavior changes (changed, signature changed, added, removed, rename candidate) before moved, formatting-only, rewrite-only and comment-only ones.")
         }
         buttonsGroup("Formatting-only changes:") {
             row { radioButton("Collapsed in a group", false) }
@@ -161,6 +141,37 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
             }
             row {
                 comment("Hidden relationships still leave their declarations in Other changes.")
+            }
+        }
+        // settings/05 R9: fine-tuning, collapsed when the page opens.
+        collapsibleGroup(ADVANCED) {
+            // settings/01 R52, outline/38 R1.
+            row {
+                toggle("Minimize the outline in narrow diff windows")
+                    .bindSelected(settings::minimiseOutlineWhenNarrow)
+                    .comment("A diff narrower than about 1600 pixels opens with the outline as a strip at the right edge, so the code has the width. Click the strip to open it.")
+            }
+            row {
+                toggle("Quieter outline rows")
+                    .bindSelected(settings::quieterOutlineRows)
+                    .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and give rows that are too long for the outline a second line or shorten them.")
+            }
+            // settings/01 R39, outline/22 R1.
+            row {
+                toggle("Show old and new signature")
+                    .bindSelected(settings::showOldSignature)
+                    .comment("A changed signature shows what changed, such as applyDiscount(Order, double → BigDecimal), in the outline, the Changes tree and copied summaries.")
+            }
+            // settings/01 R47, outline/30 R1.
+            row {
+                toggle("Show changes inside minor declarations")
+                    .bindSelected(settings::showChangesInside)
+                    .comment("A class that was only reformatted, moved or renamed but holds changed, added or removed members says so, such as formatting-only, 7 changes inside, in the outline and the trees.")
+            }
+            row {
+                toggle("Find in the outline")
+                    .bindSelected(settings::findInOutline)
+                    .comment("The Find shortcut in the outline opens a field that keeps only the rows whose text matches.")
             }
         }
     }
@@ -226,6 +237,7 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
 
     companion object {
         const val TITLE = "Outline"
+        const val ADVANCED = "Advanced"
         const val LABELS_GROUP = "Labels"
 
         /** How many of a language's rules are on, such as `3 of 3 on` (settings/04 R6). */
@@ -239,42 +251,14 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
     }
 }
 
-/** Settings | Tools | SMART Diff | In the Code (settings/04 R3). */
+/** Settings | Tools | SMART Diff | In the Editors (settings/04 R3). */
 class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
     override fun Panel.content() {
-        // settings/01 R41, outline/24 R1.
-        row {
-            toggle("Show change labels in the code")
-                .bindSelected(settings::labelsInCode)
-                .comment("A declaration that was moved, reformatted, renamed or extracted shows the outline's label, such as moved or formatting-only, at the end of its header line in the diff.")
-        }
         // settings/01 R42, outline/25 R1.
         row {
-            toggle("Fold minor declarations in the code")
+            toggle("Fold minor declarations in the editors")
                 .bindSelected(settings::foldQuietDeclarations)
                 .comment("A declaration that was only moved, reformatted, renamed or changed in comments is folded below its header line in a new diff window. The outline's \"More\" menu switches it per window.")
-        }
-        // settings/01 R54, outline/41 R1.
-        lateinit var byKind: Cell<JBCheckBox>
-        row {
-            byKind = toggle(COLOR_BY_KIND)
-                .bindSelected(settings::colorChangesByKind)
-                .comment("In the SMART Diff viewer, each change is drawn in the color of its kind: changed, added and removed strong, moved, renamed, rewritten, comment and formatting changes faint.")
-        }
-        indent {
-            // settings/01 R55, outline/41 R2.
-            row(CONTRAST) {
-                spinner(0..WordColor.MAX_CONTRAST)
-                    .bindIntValue(settings::wordHighlightContrast)
-                    .gap(RightGap.SMALL)
-                label("lightness points")
-            }.rowComment(CONTRAST_HELP).enabledIf(byKind.selected)
-            // settings/01 R56, outline/41 R3.
-            row {
-                link(CHANGE_COLORS) { event ->
-                    KindColors.opener(DataManager.getInstance().getDataContext(event.source as? Component))
-                }
-            }.enabledIf(byKind.selected)
         }
         // settings/01 R51, outline/37 R1.
         row {
@@ -288,46 +272,25 @@ class CodeSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::markMovedCode)
                 .comment("Mark each moved declaration in the gutter and on the scrollbar of both editors while the outline shows the result.")
         }
-        indent {
+        // settings/05 R9: fine-tuning, collapsed when the page opens.
+        collapsibleGroup(OutlineSettingsPage.ADVANCED) {
             row {
                 // settings/01 R33: "Mark moved code in the editors" stays the switch for every gutter marker.
                 toggle("Group relationship markers in the editor gutter")
                     .bindSelected(settings::groupRelationshipMarkers)
                     .comment("One gutter icon shows how many relationships a declaration has and lists them, while \"Mark moved code in the editors\" is on.")
             }.enabledIf(markMovedCode.selected)
-        }
-        // settings/01 R57, outline/42 R1.
-        row {
-            toggle("Follow moved code in the editors")
-                .bindSelected(settings::followMovedCode)
-                .comment("When the caret enters moved code, the other editor scrolls to where it moved, and both ends are framed as when its outline row is selected.")
-        }
-        row {
-            // settings/01 R61, outline/47 R1
-            toggle("Label the sides Before and After")
-                .bindSelected(settings::sideTitleTags)
-                .comment("In the SMART Diff viewer, the title above the left code starts with \"Before\" and the one above the right code with \"After\". Diffs opened from now on follow it.")
-        }
-        row {
-            // settings/01 R23, declarations/10 R1
-            toggle("Highlight changed tokens in the SMART Diff viewer")
-                .bindSelected(settings::highlightChangedTokens)
-                .comment("Inside changed declarations, highlight only the tokens that changed, so reformatted code is not highlighted.")
-        }
-        row {
-            // settings/01 R58, outline/44 R1
-            toggle("Show apply arrows only where you point")
-                .bindSelected(settings::arrowsWherePointing)
-                .comment("In the SMART Diff viewer, the arrows that apply or revert a change show only on the change under the pointer and the change with the caret.")
+            // settings/01 R57, outline/42 R1.
+            row {
+                toggle("Follow moved code in the editors")
+                    .bindSelected(settings::followMovedCode)
+                    .comment("When the caret enters moved code, the other editor scrolls to where it moved, and both ends are framed as when its outline row is selected.")
+            }
         }
     }
 
     companion object {
-        const val TITLE = "In the Code"
-        const val COLOR_BY_KIND = "Color changes by kind"
-        const val CONTRAST = "Word highlight contrast:"
-        const val CHANGE_COLORS = "Change colors…"
-        const val CONTRAST_HELP = "How much lighter (dark theme) or darker (light theme) a changed word is than its line. Higher is easier to spot; above 10, text on highlights can get hard to read in dark themes."
+        const val TITLE = "In the Editors"
     }
 }
 
@@ -341,26 +304,11 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .comment("Step through the changes with \"Mark Reviewed and Next\", \"Next Change\" and \"Previous Change\", with the progress and the shortcuts at the bottom of the outline.")
         }
         indent {
-            row {
-                toggle("Mention hidden unreviewed changes when all shown ones are reviewed")
-                    .bindSelected(settings::mentionHiddenUnreviewed)
-            }.enabledIf(reviewNavigation.selected)
             // settings/01 R53, outline/40 R1.
             row {
                 toggle("Show what is left at the end of a review")
                     .bindSelected(settings::endOfReviewPanel)
             }.enabledIf(reviewNavigation.selected)
-            // settings/01 R37, outline/21 R1.
-            row {
-                toggle("Continue review navigation in the next file")
-                    .bindSelected(settings::reviewAcrossFiles)
-            }.enabledIf(reviewNavigation.selected)
-        }
-        // settings/01 R60, outline/46 R1.
-        row {
-            toggle("Count the outline's changes in the toolbar")
-                .bindSelected(settings::outlineCountInToolbar)
-                .comment("In the SMART Diff viewer, the toolbar counts the changes the outline lists instead of the differences in the text.")
         }
         // settings/01 R48, outline/31 R1.
         row {
@@ -368,32 +316,25 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::singleKeyReview)
                 .comment("While the outline has the focus, Space, J, K, L, C, N and E run the review actions; ? lists them. Space, J and K also work in the read-only editors of the diff.")
         }
-        // settings/01 R49, outline/35 R1.
+        // settings/01 R44, outline/28 R1; settings/05 R10: the thread details follow this setting.
         row {
-            toggle("Show key hints at the bottom of the outline")
-                .bindSelected(settings::showKeyHints)
-                .comment("The review keys or shortcuts at the bottom of the outline. \"Show Key Hints\" in the outline's More menu, or a right-click on the line, switches them too.")
-        }.enabledIf(reviewNavigation.selected)
-        // settings/01 R43, outline/26 R1.
-        row {
-            toggle("Show review buttons on changes")
-                .bindSelected(settings::showReviewButtons)
-                .comment("While the pointer is over a change in the outline, buttons mark it as reviewed or flag it to review later. The editors show them while the outline is minimized.")
-        }
-        // settings/01 R44, outline/28 R1.
-        lateinit var reviewCommentMarks: Cell<JBCheckBox>
-        row {
-            reviewCommentMarks = toggle("Show review comments in the outline")
+            toggle("Show review comments in the outline")
                 .bindSelected(settings::reviewCommentMarks)
-                .comment("In a pull or merge request diff, a row whose code has review threads shows a comment icon and the number of commented lines, with actions to go to the next one and show its threads.")
+                .comment("In a pull or merge request diff, a row whose code has review threads shows a comment icon with their number, the unresolved ones in the accent color, and previews them in its tooltip, with actions to go to the next unresolved one.")
         }
-        // settings/01 R46, outline/29 R1, R2.
-        indent {
+        // settings/05 R9: fine-tuning, collapsed when the page opens.
+        collapsibleGroup(OutlineSettingsPage.ADVANCED) {
+            // settings/01 R37, outline/21 R1.
             row {
-                toggle("Show review thread details in the outline")
-                    .bindSelected(settings::reviewThreadDetails)
-                    .comment("The comment icon counts the review threads, shows the unresolved ones in the accent colour and previews them in its tooltip, with actions to go to the next unresolved one and a filter that shows only them.")
-            }.enabledIf(reviewCommentMarks.selected)
+                toggle("Continue review navigation in the next file")
+                    .bindSelected(settings::reviewAcrossFiles)
+            }.enabledIf(reviewNavigation.selected)
+            // settings/01 R49, outline/35 R1.
+            row {
+                toggle("Show key hints at the bottom of the outline")
+                    .bindSelected(settings::showKeyHints)
+                    .comment("The review keys or shortcuts at the bottom of the outline. \"Show Key Hints\" in the outline's More menu, or a right-click on the line, switches them too.")
+            }.enabledIf(reviewNavigation.selected)
         }
     }
 
@@ -405,11 +346,6 @@ class ReviewSettingsPage : SmartDiffSettingsPage(TITLE) {
 /** Settings | Tools | SMART Diff | Changes Tree and Git Log (settings/04 R3). */
 class ChangesTreeSettingsPage : SmartDiffSettingsPage(TITLE) {
     override fun Panel.content() {
-        row {
-            toggle("Show structural summary in the Changes tree")
-                .bindSelected(settings::showChangesSummary)
-                .comment("Each changed file in Local Changes and the Commit tool window shows a summary such as \"2 changed · 1 added\".")
-        }
         row {
             toggle("Show declarations in the Changes tree")
                 .bindSelected(settings::showChangesDeclarations)

@@ -16,7 +16,7 @@ The group's `update` sets `DotIcon.FILTER`, the filter icon with a 6 px dot in t
 
 ### The view switcher
 
-`viewAction` is a `ComboBoxAction` (`ViewSwitcherAction`): its `update` sets the text to `Tree` or `Refactorings`, and its popup holds two `ViewChoiceAction` toggles that call `OutlineController.setOutlineView` (R5, R6). Its template text, `Outline View`, is what Keymap and tests list. `isSelected` and `setSelected` keep the former toggle's meaning for callers that switched the view through it.
+`viewAction` is a `ComboBoxAction` (`ViewSwitcherAction`): its `update` sets the text to `Structure` or `Refactorings`, and its popup holds two `ViewChoiceAction` toggles that call `OutlineController.setOutlineView` (R5, R6). Its template text, `Outline View`, is what Keymap and tests list. `isSelected` and `setSelected` keep the former toggle's meaning for callers that switched the view through it.
 
 ### Width
 

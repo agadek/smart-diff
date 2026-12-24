@@ -165,7 +165,7 @@ class OutlineController internal constructor(
         override fun comment(item: OutlineItem) = commentOn(item)
     }, this)
 
-    /** The folds of the foldable declarations while "Fold Minor Declarations in Code" is on (outline/25). */
+    /** The folds of the foldable declarations while "Fold Minor Declarations in Editors" is on (outline/25). */
     internal val quietFolds = QuietFolds(viewer)
 
     /**
@@ -384,8 +384,8 @@ class OutlineController internal constructor(
         } else {
             null
         }
-        // outline/29 R3, R11, R22, R23: the threads, while both settings are on and a plugin gives them.
-        val threads = if (lines != null && SmartDiffSettings.getInstance().reviewThreadDetails) {
+        // outline/29 R3, R11, R22, R23: the threads, while comment marks are on and a plugin gives them (settings/05 R10).
+        val threads = if (lines != null) {
             val old = oldEditor?.let(ReviewThreadsAdapter::threads)
             val new = newEditor?.let(ReviewThreadsAdapter::threads)
             if (old == null && new == null) null else old.orEmpty() to new.orEmpty()
@@ -999,7 +999,7 @@ class OutlineController internal constructor(
     private fun nothingLeft(): Boolean {
         if (reviewed.markable.isEmpty()) return false
         if (reviewed.markable.all { it in reviewed.reviewed || it in reviewed.later }) return true
-        return SmartDiffSettings.getInstance().mentionHiddenUnreviewed && panel.changeRows().none { it.isChange && isToDo(it.item) }
+        return panel.changeRows().none { it.isChange && isToDo(it.item) }
     }
 
     /** What the end-of-review panel shows for this file now (outline/40 R3 to R6). */
@@ -1169,11 +1169,11 @@ class OutlineController internal constructor(
     }
 
     /**
-     * How many unreviewed changes no row the tree shows stands for; 0 while the setting is off (outline/16 R20, R21).
+     * How many unreviewed changes no row the tree shows stands for (outline/16 R20; settings/05 R10).
      * Flagged changes are counted by [laterCount] instead (outline/26 R26).
      */
     private fun hiddenUnreviewed(): Int {
-        return if (SmartDiffSettings.getInstance().mentionHiddenUnreviewed) hiddenUnreviewedNodes().size else 0
+        return hiddenUnreviewedNodes().size
     }
 
     private fun hiddenUnreviewedNodes(): Set<ChangeNode> {

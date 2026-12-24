@@ -231,25 +231,6 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.findInOutline)
     }
 
-    // outline/16-review-navigation R21; settings/01-settings-page R36
-    fun `test outline 16 R21 hidden unreviewed changes are mentioned by default`() {
-        settings.loadState(SmartDiffSettings.SettingsState())
-        assertTrue(settings.mentionHiddenUnreviewed)
-        val analysis = settings.analysisRevision
-        val tree = settings.treeRevision
-
-        settings.mentionHiddenUnreviewed = false
-
-        assertFalse(settings.state.mentionHiddenUnreviewed)
-        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
-        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
-
-        settings.showOutline = !settings.showOutline
-        assertFalse("changing another setting keeps it", settings.mentionHiddenUnreviewed)
-        settings.loadState(SmartDiffSettings.SettingsState().apply { mentionHiddenUnreviewed = false })
-        assertFalse("a stored false value is read back", settings.mentionHiddenUnreviewed)
-    }
-
     // outline/21-review-across-files R1, R15; settings/01-settings-page R37
     fun `test outline 21 R1 review across files is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())
@@ -463,25 +444,6 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("changing another setting keeps it", settings.reviewCommentMarks)
         settings.loadState(SmartDiffSettings.SettingsState().apply { reviewCommentMarks = false })
         assertFalse("a stored false value is read back", settings.reviewCommentMarks)
-    }
-
-    // outline/29-review-thread-details R1, R23; settings/01-settings-page R46
-    fun `test outline 29 R1 review thread details are on by default`() {
-        settings.loadState(SmartDiffSettings.SettingsState())
-        assertTrue(settings.reviewThreadDetails)
-        val analysis = settings.analysisRevision
-        val tree = settings.treeRevision
-
-        settings.reviewThreadDetails = false
-
-        assertFalse(settings.state.reviewThreadDetails)
-        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
-        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
-
-        settings.showOutline = !settings.showOutline
-        assertFalse("changing another setting keeps it", settings.reviewThreadDetails)
-        settings.loadState(SmartDiffSettings.SettingsState().apply { reviewThreadDetails = false })
-        assertFalse("a stored false value is read back", settings.reviewThreadDetails)
     }
 
     // outline/26-review-buttons R1, R15, R24; settings/01-settings-page R43

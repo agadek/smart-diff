@@ -1,6 +1,6 @@
 # A roomier outline
 
-Status: implemented, 2026-12-24
+Status: implemented, 2026-12-24; R7 amended with [calmer settings](../settings/05-calmer-settings.md) R10, 2026-12-24
 
 **Description:** The [structural outline](../../GLOSSARY.md#structural-outline) gives its height to the rows. There is one header, the notices above the rows become a link in the header and a dot on the help button, and the lines under the rows become one line. The end-of-review panel names the changes the outline hides, and a row that is too long puts what it is related to on a second line.
 
@@ -14,7 +14,7 @@ Status: implemented, 2026-12-24
 - **R4** The status line under the rows takes one line at any width: key hints that have no room are left out from the end, `? keys` last. The progress, the comment counts and the accessible name are never shortened by it.
 - **R5** `Not present on the old side` and `Not present on the new side` show in the status line, not on a line of their own, also while review navigation is off.
 - **R6** The [end-of-review panel](40-end-of-review.md) stands in the status line's place while it shows. A message of review navigation still shows below it.
-- **R7** While "Mention hidden unreviewed changes when all shown ones are reviewed" is on, the end-of-review panel also shows when every shown change is reviewed or flagged for later and hidden ones are not. Its title is then `All shown changes reviewed` when none is flagged, and it says how many are hidden and of which kind, such as `6 formatting-only changes are hidden and not reviewed`. "Show Them" clears the filter, closes the find field and selects the first of them, and "Mark Them Reviewed" marks them. For one change the links are "Show It" and "Mark It Reviewed".
+- **R7** The end-of-review panel also shows when every shown change is reviewed or flagged for later and hidden ones are not. Its title is then `All shown changes reviewed` when none is flagged, and it says how many are hidden and of which kind, such as `6 formatting-only changes are hidden and not reviewed`. "Show Them" clears the filter, closes the find field and selects the first of them, and "Mark Them Reviewed" marks them. For one change the links are "Show It" and "Mark It Reviewed".
 - **R8** While "Quieter outline rows" is on, a row that does not fit on one line and has a note, such as `extracted from checkout()`, `moved from Cart` or its usages, shows the note on a second, smaller line that starts with `↳` and has the color the note has on one line.
 - **R9** A second line that is still too long ends with `…`, and the row's tooltip and accessible name hold the full text. A row that fits keeps one line and its height.
 

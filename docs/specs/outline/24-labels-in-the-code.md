@@ -8,7 +8,7 @@ Status: implemented, 2026-12-13; R15 implemented 2026-12-22; R8 drawn as a chip 
 
 ## Requirements
 
-- **R1** "Show change labels in the code", in the "Interface" group of the settings page, is on by default.
+- **R1** "Show change labels in the editors", in the "Interface" group of the settings page, is on by default.
 - **R2** While it is on, each declaration row of the [container tree](../../GLOSSARY.md#container-tree) that the [change type filter](../../GLOSSARY.md#change-type-filter) shows has a code label when the row has a label other than `changed`, `signature changed`, `added` and `removed`, or a note.
 - **R3** The code label shows those labels and then the row's note, in the outline's wording and order, separated by commas.
 - **R4** The code label leaves out `changed`, `signature changed`, `added`, `removed` and the `reviewed` mark.

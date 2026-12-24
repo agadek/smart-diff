@@ -22,7 +22,7 @@ While the end-of-review panel is up, `renderStatusLine()` hides the line; a mess
 
 ### Hidden changes at the end (R7)
 
-`OutlineController.nothingLeft()` also holds when every shown change row is done and `mentionHiddenUnreviewed` is on. `EndOfReview.hidden` is a `HiddenChanges` with the label of each change that no shown row stands for and that is neither reviewed nor flagged; a change with several labels counts once, by the one `SummaryOrder` puts first. With several kinds the sentence lists them, such as `3 changes are hidden and not reviewed: 1 added, 2 moved`. "Show Them" is left out when neither the filter nor the find field can hide rows. The panel follows the find field too: `updateEndOfReview()` runs on each change of its text.
+`OutlineController.nothingLeft()` also holds when every shown change row is done (settings/05 R10). `EndOfReview.hidden` is a `HiddenChanges` with the label of each change that no shown row stands for and that is neither reviewed nor flagged; a change with several labels counts once, by the one `SummaryOrder` puts first. With several kinds the sentence lists them, such as `3 changes are hidden and not reviewed: 1 added, 2 moved`. "Show Them" is left out when neither the filter nor the find field can hide rows. The panel follows the find field too: `updateEndOfReview()` runs on each change of its text.
 
 While hidden changes are left, the panel's title names no progress, so the header has `R/N reviewed` unless the toolbar does ([outline/52](52-clear-outline-filters.md) R11). With a next file to go on to, or with "Mention hidden unreviewed changes…" off, the one-line message stays.
 

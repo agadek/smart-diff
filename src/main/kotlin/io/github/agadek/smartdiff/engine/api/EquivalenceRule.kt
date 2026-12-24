@@ -123,7 +123,7 @@ enum class EquivalenceRule(
     CSS_STRING_QUOTES("CSS, SCSS and Less", "Strings with other quotes"),
 
     /** declarations/14 R4, R5: a hex colour in another letter case or in its short form. */
-    CSS_HEX_COLORS("CSS, SCSS and Less", "Hex colours in another case or short form"),
+    CSS_HEX_COLORS("CSS, SCSS and Less", "Hex colors in another case or short form"),
 
     /** declarations/14 R6, R7: a number with or without its leading zero or trailing zeros. */
     CSS_NUMBERS("CSS, SCSS and Less", "Numbers with other zeros"),
