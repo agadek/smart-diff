@@ -180,7 +180,7 @@ class SummaryChangeNode internal constructor(
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
-        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress)
+        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress, selected)
     }
 
     /** The platform's tooltip of a change row, or the summary's when it has one (changes-tree/08 R13). */

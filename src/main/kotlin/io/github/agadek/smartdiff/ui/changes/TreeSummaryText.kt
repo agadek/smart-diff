@@ -39,16 +39,16 @@ internal object TreeSummaryText {
 
     /**
      * The parts [summary] is drawn as, each with the label whose colour it takes, or none for grey; a summary without
-     * counts, such as a reason, is one grey part.
+     * counts, such as a reason, is one grey part. With [fold] off, every minor count is a part of its own.
      */
-    fun parts(summary: String): List<SummaryPart> {
+    fun parts(summary: String, fold: Boolean = true): List<SummaryPart> {
         val (since, all) = summary.split(SEPARATOR).filterNot(REVIEWED::matches).partition { it.endsWith(" $CHANGED_SINCE_REVIEW_LABEL") }
         val counts = all.mapNotNull { part -> COUNT.matchEntire(part)?.let { Triple(part, it.groupValues[2], it.groupValues[1].toInt()) } }
         val behaviour = counts.filter { it.second in BEHAVIOUR }.sortedBy { BEHAVIOUR.indexOf(it.second) }
         val minor = counts.filter { it.second in MINOR }.sortedBy { MINOR.indexOf(it.second) }
         if (behaviour.isEmpty() && minor.isEmpty()) return (since + all).map { SummaryPart(it) }
         val ordered = since.map { SummaryPart(it) } + behaviour.map { (text, label, _) -> SummaryPart(text, Tag.entries.firstOrNull { it.text == label }) } +
-            if (behaviour.size + minor.size > FOLD_AFTER && minor.isNotEmpty()) {
+            if (fold && behaviour.size + minor.size > FOLD_AFTER && minor.isNotEmpty()) {
                 listOf(SummaryPart("+${minor.sumOf { it.third }} minor"))
             } else {
                 minor.map { SummaryPart(it.first) }
@@ -59,12 +59,13 @@ internal object TreeSummaryText {
 
     /**
      * The row's tooltip: [tooltip], then the full summary when its minor counts are folded (R17) or its reviewed part is
-     * drawn as an icon (changes-tree/09 R21); null for neither.
+     * drawn as an icon (changes-tree/09 R21), in the row's order with the reviewed part last; null for neither.
      */
     fun tooltip(summary: String, tooltip: String?): String? {
         val folded = parts(summary).any { it.tag == null && FOLDED.matches(it.text) }
-        val iconized = summary.split(SEPARATOR).any(REVIEWED::matches)
-        val lines = listOfNotNull(tooltip, summary.takeIf { folded || iconized })
+        val reviewed = summary.split(SEPARATOR).filter(REVIEWED::matches)
+        val full = (parts(summary, fold = false).map { it.text } + reviewed).joinToString(SEPARATOR)
+        val lines = listOfNotNull(tooltip, full.takeIf { folded || reviewed.isNotEmpty() })
         return when (lines.size) {
             0 -> null
             1 -> lines.single()
@@ -78,9 +79,9 @@ internal object TreeSummaryText {
      * Draws [summary] after a file row's name and [progress] before it (changes-tree/09 R1, R2), and sets the row's
      * tooltip from [tooltip] and the full summary (R15 to R17).
      */
-    fun render(renderer: ChangesBrowserNodeRenderer, prefix: String, summary: String, tooltip: String?, progress: ReviewProgress?) {
+    fun render(renderer: ChangesBrowserNodeRenderer, prefix: String, summary: String, tooltip: String?, progress: ReviewProgress?, selected: Boolean) {
         if (progress != null && progress.reviewed.isNotEmpty()) {
-            renderer.icon = ReviewProgressIcon(renderer.icon, progress.reviewed.size, progress.total)
+            renderer.icon = ReviewProgressIcon(renderer.icon, progress.reviewed.size, progress.total, selected)
         }
         val parts = parts(summary)
         if (parts.isNotEmpty()) renderer.append(prefix, SimpleTextAttributes.GRAYED_ATTRIBUTES)

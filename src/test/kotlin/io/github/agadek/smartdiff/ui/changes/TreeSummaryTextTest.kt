@@ -49,8 +49,9 @@ class TreeSummaryTextTest {
     fun `test changes-tree 01 R17 a folded summary lists every count in the tooltip`() {
         // changes-tree/01-changes-tree-summary R17
         val summary = "7 changed · 2 extracted · 3 added · 1 removed · 2 moved · 6 formatting-only"
-        assertEquals(summary, TreeSummaryText.tooltip(summary, null))
-        assertEquals("<html>generated: lock file<br>$summary</html>", TreeSummaryText.tooltip(summary, "generated: lock file"))
+        val full = "7 changed · 3 added · 1 removed · 2 extracted · 2 moved · 6 formatting-only"
+        assertEquals("in the row's order", full, TreeSummaryText.tooltip(summary, null))
+        assertEquals("<html>generated: lock file<br>$full</html>", TreeSummaryText.tooltip(summary, "generated: lock file"))
         assertNull(TreeSummaryText.tooltip("1 changed · 2 extracted", null))
         assertEquals("generated: lock file", TreeSummaryText.tooltip("generated", "generated: lock file"))
     }
@@ -71,6 +72,11 @@ class TreeSummaryTextTest {
         assertEquals(
             listOf(SummaryPart("1 changed since review"), SummaryPart("2 changed", Tag.CHANGED), SummaryPart("1 for later")),
             TreeSummaryText.parts("2 changed · 1/4 reviewed · 1 for later · 1 changed since review"),
+        )
+        assertEquals(
+            "R21: the tooltip has the row's order and ends with the reviewed part",
+            "1 changed since review · 2 changed · 1 for later · 1/4 reviewed",
+            TreeSummaryText.tooltip("2 changed · 1/4 reviewed · 1 for later · 1 changed since review", null),
         )
     }
 }

@@ -1,6 +1,6 @@
 # Review progress in the Changes tree
 
-Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `N/M reviewed`, implemented 2026-12-22; R1 and R2 amended with the progress ring, R21 and R22 added, implemented 2026-12-24
+Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `N/M reviewed`, implemented 2026-12-22; R1 and R2 amended with the progress ring, R21 to R23 added, implemented 2026-12-24
 
 **Description:** The [Changes tree](../../GLOSSARY.md#changes-tree) and the [review trees](../../GLOSSARY.md#review-tree) show the outline's [reviewed marks](../../GLOSSARY.md#reviewed-mark): each file has a small progress icon before its name that says how much of it is reviewed, reviewed declaration rows say so, and a whole file or one declaration can be marked from the tree.
 
@@ -28,8 +28,9 @@ Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `
 - **R18** The Git log's commit details and the changes of GitHub pull requests and GitLab merge requests show the same text, rows and actions.
 - **R19** A file with no path in the project keeps the marks set in a tree only while that tree is open.
 - **R20** Marks never change how a declaration is matched, classified or labelled, are never sent outside the IDE, and never read or change the pull request service's own state.
-- **R21** The tooltip of a file row with the ring or the check mark lists the whole [summary line](../../GLOSSARY.md#summary-line), which ends with `N/M reviewed` or `all reviewed`.
+- **R21** The tooltip of a file row with the ring or the check mark lists the whole [summary line](../../GLOSSARY.md#summary-line) in the row's order, every minor count included, and ends with `N/M reviewed` or `all reviewed`.
 - **R22** `C changed since review` comes before the counts of the row's summary, and `K for later` ([outline/26](../outline/26-review-buttons.md) R31) after them.
+- **R23** The filled part of the ring and the circle it runs on stand out from the row, selected or not, with a contrast of about 3:1 or more in the bundled themes.
 
 ## Out of scope
 

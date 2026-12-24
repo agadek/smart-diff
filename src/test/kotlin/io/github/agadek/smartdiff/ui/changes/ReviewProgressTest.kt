@@ -87,6 +87,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         val partly = file(change)
         val drawn = render(partly)
         assertEquals(ReviewProgressIcon(plain.icon, 1, 2), drawn.icon)
+        assertEquals("a selected row tells the ring", ReviewProgressIcon(plain.icon, 1, 2, selected = true), render(partly, selected = true).icon)
         assertEquals("the row's text is as without marks", plain.getCharSequence(false).toString(), drawn.getCharSequence(false).toString())
         assertEquals("1 changed · 1 added · 1/2 reviewed", drawn.toolTipText)
         assertEquals("1 changed · 1 added · 1/2 reviewed", partly.tooltip)
@@ -95,8 +96,8 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertTrue((render(file(change)).icon as ReviewProgressIcon).isDone)
     }
 
-    private fun render(node: ChangesBrowserNode<*>): ChangesBrowserNodeRenderer =
-        ChangesBrowserNodeRenderer(project, BooleanGetter { false }, false).also { node.render(it, false, false, false) }
+    private fun render(node: ChangesBrowserNode<*>, selected: Boolean = false): ChangesBrowserNodeRenderer =
+        ChangesBrowserNodeRenderer(project, BooleanGetter { false }, false).also { node.render(it, selected, false, false) }
 
     fun `test R2 R5 every change reviewed gives all reviewed and a reviewed container`() {
         // changes-tree/09-review-progress R2, R5
