@@ -26,7 +26,7 @@ internal object SideTitles {
     private fun tagged(text: String, title: JComponent): JComponent {
         val tag = JBLabel(text).apply {
             font = JBUI.Fonts.label().asBold()
-            border = JBUI.Borders.emptyLeft(4)
+            border = JBUI.Borders.empty(0, 4, 0, 6)
             name = TAG_NAME
         }
         return BorderLayoutPanel().apply {

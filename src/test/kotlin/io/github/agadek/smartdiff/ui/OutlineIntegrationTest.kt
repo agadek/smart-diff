@@ -535,7 +535,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
-    // outline/47-side-titles R2, R3, R4; settings/01 R61
+    // outline/47-side-titles R2, R4; settings/01 R61
     fun `test outline 47 the SMART Diff viewer's side titles start with Before and After`() {
         val diffSettings = DiffSettings.getSettings()
         val savedOrder = diffSettings.diffToolsOrder

@@ -20,4 +20,5 @@ Status: implemented, 2026-12-23
 | --- | --- |
 | R1 | `SmartDiffSettingsTest` default and stored value; `SmartDiffConfigurableTest` place, checkbox and page order; `SettingHelpTest` checks the toggle's help like every other |
 | R2, R4 | `OutlineIntegrationTest` `test outline 47 the SMART Diff viewer's side titles start with Before and After`: one tag per side, "Before" beside the left title and "After" beside the right, and no tag in a diff opened with the setting off |
-| R3, R5 | Manual check: a diff that hides its titles, and the native viewer |
+| R2, R3, R4 | `SideTitlesTest`: a missing left title stays missing while the right one is tagged "After" around the platform's title, a list without exactly two titles comes back unchanged, and the setting off leaves the titles as they are |
+| R5 | Manual check: the native viewer |
