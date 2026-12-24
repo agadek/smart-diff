@@ -1604,7 +1604,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** The filter menu's "Fold Quiet Declarations in Code" checkbox, for this diff window only (outline/25 R2, R3). */
+    /** The filter menu's "Fold Minor Declarations in Code" checkbox, for this diff window only (outline/25 R2, R3). */
     private inner class FoldQuietDeclarationsAction : DumbAwareToggleAction(FOLD_QUIET_DECLARATIONS) {
         override fun isSelected(e: AnActionEvent): Boolean = controller.isFoldingQuietDeclarations
         override fun setSelected(e: AnActionEvent, state: Boolean) = controller.setFoldQuietDeclarations(state)
@@ -1860,7 +1860,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         /** The filter menu checkbox and the empty outline's message for outline/29 R15, R18. */
         const val ONLY_UNRESOLVED_COMMENTS = "Show Only Unresolved Comments"
         const val NO_UNRESOLVED_COMMENTS = "No unresolved comments"
-        const val FOLD_QUIET_DECLARATIONS = "Fold Quiet Declarations in Code"
+        const val FOLD_QUIET_DECLARATIONS = "Fold Minor Declarations in Code"
 
         /**
          * [parts] as HTML, each in the color of its label's rows; the rest is secondary. A line breaks

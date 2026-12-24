@@ -3,7 +3,7 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.openapi.application.ApplicationManager
 
 /**
- * The count of behaviour changes inside a declaration whose own labels are all quiet, such as
+ * The count of behaviour changes inside a declaration whose own labels are all minor, such as
  * `formatting-only, 7 changes inside` (outline/30). It is worked out from the rows that are shown, so a hidden or
  * filtered row does not count, and it is drawn only: the rows themselves do not change.
  */
@@ -17,7 +17,7 @@ internal object ChangesInside {
     /** The labels of a change that may change behaviour (R3). */
     val BEHAVIOUR_TAGS: Set<Tag> = setOf(Tag.CHANGED, Tag.SIGNATURE_CHANGED, Tag.ADDED, Tag.REMOVED)
 
-    /** Whether "Show changes inside quiet declarations" is on; without an application, as in plain unit tests, it is. */
+    /** Whether "Show changes inside minor declarations" is on; without an application, as in plain unit tests, it is. */
     fun enabled(): Boolean =
         ApplicationManager.getApplication() == null || SmartDiffSettings.getInstance().showChangesInside
 

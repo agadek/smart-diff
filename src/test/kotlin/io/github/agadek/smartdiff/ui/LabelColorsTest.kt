@@ -36,7 +36,7 @@ class LabelColorsTest : BasePlatformTestCase() {
         // outline/51-one-color-per-kind R3, R7
         assertEquals(LabelColors.related(), summaryColor(SummaryPart("2 extracted", role = SummaryRole.of("2 extracted"))))
         assertEquals(SummaryRole.RELATED, SummaryRole.of("1 inlined"))
-        assertEquals(LabelColors.changedSinceReview(), summaryColor(TreeSummaryText.parts("1 changed · 1 changed since review").last()))
+        assertEquals(LabelColors.changedSinceReview(), summaryColor(TreeSummaryText.parts("1 changed · 1 changed since review").first()))
         assertNull(summaryColor(SummaryPart("1/2 reviewed", role = SummaryRole.of("1/2 reviewed"))))
         assertNull(SummaryRole.of("1 changed"))
     }

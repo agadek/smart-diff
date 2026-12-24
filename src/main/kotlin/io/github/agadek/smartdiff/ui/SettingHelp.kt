@@ -154,12 +154,12 @@ object SettingHelp {
             on = "A declaration whose outline row says moved, formatting-only, comment-only, rewrite-only, rename candidate or where its code went shows those words in a small chip in the color of their kind at the end of its header line in each editor of the diff. Changed, added and removed declarations get no label, since the diff colours show them.",
             off = "The editors show only the diff's own colours and markers, as before this feature.",
         ),
-        "Fold quiet declarations in the code" to ToggleHelp(
-            on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors, and each block of imports whose change only adds, removes or reorders imports. A click on the placeholder opens it. \"Fold Quiet Declarations in Code\" in the outline's filter menu switches it for one window.",
+        "Fold minor declarations in the code" to ToggleHelp(
+            on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors, and each block of imports whose change only adds, removes or reorders imports. A click on the placeholder opens it. \"Fold Minor Declarations in Code\" in the outline's filter menu switches it for one window.",
             off = "A new diff window folds nothing, as before this feature. The outline's filter menu can still switch folding on for one window.",
         ),
         "Color changes by kind" to ToggleHelp(
-            on = "Draws each change in the SMART Diff viewer in the color of its kind: added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. Changed, added and removed code is strong; the quiet kinds are faint. A change type the outline's filter hides is still faded.",
+            on = "Draws each change in the SMART Diff viewer in the color of its kind: added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. Changed, added and removed code is strong; the minor kinds are faint. A change type the outline's filter hides is still faded.",
             off = "The SMART Diff viewer draws every change in the diff colors, as before this feature.",
         ),
         "Fade reviewed code in the editors" to ToggleHelp(
@@ -194,8 +194,8 @@ object SettingHelp {
             on = "A declaration whose signature changed shows the old and the new parameters in its row, such as `applyDiscount(Order, double → BigDecimal)`, in the outline, the Changes tree, the review trees and copied summaries.",
             off = "Such a declaration shows only its new signature, as before this feature.",
         ),
-        "Show changes inside quiet declarations" to ToggleHelp(
-            on = "A declaration whose own labels are all quiet, such as `formatting-only`, `moved` or `rename candidate`, and that holds changed, added, removed or signature-changed rows, ends with their number, such as `formatting-only, 7 changes inside`, in the outline, the Changes tree and the review trees, so a collapsed row does not look safe to skip.",
+        "Show changes inside minor declarations" to ToggleHelp(
+            on = "A declaration whose own labels are all minor, such as `formatting-only`, `moved` or `rename candidate`, and that holds changed, added, removed or signature-changed rows, ends with their number, such as `formatting-only, 7 changes inside`, in the outline, the Changes tree and the review trees, so a collapsed row does not look safe to skip.",
             off = "Such a declaration shows only its own labels, as before this feature.",
         ),
     )

@@ -161,7 +161,7 @@ class OutlineController internal constructor(
         override fun comment(item: OutlineItem) = commentOn(item)
     }, this)
 
-    /** The folds of the foldable declarations while "Fold Quiet Declarations in Code" is on (outline/25). */
+    /** The folds of the foldable declarations while "Fold Minor Declarations in Code" is on (outline/25). */
     internal val quietFolds = QuietFolds(viewer)
 
     /**

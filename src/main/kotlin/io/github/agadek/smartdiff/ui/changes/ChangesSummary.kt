@@ -163,7 +163,7 @@ internal fun summarizedRow(
 
 /**
  * A file row with its structural summary. It renders as the platform's own node for the change, which keeps that node's
- * decorations such as partial-commit marks, followed by the summary in grey. It starts collapsed, so the tree shows
+ * decorations such as partial-commit marks, followed by the summary. It starts collapsed, so the tree shows
  * files until the user opens one. A row can carry a reason with no declaration rows, such as `not analyzed: too large`.
  */
 class SummaryChangeNode internal constructor(
@@ -180,7 +180,7 @@ class SummaryChangeNode internal constructor(
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
-        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip)
+        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress, selected)
     }
 
     /** The platform's tooltip of a change row, or the summary's when it has one (changes-tree/08 R13). */

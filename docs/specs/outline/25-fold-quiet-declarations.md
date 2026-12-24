@@ -1,6 +1,6 @@
 # Fold quiet declarations
 
-Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15; amended with the `imports` title (R29), implemented 2026-12-22
+Status: implemented, 2026-12-13; amended with import-only file region changes (R17 to R28), implemented 2026-12-15; amended with the `imports` title (R29), implemented 2026-12-22; R1 and R2 renamed from "quiet" to "minor", implemented 2026-12-24
 
 **Description:** An option folds each [foldable declaration](../../GLOSSARY.md#foldable-declaration), one that was only moved, reformatted, renamed or changed in comments or by a rewrite rule, in both editors of the diff, below its header line. It also folds a [file region](../../GLOSSARY.md#file-region) change that only adds, removes or reorders imports. It is switched per diff window from the change type filter menu, and a setting gives its starting value.
 
@@ -8,8 +8,8 @@ Status: implemented, 2026-12-13; amended with import-only file region changes (R
 
 ## Requirements
 
-- **R1** "Fold quiet declarations in the code", in the "Interface" group of the settings page after "Show change labels in the code", is off by default.
-- **R2** The outline's [change type filter](../../GLOSSARY.md#change-type-filter) menu ends with "Fold Quiet Declarations in Code", after "Hide Reviewed" and a separator.
+- **R1** "Fold minor declarations in the code", in the "Interface" group of the settings page after "Show change labels in the code", is off by default.
+- **R2** The outline's [change type filter](../../GLOSSARY.md#change-type-filter) menu ends with "Fold Minor Declarations in Code", after "Hide Reviewed" and a separator.
 - **R3** In a new diff window the menu entry starts from the setting; switching it changes that diff window only, for each file the window shows after it, and leaves the setting as it is.
 - **R4** Changing the setting updates the open diff windows whose menu entry was not switched, without comparing again.
 - **R5** A declaration is foldable when its row in the [container tree](../../GLOSSARY.md#container-tree) has at least one of the labels `moved`, `formatting-only`, `comment-only`, `rewrite-only` and `rename candidate`, no other label, and no declaration row under it with another label.

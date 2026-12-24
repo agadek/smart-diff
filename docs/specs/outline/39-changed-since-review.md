@@ -13,7 +13,7 @@ Status: implemented, 2026-12-23
 - **R3** Its row ends with the [label](../../GLOSSARY.md#label) `changed since review`, after its other labels and drawn as [outline/51](51-one-color-per-kind.md) R7 says, and the [label legend](../../GLOSSARY.md#label-legend) explains it.
 - **R4** While at least one change of the file is changed since review, the [summary line](../../GLOSSARY.md#summary-line) and the status line of [outline/16](16-review-navigation.md) R12 show `C changed since review` after `N/M reviewed` and `K for later`, or in their place.
 - **R5** "Show Only Changed Since Review" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu, after "Show Only Unresolved Comments", is off by default, and with it on the outline leaves out every other change, as it does a hidden [change type](../../GLOSSARY.md#change-type).
-- **R6** The Changes tree and the review trees show the label and the summary part `C changed since review` by the rules of R1 to R4, also before an outline has compared the file.
+- **R6** The Changes tree and the review trees show the label and the summary part `C changed since review` by the rules of R1 to R4, also before an outline has compared the file; a file row shows that part before its counts ([changes-tree/09](../changes-tree/09-review-progress.md) R22).
 - **R7** "Mark Reviewed and Next" and [review across files](21-review-across-files.md) stop at a change that is changed since review, as they stop at an unreviewed one.
 - **R8** With no change of the file reviewed before its text changed, the outline, the trees, the summary line and the status line are the same as without this feature.
 

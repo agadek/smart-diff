@@ -410,8 +410,8 @@ _Avoid_: inlay, code annotation, editor badge
 
 ### Foldable declaration
 
-A declaration whose outline row has only the labels moved, formatting-only, comment-only, rewrite-only or rename candidate, with no declaration under it with another label. "Fold Quiet Declarations in Code" folds it below its header line in the diff editors.
-_Avoid_: quiet code, hidden declaration, collapsed change
+A declaration whose outline row has only the labels moved, formatting-only, comment-only, rewrite-only or rename candidate, with no declaration under it with another label. "Fold Minor Declarations in Code" folds it below its header line in the diff editors.
+_Avoid_: quiet declaration, hidden declaration, collapsed change
 
 ### Refactoring-only
 
@@ -420,13 +420,18 @@ _Avoid_: pure refactoring, safe commit, no-op commit
 
 ### Import-only change
 
-A change of the file region in which every changed part lies inside a run of top-level import statements: imports added, removed, reordered or changed, and nothing else. "Fold Quiet Declarations in Code" folds the run with the placeholder `… imports only, N lines`.
+A change of the file region in which every changed part lies inside a run of top-level import statements: imports added, removed, reordered or changed, and nothing else. "Fold Minor Declarations in Code" folds the run with the placeholder `… imports only, N lines`.
 _Avoid_: import noise, import diff
 
 ### Behaviour change
 
 A change whose labels say the code may behave differently: changed, signature changed, added, removed, rename candidate, uncertain or unanalyzed. Moved, renamed, formatting-only, comment-only and rewrite-only changes are not.
 _Avoid_: risky change, real change
+
+### Minor change
+
+A change that is not a behaviour change, so it can be skimmed: extracted, inlined, moved, renamed, usages renamed, formatting-only, comment-only or rewrite-only.
+_Avoid_: quiet change, noise
 
 ### Change type
 
@@ -440,7 +445,7 @@ _Avoid_: hide filter, outline filter
 
 ### Change kind
 
-The kind whose color a change of the SMART Diff viewer is drawn in: added, removed or changed, which need reading, or one of the quiet kinds moved, comment-only, rewrite-only, formatting-only and usages renamed ([outline/41](specs/outline/41-colors-by-kind-of-change.md)).
+The kind whose color a change of the SMART Diff viewer is drawn in: added, removed or changed, which need reading, or one of the minor kinds moved, comment-only, rewrite-only, formatting-only and usages renamed ([outline/41](specs/outline/41-colors-by-kind-of-change.md)).
 _Avoid_: change color, change category
 
 ### Word highlight contrast

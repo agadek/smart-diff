@@ -155,7 +155,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 
 | Feature | Status |
 | --- | --- |
-| [01 Changes tree summary](changes-tree/01-changes-tree-summary.md) | implemented, 2026-10-22; R15 to R18 implemented 2026-12-22 |
+| [01 Changes tree summary](changes-tree/01-changes-tree-summary.md) | implemented, 2026-10-22; R15 to R18 implemented 2026-12-22, amended with `+N minor`, implemented 2026-12-24 |
 | [02 Declarations in the Changes tree](changes-tree/02-changes-tree-declarations.md) | implemented, 2026-11-01; R23 implemented 2026-12-22 |
 | [03 Coverage and scale](changes-tree/03-coverage-and-scale.md) | implemented, 2026-11-04 |
 | [04 Hide and filter](changes-tree/04-hide-and-filter.md) | implemented, 2026-11-06 |
@@ -163,7 +163,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [06 Summaries for added and deleted files](changes-tree/06-added-deleted-file-summaries.md) | implemented, 2026-11-15 |
 | [07 Summaries in the Git log and pull requests](changes-tree/07-review-tree-summaries.md) | implemented, 2026-11-17 |
 | [08 Generated files](changes-tree/08-generated-files.md) | implemented, 2026-11-30; R13 amended and R21 to R24 added 2026-12-03 |
-| [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30; amended with the check mark, implemented 2026-12-22 |
+| [09 Review progress in the Changes tree](changes-tree/09-review-progress.md) | implemented, 2026-11-30; amended with the check mark, implemented 2026-12-22; amended with the progress ring, implemented 2026-12-24 |
 | [10 Copy the structural summary](changes-tree/10-copy-summary.md) | implemented, 2026-11-30 |
 | [11 Refactorings for commit messages](changes-tree/11-refactorings-for-commit-messages.md) | implemented, 2026-12-14 |
 | [12 Refactoring-only commits](changes-tree/12-refactoring-only-commits.md) | implemented, 2026-12-15; R10 waits for import-only changes in outline/25 |
