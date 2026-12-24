@@ -1,6 +1,6 @@
 # Analysis limits
 
-Status: implemented, 2026-10-21
+Status: implemented, 2026-10-21; R8 amended 2026-12-24
 
 **Description:** [Analysis limits](../../GLOSSARY.md#analysis-limits) stop a comparison that would take too long, and say why the file was not analyzed.
 
@@ -15,7 +15,7 @@ Status: implemented, 2026-10-21
 - **R5** A file over a size or declaration limit shows "Too large to analyze" in place of the outline.
 - **R6** An analysis cancelled by the time limit shows "Analysis failed" with the reason that it timed out.
 - **R7** A failed analysis shows "Analysis failed" with the reason.
-- **R8** A file with some [unanalyzed](../../GLOSSARY.md#unanalyzed) source shows a banner that some source was not analyzed.
+- **R8** A file with some [unanalyzed](../../GLOSSARY.md#unanalyzed) source says in the outline's header how much was not analyzed ([outline/53](../outline/53-roomier-outline.md) R2).
 - **R9** The native diff stays available in every one of these cases.
 
 ## References

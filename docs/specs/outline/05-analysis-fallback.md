@@ -1,6 +1,6 @@
 # Analysis fallback states
 
-Status: implemented, 2026-11-04; R13 to R16 implemented, 2026-12-23
+Status: implemented, 2026-11-04; R13 to R16 implemented, 2026-12-23; R6 amended 2026-12-24
 
 **Description:** When a comparison cannot be analyzed, or its language has no [comparison engine](../../GLOSSARY.md#comparison-engine), the [structural outline](../../GLOSSARY.md#structural-outline) says why and the [native diff](../../GLOSSARY.md#native-diff) stays available.
 
@@ -13,7 +13,7 @@ Status: implemented, 2026-11-04; R13 to R16 implemented, 2026-12-23
 - **R3** A file over a size or declaration limit shows `Too large to analyze` with the reason, and no outline rows.
 - **R4** A comparison that cannot be analyzed shows `Analysis failed` with the reason, and no outline rows.
 - **R5** A comparison that exceeds the time limit is reported as `Analysis failed` with the reason `timed out`.
-- **R6** A comparison with some [unanalyzed](../../GLOSSARY.md#unanalyzed) source shows the analyzed rows and a banner saying that some source was not analyzed.
+- **R6** A comparison with some [unanalyzed](../../GLOSSARY.md#unanalyzed) source shows the analyzed rows and says in its header how much was not analyzed, as a link to it ([outline/53](53-roomier-outline.md) R2).
 - **R7** In the [Changes tree](../../GLOSSARY.md#changes-tree), a modified or moved file that is not analyzed shows `not analyzed: too large`, `not analyzed: timed out`, `not analyzed: parse errors` or `not analyzed: analysis failed` in place of its [summary line](../../GLOSSARY.md#summary-line).
 - **R8** A file in a language without an engine, an added file and a deleted file get no Changes tree summary.
 - **R9** Every fallback state keeps the file open in the native diff, and the plugin never edits it.

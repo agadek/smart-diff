@@ -10,15 +10,11 @@ import java.awt.RenderingHints
 import javax.swing.Icon
 
 /**
- * The outline's filter icon with a dot at its top right corner, shown while the filter hides rows (outline/32 R4). Drawn
- * here rather than with a platform badge API, so it is the same in every supported IDE build.
+ * A toolbar icon of the outline with a dot at its top right corner: the filter's while it hides rows (outline/32 R4), and
+ * the help button's until the label legend was opened once (outline/20 R9). Drawn here rather than with a platform badge
+ * API, so it is the same in every supported IDE build.
  */
-internal object FilterDotIcon : Icon {
-
-    /** The dot's colour: the platform's information badge colour where the theme names one. */
-    private val color = JBColor.namedColor("IconBadge.infoBackground", JBColor(0xE08855, 0xE08855))
-
-    private val base: Icon get() = AllIcons.General.Filter
+internal class DotIcon private constructor(private val base: Icon) : Icon {
 
     override fun getIconWidth(): Int = base.iconWidth
 
@@ -37,5 +33,12 @@ internal object FilterDotIcon : Icon {
         }
     }
 
-    private const val DOT = 6
+    companion object {
+        val FILTER = DotIcon(AllIcons.General.Filter)
+        val HELP = DotIcon(AllIcons.Actions.Help)
+
+        /** The dot's colour: the platform's information badge colour where the theme names one. */
+        private val color = JBColor.namedColor("IconBadge.infoBackground", JBColor(0xE08855, 0xE08855))
+        private const val DOT = 6
+    }
 }

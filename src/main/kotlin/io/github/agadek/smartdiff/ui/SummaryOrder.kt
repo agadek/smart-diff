@@ -21,6 +21,9 @@ internal object SummaryOrder {
         Tag.REWRITE_ONLY.text,
     )
 
+    /** The place of [label] in reading order; a label no summary counts, such as `signature changed`, comes last. */
+    fun rank(label: String): Int = (BEHAVIOUR + MINOR).indexOf(label).let { if (it < 0) Int.MAX_VALUE else it }
+
     private val COUNT = Regex("""(\d+) (.+)""")
 
     /**

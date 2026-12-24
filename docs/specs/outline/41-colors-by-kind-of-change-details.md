@@ -78,7 +78,7 @@ Defaults come from `additionalTextAttributes` files: `colorSchemes/SmartDiffDefa
 
 One name everywhere: the action is "Change Colors…", in title case as IDE actions are, and the links of R3 and R19 say the same words, "Change colors…", in sentence case as links are.
 
-`OpenColorSettingsAction`, a `DumbAwareAction` "Change Colors…" with the tooltip "Change SMART Diff colors" and the icon `AllIcons.Actions.Colors`, goes into the compact header's overflow group right after `OpenSmartDiffSettingsAction` ([outline/15](15-compact-outline-header.md) R6 lists it) and into the classic toolbar group right after it ([outline/10](10-outline-settings-button.md) R12), so it is reachable whichever header shows and whether or not the legend is on (R18). It is enabled in every outline state, as the settings action is.
+`OpenColorSettingsAction`, a `DumbAwareAction` "Change Colors…" with the tooltip "Change SMART Diff colors" and the icon `AllIcons.Actions.Colors`, goes into the header's overflow group right after `OpenSmartDiffSettingsAction` ([outline/15](15-compact-outline-header.md) R6 lists it), so it is reachable whichever header shows and whether or not the legend is on (R18). It is enabled in every outline state, as the settings action is.
 
 `LabelLegend.entries` gains, per entry, an optional `KindColors` key: the row colors of changed, added and removed and the labels `moved`, `usages renamed`, `renamed`, `rewrite-only`, `comment-only` and `formatting-only`. While the setting is on, the panel draws a 10×10 swatch of the key's current background color from `EditorColorsManager.getInstance().globalScheme` before the label, lists the added, removed and changed entries first, then a "Can skim" sub-heading followed by the quiet kinds' entries, and adds the `HyperlinkLabel` "Change colors…" before "More in the documentation" (R19; [outline/20](20-label-legend.md) R13). The legend is built when it opens, so it shows the current colors.
 
@@ -98,7 +98,7 @@ The display snapshot of `OutlineController` holds `colorChangesByKind` and `word
 | Requirement | Test |
 | --- | --- |
 | R1, R2 | `SmartDiffSettingsTest`: defaults, the outline/36 value carried over, the contrast clamped; `SmartDiffConfigurableTest`: order and indentation on "In the Code", the spinner enabled only while the toggle is on; `SettingHelpTest` as for every setting |
-| R3, R18 | `SmartDiffConfigurableTest` and `OutlineIntegrationTest`: the link, the overflow menu entry and the classic toolbar button call the replaceable opener with the color page |
+| R3, R18 | `SmartDiffConfigurableTest` and `OutlineIntegrationTest`: the link, and the overflow menu entry call the replaceable opener with the color page |
 | R4 to R8, R24, R7 | `KindLinesTest` (pure): innermost row wins, label order, `renamed` as usages renamed, `rename candidate` as must-read, a cross-file move unchanged as moved and one with edits as must-read, blank-only changes inside a quiet row and outside every row, `edited` making the edited lines unknown and moving the lines after them, import blocks, unanalyzed, uncovered lines, blank lines, a change across a quiet and a changed row, a moved row with a changed row inside |
 | R9, R11, R13 | `KindDiffTypeTest` (pure): line color for fill and ignored, word color for the marker, one instance per kind |
 | R10 | `WordColorTest` (pure): the UX design's table at 10 within 1 per channel, contrast 0 is the line color, lighter on dark and darker on light, always in sRGB, a few contrasts from 0 to 40 |

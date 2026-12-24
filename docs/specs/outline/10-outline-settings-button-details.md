@@ -18,7 +18,7 @@ A new `OpenSmartDiffSettingsAction`, a `DumbAwareAction` in `io.github.agadek.sm
 Placement in the toolbars (R1, R3):
 
 - `OutlinePanel`: `DefaultActionGroup(viewAction, filter, kindsAction, refresh, settingsAction, minimiseAction, hideAction)`. Minimize and Hide stay at the end, as the window controls of tool windows do.
-- With the compact header on (R10), `OutlinePanel` shows the same action instance in its overflow menu, after `refresh` ([outline/15 details](15-compact-outline-header-details.md)); the toolbar above is the classic header's.
+- `OutlinePanel` shows the action in its overflow menu (R10), after `refresh` ([outline/15 details](15-compact-outline-header-details.md)).
 - `MergeOutlinePanel`: the button is added after `refresh` when `controller.showsRefresh`, and after the filter otherwise, so it is the last action in the three-sided diff and in the merge window.
 
 The minimized strip has no button: it has no toolbar, and putting the panel back is one click.
@@ -60,7 +60,7 @@ Each controller keeps two snapshots taken when it starts and after each event:
 
 | Requirement | Check |
 | --- | --- |
-| R1 | `OutlineIntegrationTest` `test outline 10 R1 the toolbar has the settings button after refresh`: the panel's toolbar actions contain `OpenSmartDiffSettingsAction` right after the refresh action, with the gear icon and the tooltip text |
+| R1 | `OutlineIntegrationTest` `test outline 10 R1 R10 the overflow menu has the settings button after refresh`: the overflow menu contains `OpenSmartDiffSettingsAction` right after the refresh action, with the gear icon and the tooltip text |
 | R2 | `OutlineIntegrationTest` `test outline 10 R2 the button opens the SMART Diff settings`: performing the action with the test `settingsOpener` records one call with the diff's project |
 | R3 | `MergeOutlineIntegrationTest` `test outline 10 R3 the merge outline has the settings button`: the three-sided outline and the merge window outline both end their toolbar with the action |
 | R4 | `OutlineIntegrationTest` `test outline 10 R4 the button is enabled in every state`: the action's presentation is visible and enabled while `Comparing…`, with a result, with a `TOO_LARGE` fallback and with `NoEngine` |
@@ -70,7 +70,7 @@ Each controller keeps two snapshots taken when it starts and after each event:
 | R8 | `OutlineIntegrationTest` `test outline 10 R8 turning off automatic opening keeps an open outline`: setting `showOutline` to false and publishing `CHANGED` leaves the panel in the splitter |
 | R9 | Manual: open the button's dialog in a running IDE, change several options, press Cancel, and check the outline, its selection and the editors are unchanged |
 | R10 | `OutlineIntegrationTest` `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu`: the overflow menu has `OpenSmartDiffSettingsAction` with the gear icon right after the refresh action |
-| R11 | `OutlineIntegrationTest` `test outline 20 R2 R11 the help button shows only while the setting is on`; the R1 test runs with that setting off |
+| R11 | `OutlineIntegrationTest` `test outline 20 R2 R11 the help button shows only while the setting is on` |
 
 The manual check for the PR also covers R1 to R3 by sight in IC 2025.1 and the latest release: the gear is in the two-sided, three-sided and merge-window outlines, opens the *Tools | SMART Diff* page, and OK applies a changed filter to the open outline.
 

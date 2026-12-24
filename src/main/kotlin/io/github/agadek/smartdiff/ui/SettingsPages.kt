@@ -84,14 +84,9 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .comment("A diff narrower than about 1600 pixels opens with the outline as a strip at the right edge, so the code has the width. Click the strip to open it.")
         }
         row {
-            toggle("Compact outline header")
-                .bindSelected(settings::compactOutlineHeader)
-                .comment("Show the outline's summary on its own line, and keep Refresh, Settings, Minimize and Hide in one menu.")
-        }
-        row {
             toggle("Quieter outline rows")
                 .bindSelected(settings::quieterOutlineRows)
-                .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and shorten rows that are too long for the outline.")
+                .comment("Show a relationship's evidence in the row's tooltip, leave out high confidence, and give rows that are too long for the outline a second line or shorten them.")
         }
         // settings/01 R40, outline/23 R1.
         row {

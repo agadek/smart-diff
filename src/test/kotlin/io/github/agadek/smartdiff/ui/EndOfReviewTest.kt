@@ -26,4 +26,34 @@ class EndOfReviewTest {
         assertEquals("1 unresolved comment:", EndOfReview.unresolvedText(1))
         assertEquals("3 unresolved comments:", EndOfReview.unresolvedText(3))
     }
+
+    @Test
+    fun `outline 53 R7 the hidden changes are named by kind`() {
+        // outline/53-roomier-outline R7
+        fun hidden(vararg kinds: String) = HiddenChanges(kinds.toList(), canShow = true)
+        assertEquals("1 formatting-only change is hidden and not reviewed", hidden("formatting-only").text)
+        assertEquals("2 moved changes are hidden and not reviewed", hidden("moved", "moved").text)
+        assertEquals("3 changes are hidden and not reviewed: 1 added, 2 moved", hidden("added", "moved", "moved").text)
+        assertEquals("All shown changes reviewed", EndOfReview(3, 5, 0, 0, canCopy = true, hidden = hidden("moved", "moved")).title)
+        assertEquals(
+            "with some flagged for later, the title counts",
+            "3 of 6 changes reviewed", EndOfReview(3, 6, 1, 0, canCopy = true, hidden = hidden("moved", "moved")).title,
+        )
+        assertEquals("Show It" to "Mark It Reviewed", EndOfReview.showThemText(1) to EndOfReview.markThemText(1))
+        assertEquals("Show Them" to "Mark Them Reviewed", EndOfReview.showThemText(2) to EndOfReview.markThemText(2))
+    }
+
+    @Test
+    fun `outline 53 R4 the status line leaves out hints that have no room`() {
+        // outline/53-roomier-outline R4
+        val parts = listOf("2/13 reviewed")
+        val hints = listOf("Space next", "J/K move", "L later", "? keys")
+        fun fit(room: Int, keepLast: Boolean = true) = StatusHints.fit(parts, hints, keepLast) { it.length <= room }
+        assertEquals("2/13 reviewed · Space next · J/K move · L later · ? keys", fit(100))
+        assertEquals("the key for the list of keys stays longest", "2/13 reviewed · Space next · J/K move · ? keys", fit(50))
+        assertEquals("2/13 reviewed · ? keys", fit(25))
+        assertEquals("2/13 reviewed · Space next", fit(30, keepLast = false))
+        assertEquals("the progress always stays", "2/13 reviewed", fit(5))
+        assertEquals("", StatusHints.fit(emptyList(), emptyList(), keepLast = true) { false })
+    }
 }

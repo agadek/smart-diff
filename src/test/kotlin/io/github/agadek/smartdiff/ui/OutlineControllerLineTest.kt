@@ -102,7 +102,7 @@ class OutlineControllerLineTest : BasePlatformTestCase() {
 
     fun `test engines 04 R13 the summary line ends with lines`() {
         // engines/04-moved-lines R13
-        assertTrue(open(movedDiff()).awaitResult().panel.summary.text.endsWith("· lines"))
+        assertTrue(open(movedDiff()).awaitResult().panel.summary.fullText.endsWith("· lines"))
     }
 
     fun `test engines 04 R14 a comparison with no moved block shows the message`() {

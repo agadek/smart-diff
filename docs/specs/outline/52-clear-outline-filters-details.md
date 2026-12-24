@@ -22,7 +22,7 @@ The header's label shows HTML. `SummaryLabel.showAllBounds()` asks the HTML view
 
 ### The header's summary (R9 to R11)
 
-The summary line keeps its text, which the trees, the copied summary and the classic header use. `OutlinePanel.headerSummary` makes the header's form of it. `SummaryOrder` has the order and the folding, which `TreeSummaryText` uses too. The label renders again whenever the status line is updated, because the status line's visibility decides what the header leaves out.
+The summary line keeps its text, which the trees and the copied summary use. `OutlinePanel.headerSummary` makes the header's form of it. `SummaryOrder` has the order and the folding, which `TreeSummaryText` uses too. The label renders again whenever the status line is updated, because the status line's visibility decides what the header leaves out.
 
 ## Tests
 

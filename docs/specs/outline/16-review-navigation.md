@@ -1,6 +1,6 @@
 # Review navigation
 
-Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01
+Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01; R12, R13 and R20 amended 2026-12-24
 
 **Description:** Keyboard actions step through the [structural outline](../../GLOSSARY.md#structural-outline) like a review queue: "Mark Reviewed and Next", "Next Change" and "Previous Change", each with a default shortcut. A status line at the bottom of the outline shows the progress and the shortcuts. A setting turns it off.
 
@@ -19,15 +19,15 @@ Status: implemented, 2026-11-30; R20 and R21 implemented 2026-12-01
 - **R9** The shortcuts work while the focus is in either editor or in the outline of a diff with an outline.
 - **R10** Rows hidden by the [change type filter](../../GLOSSARY.md#change-type-filter) or by Hide Reviewed are skipped.
 - **R11** The actions work the same way in the [container tree](../../GLOSSARY.md#container-tree) and the [refactorings view](../../GLOSSARY.md#refactorings-view).
-- **R12** While the setting is on and the outline shows at least one change row, a status line at the bottom of the outline is visible, and it starts with `N/M reviewed` while at least one change of the file is reviewed.
-- **R13** The status line shows each action's current shortcut from Keymap, and leaves out an action that has none; while single-key review shortcuts are on, [review keys in the outline](31-outline-review-keys.md) R9 replaces them.
+- **R12** While the setting is on and the outline shows at least one change row, a status line at the bottom of the outline is visible, and it starts with `N/M reviewed` while at least one change of the file is reviewed. It takes one line ([outline/53](53-roomier-outline.md) R4, R5).
+- **R13** The status line shows each action's current shortcut from Keymap, and leaves out an action that has none or for which the line has no room; while single-key review shortcuts are on, [review keys in the outline](31-outline-review-keys.md) R9 replaces them.
 - **R14** With the setting off, the actions are hidden and do nothing, no status line shows, and the outline is the same as before this feature.
 - **R15** Changing the setting updates open outlines without reopening the diff and without comparing again.
 - **R16** While the [find field](18-find-in-outline.md) has text, the three actions step through the rows the field leaves shown.
 - **R17** With Hide Reviewed on, "Mark Reviewed and Next" moves to the next unreviewed change row after the marked row's place in the outline as it was before marking.
 - **R18** "Next Change" on the last change row and "Previous Change" on the first one leave the selection as it is.
 - **R19** "Mark Reviewed and Next" passes a row that no reviewed mark can be put on, so such a row does not keep "All changes reviewed" from showing.
-- **R20** When no unreviewed change row is left but the change type filter, Hide Reviewed or the find field hides unreviewed changes, the message of R4 is "All shown changes reviewed (N hidden)", where N is the number of unreviewed changes that are hidden.
+- **R20** When no unreviewed change row is left but the change type filter, Hide Reviewed or the find field hides unreviewed changes, the message of R4 is "All shown changes reviewed (N hidden)", where N is the number of unreviewed changes that are hidden. In the last file, the panel of [outline/53](53-roomier-outline.md) R7 shows instead while [end of review](40-end-of-review.md) is on.
 - **R21** "Mention hidden unreviewed changes when all shown ones are reviewed" on the settings page is on by default and is enabled only while "Review navigation in the outline" is on; while it is off, the message is always "All changes reviewed".
 
 ## Out of scope
