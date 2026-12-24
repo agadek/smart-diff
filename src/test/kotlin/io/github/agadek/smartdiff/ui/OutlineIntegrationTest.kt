@@ -56,6 +56,7 @@ import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.SimpleColoredComponent
+import com.intellij.ui.components.JBLabel
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
@@ -96,6 +97,7 @@ import java.nio.file.Files
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import javax.swing.JComponent
 import javax.swing.JScrollPane
 import javax.swing.KeyStroke
 import javax.swing.SwingUtilities
@@ -566,6 +568,34 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             assertFalse("R4: with the setting off it does not count the outline's changes", viewer.statusText()!!.contains("change"))
         } finally {
             settings.outlineCountInToolbar = true
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/47-side-titles R2, R4; settings/01 R61
+    fun `test outline 47 the SMART Diff viewer's side titles start with Before and After`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            fun tags(shown: Shown): List<Pair<String, String>> =
+                UIUtil.findComponentsOfType(shown.viewer.component, JBLabel::class.java)
+                    .filter { it.name == SideTitles.TAG_NAME }
+                    .map { tag ->
+                        val title = UIUtil.findComponentsOfType(tag.parent as JComponent, JBLabel::class.java).filter { it !== tag }
+                        tag.text to title.joinToString(" ") { it.text ?: "" }
+                    }
+            val shown = open(history(FORMATTED_OLD, FORMATTED_NEW, "Counter.java"))
+            assertTrue(shown.viewer is FilteringDiffViewer)
+            val tagged = tags(shown)
+            assertEquals("R2: one tag on each side", listOf(SideTitles.BEFORE, SideTitles.AFTER), tagged.map { it.first })
+            assertTrue("R2: Before is the left title's", tagged[0].second.contains("abc123"))
+            assertTrue("R2: After is the right title's", tagged[1].second.contains("def456"))
+
+            settings.sideTitleTags = false
+            assertEquals("R4: a diff opened with the setting off has no tags", emptyList<Pair<String, String>>(), tags(open(history(FORMATTED_OLD, FORMATTED_NEW, "Other.java"))))
+        } finally {
+            settings.sideTitleTags = true
             diffSettings.diffToolsOrder = savedOrder
         }
     }

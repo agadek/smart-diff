@@ -361,6 +361,24 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.outlineCountInToolbar)
     }
 
+    // outline/47-side-titles R1; settings/01-settings-page R61
+    fun `test outline 47 R1 labelling the sides Before and After is on by default`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertTrue(settings.sideTitleTags)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.sideTitleTags = false
+
+        assertFalse(settings.state.sideTitleTags)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertFalse("changing another setting keeps it", settings.sideTitleTags)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { sideTitleTags = false })
+        assertFalse("a stored false value is read back", settings.sideTitleTags)
+    }
+
     // outline/44-calmer-divider R1; settings/01-settings-page R58
     fun `test outline 44 R1 apply arrows only where you point is on by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

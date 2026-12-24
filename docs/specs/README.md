@@ -144,6 +144,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [43 Code labels as chips](outline/43-code-label-chips.md) | implemented, 2026-12-23 |
 | [44 A calmer divider](outline/44-calmer-divider.md) | implemented, 2026-12-23 |
 | [46 One count in the toolbar](outline/46-toolbar-count.md) | implemented, 2026-12-23 |
+| [47 Say which side is which](outline/47-side-titles.md) | implemented, 2026-12-23 |
 
 ## Changes tree
 
