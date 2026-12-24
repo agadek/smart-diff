@@ -56,6 +56,7 @@ import com.intellij.ui.ColorUtil
 import com.intellij.ui.ColoredTreeCellRenderer
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.components.JBLabel
+import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
@@ -910,6 +911,95 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             settings.outlineMinimised = false
             if (saved == null) properties.unsetValue(key) else properties.setValue(key, saved)
         }
+    }
+
+    fun `test outline 38 R2 R3 R5 R8 a narrow diff starts with the outline minimised`() {
+        // outline/38-minimised-outline-in-narrow-windows R2, R3, R5, R8
+        try {
+            val wide = open(history(JAVA_OLD, JAVA_NEW, "Wide.java")).awaitResult()
+            wide.diffShown(JBUI.scale(1800))
+            assertFalse("a wide diff keeps the panel", wide.isMinimised)
+
+            val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            outline.diffShown(JBUI.scale(1200))
+            assertTrue("a narrow diff minimises the outline", outline.isMinimised)
+            assertTrue(UIUtil.isAncestor(outline.viewer.component, outline.strip))
+            assertFalse("the remembered state stays as it was", settings.outlineMinimised)
+            outline.diffShown(JBUI.scale(1200))
+            assertTrue("a second call changes nothing", outline.isMinimised)
+
+            settings.minimiseOutlineWhenNarrow = false
+            val off = open(history(JAVA_OLD, JAVA_NEW, "Off.java")).awaitResult()
+            off.diffShown(JBUI.scale(1200))
+            assertFalse("the setting off keeps the panel", off.isMinimised)
+            settings.minimiseOutlineWhenNarrow = true
+
+            val hidden = open(history(JAVA_OLD, JAVA_NEW, "Hidden.java")).awaitResult()
+            hidden.setOutlineVisible(false)
+            hidden.diffShown(JBUI.scale(1200))
+            assertFalse("a hidden outline stays hidden", hidden.isOutlineVisible)
+            assertFalse(hidden.isMinimised)
+        } finally {
+            settings.outlineMinimised = false
+            settings.minimiseOutlineWhenNarrow = true
+        }
+    }
+
+    fun `test outline 38 R4 restoring keeps the outline open in the window`() {
+        // outline/38-minimised-outline-in-narrow-windows R4
+        try {
+            val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+            val outline = shown.awaitResult()
+            outline.diffShown(JBUI.scale(1200))
+            outline.strip.restoreButton.doClick()
+            assertFalse("the strip restores the panel", outline.isMinimised)
+
+            val next = shown.show(history(KOTLIN_OLD, KOTLIN_NEW, "Greeter.kt"))
+            next.awaitResult()
+            next.outline.diffShown(JBUI.scale(1200))
+            assertFalse("the next file of the window keeps the panel", next.outline.isMinimised)
+
+            val another = open(history(JAVA_OLD, JAVA_NEW, "Other.java")).awaitResult()
+            another.diffShown(JBUI.scale(1200))
+            assertTrue("a new window minimises again", another.isMinimised)
+        } finally {
+            settings.outlineMinimised = false
+        }
+    }
+
+    fun `test outline 38 R6 R7 the strip shows the changes left to review`() {
+        // outline/38-minimised-outline-in-narrow-windows R6, R7
+        try {
+            val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            outline.diffShown(JBUI.scale(1200))
+            assertEquals("two changes are left", 2, outline.strip.count)
+            assertEquals("2", outline.strip.restoreButton.text)
+            val before = (outline.state as OutlineState.Shown).result
+
+            val mark = outline.panel.markReviewedAction
+            select(outline, "method hello()  changed")
+            mark.actionPerformed(TestActionEvent.createTestEvent(mark))
+            assertEquals("one less after a mark", 1, outline.strip.count)
+            select(outline, "method bye()  added")
+            mark.actionPerformed(TestActionEvent.createTestEvent(mark))
+            assertNull("no number once all are reviewed", outline.strip.count)
+            assertTrue(outline.strip.restoreButton.text.isNullOrEmpty())
+            assertSame("no new comparison", before, (outline.state as OutlineState.Shown).result)
+        } finally {
+            settings.outlineMinimised = false
+        }
+    }
+
+    fun `test outline 38 R6 the strip caps its number`() {
+        // outline/38-minimised-outline-in-narrow-windows R6
+        val strip = OutlineStrip {}
+        strip.show("1 changed", 120)
+        assertEquals("99+", strip.restoreButton.text)
+        strip.show("1 changed", 7)
+        assertEquals("7", strip.restoreButton.text)
+        strip.show(null)
+        assertTrue(strip.restoreButton.text.isNullOrEmpty())
+        assertEquals("the tooltip is as before", "Structural outline, minimized", strip.toolTipText)
     }
 
     fun `test outline 09 R1 the outline panel stops at its minimum width`() {

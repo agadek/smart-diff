@@ -34,6 +34,27 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test outline 38 R1 the narrow window checkbox is first on the Outline page and on by default`() {
+        // outline/38-minimised-outline-in-narrow-windows R1; settings/01-settings-page R52
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val box = findBox(panel, "Minimize the outline in narrow diff windows")
+            assertTrue("the checkbox starts on", box.isSelected)
+            assertFalse(configurable.isModified)
+            val boxes = UIUtil.findComponentsOfType(panel, JBCheckBox::class.java).map { it.text }
+            assertEquals(boxes.indexOf("Minimize the outline in narrow diff windows") + 1, boxes.indexOf("Compact outline header"))
+
+            box.isSelected = false
+            assertTrue("isModified follows the checkbox", configurable.isModified)
+            configurable.apply()
+            assertFalse("applying stores the setting", settings.minimiseOutlineWhenNarrow)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 37 R1 the fade checkbox follows the grey checkbox and is on by default`() {
         // outline/37-reviewed-code-fades R1; settings/01-settings-page R51
         val configurable = AllSettingsPages()
@@ -583,7 +604,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         val expected = listOf(
             listOf("Show structural outline automatically", "Show label legend and first-run hint"),
             listOf(
-                "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
+                "Minimize the outline in narrow diff windows", "Compact outline header", "Quieter outline rows", "List behaviour changes first", "Show old and new signature",
                 "Show changes inside quiet declarations", "Find in the outline", "Mark comment-only changes", "Mark rewrite-only changes",
             ) + rules + ChangeType.entries.map { it.text } + RelationshipKind.entries.map(::relationshipKindText),
             listOf(
