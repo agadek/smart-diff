@@ -575,7 +575,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             assertEquals(ChangeKind.CHANGED, (viewer.diffChanges.single(::touchesEdit) as KindDiffChange).kind)
 
             val at = document.text.indexOf("return 1000;", document.getLineStartOffset(edited)) + "return 1000".length
-            for ((i, char) in "1234567890abcdefghij".withIndex()) {
+            // 20 characters that leave valid Java, so the next result can analyze the method again.
+            for ((i, char) in " + 1 + 2 + 3 + 4 + 5".withIndex()) {
                 WriteCommandAction.runWriteCommandAction(project) { document.insertString(at + i, char.toString()) }
                 outline.debounce.stop() // hold the result, so every keystroke is checked before the next comparison
                 viewer.rediff()
