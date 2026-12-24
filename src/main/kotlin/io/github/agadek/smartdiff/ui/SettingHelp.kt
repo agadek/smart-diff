@@ -158,9 +158,9 @@ object SettingHelp {
             on = "A new diff window folds each declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, below its header line, in both editors, and each block of imports whose change only adds, removes or reorders imports. A click on the placeholder opens it. \"Fold Quiet Declarations in Code\" in the outline's filter menu switches it for one window.",
             off = "A new diff window folds nothing, as before this feature. The outline's filter menu can still switch folding on for one window.",
         ),
-        "Show quiet changes in grey" to ToggleHelp(
-            on = "In the SMART Diff viewer, the changes of a declaration that was only moved, reformatted, renamed, or changed in comments or by a rewrite rule, and of a block of imports whose change only adds, removes or reorders imports, are drawn in grey in both editors, between them and on the scrollbar. Changed, added and removed code keeps the diff colours. A change type the outline's filter hides is still faded.",
-            off = "The SMART Diff viewer draws every change in the diff colours, as before this feature.",
+        "Color changes by kind" to ToggleHelp(
+            on = "Draws each change in the SMART Diff viewer in the color of its kind: added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. Changed, added and removed code is strong; the quiet kinds are faint. A change type the outline's filter hides is still faded.",
+            off = "The SMART Diff viewer draws every change in the diff colors, as before this feature.",
         ),
         "Fade reviewed code in the editors" to ToggleHelp(
             on = "A declaration marked reviewed in the outline, or a class whose changes are all reviewed, is drawn in grey text in both editors of the diff, with a check mark in the gutter at its first line. Its diff colours stay, and it comes back in full colour once its mark is dropped.",

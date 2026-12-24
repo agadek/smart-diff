@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.diff.util.TextDiffType
 import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.SimpleColoredComponent
@@ -51,6 +52,27 @@ class SettingExamplesTest : BasePlatformTestCase() {
         assertTrue("changed lines keep their line colour", tokens.all { it.background != null })
         val status = SettingExamples.of("Review navigation in the outline")!!.on.lines.last().text
         assertTrue(status, status.startsWith("1/2 reviewed · "))
+    }
+
+    fun `test outline 41 the kind picture draws each kind's colors and the current contrast`() {
+        // outline/41-colors-by-kind-of-change setting help; settings/03-setting-help-examples R3, R4
+        val settings = SmartDiffSettings.getInstance()
+        val saved = settings.wordHighlightContrast
+        try {
+            settings.wordHighlightContrast = 20
+            val example = SettingExamples.of("Color changes by kind")!!
+            assertTrue(example.on.editor)
+            val changed = example.on.lines.first()
+            val type = KindDiffType.of(ChangeKind.CHANGED, 20)
+            assertEquals(type.lineColor(null), changed.background)
+            assertEquals("the changed words at the current contrast", listOf(type.wordColor(null)), changed.fragments.mapNotNull { it.attributes.bgColor })
+            assertEquals(KindDiffType.of(ChangeKind.MOVED, 20).lineColor(null), example.on.lines.single { "name()" in it.text }.background)
+            assertEquals(TextDiffType.DELETED.getColor(null), example.off.lines.single { "clear()" in it.text }.background)
+            settings.wordHighlightContrast = 0
+            assertFalse("the picture follows the contrast", SettingExamples.of("Color changes by kind")!!.on.signature == example.on.signature)
+        } finally {
+            settings.wordHighlightContrast = saved
+        }
     }
 
     fun `test settings 03 R4 an editor picture takes the editor scheme's background`() {

@@ -530,16 +530,18 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             isPopup = true
         }
         val settingsAction = OpenSmartDiffSettingsAction()
+        // outline/41 R18: right after the settings action, in either header.
+        val colorsAction = OpenColorSettingsAction()
         classicToolbar = ActionManager.getInstance().createActionToolbar(
             "SmartDiffOutline",
-            DefaultActionGroup(viewAction, filter, refresh, legendAction, settingsAction, minimiseAction, hideAction),
+            DefaultActionGroup(viewAction, filter, refresh, legendAction, settingsAction, colorsAction, minimiseAction, hideAction),
             true,
         )
         classicToolbar.targetComponent = this
         overflowAction = DefaultActionGroup(
             "More",
             listOf(
-                copySummaryAction, Separator.getInstance(), refresh, settingsAction, showKeyHintsAction, Separator.getInstance(),
+                copySummaryAction, Separator.getInstance(), refresh, settingsAction, colorsAction, showKeyHintsAction, Separator.getInstance(),
                 minimiseAction, hideAction,
             ),
         ).apply {

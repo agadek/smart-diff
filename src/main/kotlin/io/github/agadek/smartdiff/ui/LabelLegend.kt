@@ -1,6 +1,7 @@
 package io.github.agadek.smartdiff.ui
 
 import com.intellij.ide.BrowserUtil
+import com.intellij.ide.DataManager
 import com.intellij.openapi.ui.popup.JBPopup
 import com.intellij.openapi.ui.popup.JBPopupFactory
 import com.intellij.ui.HyperlinkLabel
@@ -8,6 +9,7 @@ import com.intellij.ui.ScrollPaneFactory
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.components.JBLabel
+import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
@@ -16,7 +18,12 @@ import io.github.agadek.smartdiff.engine.api.RelationshipEndpoint
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
+import com.intellij.ui.JBColor
 import java.awt.BorderLayout
+import java.awt.Color
+import java.awt.Component
+import java.awt.Graphics
+import javax.swing.Icon
 import java.awt.GridBagConstraints
 import java.awt.GridBagLayout
 import javax.swing.JComponent
@@ -51,12 +58,47 @@ internal object LabelLegend {
      * One line: [fragments] draw the label as the rows do (R4), [explanation] is one sentence, and [term] is the heading of
      * its entry in the dictionary (R7). [key] is the value of the renderer's enum it explains.
      */
-    class Entry(val key: Any, val fragments: List<RowLabel>, val explanation: String, val term: String, val optIn: Boolean = false) {
+    class Entry(
+        val key: Any,
+        val fragments: List<RowLabel>,
+        val explanation: String,
+        val term: String,
+        val optIn: Boolean = false,
+        /** The change kind whose color this entry's swatch shows while "Color changes by kind" is on (outline/41 R19). */
+        val kind: ChangeKind? = null,
+    ) {
         val label: String get() = fragments.joinToString("") { it.text }
     }
 
-    /** The legend's lines, in the order it shows them. */
-    fun entries(settings: SmartDiffSettings): List<Entry> =
+    /** The sub-heading before the quiet kinds while "Color changes by kind" is on (outline/41 R19). */
+    const val CAN_SKIM = "Can skim"
+
+    /** The link to the kinds' colors while "Color changes by kind" is on (outline/41 R19). */
+    const val CHANGE_COLORS = "Change colors…"
+
+    /**
+     * The legend's lines, in the order it shows them. While "Color changes by kind" is on, the added, removed and changed
+     * entries come first, then the quiet kinds' entries, then the rest (outline/41 R19).
+     */
+    fun entries(settings: SmartDiffSettings): List<Entry> {
+        val all = fileOrder(settings)
+        if (!settings.colorChangesByKind) return all
+        val strong = listOf(ChangeKind.ADDED, ChangeKind.REMOVED, ChangeKind.CHANGED).mapNotNull { kind -> all.firstOrNull { it.kind == kind && it.key is RowColor } }
+        val quiet = all.filter { it.kind?.quiet == true }.sortedByDescending { it.kind!!.rank }
+        return strong + quiet + all.filter { it !in strong && it !in quiet }
+    }
+
+    /** The kind whose color [tag]'s entry shows, for the quiet labels (outline/41 R19). */
+    private fun kindOf(tag: Tag): ChangeKind? = when (tag) {
+        Tag.MOVED -> ChangeKind.MOVED
+        Tag.USAGES_RENAMED, Tag.RENAMED -> ChangeKind.USAGES_RENAMED
+        Tag.REWRITE_ONLY -> ChangeKind.REWRITE_ONLY
+        Tag.COMMENT_ONLY -> ChangeKind.COMMENT_ONLY
+        Tag.FORMATTING_ONLY -> ChangeKind.FORMATTING_ONLY
+        else -> null
+    }
+
+    private fun fileOrder(settings: SmartDiffSettings): List<Entry> =
         Tag.entries.map { tag(it, settings) } +
             Entry(
                 ReviewedLabel, listOf(RowLabel(REVIEWED_MARK, SimpleTextAttributes.GRAYED_ATTRIBUTES)),
@@ -91,7 +133,7 @@ internal object LabelLegend {
             Tag.REWRITE_ONLY -> !settings.markRewriteOnly
             else -> false
         }
-        return Entry(tag, listOf(RowLabel(tag.text, tagAttributes(tag))), explanation, term, optIn)
+        return Entry(tag, listOf(RowLabel(tag.text, tagAttributes(tag))), explanation, term, optIn, kindOf(tag))
     }
 
     private fun rowColor(type: ChangeType): Entry {
@@ -99,6 +141,11 @@ internal object LabelLegend {
         return Entry(
             RowColor(type), listOf(RowLabel("■ $COLOR_OF ${type.text.lowercase()}", tagAttributes(tag))),
             "The diff color of ${type.text.lowercase()} rows' labels and of their count in the summary.", "Change type",
+            kind = when (type) {
+                ChangeType.ADDED -> ChangeKind.ADDED
+                ChangeType.REMOVED -> ChangeKind.REMOVED
+                else -> ChangeKind.CHANGED
+            },
         )
     }
 
@@ -133,21 +180,40 @@ internal object LabelLegend {
         "Confidence",
     )
 
-    /** The legend's content; [browse] opens the documentation (R8). */
+    /**
+     * The legend's content; [browse] opens the documentation (R8). While "Color changes by kind" is on, each kind's entry
+     * starts with a swatch of its current line color, the quiet kinds follow "Can skim", and "Change colors…" opens the
+     * colors (outline/41 R19).
+     */
     fun panel(settings: SmartDiffSettings, browse: (String) -> Unit = { BrowserUtil.browse(it) }): JComponent {
         val grid = JPanel(GridBagLayout()).apply { border = JBUI.Borders.empty(8, 12) }
+        val byKind = settings.colorChangesByKind
         val entries = entries(settings)
-        entries.forEachIndexed { i, entry ->
+        var row = 0
+        var skimShown = false
+        for (entry in entries) {
+            if (byKind && !skimShown && entry.kind?.quiet == true) {
+                skimShown = true
+                grid.add(JBLabel(CAN_SKIM).apply { font = JBFont.label().asBold() }, constraints(0, row++).apply { gridwidth = 2; insets = JBUI.insetsTop(6) })
+            }
             val label = SimpleColoredComponent().apply {
                 isOpaque = false
+                val color = entry.kind?.takeIf { byKind }?.let { KindColors.line(it) }
+                if (color != null) icon = Swatch(color)
                 entry.fragments.forEach { append(it.text, it.attributes) }
                 if (entry.optIn) append(" $OPT_IN", SimpleTextAttributes.GRAYED_ATTRIBUTES)
             }
-            grid.add(label, constraints(0, i))
-            grid.add(JBLabel(entry.explanation).apply { border = JBUI.Borders.emptyLeft(12) }, constraints(1, i))
+            grid.add(label, constraints(0, row))
+            grid.add(JBLabel(entry.explanation).apply { border = JBUI.Borders.emptyLeft(12) }, constraints(1, row))
+            row++
+        }
+        if (byKind) {
+            val colors = HyperlinkLabel(CHANGE_COLORS)
+            colors.addHyperlinkListener { KindColors.opener(DataManager.getInstance().getDataContext(colors)) }
+            grid.add(colors, constraints(0, row++).apply { gridwidth = 2; insets = JBUI.insetsTop(8) })
         }
         val link = HyperlinkLabel(DOCUMENTATION).apply { addHyperlinkListener { browse(DOCUMENTATION_URL) } }
-        grid.add(link, constraints(0, entries.size).apply { gridwidth = 2; insets = JBUI.insetsTop(8) })
+        grid.add(link, constraints(0, row).apply { gridwidth = 2; insets = JBUI.insetsTop(if (byKind) 2 else 8) })
         return JPanel(BorderLayout()).apply { add(ScrollPaneFactory.createScrollPane(grid, true), BorderLayout.CENTER) }
     }
 
@@ -173,4 +239,31 @@ internal object LabelLegend {
     }
 
     private const val COLOR_OF = "color of"
+}
+
+/**
+ * A kind's swatch in the legend: its line color with a 1 px grey border at least 3:1 against the popup in light and dark
+ * themes, so a faint color, such as formatting-only's light grey on a light popup, is still seen (outline/41 R19).
+ */
+internal class Swatch(val color: Color) : Icon {
+    val border: Color get() = BORDER
+
+    override fun paintIcon(c: Component?, g: Graphics, x: Int, y: Int) {
+        val size = iconWidth
+        g.color = color
+        g.fillRect(x, y, size, size)
+        g.color = border
+        g.drawRect(x, y, size - 1, size - 1)
+    }
+
+    override fun getIconWidth(): Int = JBUI.scale(SIZE)
+
+    override fun getIconHeight(): Int = JBUI.scale(SIZE)
+
+    companion object {
+        private const val SIZE = 10
+        internal const val LIGHT_BORDER = 0x878787
+        internal const val DARK_BORDER = 0x8c8f94
+        private val BORDER = JBColor(Color(LIGHT_BORDER), Color(DARK_BORDER))
+    }
 }
