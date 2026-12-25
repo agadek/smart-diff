@@ -38,6 +38,9 @@ class ReviewAcrossFilesTest : BasePlatformTestCase() {
 
     override fun setUp() {
         super.setUp()
+        // The production data context of the window's components, from which 2026.3's global "Compare Next File" reads
+        // the window's file list (DiffDataKeys.PREV_NEXT_FILE_ITERABLE).
+        com.intellij.ide.impl.HeadlessDataManager.fallbackToProductionDataManager(testRootDisposable)
         savedSettings = settings.state
         settings.labelLegendHintShown = true
         // The end-of-review panel of outline/40 is under test in its own tests; these check the one-line message.

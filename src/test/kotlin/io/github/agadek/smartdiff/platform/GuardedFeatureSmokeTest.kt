@@ -283,6 +283,8 @@ class GuardedFeatureSmokeTest : BasePlatformTestCase() {
     }
 
     fun `test REVIEW_ACROSS_FILES`() {
+        // The production data context, from which 2026.3's global "Compare Next File" reads the window's file list.
+        HeadlessDataManager.fallbackToProductionDataManager(testRootDisposable)
         val a = request("A")
         window(a, request("B"))
         val viewer = shown(a)

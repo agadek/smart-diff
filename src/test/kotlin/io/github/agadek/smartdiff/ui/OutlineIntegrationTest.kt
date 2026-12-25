@@ -934,7 +934,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     fun `test the toggle hides the outline and shows the native diff`() {
         val action = ActionManager.getInstance().getAction("SmartDiff.ToggleOutline") as ToggleOutlineAction
         val toolbar = ActionManager.getInstance().getAction(IdeActions.DIFF_VIEWER_TOOLBAR) as DefaultActionGroup
-        assertContainsElements(toolbar.childActionsOrStubs.toList(), action)
+        // By id: 2026.3's toolbar holds the toggle under another action instance.
+        val manager = ActionManager.getInstance()
+        assertContainsElements(toolbar.childActionsOrStubs.map { manager.getId(it) }, "SmartDiff.ToggleOutline")
 
         val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
         val outline = shown.awaitResult()

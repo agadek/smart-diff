@@ -57,10 +57,11 @@ internal object StructureViewCases {
             fileName = "A.groovy",
             languageId = "Groovy",
             text = "class A {\n  void foo() {}\n  int bar\n}\n",
+            // Source order: Groovy's structure view lists fields first in 2025.1 and methods first in 2026.3.
             expected = listOf(
                 "CLASS A [0, 37)",
-                "  FIELD bar: int [32, 35)",
                 "  METHOD foo(): void [12, 25)",
+                "  FIELD bar: int [32, 35)",
             ),
             fileRegion = listOf(TextRange(37, 38)),
         ),

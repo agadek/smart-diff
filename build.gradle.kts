@@ -433,20 +433,10 @@ intellijPlatformTesting {
                     excludeTestsMatching("io.github.agadek.smartdiff.ui.changes.RefactoringOnlyColumnTest")
                     // The test reads the preview handler through ChangesTreeEditorDiffPreview, which 2026.3 removed.
                     excludeTestsMatching("io.github.agadek.smartdiff.ui.changes.ChangesTreeInteractionTest.test a single click on a summarized row matches a plain row in the preview handler")
-                    // The Python plugin of 2026.3 binds Ctrl/Cmd+Alt+Shift+O to "Install Package" as well (PyInstallPackageAction).
+                    // The Python plugin of 2026.3 binds Ctrl/Cmd+Alt+Shift+O to "Install Package" as well (PyInstallPackageAction,
+                    // global, enabled whenever the project has a Python interpreter, also in a diff). A real clash, kept
+                    // excluded until the maintainer picks a new default (outline/02 R12).
                     excludeTestsMatching("io.github.agadek.smartdiff.ui.OutlineIntegrationTest.test outline 02 R12 the toggle has a default shortcut that does not clash and Keymap lists it")
-                    // The diff toolbar of 2026.3 holds the toggle under another action instance, so the identity check fails.
-                    excludeTestsMatching("io.github.agadek.smartdiff.ui.OutlineIntegrationTest.test the toggle hides the outline and shows the native diff")
-                    // Groovy's structure view of 2026.3 lists a class's methods before its fields.
-                    excludeTestsMatching("io.github.agadek.smartdiff.engine.declarations.psi.structure.StructureViewSpikeTest")
-                    excludeTestsMatching("io.github.agadek.smartdiff.engine.declarations.psi.structure.StructureViewDeclarationProviderTest.test R1 R3 R4 R5 every fallback language gives exact names nesting ranges and no signatures")
-                    // In 2026.3 "Compare Next File" is one global action that reads DiffDataKeys.PREV_NEXT_FILE_ITERABLE
-                    // from the diff window's data context, which a light test's data context does not supply; 2025.1's
-                    // per-window copies, which the review across files finds, are gone. The guard stays on; checked by hand.
-                    excludeTestsMatching("io.github.agadek.smartdiff.ui.ReviewAcrossFilesTest.test outline 21 R*")
-                    excludeTestsMatching("io.github.agadek.smartdiff.ui.ReviewAcrossFilesTest.test outline 26 R27*")
-                    excludeTestsMatching("io.github.agadek.smartdiff.ui.ReviewAcrossFilesTest.test outline 40 R2 R3 R7*")
-                    excludeTestsMatching("io.github.agadek.smartdiff.platform.GuardedFeatureSmokeTest.test REVIEW_ACROSS_FILES")
                 }
             }
         }

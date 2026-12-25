@@ -16,16 +16,13 @@ The include list is a `Test` filter in the build: every root test class, which i
 | --- | --- |
 | `RefactoringOnlyColumnTest` | The test builds the Git log's table with a `VcsLogData` constructor that 2026.3 no longer has |
 | `ChangesTreeInteractionTest`, the preview handler test | The test reads `ChangesTreeEditorDiffPreview`, which 2026.3 removed |
-| `OutlineIntegrationTest` R12, the toggle's shortcut | The Python plugin of 2026.3 binds Ctrl/Cmd+Alt+Shift+O to "Install Package" as well |
-| `OutlineIntegrationTest`, the toggle hides the outline | The diff toolbar of 2026.3 holds the toggle under another action instance |
-| `StructureViewSpikeTest`, `StructureViewDeclarationProviderTest` R1 R3 R4 R5 | Groovy's structure view of 2026.3 lists a class's methods before its fields |
-| `ReviewAcrossFilesTest` (outline/21, 26 R27, 40), `GuardedFeatureSmokeTest` `REVIEW_ACROSS_FILES` | "Compare Next File" is one global action in 2026.3 that reads `DiffDataKeys.PREV_NEXT_FILE_ITERABLE` from the window's data context, which a light test's data context does not supply; the per-window copies the feature finds in 2025.1 are gone. The guard stays on; the feature is checked by hand on the newest IDE |
+| `OutlineIntegrationTest` R12, the toggle's shortcut | The Python plugin of 2026.3 binds Ctrl/Cmd+Alt+Shift+O to its global "Install Package" action (`PyInstallPackageAction`), which is enabled whenever the project has a Python interpreter, also in a diff window, so the toggle does not reliably win. A clash for users, excluded until the maintainer picks the default (outline/02 R12) |
 
 `check` does not depend on `testNewestIde`, because it downloads a second IDE; CI and local CI run it as its own step.
 
 ### Smoke tests (R3, R4)
 
-`src/test/kotlin/io/github/agadek/smartdiff/platform/GuardedFeatureSmokeTest.kt`, a `BasePlatformTestCase` with one test per reachable feature, each named after the `GuardedFeature` constant. Each runs the adapter's entry point once on a fixture of a few lines, then asserts `ApiGuard.isOn(feature)` (or the equivalent) and a non-empty result. A test `every reachable feature has a smoke test` compares the test methods with `GuardedFeature.entries` minus the out-of-reach list below, so a new guarded feature needs a smoke test.
+`src/test/kotlin/io/github/agadek/smartdiff/platform/GuardedFeatureSmokeTest.kt`, a `BasePlatformTestCase` with one test per reachable feature, each named after the `GuardedFeature` constant. Each runs the adapter's entry point once on a fixture of a few lines, then asserts `ApiGuard.isOn(feature)` (or the equivalent) and a non-empty result. `REVIEW_ACROSS_FILES` uses the production data context (`HeadlessDataManager.fallbackToProductionDataManager`), as `ReviewAcrossFilesTest` does: from 2026.3, "Compare Next File" (`Diff.NextChange`) is the global `DiffNextFileAction`, which reads `DiffDataKeys.PREV_NEXT_FILE_ITERABLE` from the data context that the diff window's panel (`DiffRequestProcessor.MyPanel`) supplies, and a light test's own data context does not ask that panel. A test `every reachable feature has a smoke test` compares the test methods with `GuardedFeature.entries` minus the out-of-reach list below, so a new guarded feature needs a smoke test.
 
 | Out of reach in IntelliJ IDEA | Why |
 | --- | --- |
