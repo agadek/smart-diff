@@ -39,7 +39,6 @@ Status: implemented, 2026-11-09; R20 implemented with [quieter outline rows](../
 ## References
 
 - [Details: design and tests](06-refactorings-view-details.md)
-- [Structural relationships plan §10](../../STRUCTURAL-RELATIONSHIPS.md#10-viewer)
 - [ADR 0008](../../adr/0008-relationships-are-the-source-of-truth-for-pairing.md)
 - [Structural outline](../outline/01-structural-outline.md)
 - [Relationship model](02-relationship-model.md)

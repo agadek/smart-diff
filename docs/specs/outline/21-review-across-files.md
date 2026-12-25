@@ -37,4 +37,3 @@ Status: implemented, 2026-12-03
 - [Details: design and tests](21-review-across-files-details.md)
 - [Review navigation](16-review-navigation.md), [reviewed marks](12-reviewed-marks.md), [analysis fallback](05-analysis-fallback.md)
 - [Settings page](../settings/01-settings-page.md) R37
-- [UI ideas, idea 1](../../UI-IDEAS.md#1-review-across-files-from-the-keyboard)

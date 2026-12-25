@@ -45,7 +45,6 @@ Status: implemented, 2026-11-04; R21 implemented, 2026-11-23; R22 and R23 implem
 ## References
 
 - [Details: design and tests](03-relationship-matching-details.md)
-- [Structural relationships plan §6](../../STRUCTURAL-RELATIONSHIPS.md#6-matching)
 - [Rename candidates](../declarations/03-rename-candidates.md)
 - [Relationship model](02-relationship-model.md)
 - [Relationship benchmark](01-relationship-benchmark.md)

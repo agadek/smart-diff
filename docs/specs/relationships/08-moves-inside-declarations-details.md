@@ -68,7 +68,7 @@ The steps are deterministic: every sort has a total order on source offsets, so 
 
 ### Benchmark
 
-[RELATIONSHIP-BENCHMARK.md](../../RELATIONSHIP-BENCHMARK.md) gains the category `code-move`, whose labels name the source declaration and the target declaration, and a case set per language of R22: a statement block reordered in one method, a block moved between two methods, a moved block with a renamed variable inside, a moved `if` with a changed condition, and the near misses that must give none: a duplicated block left in both places, two equal logging statements swapped, a block moved into a new method (an extraction), a short statement moved alone. The benchmark scores code moves as it scores other relationships: precision, recall and wrong pairs, and the gate is no wrong code move (R23). The moved line ranges are checked by the golden fixtures, which list each move's moved text on both sides.
+The [relationship benchmark](01-relationship-benchmark.md) gains the category `code-move`, whose labels name the source declaration and the target declaration, and a case set per language of R22: a statement block reordered in one method, a block moved between two methods, a moved block with a renamed variable inside, a moved `if` with a changed condition, and the near misses that must give none: a duplicated block left in both places, two equal logging statements swapped, a block moved into a new method (an extraction), a short statement moved alone. The benchmark scores code moves as it scores other relationships: precision, recall and wrong pairs, and the gate is no wrong code move (R23). The moved line ranges are checked by the golden fixtures, which list each move's moved text on both sides.
 
 ### Edge cases
 

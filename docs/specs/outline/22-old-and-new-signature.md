@@ -4,7 +4,7 @@ Status: implemented, 2026-12-08
 
 **Description:** A declaration whose signature changed shows what changed in its row, such as `method applyDiscount(Order, double → BigDecimal)`, in the outline, the Changes tree, the review trees and copied summaries, instead of the new signature alone. A setting turns it off.
 
-**Use case:** A reviewer reads a pull request that changes an API. Today the outline row says `method applyDiscount(Order, BigDecimal)` with a `signature changed` label, and the reviewer has to open the code to see what the signature was. With this feature the row says `method applyDiscount(Order, double → BigDecimal)`, so API changes can be read in the outline without opening the code ([UI idea 2](../../UI-IDEAS.md#2-old-and-new-signature)).
+**Use case:** A reviewer reads a pull request that changes an API. Today the outline row says `method applyDiscount(Order, BigDecimal)` with a `signature changed` label, and the reviewer has to open the code to see what the signature was. With this feature the row says `method applyDiscount(Order, double → BigDecimal)`, so API changes can be read in the outline without opening the code.
 
 ## Requirements
 
@@ -29,6 +29,5 @@ Status: implemented, 2026-12-08
 ## References
 
 - [Details: design and tests](22-old-and-new-signature-details.md)
-- [UI ideas, idea 2](../../UI-IDEAS.md#2-old-and-new-signature)
 - [Change labels](../declarations/06-change-labels.md), [rename candidates](../declarations/03-rename-candidates.md), [kind changes](../declarations/04-kind-changes.md)
 - [Settings page](../settings/01-settings-page.md) R39

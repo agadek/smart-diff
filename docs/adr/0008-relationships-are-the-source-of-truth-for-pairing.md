@@ -4,7 +4,7 @@ status: accepted
 
 # Relationships are the source of truth for pairing
 
-The [structural relationships plan](../STRUCTURAL-RELATIONSHIPS.md) adds relationships between declarations: renames, moves, kind changes, extractions and inlinings, with a confidence and evidence. Today these facts live in fields of `ChangeNode` (`renamedFrom`, `moved`, `kindChangedFrom`, `extractedFrom`, `extractedTo`), set by `DeclarationMatcher` and `ExtractionDetector`, with no confidence or evidence. Questions Q1 to Q6 of the plan were decided on 2026-10-30; this record keeps those decisions with their reasons.
+The structural relationships plan (now [docs/specs/relationships/](../specs/README.md#relationships)) adds relationships between declarations: renames, moves, kind changes, extractions and inlinings, with a confidence and evidence. Today these facts live in fields of `ChangeNode` (`renamedFrom`, `moved`, `kindChangedFrom`, `extractedFrom`, `extractedTo`), set by `DeclarationMatcher` and `ExtractionDetector`, with no confidence or evidence. Questions Q1 to Q6 of the plan were decided on 2026-10-30; this record keeps those decisions with their reasons.
 
 ## Decision
 

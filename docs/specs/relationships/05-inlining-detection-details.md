@@ -26,7 +26,7 @@ already had in a run of five or more tokens still counts as kept, so R3 holds.
 
 The declaration analysis runs extraction first and inlining second, then builds the tree. Both passes write relationships
 (`EXTRACT` and `INLINE`) to the result, as [relationships/02](02-relationship-model.md) describes. The relationship is the
-source of truth: the computed `inlinedInto` and `inlinedFrom` fields of a [change node](../../GLOSSARY.md#change) come from
+source of truth: the computed `inlinedInto` and `inlinedFrom` fields of a change node come from
 the `INLINE` relationships, and the outline reads the fields (R12).
 
 An `INLINE` relationship names the removed declaration on the old side and the changed target on the new side. Its

@@ -1,6 +1,6 @@
 # Extraction Detection Specification
 
-Status: implemented, 2026-10-22; the validation results are in [VALIDATION.md](VALIDATION.md). Third item after the first release, following the [Changes tree summary](ROADMAP.md#multi-file-summary-in-the-changes-tree) and [Scala](ROADMAP.md#scala). It expands the roadmap's [extraction detection](ROADMAP.md#extraction-detection) entry. Section numbers (§) refer to the [technical specification](TECHNICAL-SPECIFICATION.md), and terms follow the [glossary](GLOSSARY.md). The links stay `ChangeNode` fields until the [relationship model](specs/relationships/02-relationship-model.md) replaces them; that model is not a prerequisite for this item.
+Status: implemented, 2026-10-22; requirements in [declarations/05](specs/declarations/05-extraction-detection.md), validation in [VALIDATION.md](VALIDATION.md#2026-10-23-extraction-detection). This file holds the design. Section numbers (§) refer to the [technical specification](TECHNICAL-SPECIFICATION.md).
 
 ## 1. Problem
 
@@ -110,7 +110,7 @@ The values were tuned on the validation corpus (§8). The rule for short helpers
 
 ### 4.6 Cost
 
-Comparing every token of a target with every token of a source costs the product of their token counts, which for a method of a few hundred lines moved whole into a helper is already more than `MAX_WORK`. Tiling therefore indexes the source's runs of `MIN_TILE` tokens and extends only the runs the target shares, keeping at most 64 places per run against repetitive code; its work grows with the token counts and the shared runs. Before tiling, a pair is skipped when the bags of adjacent token pairs of the target body and the source's removed tokens share less than half of the target's pairs (the Dice measure the matcher already uses, §7). If the work for a file, counted as token comparisons in the alignments and the tiling, exceeds `MAX_WORK`, detection is skipped for the file and the result is as today; this is not a failure and is not reported. Detection checks cancellation between pairs. The skip is an accepted false negative with no status: detection only adds information and never hides a change, and the [relationship benchmark](RELATIONSHIP-BENCHMARK.md) reports such files as false negatives alongside source coverage.
+Comparing every token of a target with every token of a source costs the product of their token counts, which for a method of a few hundred lines moved whole into a helper is already more than `MAX_WORK`. Tiling therefore indexes the source's runs of `MIN_TILE` tokens and extends only the runs the target shares, keeping at most 64 places per run against repetitive code; its work grows with the token counts and the shared runs. Before tiling, a pair is skipped when the bags of adjacent token pairs of the target body and the source's removed tokens share less than half of the target's pairs (the Dice measure the matcher already uses, §7). If the work for a file, counted as token comparisons in the alignments and the tiling, exceeds `MAX_WORK`, detection is skipped for the file and the result is as today; this is not a failure and is not reported. Detection checks cancellation between pairs. The skip is an accepted false negative with no status: detection only adds information and never hides a change, and the [relationship benchmark](specs/relationships/01-relationship-benchmark.md) reports such files as false negatives alongside source coverage.
 
 ## 5. Model and result
 
@@ -216,19 +216,3 @@ The results and the chosen thresholds are in VALIDATION.md.
 - **X1 Thresholds (resolved 2026-10-23).** The values in §4.5 were tuned on the validation corpus (§8); the results are in [VALIDATION.md](VALIDATION.md#2026-10-23-extraction-detection).
 - **X2 Property and field targets (resolved 2026-12-21).** Extracting an expression into a Kotlin property or a Java field initializer is common, but the extracted code is usually short. Fields and properties are targets under the rule for short helpers only, where the use that replaced the code is the evidence (§4.4a, [declarations/05](specs/declarations/05-extraction-detection.md) R19).
 - **X3 Order with rename candidates (resolved 2026-10-23).** Detection runs after rule M5 (§4.1); the validation found no case where M5 paired an extracted method with an unrelated removed one.
-
-## 11. Later
-
-- **Cross-file extraction,** once the multi-file view can compare more than one file at a time.
-- **Extract and modify:** showing the remaining token differences between the origin and the extracted body, through `details`, once fine-grained differencing exists ([roadmap](ROADMAP.md#fine-grained-differencing)).
-
-## 12. Historical implementation plan
-
-This is the plan the feature was built from; all six steps shipped in 0.1.1. The prototype (kept outside the repository, never compiled) had the model fields, a single-run detector, the outline note and eight analysis tests. It predates the 0.1.0 noise pass and was rebased onto rename candidates, `displaySignature` and `receiver`.
-
-1. Model and providers: `ownTokenStarts` and `body` (§5.1) for Java and Kotlin, with provider tests.
-2. Detector: removed tokens, tiling and the thresholds (§4), with the analysis unit tests.
-3. Result and contract: `extractedFrom`, `extractedTo`, `Origin` and the source `details` (§5.2, §5.3).
-4. Outline and Changes tree: notes, selection, the `extracted` count, golden fixtures (§7).
-5. Validation: run the corpus, tune the thresholds, record the results (§8).
-6. Scala: `body` for the Scala provider and its fixtures (§6.3), after the provider was merged.

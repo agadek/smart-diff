@@ -48,6 +48,5 @@ Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24; R1 and R2 retir
 - [Details: design and tests](29-review-thread-details-details.md)
 - [ADR 0018](../../adr/0018-review-thread-details-through-each-plugins-thread-view-models.md), [ADR 0017](../../adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)
 - [Comment marks in the outline](28-comment-marks.md), [comment on a change](27-comment-on-a-change.md)
-- [UI idea 7](../../UI-IDEAS.md#7-pr-comments-in-smart-diff), step 3
 - [Review navigation](16-review-navigation.md), [change type filter](03-change-type-filter.md), [review buttons](26-review-buttons.md) R24
 - [Settings page](../settings/01-settings-page.md) R46

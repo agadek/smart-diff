@@ -1,6 +1,6 @@
 # SMART Diff Validation
 
-Classification quality beyond this release corpus is measured by the labelled [relationship benchmark](RELATIONSHIP-BENCHMARK.md); this file stays the record of the release runs. Every run below that includes Scala uses the pinned Scala plugin version (`scalaPluginVersion` in `gradle.properties`, currently 2025.1.32).
+Classification quality beyond this release corpus is measured by the labelled [relationship benchmark](specs/relationships/01-relationship-benchmark.md); this file stays the record of the release runs. Every run below that includes Scala uses the pinned Scala plugin version (`scalaPluginVersion` in `gradle.properties`, currently 2025.1.32).
 
 Results of running the declaration engine on real commits before a release, and what they changed. Rerun with
 `CorpusValidationTest` (technical specification §12):
@@ -115,7 +115,7 @@ The [roadmap's relationship recall item](ROADMAP.md#relationship-recall) recover
 - cats `2fd530b` `Eval.scala`: `raise` renamed to `raiseError`.
 - scala3 `5fcc152` `AbstractFileClassLoaderTest.scala`: `NoClassLoader` renamed to `noResourcesParent`.
 
-**Label fix.** cats `41d24a8` `set.scala`: the new private `val alleycatsStdInstancesForSet_` of `object SetInstances` holds the old `val`'s initializer, and the old member, now a `def`, uses its name in that place. That is an extraction under R19, so the label gains an `EXTRACT` from the old `alleycatsStdInstancesForSet` to `alleycatsStdInstancesForSet_`; the engine was right. A second review of this label is asked for in the pull request ([relationship benchmark §8](RELATIONSHIP-BENCHMARK.md#8-labelling-protocol)).
+**Label fix.** cats `41d24a8` `set.scala`: the new private `val alleycatsStdInstancesForSet_` of `object SetInstances` holds the old `val`'s initializer, and the old member, now a `def`, uses its name in that place. That is an extraction under R19, so the label gains an `EXTRACT` from the old `alleycatsStdInstancesForSet` to `alleycatsStdInstancesForSet_`; the engine was right. A second review of this label is asked for in the pull request ([labelling](specs/relationships/01-relationship-benchmark-details.md#labelling)).
 
 **Still missed (8 pairs in 5 cases).** All five are held-out cases labelled after the 2026-11-28 run, and none was changed:
 
@@ -249,7 +249,7 @@ The [roadmap's relationship recall item](ROADMAP.md#relationship-recall) works t
 
 **Recovered.** The 6 commons-lang `CharRange` extractions (commit `e66ad3d`): `isStartMin` and `isEndMax`, 9-token bodies such as `{ return end == Character.MAX_VALUE; }`, each linked to the three methods whose comparison a call to them replaced. This case showed the gap, so R18 was designed on the held-out split. It adds no threshold: a run of 5 tokens is always more than half of a body under 10, so the existing `MIN_TILE` and `MIN_TOKENS` bound it, and `ShortExtractionTest` checks the rule on cases of its own.
 
-**Label fixes.** Three labels contradicted the specification and were corrected; the engine was right in each. A second review of these labels is asked for in the pull request ([relationship benchmark §8](RELATIONSHIP-BENCHMARK.md#8-labelling-protocol)).
+**Label fixes.** Three labels contradicted the specification and were corrected; the engine was right in each. A second review of these labels is asked for in the pull request ([labelling](specs/relationships/01-relationship-benchmark-details.md#labelling)).
 
 - cats `e74b301` `apply.scala`: `ApplyOps2` moves after `IfApplyOps` and `ApplyOps`. Only `ApplyOps2` leaves the longest common order, so only it is moved ([declarations/01](specs/declarations/01-declaration-matching.md) R11); the label also listed `IfApplyOps` and `ApplyOps` as moved.
 - cats `9bd7dce` `parallel.scala`: `ParallelApOps` already had `parReplicateA` on the old side, unchanged; `ParallelApOps1` and its copy are removed. The label read the removed copy as a move.
@@ -1451,7 +1451,7 @@ experimental or deprecated usage from the follower. The existing experimental us
 
 **Outstanding.** The full R1–R11 manual table in the Commit tool window and Local Changes, on IntelliJ IDEA 2025.1 and
 the latest release, is still required before the feature is claimed as manually verified. The new R11 step is in the
-manual check of [changes-tree/05 details](specs/changes-tree/05-changes-tree-caret-follow-details.md#manual-check-outstanding).
+manual check of [changes-tree/05 details](specs/changes-tree/05-changes-tree-caret-follow-details.md#manual-check-partial-2026-11-09).
 
 ## 2026-11-08: Changes tree caret follow (#110): R7 and R8 failed
 

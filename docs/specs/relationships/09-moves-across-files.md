@@ -45,7 +45,6 @@ Status: implemented, 2026-12-04; R26 added 2026-12-24
 ## References
 
 - [Details: design and tests](09-moves-across-files-details.md)
-- [UI ideas, idea 6](../../UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file)
 - [Relationship model](02-relationship-model.md), [relationship gutter marker](../outline/19-relationship-gutter-marker.md), [summaries in the Git log and pull requests](../changes-tree/07-review-tree-summaries.md)
 - [ADR 0003](../../adr/0003-conservative-classification.md)
 - [Settings page](../settings/01-settings-page.md) R38

@@ -31,6 +31,5 @@ Status: implemented, 2026-12-09; `renamed` ([relationships/04](../relationships/
 ## References
 
 - [Details: design and tests](23-riskiest-changes-first-details.md)
-- [UI idea 3](../../UI-IDEAS.md#3-riskiest-changes-first)
 - [Structural outline](01-structural-outline.md), [change type filter](03-change-type-filter.md), [review navigation](16-review-navigation.md), [refactorings view](../relationships/06-refactorings-view.md)
 - [Settings page](../settings/01-settings-page.md) R40

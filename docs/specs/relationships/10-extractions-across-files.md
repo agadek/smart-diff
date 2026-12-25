@@ -2,7 +2,7 @@
 
 Status: implemented, 2026-12-08
 
-**Description:** Links a method or function added to one file of a [change set](../../GLOSSARY.md#change-set) to the changed declaration in another file of it that lost its code, as a [cross-file extraction](../../GLOSSARY.md#cross-file-extraction). Both rows say where the code went or came from, lead to the other file's diff, and offer "Compare with Original", a side-by-side preview of the extracted lines and the new declaration. This is step 2 of [code moved or extracted to another file](../../UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file); step 1 is [moves across files](09-moves-across-files.md).
+**Description:** Links a method or function added to one file of a [change set](../../GLOSSARY.md#change-set) to the changed declaration in another file of it that lost its code, as a [cross-file extraction](../../GLOSSARY.md#cross-file-extraction). Both rows say where the code went or came from, lead to the other file's diff, and offer "Compare with Original", a side-by-side preview of the extracted lines and the new declaration. This is step 2 of [code moved or extracted to another file](../../ROADMAP.md#code-moved-or-extracted-to-another-file); step 1 is [moves across files](09-moves-across-files.md).
 
 **Use case:** A reviewer reads a commit that moves the price arithmetic of `OrderService.summary` into a new `PriceCalculator.costFor` in `PriceCalculator.java`. Today `summary` shows as changed and `costFor` as added, in two outlines with nothing linking them. With this feature `summary` says `code extracted to costFor in PriceCalculator.java`, `costFor` says `extracted from summary in OrderService.java`, and "Compare with Original" shows the old lines of `summary` beside `costFor`, so the reviewer can check that the arithmetic came over unchanged.
 
@@ -39,6 +39,5 @@ Status: implemented, 2026-12-08
 
 - [Details: design and tests](10-extractions-across-files-details.md)
 - [Moves across files](09-moves-across-files.md), [extraction detection](../declarations/05-extraction-detection.md), [EXTRACTION-DETECTION.md](../../EXTRACTION-DETECTION.md)
-- [UI ideas, idea 6](../../UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file)
 - [ADR 0003](../../adr/0003-conservative-classification.md)
 - [Settings page](../settings/01-settings-page.md) R38

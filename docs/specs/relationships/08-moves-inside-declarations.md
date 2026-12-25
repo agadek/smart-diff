@@ -59,7 +59,6 @@ Status: implemented, 2026-11-23; R22 and R23 amended and R29 and R30 added 2026-
 - [Moved-code markers](../outline/13-moved-code-markers.md)
 - [Fine-grained differencing](../declarations/10-fine-grained-differencing.md)
 - [Settings page](../settings/01-settings-page.md) R24
-- [Structural relationships plan](../../STRUCTURAL-RELATIONSHIPS.md)
 - [Tree-sitter engine](../engines/05-tree-sitter.md) R32
 - [Rust](../languages/05-rust.md) R19, R20
 - [Roadmap: Moves inside declarations](../../ROADMAP.md#moves-inside-declarations)

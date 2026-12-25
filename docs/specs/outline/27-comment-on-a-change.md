@@ -36,6 +36,5 @@ Status: implemented, 2026-12-14
 
 - [Details: design and tests](27-comment-on-a-change-details.md)
 - [ADR 0017](../../adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)
-- [UI idea 7](../../UI-IDEAS.md#7-pr-comments-in-smart-diff), step 1
 - [Summaries in the Git log and pull requests](../changes-tree/07-review-tree-summaries.md) R10, [review navigation](16-review-navigation.md), [SMART Diff viewer](04-smart-diff-viewer.md)
 - [Platform API stability](../platform/01-platform-api-stability.md), [platform API inventory](../../PLATFORM-API.md)
