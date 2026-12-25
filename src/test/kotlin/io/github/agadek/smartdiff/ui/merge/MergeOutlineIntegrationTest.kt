@@ -102,7 +102,7 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
         val outline = open().awaitShown()
 
         assertEquals("1 changed on both sides · 1 in feature only", (outline.state as MergeOutlineState.Shown).summary)
-        assertEquals(listOf("Changed on both sides", "Changed in feature only"), rows(outline).filter { !it.startsWith("  ") })
+        assertEquals(listOf("Changed on both sides · main | feature", "Changed in feature only"), rows(outline).filter { !it.startsWith("  ") })
         assertTrue(rows(outline).joinToString("\n"), rows(outline).any { it.trim() == "method total(int)  main: changed  feature: changed" })
     }
 
@@ -224,8 +224,63 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
 
         val shown = outline.state as MergeOutlineState.Shown
         assertTrue(shown.banner.orEmpty(), shown.banner.orEmpty().contains("main was not analyzed"))
+        // merge/08-merge-outline-header R8, R9: a notes link, not a banner, holds the warning.
+        assertTrue(outline.panel.notesLink.isVisible)
+        assertEquals("1 note", outline.panel.notesLink.text)
+        assertTrue(outline.panel.notesLink.toolTipText, outline.panel.notesLink.toolTipText.contains("main was not analyzed"))
+        var popup: String? = null
+        outline.panel.notesShower = { text, _ -> popup = text }
+        outline.panel.notesLink.doClick()
+        assertTrue(popup.orEmpty(), popup.orEmpty().contains("main was not analyzed"))
         assertTrue(shown.items.isNotEmpty())
         assertTrue(shown.summary, !shown.summary.contains("only"))
+    }
+
+    fun `test merge 08 R1 R2 the shared filter does not hide merge rows, and the merge filter stays apart`() {
+        // merge/08-merge-outline-header R1, R2
+        settings.hiddenChangeTypes = setOf(ChangeType.CHANGED)
+        val outline = open().awaitShown()
+        assertTrue(rows(outline).joinToString("\n"), rows(outline).any { it.contains("method total(int)") })
+
+        settings.hiddenChangeTypes = emptySet()
+        outline.setHidden(ChangeType.ADDED, true)
+        assertEquals(setOf(ChangeType.ADDED), settings.mergeHiddenChangeTypes)
+        assertEquals("the merge filter leaves the shared one as it was", emptySet<ChangeType>(), settings.hiddenChangeTypes)
+    }
+
+    fun `test merge 08 R4 R5 R6 Show all and Clear Filter show every row again`() {
+        // merge/08-merge-outline-header R4, R5, R6, R7
+        val outline = open().awaitShown()
+        assertFalse(outline.panel.showAll.isVisible)
+        assertFalse(outline.filterActive())
+
+        outline.setHidden(ChangeType.CHANGED, true)
+        assertTrue(outline.filterActive())
+        assertTrue("Show all follows N hidden", outline.panel.showAll.isVisible)
+        assertTrue((outline.state as MergeOutlineState.Shown).summary.endsWith("hidden"))
+        if (rows(outline).isEmpty()) assertEquals(MergeOutlinePanel.HIDES_EVERY_CHANGE, outline.panel.tree.emptyText.text)
+
+        outline.panel.showAll.doClick()
+        assertFalse(outline.filterActive())
+        assertFalse(outline.panel.showAll.isVisible)
+        assertTrue(rows(outline).any { it.contains("method total(int)") })
+
+        outline.setLayout(MergeOutlineLayout.CONTAINER_TREE)
+        outline.setHideBothSides(true)
+        assertTrue(outline.filterActive())
+        filterAction(outline.panel, "Clear Filter").actionPerformed(TestActionEvent.createTestEvent())
+        assertFalse(settings.mergeHideBothSides)
+        assertEquals(emptySet<ChangeType>(), settings.mergeHiddenChangeTypes)
+    }
+
+    fun `test merge 08 R3 the merge filter is the SMART Diff Filter with a section and Clear Filter`() {
+        // merge/08-merge-outline-header R3
+        val outline = open().awaitShown()
+        val filter = filterAction(outline.panel, "SMART Diff Filter") as ActionGroup
+        val names = filter.getChildren(null).map { (it as? com.intellij.openapi.actionSystem.Separator)?.text ?: it.templatePresentation.text }
+        assertEquals("Hide Change Types", names.first())
+        assertEquals("Clear Filter", names.last())
+        assertTrue(names.toString(), "Changed on both sides" in names)
     }
 
     fun `test the engine dropdown and refresh work in the merge outline`() {

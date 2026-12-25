@@ -495,6 +495,32 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertEquals(ShowOnly.ALL, settings.showOnly)
     }
 
+    // merge/08-merge-outline-header R1, R2, R4
+    fun `test merge 08 R1 R2 the merge filter starts empty and is apart from the shared filter`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertEquals(emptySet<ChangeType>(), settings.mergeHiddenChangeTypes)
+
+        settings.hiddenChangeTypes = setOf(ChangeType.MOVED)
+        assertEquals("the shared filter does not reach merges", emptySet<ChangeType>(), settings.mergeHiddenChangeTypes)
+
+        settings.mergeHiddenChangeTypes = setOf(ChangeType.FORMATTING_ONLY)
+        settings.mergeHideBothSides = true
+        settings.clearFilter()
+        assertEquals(setOf(ChangeType.FORMATTING_ONLY), settings.mergeHiddenChangeTypes)
+        assertEquals(emptySet<ChangeType>(), settings.hiddenChangeTypes)
+
+        settings.hiddenChangeTypes = setOf(ChangeType.MOVED)
+        settings.clearMergeFilter()
+        assertEquals(emptySet<ChangeType>(), settings.mergeHiddenChangeTypes)
+        assertFalse(settings.mergeHideBothSides)
+        assertEquals(setOf(ChangeType.MOVED), settings.hiddenChangeTypes)
+
+        settings.mergeHiddenChangeTypes = setOf(ChangeType.ADDED)
+        val copy = SmartDiffSettings.SettingsState().also { it.mergeHiddenChangeTypes = settings.state.mergeHiddenChangeTypes }
+        settings.loadState(copy)
+        assertEquals("the merge filter is stored", setOf(ChangeType.ADDED), settings.mergeHiddenChangeTypes)
+    }
+
     // outline/25-fold-quiet-declarations R1, R4; settings/01-settings-page R42
     fun `test outline 25 R1 folding quiet declarations is off by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

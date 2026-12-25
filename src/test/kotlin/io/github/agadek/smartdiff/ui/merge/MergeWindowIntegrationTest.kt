@@ -427,7 +427,7 @@ class MergeWindowIntegrationTest : BasePlatformTestCase() {
         try {
             val shown = outline.state as MergeOutlineState.Shown
             val conflicts = shown.items.first()
-            assertEquals(MergeOutlineModel.CONFLICTS_GROUP, conflicts.title)
+            assertTrue(conflicts.title, conflicts.title.startsWith(MergeOutlineModel.CONFLICTS_GROUP))
             assertEquals(listOf("method total(int)"), conflicts.children.map { it.title })
             assertEquals(ConflictMark.UNRESOLVED, conflicts.children.single().conflict)
             assertEquals(null, conflicts.children.single().note)
@@ -478,7 +478,7 @@ class MergeWindowIntegrationTest : BasePlatformTestCase() {
 
     private fun conflictRow(outline: MergeOutlineController): MergeOutlineItem? =
         (outline.state as? MergeOutlineState.Shown)?.items
-            ?.firstOrNull { it.title == MergeOutlineModel.CONFLICTS_GROUP }
+            ?.firstOrNull { it.title.startsWith(MergeOutlineModel.CONFLICTS_GROUP) }
             ?.children?.firstOrNull { it.title == "method total(int)" }
 
     fun `test Enter moves the caret into the result pane`() {
