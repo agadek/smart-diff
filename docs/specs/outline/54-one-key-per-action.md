@@ -1,6 +1,6 @@
 # One key per review action
 
-Status: implemented, 2026-12-24
+Status: implemented, 2026-12-24; R16 amended 2026-12-25
 
 **Description:** Each review action has one key, and the key is the same wherever nothing can be typed: in the [structural outline](../../GLOSSARY.md#structural-outline) and in a read-only editor of the diff. The editors stay calm: a line has one SMART Diff icon at most, and the [review buttons](26-review-buttons.md) show there only while the outline, which has the same buttons, is minimized. Clearing the [reviewed marks](../../GLOSSARY.md#reviewed-mark) of a file asks first and can be undone.
 
@@ -32,7 +32,7 @@ Status: implemented, 2026-12-24
 ### Clearing marks
 
 - **R15** "Clear Reviewed Marks in This File…" in the outline's context menu and "Clear Reviewed Marks…" in the trees' menus ask before they clear, and name the file, or how many files there are.
-- **R16** A notification then says what was cleared, and "Undo" in it puts the marks and the review-later flags back. A change that got a new mark since keeps the new one.
+- **R16** A notification then says what was cleared, and "Undo Clear" in it puts the marks and the review-later flags back. A change that got a new mark since keeps the new one.
 
 ## Out of scope
 

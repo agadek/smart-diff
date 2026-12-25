@@ -18,7 +18,6 @@ import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
 import com.intellij.openapi.vcs.changes.ui.ChangesTree
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
-import io.github.agadek.smartdiff.ui.ClearMarks
 import io.github.agadek.smartdiff.ui.ReviewedMarks
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import java.lang.reflect.Modifier
@@ -149,17 +148,33 @@ class ViewedFilesSync(private val project: Project) : Disposable {
         }
     }
 
+    /**
+     * Ticks [entries] and says so in one balloon with the files this request ticked in the last [BATCH_MILLIS] while that
+     * balloon is up, so a fast review gets one balloon whose Undo takes every tick off (changes-tree/15 R10, R11).
+     */
     private fun tick(ticks: ViewedFiles, entries: List<Entry>) {
         if (!set(ticks, entries, true)) return
+        val now = clock()
+        val earlier = batch?.takeIf { it.ticks === ticks && now - it.at <= BATCH_MILLIS && shown?.isExpired == false }?.entries.orEmpty()
+        val all = (earlier + entries).distinct()
+        batch = Batch(ticks, all, now)
         say(
-            reviewedText(entries.map { it.name }) + " Also marked ${if (entries.size == 1) "it" else "them"} Viewed ${ticks.place}.",
-            UNDO to { set(ticks, entries, false) },
+            reviewedText(all.map { it.name }) + " Also marked ${if (all.size == 1) "it" else "them"} Viewed ${ticks.place}.",
+            (if (all.size == 1) UNDO else UNDO_ALL) to { set(ticks, all, false) },
             STOP to {
                 SmartDiffSettings.getInstance().tickViewedFiles = false
-                set(ticks, entries, false)
+                set(ticks, all, false)
             },
         )
     }
+
+    /** The files the shown balloon names, the request they are in, and when it was shown (changes-tree/15 R10). */
+    private class Batch(val ticks: ViewedFiles, val entries: List<Entry>, val at: Long)
+
+    private var batch: Batch? = null
+
+    /** Test seam: the clock that dates a balloon's batch. */
+    internal var clock: () -> Long = System::currentTimeMillis
 
     /** Offers the ticks at the first fully reviewed file, and sets none before the answer (R4). */
     private fun ask(ticks: ViewedFiles, entries: List<Entry>) {
@@ -183,7 +198,7 @@ class ViewedFilesSync(private val project: Project) : Disposable {
     /** A balloon with [actions], in place of this feature's earlier one. */
     private fun say(text: String, vararg actions: Pair<String, () -> Unit>) {
         shown?.expire()
-        val notification = NotificationGroupManager.getInstance().getNotificationGroup(ClearMarks.GROUP)
+        val notification = NotificationGroupManager.getInstance().getNotificationGroup(GROUP)
             .createNotification(text, NotificationType.INFORMATION)
         for ((name, run) in actions) {
             notification.addAction(NotificationAction.createSimpleExpiring(name) { if (!project.isDisposed) run() })
@@ -209,6 +224,8 @@ class ViewedFilesSync(private val project: Project) : Disposable {
         requests.clear()
         pending.clear()
         asked = false
+        batch = null
+        shown = null
     }
 
     override fun dispose() {
@@ -217,7 +234,15 @@ class ViewedFilesSync(private val project: Project) : Disposable {
     }
 
     companion object {
-        const val UNDO = "Undo"
+        /** Says what it undoes, unlike the Undo of cleared marks (changes-tree/15 R11). */
+        const val UNDO = "Undo Viewed"
+        const val UNDO_ALL = "Undo All Viewed"
+
+        /** The notification group of plugin.xml for these balloons alone (changes-tree/15 R11). */
+        const val GROUP = "SMART Diff Viewed Files"
+
+        /** How long after a balloon a newly ticked file joins it (changes-tree/15 R10). */
+        const val BATCH_MILLIS = 60_000L
         const val STOP = "Don't Do This"
         const val YES = "Mark Viewed"
         const val NO = "Don't Ask Again"

@@ -161,6 +161,11 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
                     comment(summary)
                 }
             }
+            // outline/56 R8: the first-run tips and offers come back, from the first diff on.
+            row {
+                link(RESET_TIPS) { FirstRunTips.reset() }
+                comment(RESET_TIPS_HELP)
+            }
         }
     }
 
@@ -188,6 +193,8 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
     }
 
     companion object {
+        const val RESET_TIPS = "Reset tips and notices"
+        const val RESET_TIPS_HELP = "Shows the first-run tips and offers again, such as the notice about the SMART Diff viewer and the offer to mark files Viewed."
         const val START_FROM = "Start from:"
         const val UNDO = "Undo"
         const val CUSTOM = "Now: your own choice"

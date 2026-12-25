@@ -76,6 +76,9 @@ internal object LabelLegend {
     /** The sub-heading before the quiet kinds while "Color changes by kind" is on (outline/41 R19). */
     const val CAN_SKIM = "Can skim"
 
+    /** The link that shows the first-run tips again (outline/56 R8). */
+    const val SHOW_TIPS_AGAIN = "Show the tips again"
+
     /** The link to the kinds' colors while "Color changes by kind" is on (outline/41 R19). */
     const val CHANGE_COLORS = "Change colors…"
 
@@ -210,7 +213,10 @@ internal object LabelLegend {
             grid.add(colors, constraints(0, row++).apply { gridwidth = 2; insets = JBUI.insetsTop(8) })
         }
         val link = HyperlinkLabel(DOCUMENTATION).apply { addHyperlinkListener { browse(DOCUMENTATION_URL) } }
-        grid.add(link, constraints(0, row).apply { gridwidth = 2; insets = JBUI.insetsTop(if (byKind) 2 else 8) })
+        grid.add(link, constraints(0, row++).apply { gridwidth = 2; insets = JBUI.insetsTop(if (byKind) 2 else 8) })
+        // outline/56 R8: the tips come back from the legend too.
+        val tips = HyperlinkLabel(SHOW_TIPS_AGAIN).apply { addHyperlinkListener { FirstRunTips.reset() } }
+        grid.add(tips, constraints(0, row).apply { gridwidth = 2; insets = JBUI.insetsTop(2) })
         return JPanel(BorderLayout()).apply { add(ScrollPaneFactory.createScrollPane(grid, true), BorderLayout.CENTER) }
     }
 

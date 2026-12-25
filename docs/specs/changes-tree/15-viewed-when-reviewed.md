@@ -1,6 +1,6 @@
 # Mark fully reviewed files as viewed
 
-Status: implemented, 2026-12-24
+Status: implemented, 2026-12-24; R2 amended and R10, R11 added 2026-12-25
 
 **Description:** When the last change of a file is marked reviewed, SMART Diff can also tick "Viewed" for the file in its GitHub pull request or GitLab merge request, so the reviewer keeps one list of what is done, not two.
 
@@ -9,7 +9,7 @@ Status: implemented, 2026-12-24
 ## Requirements
 
 - **R1** When a [reviewed mark](../../GLOSSARY.md#reviewed-mark) set in the outline or in a tree leaves no change of a file unreviewed, and a pull or merge request open in the IDE shows the file with the same text, the file is marked viewed in that request.
-- **R2** A notification says which file, or how many files marked by one action, with "Undo", which takes the tick off again, and "Don't Do This", which also turns the setting of R6 off.
+- **R2** A notification says which file, or how many files marked by one action, with "Undo Viewed", which takes the tick off again, and "Don't Do This", which also turns the setting of R6 off.
 - **R3** Files are marked viewed only while the IDE's own "Mark as Viewed" would work: not while the request shows one of its older commits.
 - **R4** While the setting is off, the first fully reviewed file of a request brings an offer instead, `Mark such files Viewed on GitHub from now on?`; "Mark Viewed" turns the setting on and marks that file, and nothing is marked before the answer.
 - **R5** The offer is made at most once while a project is open, and never again after "Don't Ask Again" or after the setting was changed.
@@ -17,6 +17,8 @@ Status: implemented, 2026-12-24
 - **R7** A file already viewed, or already fully reviewed when its request is opened, brings no notification and is not marked.
 - **R8** It also works while the request's tool window is hidden, as long as the request stays open in it.
 - **R9** Without the plugins' API for viewed files, reviewed marks are as without this feature.
+- **R10** A file of the same request ticked within 60 s of the last balloon, while that balloon is up, joins it: the balloon names every file it holds, and its "Undo All Viewed" takes all their ticks off.
+- **R11** The balloons have a notification group of their own, "SMART Diff Viewed Files", and their Undo names the ticks, so it is not confused with the "Undo Clear" of cleared marks ([outline/54](../outline/54-one-key-per-action.md) R16).
 - **R10** Only the file's viewed state goes to the request; the marks themselves stay in the IDE.
 
 ## Out of scope

@@ -125,6 +125,12 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
          */
         var smartDiffViewerNoticeDone: String = ""
 
+        /**
+         * How many diffs with an outline were opened while the first-run tips were in order (outline/56 R1); not on the
+         * settings page. A stored state without it, from before the tips had an order, loads as done.
+         */
+        var firstRunDiffs: Int = FirstRunTips.DONE
+
         /** Leave reviewed changes out of the outline (outline/12 R12). Off by default. */
         var hideReviewed: Boolean = false
 
@@ -235,6 +241,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
     override fun loadState(state: SettingsState) {
         current = migrated(state)
+    }
+
+    /** A new installation, with nothing stored, starts the first-run tips from the first diff (outline/56 R1). */
+    override fun noStateLoaded() {
+        update { firstRunDiffs = 0 }
     }
 
     var showOutline: Boolean
@@ -361,6 +372,22 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
     var smartDiffViewerNoticeDone: Set<String>
         get() = current.smartDiffViewerNoticeDone.split(',').map { it.trim() }.filterTo(LinkedHashSet()) { it.isNotEmpty() }
         set(value) = update { smartDiffViewerNoticeDone = value.filter { it.isNotBlank() && ',' !in it }.joinToString(",") }
+
+    /** How many diffs with an outline were opened while the first-run tips were in order (outline/56 R1). */
+    var firstRunDiffs: Int
+        get() = current.firstRunDiffs
+        set(value) = update { firstRunDiffs = value }
+
+    /**
+     * Shows the first-run tips and offers again, from the first diff on (outline/56 R8): the label legend's dot, the
+     * notice about the SMART Diff viewer in every place, the offer to tick Viewed, and the order of the tips.
+     */
+    fun resetTips() = update {
+        labelLegendHintShown = false
+        smartDiffViewerNoticeDone = ""
+        tickViewedFilesAnswered = false
+        firstRunDiffs = 0
+    }
 
     /** Whether the outline leaves reviewed changes out; a display setting for outline/10 R5 (outline/12 R12). */
     var hideReviewed: Boolean
@@ -685,6 +712,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.labelLegendHintShown = old.labelLegendHintShown
             it.outlineUsed = old.outlineUsed
             it.smartDiffViewerNoticeDone = old.smartDiffViewerNoticeDone
+            it.firstRunDiffs = old.firstRunDiffs
             it.hideReviewed = old.hideReviewed
             it.onlyReviewLater = old.onlyReviewLater
             it.onlyChangedSinceReview = old.onlyChangedSinceReview

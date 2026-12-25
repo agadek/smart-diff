@@ -16,7 +16,8 @@ internal object ClearMarks {
     /** The notification group of plugin.xml. */
     const val GROUP = "SMART Diff"
     const val TITLE = "Clear Reviewed Marks"
-    const val UNDO = "Undo"
+    /** Says what it undoes, unlike the Undo of the Viewed ticks (changes-tree/15 R11). */
+    const val UNDO = "Undo Clear"
 
     /**
      * Asks about the marks of [files], the names of the files, over [parent]. On yes runs [clear], which returns what puts

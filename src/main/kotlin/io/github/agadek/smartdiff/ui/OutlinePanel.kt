@@ -465,7 +465,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun update(e: AnActionEvent) {
             // The tooltip is the text alone; a description would repeat it.
             // outline/20 R9: until the legend was opened once, a dot on the button points to it.
-            val new = !SmartDiffSettings.getInstance().labelLegendHintShown
+            // outline/56 R3, R4: not before the third diff, and not while the viewer notice shows.
+            val new = !SmartDiffSettings.getInstance().labelLegendHintShown && FirstRunTips.legendDotAllowed(viewerNotice != null)
             e.presentation.text = if (new) LEGEND_NEW_TOOLTIP else LEGEND_TOOLTIP
             e.presentation.icon = if (new) DotIcon.HELP else AllIcons.Actions.Help
             e.presentation.isEnabledAndVisible = SmartDiffSettings.getInstance().labelLegend
@@ -890,6 +891,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      */
     private fun keyHints(): List<String> = when {
         !SmartDiffSettings.getInstance().showKeyHints -> emptyList()
+        // outline/56 R3: the first two diffs show no key hints.
+        !FirstRunTips.keyHintsAllowed() -> emptyList()
         OutlineKeys.enabled() -> OutlineKeys.statusHints()
         else -> REVIEW_NAVIGATION_ACTIONS.mapNotNull { id ->
             val shortcut = KeymapUtil.getFirstKeyboardShortcutText(id).ifEmpty { return@mapNotNull null }
@@ -1235,7 +1238,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     /** Updates the help button after the legend's setting or its dot changed (outline/20 R9 to R12). */
     internal fun updateLegend() {
         val settings = SmartDiffSettings.getInstance()
-        val wanted = settings.labelLegend to !settings.labelLegendHintShown
+        val wanted = settings.labelLegend to (!settings.labelLegendHintShown && FirstRunTips.legendDotAllowed(viewerNotice != null))
         if (legendShown == wanted) return
         legendShown = wanted
         toolbar.updateActionsAsync()
@@ -1247,6 +1250,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         viewerNotice?.let(viewerNoticeHolder::remove)
         viewerNotice = text?.let { createViewerNotice(it).also { notice -> viewerNoticeHolder.add(notice, BorderLayout.CENTER) } }
         viewerNoticeHolder.isVisible = text != null
+        // outline/56 R4: the legend's dot waits while the notice shows.
+        if (::toolbar.isInitialized) updateLegend()
         revalidate()
         repaint()
     }

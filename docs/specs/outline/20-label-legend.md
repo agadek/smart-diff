@@ -1,6 +1,6 @@
 # Label legend
 
-Status: implemented, 2026-12-01; R9, R10 and R11 amended with [a roomier outline](53-roomier-outline.md), 2026-12-24
+Status: implemented, 2026-12-01; R9, R10 and R11 amended with [a roomier outline](53-roomier-outline.md), 2026-12-24; R9 amended 2026-12-25
 
 **Description:** A help button in the [structural outline](../../GLOSSARY.md#structural-outline)'s header opens the [label legend](../../GLOSSARY.md#label-legend), a short popup that explains each [label](../../GLOSSARY.md#label), colour and [confidence](../../GLOSSARY.md#confidence) word. A dot on the button points to it until it is opened once. A setting turns both off.
 
@@ -16,7 +16,7 @@ Status: implemented, 2026-12-01; R9, R10 and R11 amended with [a roomier outline
 - **R6** Opt-in labels are listed with "(opt-in)" while their setting is off.
 - **R7** Each legend entry names an existing entry of the dictionary.
 - **R8** The legend ends with a link to the documentation, which opens in the browser.
-- **R9** Until the legend was opened once, the help button has a dot and its tooltip is "New to SMART Diff? See what the labels mean". No notice takes room above the rows.
+- **R9** Until the legend was opened once, and as the [first-run tips](56-first-run-tips.md) R3 and R4 allow, the help button has a dot and its tooltip is "New to SMART Diff? See what the labels mean". No notice takes room above the rows.
 - **R10** The dot goes from every open outline once the legend is opened, and never comes back in the IDE installation. Whoever closed the notice of an earlier version sees no dot.
 - **R11** With the setting off, no help button or legend shows.
 - **R12** Changing the setting updates open outlines without reopening the diff and without comparing again.
