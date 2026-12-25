@@ -17,6 +17,7 @@ import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.vcs.ProjectLevelVcsManager
 import com.intellij.openapi.vcs.merge.MergeData
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.ui.ScreenUtil
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.treeStructure.treetable.TreeTable
@@ -178,32 +179,34 @@ internal class ConflictSummaries : Disposable {
             tree.parent?.repaint()
             return
         }
-        widenNameColumn(table, tree)
+        widenWindow(table, tree)
         table.repaint()
     }
 
     /**
-     * Widens the dialog's first column, which holds the tree, so the longest row with its summary fits, taking the room
-     * from the other columns down to their minimum widths; the dialog's own widths otherwise stay (R1).
+     * Makes the dialog wider, within its screen, so the first column, which holds the tree, fits the longest row with its
+     * summary (R10). The dialog sizes its own columns on every layout and gives the first one the rest of the width, so
+     * the window, not the column, is what can grow.
      */
-    private fun widenNameColumn(table: TreeTable, tree: JTree) {
+    private fun widenWindow(table: TreeTable, tree: JTree) {
         val columns = table.columnModel
         if (columns.columnCount < 1) return
         val needed = (0 until tree.rowCount).maxOfOrNull { row -> tree.getRowBounds(row)?.let { it.x + it.width } ?: 0 } ?: return
-        val name = columns.getColumn(0)
-        val wanted = needed + JBUI.scale(NAME_MARGIN)
-        if (name.width >= wanted) return
-        val others = (1 until columns.columnCount).sumOf { columns.getColumn(it).minWidth }
-        val width = minOf(wanted, table.width - others).coerceAtLeast(name.width)
-        if (width <= name.width) return
-        name.preferredWidth = width
-        table.doLayout()
+        val missing = needed + JBUI.scale(NAME_MARGIN) - columns.getColumn(0).width
+        if (missing <= 0) return
+        val window = SwingUtilities.getWindowAncestor(table) ?: return
+        val screen = ScreenUtil.getScreenRectangle(java.awt.Point(window.x + window.width / 2, window.y + window.height / 2))
+        val width = minOf(window.width + missing, screen.width)
+        if (width <= window.width) return
+        val x = window.x.coerceAtMost(screen.x + screen.width - width).coerceAtLeast(screen.x)
+        window.setBounds(x, window.y, width, window.height)
+        window.validate()
     }
 
     companion object {
         private const val TREE_TABLE_CLASS = "MergeConflictsTreeTable"
 
-        /** Room after the longest row's text in the widened first column. */
+        /** Room after the longest row's text in the first column. */
         private const val NAME_MARGIN = 8
         private const val WRAPPED = "smartdiff.conflicts.summaries"
 

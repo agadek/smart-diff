@@ -26,7 +26,7 @@ A failure at any step stores no summary (R7). When a summary is stored, the tree
 
 `ConflictSummaries.text(conflicts, rows, clean, outside)` returns `N conflicts` (R1), then ` in <row title>` for one row (R2), ` in N declarations` for several (R3), ` outside declarations` when an engine ran and found no row (R4), or `: K in <row title or N declarations>, J outside declarations` when `outside` conflicts touch no row beside the others (R4), then ` · N changes merge cleanly` when `clean > 0` (R5).
 
-When a summary arrives, the tree measures its rows again, because it keeps each row's width from its first paint, and the dialog's first column, which holds the tree, is widened to fit the longest row with its summary, taking room from the other columns down to their minimum widths. Before, the summary was cut off mid-word at the row's first width or at the column's edge (R10).
+When a summary arrives, the tree measures its rows again, because it keeps each row's width from its first paint, and the dialog window grows wider, within its screen, by what the first column, which holds the tree, lacks for the longest row with its summary. The platform's `MergeConflictsTreeTable` sizes its columns again on every layout and gives the first one the rest of the table's width, so setting a column's width does not last; a wider window does. Before, the summary was cut off mid-word at the row's first width or at the column's edge (R10).
 
 ## Tests
 

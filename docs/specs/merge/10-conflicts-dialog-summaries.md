@@ -15,9 +15,9 @@ Status: implemented, 2026-12-25; R8 amended and R10, R11 added 2026-12-25
 - **R5** The count is followed by ` · N changes merge cleanly` when other changes merge without conflict.
 - **R6** The summaries are computed in the background, one file at a time, and each row shows its summary once it is ready, with no text before.
 - **R7** A file whose versions cannot be read, or whose comparison fails or takes longer than the [analysis limit](../../GLOSSARY.md#analysis-limits), shows no summary.
-- **R8** The dialog's own columns, actions and file names stay as they are, apart from the first column's width (R10), and the summary never changes which files are in conflict.
+- **R8** The dialog's own columns, actions and file names stay as they are, apart from the window's width (R10), and the summary never changes which files are in conflict.
 - **R9** When the dialog's file tree cannot be found or its API changed, the dialog shows as usual.
-- **R10** A summary is never cut off mid-word: the row is measured again when its summary arrives, and the first column widens to fit it as far as the other columns' minimum widths allow.
+- **R10** A summary is never cut off mid-word: the row is measured again when its summary arrives, and the dialog grows wider, within its screen, until the first column fits it.
 - **R11** The summaries start computing when the dialog opens, not when a row is first painted.
 
 ## Out of scope
