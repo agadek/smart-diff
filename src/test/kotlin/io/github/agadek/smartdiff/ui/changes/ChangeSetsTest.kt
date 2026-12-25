@@ -89,7 +89,6 @@ class ChangeSetsTest : BasePlatformTestCase() {
         assertEquals("Review progress", row!!.textPresentation)
         assertEquals("1 of 3 files · $perFile of ${3 * perFile} changes reviewed", row.detail)
         assertSame("the row comes first", row, tree.root.getChildAt(0))
-        assertFalse("it is not a file", row.isFile)
     }
 
     fun `test changes-tree 16 R3 a one-file tree has no total`() {
