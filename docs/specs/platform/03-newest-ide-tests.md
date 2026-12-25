@@ -1,6 +1,6 @@
 # Tests on the newest IDE
 
-Status: proposed, 2026-12-25
+Status: implemented, 2026-12-25
 
 **Description:** Continuous integration runs the light tests a second time on the newest IntelliJ IDEA release, plus one short smoke test for each [guarded feature](01-platform-api-stability.md#degrading) that IntelliJ IDEA contains, so a feature that a newer IDE turns off shows in CI before users meet it.
 
