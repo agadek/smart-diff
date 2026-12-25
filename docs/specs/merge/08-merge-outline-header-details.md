@@ -34,7 +34,7 @@ The toolbar gains a legend action built like `OutlinePanel.legendAction`: `DotIc
 
 | Test | Checks |
 | --- | --- |
-| `MergeOutlineModelTest` | R11 to R16: headings with both names, rows without names, `–`, tooltips, container tree with names |
-| `MergeOutlineIntegrationTest` | R1, R2 (shared filter leaves the merge outline as it is), R4, R6 (`Show all` clears), R7 (empty text link), R8, R9 (notes link instead of a banner) |
+| `MergeOutlineModelTest` | R11 to R16: headings with both names, rows built without names, tooltips, container tree with names |
+| `MergeOutlineIntegrationTest` | R1, R2 (shared filter leaves the merge outline as it is), R4, R6 (`Show all` clears, ` · ` before the notes link), R7 (empty text and its `Clear Filter` link, which clears the merge filter), R8, R9 (notes link instead of a banner), R12 to R14 (rows drawn through `appendMergeItem`: `changed | changed`, `–` for an empty side, no side name in one-side and base-mismatch rows) |
 | `SmartDiffSettingsTest` | R1, R2: `mergeHiddenChangeTypes` defaults to empty and survives `clearFilter` |
 | Manual check | R3, R5, R10 menu and dots; R17 frame colour in Light, Darcula and High contrast |

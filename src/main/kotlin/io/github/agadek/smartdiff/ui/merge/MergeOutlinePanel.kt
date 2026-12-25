@@ -75,6 +75,9 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
     /** `N notes` at the summary line's end, in place of a banner (merge/08 R8, R9). */
     internal val notesLink = ActionLink("") { showNotes() }
 
+    /** ` · ` between `Show all` and the notes link, shown only while both are (merge/08 R6, R8). */
+    internal val linkSeparator = JBLabel(" · ")
+
     /** What clicking the notes link shows them in; a test seam. */
     internal var notesShower: (String, JComponent) -> Unit = { text, under ->
         JBPopupFactory.getInstance().createHtmlTextBalloonBuilder(escape(text).replace("\n", "<br>"), MessageType.WARNING, null)
@@ -170,9 +173,11 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
             isOpaque = false
             add(summary)
             add(showAll)
+            add(linkSeparator)
             add(notesLink)
         }
         showAll.isVisible = false
+        linkSeparator.isVisible = false
         notesLink.isVisible = false
         val header = JPanel(BorderLayout()).apply {
             border = JBUI.Borders.empty(2, 6, 2, 0)
@@ -258,6 +263,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
                 if (reselect != null && !reselect(reselect)) controller.selection.clear()
             }
         }
+        linkSeparator.isVisible = showAll.isVisible && notesLink.isVisible
         if (restoring) {
             restoring = false
             refreshAbsence()
