@@ -5,7 +5,10 @@ import com.intellij.diff.merge.MergeContext
 import com.intellij.diff.merge.MergeRequest
 import com.intellij.diff.merge.MergeTool
 import com.intellij.diff.merge.TextMergeRequest
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.util.Condition
 import com.intellij.openapi.util.Disposer
 import com.intellij.ui.OnePixelSplitter
 import io.github.agadek.smartdiff.ui.insertOutlineSplitter
@@ -65,10 +68,25 @@ class MergeOutlineTool : MergeTool {
             Disposer.register(controller, result)
             Disposer.register(viewer, controller)
             controller.start()
+            countOtherConflicts(project, request, controller)
         } catch (e: RuntimeException) {
             // The native merge window shows as usual when the outline cannot attach (merge window spec R3).
             controller?.let { Disposer.dispose(it) } ?: result?.let { Disposer.dispose(it) }
             splitter?.let(::removeOutlineSplitter)
+        }
+    }
+
+    /** Counts the other files' conflicts off the EDT and gives them to the outline (merge/09 R7). */
+    private fun countOtherConflicts(project: com.intellij.openapi.project.Project, request: TextMergeRequest, controller: MergeOutlineController) {
+        val merged = request.outputContent.highlightFile ?: request.contents.firstNotNullOfOrNull { it.highlightFile }
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val others = MergeOtherConflicts.count(project, merged) ?: return@executeOnPooledThread
+            // The merge window is modal; the count only updates this outline, which may be gone by then.
+            ApplicationManager.getApplication().invokeLater(
+                { controller.panel.otherConflicts = others },
+                ModalityState.any(),
+                Condition<Any?> { controller.isDisposed },
+            )
         }
     }
 

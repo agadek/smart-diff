@@ -286,6 +286,16 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(emptySet<ChangeType>(), settings.mergeHiddenChangeTypes)
     }
 
+    fun `test merge 09 R9 a three-sided diff has no conflict keys or line`() {
+        // merge/09-step-through-conflicts R9
+        settings.singleKeyReview = true
+        settings.showKeyHints = true
+        val outline = open().awaitShown()
+        assertFalse(outline.panel.stepKey(KeyEvent.VK_J, 0))
+        assertFalse(outline.panel.conflictLine.isVisible)
+        assertFalse(outline.panel.keyHints.isVisible)
+    }
+
     fun `test merge 08 R7 an outline the filter empties offers Clear Filter`() {
         // merge/08-merge-outline-header R7
         val outline = open().awaitShown()

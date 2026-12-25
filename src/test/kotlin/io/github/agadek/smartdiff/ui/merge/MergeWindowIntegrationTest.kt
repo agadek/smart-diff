@@ -476,6 +476,58 @@ class MergeWindowIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test merge 09 J K and Space step through the conflicts and the line counts them`() {
+        // merge/09-step-through-conflicts R1, R3, R5, R6, R8
+        settings.singleKeyReview = true
+        settings.showKeyHints = true
+        val (viewer, outline) = open()
+        try {
+            val panel = outline.panel
+            assertTrue(panel.conflictLine.isVisible)
+            assertEquals("1 conflict in this file", panel.conflictLine.text)
+            assertTrue("the key hints show while the keys are on", panel.keyHints.isVisible)
+            assertEquals(MergeConflictSteps.KEY_HINTS, panel.keyHints.text)
+
+            assertTrue(panel.stepKey(KeyEvent.VK_J, 0))
+            assertEquals("method total(int)", panel.selectedItem()?.title)
+            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+            assertEquals("Conflict 1 of 1 in this file", panel.conflictLine.text)
+
+            // R2, R4: at the end, and with no other unresolved conflict, the selection stays, and the key is still used.
+            assertTrue(panel.stepKey(KeyEvent.VK_J, 0))
+            assertTrue(panel.stepKey(KeyEvent.VK_SPACE, 0))
+            assertEquals("method total(int)", panel.selectedItem()?.title)
+            assertTrue(panel.stepKey(KeyEvent.VK_K, 0))
+            assertEquals("method total(int)", panel.selectedItem()?.title)
+
+            // A modifier leaves the key to the platform.
+            assertFalse(panel.stepKey(KeyEvent.VK_J, KeyEvent.SHIFT_DOWN_MASK))
+
+            // R5: the typed character does not start the tree's type-ahead search.
+            val typed = KeyEvent(panel.tree, KeyEvent.KEY_TYPED, System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED, 'j')
+            panel.tree.keyListeners.forEach { it.keyTyped(typed) }
+            assertTrue("the typed j is consumed", typed.isConsumed)
+        } finally {
+            Disposer.dispose(viewer)
+        }
+    }
+
+    fun `test merge 09 R9 the keys are off when single-key review is off`() {
+        // merge/09-step-through-conflicts R9
+        settings.singleKeyReview = false
+        val (viewer, outline) = open()
+        try {
+            val panel = outline.panel
+            assertFalse(panel.stepKey(KeyEvent.VK_J, 0))
+            assertNull(panel.selectedItem())
+            assertFalse(panel.keyHints.isVisible)
+            // The line still counts the conflicts (R6).
+            assertEquals("1 conflict in this file", panel.conflictLine.text)
+        } finally {
+            Disposer.dispose(viewer)
+        }
+    }
+
     private fun conflictRow(outline: MergeOutlineController): MergeOutlineItem? =
         (outline.state as? MergeOutlineState.Shown)?.items
             ?.firstOrNull { it.title.startsWith(MergeOutlineModel.CONFLICTS_GROUP) }
