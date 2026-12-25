@@ -44,10 +44,14 @@ release main moves on to the next snapshot.
    request once CI passes.
 3. Run the corpus validation in [VALIDATION.md](VALIDATION.md) and record the results. Once [relationships/07](specs/relationships/07-relationship-validation.md) is accepted, run the [relationship benchmark](RELATIONSHIP-BENCHMARK.md) and record its results too. Neither gate may be skipped for a release that changes matching, classification or extraction.
 4. Check the [early-access Plugin Verifier](../.github/workflows/eap-verifier.yml) run: the latest scheduled or on-demand run must be green, or its failure reviewed and recorded in the release notes or the pull request ([platform/01](specs/platform/01-platform-api-stability.md) R5). Then run `./gradlew verifyPlugin` and `./gradlew checkPlatformApiInventory`, which fails when a verifier report names an API use that [PLATFORM-API.md](PLATFORM-API.md) does not list (R8); update the inventory and its adapter's architecture rule for any new use.
-5. Publish a GitHub release with the tag `v<pluginVersion>` (for example `v0.2.0`), with the version's section of
+5. Raise `newestIdeVersion` in `gradle.properties` to the newest IntelliJ IDEA release at the time, with
+   `newestScalaPluginVersion` and `newestPythonPluginVersion` set to the Scala and Python plugin releases compatible with
+   it, and run `./gradlew testNewestIde` ([platform/03](specs/platform/03-newest-ide-tests.md) R7). A smoke test that fails
+   there names a guarded feature that IDE turns off: fix it, or record it in the release notes.
+6. Publish a GitHub release with the tag `v<pluginVersion>` (for example `v0.2.0`), with the version's section of
    `CHANGELOG.md` as its notes. The workflow checks that the tag matches `pluginVersion`, runs the same build, tests and
    Plugin Verifier as CI, signs the plugin and attaches `smart-diff-<version>-signed.zip` to the release.
-6. With Marketplace publishing on, the workflow then publishes the same zip. If a step fails, "Re-run failed jobs" on
+7. With Marketplace publishing on, the workflow then publishes the same zip. If a step fails, "Re-run failed jobs" on
    the release run is safe: the job signs the zip again and replaces the one an earlier attempt attached.
    The workflow publishes it after that. The Marketplace reviews each update before
    it appears; the notes shown there come from the version's section of `CHANGELOG.md`.

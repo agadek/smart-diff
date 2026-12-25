@@ -934,7 +934,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     fun `test the toggle hides the outline and shows the native diff`() {
         val action = ActionManager.getInstance().getAction("SmartDiff.ToggleOutline") as ToggleOutlineAction
         val toolbar = ActionManager.getInstance().getAction(IdeActions.DIFF_VIEWER_TOOLBAR) as DefaultActionGroup
-        assertContainsElements(toolbar.childActionsOrStubs.toList(), action)
+        // By id: 2026.3's toolbar holds the toggle under another action instance.
+        val manager = ActionManager.getInstance()
+        assertContainsElements(toolbar.childActionsOrStubs.map { manager.getId(it) }, "SmartDiff.ToggleOutline")
 
         val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
         val outline = shown.awaitResult()
@@ -1089,23 +1091,27 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 02 R12 the toggle has a default shortcut that does not clash and Keymap lists it`() {
-        // outline/02-outline-toggle R12
-        val action = ActionManager.getInstance().getAction("SmartDiff.ToggleOutline")!!
-        val actionId = ActionManager.getInstance().getId(action) ?: "SmartDiff.ToggleOutline"
-        val expected = listOf(KeyStroke.getKeyStroke("control alt shift O"), KeyStroke.getKeyStroke("meta alt shift O"))
-        val keymap = KeymapManager.getInstance().activeKeymap
-        val shortcuts = keymap.getShortcuts(actionId).filterIsInstance<KeyboardShortcut>()
-
+        // outline/02-outline-toggle R12: Ctrl+Alt+Shift+G, Cmd+Option+Shift+G on macOS, bound to the toggle alone in the
+        // active keymap and in every keymap that has it, on each IDE the tests run on.
+        val actionId = "SmartDiff.ToggleOutline"
+        assertNotNull(ActionManager.getInstance().getAction(actionId))
+        val expected = listOf(KeyStroke.getKeyStroke("control alt shift G"), KeyStroke.getKeyStroke("meta alt shift G"))
+        val active = KeymapManager.getInstance().activeKeymap
         assertTrue(
-            "the toggle's default shortcut is missing from ${keymap.name}: $shortcuts",
-            shortcuts.any { it.firstKeyStroke in expected },
+            "the toggle's default shortcut is missing from ${active.name}: ${active.getShortcuts(actionId).toList()}",
+            active.getShortcuts(actionId).filterIsInstance<KeyboardShortcut>().any { it.firstKeyStroke in expected },
         )
-        for (shortcut in shortcuts) {
-            assertEquals(
-                "no other action is bound to ${shortcut.firstKeyStroke} in ${keymap.name}",
-                listOf(actionId),
-                keymap.getActionIds(shortcut.firstKeyStroke).toList(),
-            )
+        val keymaps = com.intellij.openapi.keymap.ex.KeymapManagerEx.getInstanceEx().allKeymaps
+        val bound = keymaps.filter { keymap -> keymap.getShortcuts(actionId).filterIsInstance<KeyboardShortcut>().any { it.firstKeyStroke in expected } }
+        assertTrue("the default and macOS keymaps have it: ${bound.map { it.name }}", bound.any { it.name == "\$default" } && bound.any { it.name.startsWith("Mac OS X") })
+        for (keymap in bound) {
+            for (shortcut in keymap.getShortcuts(actionId).filterIsInstance<KeyboardShortcut>()) {
+                assertEquals(
+                    "no other action is bound to ${shortcut.firstKeyStroke} in ${keymap.name}",
+                    listOf(actionId),
+                    keymap.getActionIds(shortcut.firstKeyStroke).toList(),
+                )
+            }
         }
     }
 

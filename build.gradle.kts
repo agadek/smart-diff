@@ -390,6 +390,55 @@ tasks.test {
     })
 }
 
+// platform/03 R1, R2: the light tests and the guarded feature smoke tests again, on the newest IntelliJ IDEA release
+// (newestIdeVersion). `check` does not depend on it, since it downloads a second IDE; CI and the local CI steps run it.
+intellijPlatformTesting {
+    testIde {
+        register("testNewestIde") {
+            type = IntelliJPlatformType.IntellijIdea
+            version = providers.gradleProperty("newestIdeVersion")
+            plugins {
+                // The bundled plugins of the main build (see the dependencies block).
+                bundledPlugins(
+                    "com.intellij.java", "org.jetbrains.kotlin", "org.intellij.groovy", "com.intellij.modules.json",
+                    "org.toml.lang", "com.jetbrains.sh", "org.jetbrains.plugins.yaml", "com.intellij.properties",
+                    "org.intellij.plugins.markdown", "Git4Idea", "org.jetbrains.plugins.github", "org.jetbrains.plugins.gitlab",
+                )
+                bundledModules("intellij.platform.collaborationTools", "intellij.platform.vcs.log.impl")
+                // From 2026.3 the structure view and the test runner are bundled plugins of their own, which the Java,
+                // Kotlin, Groovy, Properties and Python plugins depend on; a test application loads only the plugins it declares.
+                bundledPlugins("com.intellij.structureView", "com.intellij.platform.testRunner")
+                // The Marketplace releases compatible with newestIdeVersion (gradle.properties).
+                plugin("org.intellij.scala:" + providers.gradleProperty("newestScalaPluginVersion").get())
+                plugin("PythonCore:" + providers.gradleProperty("newestPythonPluginVersion").get())
+            }
+            // The test framework of the newest IDE, not of platformVersion, which its classes no longer fit.
+            testFramework(TestFrameworkType.Platform, providers.gradleProperty("newestIdeBuild"))
+            testFramework(TestFrameworkType.Plugin.Java, providers.gradleProperty("newestIdeBuild"))
+            task {
+                systemProperty("idea.kotlin.plugin.use.k2", "true")
+                filter {
+                    // The light tests: every root test class is a BasePlatformTestCase or plain JUnit and needs only
+                    // the plugins above, except the ones excluded here.
+                    includeTestsMatching("io.github.agadek.smartdiff.*")
+                    // A heavy test (HeavyPlatformTestCase), out of scope (platform/03 "Out of scope").
+                    excludeTestsMatching("io.github.agadek.smartdiff.ui.LocalChangeTitlesTest")
+                    // The integration tests with the GitHub and GitLab plugins' own classes, out of scope; the smoke tests
+                    // cover the features they guard.
+                    excludeTestsMatching("io.github.agadek.smartdiff.ui.review.github.*")
+                    excludeTestsMatching("io.github.agadek.smartdiff.ui.review.gitlab.*")
+                    // platform/03 R6: tests that cannot pass on IntelliJ IDEA 2026.3.2 (263.9005.84) for a reason
+                    // outside the plugin's own code.
+                    // The test builds the Git log's table with a VcsLogData constructor that 2026.3 no longer has.
+                    excludeTestsMatching("io.github.agadek.smartdiff.ui.changes.RefactoringOnlyColumnTest")
+                    // The test reads the preview handler through ChangesTreeEditorDiffPreview, which 2026.3 removed.
+                    excludeTestsMatching("io.github.agadek.smartdiff.ui.changes.ChangesTreeInteractionTest.test a single click on a summarized row matches a plain row in the preview handler")
+                }
+            }
+        }
+    }
+}
+
 // declarations/10 R21: the fine-grained differencing validation against Difftastic and GumTree, run by hand on a
 // developer's machine with `-Psmartdiff.fineGrained.corpus=<list>`; not part of `check` or the release. Both tools are
 // found on the PATH (`difft`, `gumtree`) and are never dependencies of the plugin.

@@ -157,7 +157,8 @@ tasks.named<Sync>("prepareSandbox") {
     from(treeSitterHelpers) { into("${project.name}/treesitter") }
 }
 
-tasks.named<Test>("test") {
+// platform/03: the tests on the newest IDE use the same helper.
+tasks.withType<Test>().matching { it.name == "test" || it.name == "testNewestIde" }.configureEach {
     dependsOn(buildTreeSitterHelper)
     systemProperty("smartdiff.treesitter.helper", treeSitterHelpers.get().file("${treeSitterPlatform()}/$helperName").asFile.path)
 }

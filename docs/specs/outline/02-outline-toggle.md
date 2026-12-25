@@ -19,7 +19,7 @@ Status: implemented, 2026-11-05
 - **R9** The strip shows the outline's [summary line](../../GLOSSARY.md#summary-line), or the fallback title and reason, as its tooltip and accessible name, and says that the outline is minimized before a result exists.
 - **R10** Clicking the strip restores the panel at its previous width.
 - **R11** While the outline is minimized it stays computed, so restoring it does not compare again.
-- **R12** The outline toggle has a default keyboard shortcut that does not clash with the platform's diff shortcuts, and Keymap lists it.
+- **R12** The outline toggle has a default keyboard shortcut, `Ctrl+Alt+Shift+G` (`Cmd+Option+Shift+G` on macOS), that no other action of the IDE, its bundled plugins or the plugins the build pins has in the default keymaps, on the oldest supported and the newest IntelliJ IDEA, and Keymap lists it.
 - **R13** The outline toggle stays discoverable in a narrow diff window.
 - **R14** The minimized state and the panel width are remembered for the next diff.
 

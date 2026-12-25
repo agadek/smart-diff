@@ -195,6 +195,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | --- | --- |
 | [01 Platform API stability](platform/01-platform-api-stability.md) | implemented, 2026-11-17 |
 | [02 Turned-off features on the settings page](platform/02-turned-off-features.md) | implemented, 2026-12-25 |
+| [03 Tests on the newest IDE](platform/03-newest-ide-tests.md) | implemented, 2026-12-25 |
 
 ## Merges
 

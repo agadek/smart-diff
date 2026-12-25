@@ -164,7 +164,9 @@ class StructureViewDeclarationProvider : DeclarationProvider {
             val kind = kindOf(psi)
             result += Node(name.trim(), kind, range, childrenOf(childElement, file, cancellation))
         }
-        return result
+        // Source order, which the outline and assignLayout's next-sibling limit rely on; a structure view may list its
+        // children in another order, as Groovy's of 2026.3 lists methods before fields.
+        return result.sortedBy { it.range.start }
     }
 
     /** Same file by identity, as text-built files have no virtual file to compare (R3). */
