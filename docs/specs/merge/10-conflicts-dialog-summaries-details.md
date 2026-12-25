@@ -14,7 +14,7 @@ The plugin loads and unloads without a restart, so the service is `Disposable`, 
 
 ### Computing a summary
 
-`ConflictSummaries` keeps a cache from file to summary and a bounded pool of one thread (R6). For a file not in the cache it queues `summarize(file)`, which:
+`ConflictSummaries` keeps a cache from file to summary and a bounded pool of one thread (R6). When it attaches to a dialog it queues every file row of the tree at once, so a dialog that paints late still has its summaries ready (R11) (measured in the demo merge: about 0.1 to 0.35 s from opening to the summary; before, the work waited for the row's first paint). For a file not in the cache it queues `summarize(file)`, which:
 
 1. finds the project with `ProjectLocator.guessProjectForFile` and the file's `MergeProvider` through `ProjectLevelVcsManager.getVcsFor(file).mergeProvider`, and loads the three versions with `loadRevisions` (public API, the same call the dialog makes), decoded with the file's charset and with line separators converted;
 2. reads the conflicts with `MergeWindowSupport.conflicts(current, original, last)` and counts every merge range with `ComparisonManager.mergeLines` (R1, R5);
@@ -26,9 +26,11 @@ A failure at any step stores no summary (R7). When a summary is stored, the tree
 
 `ConflictSummaries.text(conflicts, rows, clean, outside)` returns `N conflicts` (R1), then ` in <row title>` for one row (R2), ` in N declarations` for several (R3), ` outside declarations` when an engine ran and found no row (R4), or `: K in <row title or N declarations>, J outside declarations` when `outside` conflicts touch no row beside the others (R4), then ` · N changes merge cleanly` when `clean > 0` (R5).
 
+When a summary arrives, the tree measures its rows again, because it keeps each row's width from its first paint, and the dialog's first column, which holds the tree, is widened to fit the longest row with its summary, taking room from the other columns down to their minimum widths. Before, the summary was cut off mid-word at the row's first width or at the column's edge (R10).
+
 ## Tests
 
 | Test | Checks |
 | --- | --- |
 | `ConflictSummariesTest` | R1 to R5: the text for one row, several rows, no row, no engine, conflicts inside and outside declarations, and clean changes; R4: a conflict in the imports beside one in a method counts as outside; R7: unreadable versions give no summary; dispose removes the listener |
-| Manual check | R6, R8, R9 in a real merge with three conflicted files |
+| Manual check | R6, R8, R9 in a real merge with three conflicted files; R10, R11 in the README demo merge at the dialog's default width |

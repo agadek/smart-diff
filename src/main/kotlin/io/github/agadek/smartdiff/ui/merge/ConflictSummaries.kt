@@ -22,6 +22,7 @@ import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.treeStructure.treetable.TreeTable
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.containers.ContainerUtil
+import com.intellij.util.ui.JBUI
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
@@ -123,7 +124,16 @@ internal class ConflictSummaries : Disposable {
                 component
             }
             tree.repaint()
+            // R6: every file's summary starts now, not when its row is first painted, which can be much later.
+            queueAll(tree)
         }
+    }
+
+    /** Queues the summary of every file row of [tree]. */
+    private fun queueAll(tree: JTree) {
+        val root = tree.model.root as? DefaultMutableTreeNode ?: return
+        val nodes = root.depthFirstEnumeration()
+        while (nodes.hasMoreElements()) file(nodes.nextElement())?.let { summaryFor(it, tree) }
     }
 
     private fun appendSummary(component: Component, value: Any?, tree: JTree) {
@@ -163,11 +173,38 @@ internal class ConflictSummaries : Disposable {
         (tree.ui as? BasicTreeUI)?.let { it.leftChildIndent = it.leftChildIndent }
         tree.revalidate()
         tree.repaint()
-        (SwingUtilities.getAncestorOfClass(TreeTable::class.java, tree) ?: tree.parent)?.repaint()
+        val table = SwingUtilities.getAncestorOfClass(TreeTable::class.java, tree) as? TreeTable
+        if (table == null) {
+            tree.parent?.repaint()
+            return
+        }
+        widenNameColumn(table, tree)
+        table.repaint()
+    }
+
+    /**
+     * Widens the dialog's first column, which holds the tree, so the longest row with its summary fits, taking the room
+     * from the other columns down to their minimum widths; the dialog's own widths otherwise stay (R1).
+     */
+    private fun widenNameColumn(table: TreeTable, tree: JTree) {
+        val columns = table.columnModel
+        if (columns.columnCount < 1) return
+        val needed = (0 until tree.rowCount).maxOfOrNull { row -> tree.getRowBounds(row)?.let { it.x + it.width } ?: 0 } ?: return
+        val name = columns.getColumn(0)
+        val wanted = needed + JBUI.scale(NAME_MARGIN)
+        if (name.width >= wanted) return
+        val others = (1 until columns.columnCount).sumOf { columns.getColumn(it).minWidth }
+        val width = minOf(wanted, table.width - others).coerceAtLeast(name.width)
+        if (width <= name.width) return
+        name.preferredWidth = width
+        table.doLayout()
     }
 
     companion object {
         private const val TREE_TABLE_CLASS = "MergeConflictsTreeTable"
+
+        /** Room after the longest row's text in the widened first column. */
+        private const val NAME_MARGIN = 8
         private const val WRAPPED = "smartdiff.conflicts.summaries"
 
         fun getInstance(): ConflictSummaries = service()
