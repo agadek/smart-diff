@@ -64,7 +64,7 @@ One toolbar toggle lists the refactorings before the other changes: each rename 
 each extraction (`extracted from <source>`) and each inlining (`inlined into <target>`), with a confidence word, the
 evidence behind it and a filter by kind. Selecting a row frames every endpoint on both sides.
 
-![The Refactorings view of the outline for Customer.java, with the row rename fullName → displayName, 2 usages selected and expanded to its usages in greeting() and mailHeader(), and the renamed method framed in both editors.](docs/screenshots/readme/refactorings-view.png)
+![The Refactorings view of the outline for Customer.java, with the row rename fullName → displayName, 2 usages selected and expanded to its usages in greeting() and mailHeader(), which are listed only there, so Other changes holds just method isCorporate(). The renamed method is framed in both editors.](docs/screenshots/readme/refactorings-view.png)
 
 ### Moves and extractions across files
 
@@ -80,7 +80,7 @@ every moved or extracted declaration of the change set. When the caret enters mo
 In the Git log, the *SMART Diff* column tags each commit whose every change is a move, rename, reformat or rewrite as
 `refactoring only`, so it can be skipped or read last, and its details start with a `Refactoring only` row.
 
-![The Git log, where the SMART Diff column tags the commit "Rename Inventory.count to stockLevel" as refactoring only. Selecting "Round tax, flat shipping for light parcels" shows PriceRules.java with method tax(int) changed and method shipping(int) changed in the details; selecting the rename commit shows the row Refactoring only 1 file · renamed, usages renamed and the renamed method count → stockLevel(String).](docs/screenshots/readme/git-log.gif)
+![The Git log, where the SMART Diff column tags the commit "Rename Inventory.count to stockLevel" as refactoring only. Selecting "Round tax, flat shipping for light parcels" shows PriceRules.java 2 changed with method tax(int) changed and method shipping(int) changed in the details; selecting the rename commit shows the row Refactoring only 1 file · renamed, usages renamed, then Inventory.java 1 renamed · 1 with usages renamed and the renamed method count → stockLevel(String).](docs/screenshots/readme/git-log.gif)
 
 Local Changes, the Commit tool window, the Git log's commit details and the changes of a GitHub pull request or GitLab
 merge request show each changed file's summary, such as `2 changed · 1 added`, and its review progress as a small ring
@@ -91,7 +91,7 @@ files marked generated show `generated` instead and are not compared. *Copy Stru
 Markdown for a pull request description, and *Insert Refactorings*, in the commit message toolbar, adds one line per
 rename, move, extraction and inlining to the commit message.
 
-![The Commit tool window with a summary after each changed file, such as OrderService.java 7 changed · 3 added · 1 removed · +10 minor, gradle.lockfile shown as generated, and a half review ring on Customer.java. With the tree's Declarations option on, OrderService.java expands to its changed declarations, and a double-click on method describeItems(Order,StringBuilder) opens the diff in an editor tab with that row selected and File 5 of 5 · 2/31 reviewed in all in the toolbar.](docs/screenshots/readme/commit-tree.gif)
+![The Commit tool window with a summary after each changed file, such as OrderService.java 7 changed · 3 added · 1 removed · +10 minor and Customer.java 1 changed · 1 renamed · 2 with usages renamed, gradle.lockfile shown as generated, and a half review ring in place of Customer.java's file icon. With the tree's Declarations option on, OrderService.java expands to its changed declarations, and a double-click on method describeItems(Order,StringBuilder) opens the diff in an editor tab with that row selected and File 5 of 5 · 2/31 reviewed in all in the toolbar.](docs/screenshots/readme/commit-tree.gif)
 
 ### Pull request comments
 
@@ -107,7 +107,7 @@ The merge window and three-sided diffs show a structural outline grouped by side
 `Changed on both sides · main | feature/tax`, with every conflicting declaration listed first and marked `conflict`
 until its result takes a side. J and K step through the conflicts, and the header counts what is left across files.
 
-![The merge window for PriceRules.java between main and feature/tax, with the header 1 conflict · 1 in main only · 1 in feature/tax and Conflict 1 of 1 in this file. The outline groups the changes under Conflicts · main | feature/tax, Changed in main only and Changed in feature/tax only, and the conflicting method tax(int) is selected and framed in all three editors.](docs/screenshots/readme/merge-outline.png)
+![The merge window for PriceRules.java between main and feature/tax, with the header 1 conflict · 1 in main only · 1 in feature/tax only on its own line below the outline's buttons, and Conflict 1 of 1 in this file. The outline groups the changes under Conflicts · main | feature/tax, Changed in main only and Changed in feature/tax only, and the conflicting method tax(int) is selected and framed in all three editors.](docs/screenshots/readme/merge-outline.png)
 
 ### Rewrite-only changes
 

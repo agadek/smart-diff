@@ -2,7 +2,7 @@
 
 All images in this folder come from a real IDE: an IntelliJ IDEA Community 2025.1.3 sandbox (build IC-251.26927.53)
 started with `./gradlew runIde`, New UI, Dark theme, default editor font. They were captured on 2026-12-25 with
-SMART Diff 0.6.0 built from `main` at commit 5cd2bd9.
+SMART Diff 0.6.0 built from `main` at commit 9dad809, after the UI fixes found while recording the first set.
 
 ## Settings
 
@@ -38,7 +38,7 @@ The two PNG stills are the 2× paintings as they are.
 |---|---|
 | `outline.gif` | The local change to `OrderService.java` in the SMART Diff side-by-side viewer: the summary line and the outline, then J steps through the changed declarations, each framed in both editors, ending on the extracted `describeItems` (13 s) |
 | `review.gif` | `Customer.java` then `Discounts.kt` in one diff window: J selects the rename, Space marks each change reviewed and moves on until `All changes reviewed`, the next Space opens `Discounts.kt`, and its last change brings up the end-of-review panel `All 3 changes reviewed` (16 s) |
-| `refactorings-view.png` | The refactorings view for `Customer.java`: the rename `fullName → displayName` with its two usages, selected and framed in both editors |
-| `git-log.gif` | The Git log: the SMART Diff column tags "Rename Inventory.count to stockLevel" as `refactoring only`; selecting commits shows their changed declarations in the details, and the refactoring-only commit starts with a `Refactoring only` row (7.5 s) |
-| `commit-tree.gif` | The Commit tool window with each file's summary and the review ring on `Customer.java` (2 of 4 reviewed); `OrderService.java` expands to its declarations, and a double-click on `describeItems` opens the diff as an editor tab with it selected (10 s) |
-| `merge-outline.png` | The merge window for the `PriceRules.java` conflict (main ⇄ feature/tax): the outline grouped by side, with the conflicting `tax(int)` selected and framed in all three editors |
+| `refactorings-view.png` | The refactorings view for `Customer.java`: the rename `fullName → displayName` with its two usages, selected and framed in both editors; the usages are listed only under the rename, so *Other changes* holds just `isCorporate()` |
+| `git-log.gif` | The Git log: the SMART Diff column tags "Rename Inventory.count to stockLevel" as `refactoring only`; selecting commits shows their changed declarations in the details, and the refactoring-only commit starts with a `Refactoring only` row, then `Inventory.java 1 renamed · 1 with usages renamed` (7.5 s) |
+| `commit-tree.gif` | The Commit tool window with each file's summary and the review ring in place of `Customer.java`'s file icon (2 of 4 reviewed); `OrderService.java` expands to its declarations, and a double-click on `describeItems` opens the diff as an editor tab with it selected (10 s) |
+| `merge-outline.png` | The merge window for the `PriceRules.java` conflict (main ⇄ feature/tax): the outline grouped by side, with the conflicting `tax(int)` selected and framed in all three editors; the header summary sits on its own line below the outline's buttons |
