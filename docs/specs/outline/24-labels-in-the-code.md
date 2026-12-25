@@ -33,6 +33,5 @@ Status: implemented, 2026-12-13; R15 implemented 2026-12-22; R8 drawn as a chip 
 ## References
 
 - [Details: design and tests](24-labels-in-the-code-details.md)
-- [UI idea 4](../../UI-IDEAS.md#4-labels-on-the-code-itself)
 - [Structural outline](01-structural-outline.md), [change type filter](03-change-type-filter.md), [relationship gutter marker](19-relationship-gutter-marker.md), [moved-code markers](13-moved-code-markers.md)
 - [Settings page](../settings/01-settings-page.md) R41

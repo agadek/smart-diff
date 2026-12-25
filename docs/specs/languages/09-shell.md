@@ -14,7 +14,7 @@ Status: implemented, 2026-11-14
 - **R4** A function defined inside another function's body is a nested declaration of the outer function.
 - **R5** A function defined inside `if`, `case`, loops or other compound commands at the top level is a top-level declaration.
 - **R6** Top-level commands, variable assignments, `export`, `alias`, `source`, and the shebang line are not declarations and stay in the [file region](../../GLOSSARY.md#file-region).
-- **R7** Here-documents and strings are content; whitespace inside them is [significant](../../GLOSSARY.md#significant-whitespace).
+- **R7** Here-documents and strings are content; whitespace inside them is significant.
 - **R8** A line break ends a command and the presence of whitespace between two tokens is significant, so adding or removing a line break or removing the separation between two tokens inside a declaration is a change; the amount of space and indentation, outside quoted strings and here-documents, are formatting-only when nothing else changed.
 - **R9** Joining two commands onto one line with `;` is a change.
 - **R10** Comments, including the shebang, are not declarations; a comment directly above a function belongs to the function as its documentation.

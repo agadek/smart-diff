@@ -36,5 +36,5 @@ Status: implemented, 2026-12-21
 
 - [Details: design and tests](12-step-through-moved-code-details.md)
 - [Moves across files](09-moves-across-files.md), [extractions across files](10-extractions-across-files.md), [edits in moved code](11-edits-in-moved-code.md)
-- [UI ideas, idea 6](../../UI-IDEAS.md#6-links-and-previews-for-code-moved-or-extracted-to-another-file), [roadmap](../../ROADMAP.md#code-moved-or-extracted-to-another-file)
+- [Roadmap](../../ROADMAP.md#code-moved-or-extracted-to-another-file)
 - [Copy the structural summary](../changes-tree/10-copy-summary.md) R1, for the trees' context menus

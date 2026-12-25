@@ -40,7 +40,6 @@ Status: implemented, 2026-12-14
 
 - [Details: design and tests](28-comment-marks-details.md)
 - [Comment on a change](27-comment-on-a-change.md), [ADR 0017](../../adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)
-- [UI idea 7](../../UI-IDEAS.md#7-pr-comments-in-smart-diff), step 2
 - [Review thread details in the outline](29-review-thread-details.md), which builds on these marks
 - [Review navigation](16-review-navigation.md), [find in the outline](18-find-in-outline.md), [reviewed marks](12-reviewed-marks.md)
 - [Settings page](../settings/01-settings-page.md) R44

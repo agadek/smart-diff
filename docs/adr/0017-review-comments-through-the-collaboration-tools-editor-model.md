@@ -29,5 +29,5 @@ All uses are in one adapter, `ReviewCommentsAdapter`, listed in [PLATFORM-API.md
 ## Consequences
 
 - Comment marks show where threads are, not whether they are resolved; a thread the plugin hides is not counted. Resolved state and previews wait for step 3.
-- The model appears on the editor only after the plugin has loaded the request, and the platform has no listener for an editor's user data, so the outline checks for it on a short timer while it is shown ([outline/28 details §2](../specs/outline/28-comment-marks-details.md#2-following-the-plugins-model)).
+- The model appears on the editor only after the plugin has loaded the request, and the platform has no listener for an editor's user data, so the outline checks for it on a short timer while it is shown ([outline/28 details §2](../specs/outline/28-comment-marks-details.md#2-following-the-plugins-model-r7-r17)).
 - Product rule P1 is unchanged: SMART Diff sends and stores nothing, and the plugin posts what the user submits with the user's own account.

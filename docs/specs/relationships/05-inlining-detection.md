@@ -41,6 +41,5 @@ Status: implemented, 2026-11-08; R21 implemented, 2026-11-23
 - [Relationship model](02-relationship-model.md)
 - [Change labels](../declarations/06-change-labels.md)
 - [Change type filter](../outline/03-change-type-filter.md)
-- [Structural relationships plan §6.5](../../STRUCTURAL-RELATIONSHIPS.md#65-extraction-and-inlining)
 - [Extraction detection design](../../EXTRACTION-DETECTION.md)
 - [ADR 0003](../../adr/0003-conservative-classification.md)

@@ -25,5 +25,4 @@ Status: proposed, 2026-12-25
 ## References
 
 - [Details: design and open questions](17-change-set-overview-details.md)
-- [UI ideas, idea 5](../../UI-IDEAS.md#5-overview-by-change-type-across-files)
 - [Total in the review trees](16-change-set-total.md)

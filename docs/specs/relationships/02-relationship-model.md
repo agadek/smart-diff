@@ -58,7 +58,6 @@ Status: implemented, 2026-11-04; reference evidence (R5, R17, R19 and R34) arriv
 
 - [Details: design and tests](02-relationship-model-details.md)
 - [ADR 0008](../../adr/0008-relationships-are-the-source-of-truth-for-pairing.md)
-- [Structural relationships plan §5 and §9](../../STRUCTURAL-RELATIONSHIPS.md)
 - [Relationship benchmark baseline, 2026-11-02](../../VALIDATION.md#2026-11-02-relationship-benchmark-baseline)
 - [Engine contract](../engines/02-engine-contract.md)
 - [ADR 0003](../../adr/0003-conservative-classification.md)

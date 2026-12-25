@@ -19,7 +19,7 @@ Status: implemented, 2026-11-16
 - **R9** A declaration with a [parse error](../../GLOSSARY.md#parse-error) on either side is never formatting-only under these rules.
 - **R10** A [rename candidate](../../GLOSSARY.md#rename-candidate) and its grouped [usages](../../GLOSSARY.md#usage) treat these line breaks as formatting too, so a renamed declaration that was only wrapped differently has nothing changed but the rename.
 - **R11** Java, Python, Rust and every other language classify their declarations as before.
-- **R12** The [relationship benchmark](../../RELATIONSHIP-BENCHMARK.md) shows no case labelled changed that is now formatting-only, and no lower formatting-only recall in any language.
+- **R12** The [relationship benchmark](../relationships/01-relationship-benchmark.md) shows no case labelled changed that is now formatting-only, and no lower formatting-only recall in any language.
 
 ## Out of scope
 

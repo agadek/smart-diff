@@ -52,7 +52,6 @@ Status: implemented, 2026-12-13; amended with import-only file region changes (R
 ## References
 
 - [Details: design and tests](25-fold-quiet-declarations-details.md)
-- [UI idea 4](../../UI-IDEAS.md#4-labels-on-the-code-itself)
 - [Labels in the code](24-labels-in-the-code.md), [change type filter](03-change-type-filter.md), [expand to declaration](14-expand-to-declaration.md), [riskiest changes first](23-riskiest-changes-first.md)
 - [Settings page](../settings/01-settings-page.md) R42
 - [Roadmap: fold changes outside declarations](../../ROADMAP.md#fold-changes-outside-declarations)
