@@ -159,7 +159,8 @@ internal class OutlineNavigator(
                 DiffUtil.scrollEditor(editor, editor.document.getLineNumber(clamp(editor, range.start)), false)
             }
         }
-        details.forEach { add(editor, it, DETAIL, HighlighterTargetArea.EXACT_RANGE) }
+        val text = editor.document.immutableCharSequence
+        details.filter { showsAsDetail(it, text) }.forEach { add(editor, it, DETAIL, HighlighterTargetArea.EXACT_RANGE) }
     }
 
     private fun frame(editor: Editor, range: TextRange) {
@@ -208,7 +209,23 @@ internal class OutlineNavigator(
 
     private fun clamp(editor: Editor, offset: Int) = offset.coerceIn(0, editor.document.textLength)
 
-    private companion object {
-        val DETAIL: TextAttributesKey = EditorColors.SEARCH_RESULT_ATTRIBUTES
+    internal companion object {
+        private val DETAIL: TextAttributesKey = EditorColors.SEARCH_RESULT_ATTRIBUTES
+
+        /**
+         * Whether a detail or highlighted run's side is drawn: one that holds only whitespace across a line break has nothing
+         * to read and would paint a band over blank lines and the diff's own colors (declarations/10 R33).
+         */
+        internal fun showsAsDetail(range: TextRange, text: CharSequence): Boolean {
+            val start = range.start.coerceIn(0, text.length)
+            val end = range.end.coerceIn(start, text.length)
+            var lineBreak = false
+            for (i in start until end) {
+                val c = text[i]
+                if (!c.isWhitespace()) return true
+                if (c == '\n') lineBreak = true
+            }
+            return !lineBreak
+        }
     }
 }

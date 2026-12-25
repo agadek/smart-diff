@@ -832,7 +832,7 @@ class OutlineModelTest {
         assertTrue(rows, rows.contains("class Order  changed"))
         assertTrue(rows, rows.contains("method total → sum()  renamed, 1 usage"))
         assertTrue(rows, rows.contains("method twice()  usages renamed"))
-        assertEquals("1 changed · 1 renamed · 1 usages renamed", OutlineModel.summary(fixture.result, oldText = fixture.old, newText = fixture.new))
+        assertEquals("1 changed · 1 renamed · 1 with usages renamed", OutlineModel.summary(fixture.result, oldText = fixture.old, newText = fixture.new))
     }
 
     @Test
@@ -986,7 +986,7 @@ class OutlineModelTest {
         val rows = OutlineModel.build(fixture.result, fixture.old, fixture.new, formattingInline = false, hidden = ChangeType.entries.toSet())
 
         assertTrue(flatten(rows).any { it.title.contains("twice") })
-        assertEquals("1 changed · 1 renamed · 1 usages renamed · 1 hidden", OutlineModel.summary(fixture.result, ChangeType.entries.toSet(), fixture.old, fixture.new))
+        assertEquals("1 changed · 1 renamed · 1 with usages renamed · 1 hidden", OutlineModel.summary(fixture.result, ChangeType.entries.toSet(), fixture.old, fixture.new))
         assertEquals("a grouped usage is not hidden", 1, OutlineModel.hiddenCount(fixture.result, ChangeType.entries.toSet()))
     }
 

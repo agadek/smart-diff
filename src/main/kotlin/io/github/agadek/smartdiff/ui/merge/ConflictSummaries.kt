@@ -17,11 +17,13 @@ import com.intellij.openapi.util.text.StringUtil
 import com.intellij.openapi.vcs.ProjectLevelVcsManager
 import com.intellij.openapi.vcs.merge.MergeData
 import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.ui.ScreenUtil
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.treeStructure.treetable.TreeTable
 import com.intellij.util.concurrency.AppExecutorUtil
 import com.intellij.util.containers.ContainerUtil
+import com.intellij.util.ui.JBUI
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
@@ -41,6 +43,8 @@ import java.nio.charset.Charset
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.JTree
+import javax.swing.SwingUtilities
+import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.TreeCellRenderer
 
@@ -88,6 +92,7 @@ internal class ConflictSummaries : Disposable {
             trees.forEach { (tree, original) ->
                 tree.cellRenderer = original
                 tree.putClientProperty(WRAPPED, null)
+                tree.putClientProperty(TABLE, null)
                 tree.repaint()
             }
         }
@@ -103,6 +108,8 @@ internal class ConflictSummaries : Disposable {
             val tree = table.tree
             if (tree.getClientProperty(WRAPPED) == true) return@run
             tree.putClientProperty(WRAPPED, true)
+            // A tree table's tree is its cell renderer, not its child, so the table can't be found from the tree later.
+            tree.putClientProperty(TABLE, table)
             // A new session's dialog starts again: its files' versions may have changed since.
             summaries.clear()
             val original = tree.cellRenderer
@@ -121,7 +128,16 @@ internal class ConflictSummaries : Disposable {
                 component
             }
             tree.repaint()
+            // R6: every file's summary starts now, not when its row is first painted, which can be much later.
+            queueAll(tree)
         }
+    }
+
+    /** Queues the summary of every file row of [tree]. */
+    private fun queueAll(tree: JTree) {
+        val root = tree.model.root as? DefaultMutableTreeNode ?: return
+        val nodes = root.depthFirstEnumeration()
+        while (nodes.hasMoreElements()) file(nodes.nextElement())?.let { summaryFor(it, tree) }
     }
 
     private fun appendSummary(component: Component, value: Any?, tree: JTree) {
@@ -147,15 +163,68 @@ internal class ConflictSummaries : Disposable {
                 } finally {
                     queued.remove(file)
                 }
-                ApplicationManager.getApplication().invokeLater({ tree.repaint() }, ModalityState.any())
+                ApplicationManager.getApplication().invokeLater({ relayout(tree) }, ModalityState.any())
             }
         }
         return null
     }
 
+    /**
+     * Repaints [tree] with its rows measured again: the tree keeps each row's width from its first paint, before the
+     * summary, and would cut the summary off at that width (R1).
+     */
+    private fun relayout(tree: JTree) {
+        (tree.ui as? BasicTreeUI)?.let { it.leftChildIndent = it.leftChildIndent }
+        tree.revalidate()
+        tree.repaint()
+        val table = tree.getClientProperty(TABLE) as? TreeTable
+        if (table == null) {
+            tree.parent?.repaint()
+            return
+        }
+        widenWindow(table, tree)
+        table.repaint()
+    }
+
+    /** Where row [row] of [tree] ends with its summary, as its renderer draws it now. */
+    private fun rowWidth(tree: JTree, row: Int): Int {
+        val path = tree.getPathForRow(row) ?: return 0
+        val bounds = tree.getRowBounds(row) ?: return 0
+        val value = path.lastPathComponent
+        val component = tree.cellRenderer.getTreeCellRendererComponent(
+            tree, value, false, tree.isExpanded(row), tree.model.isLeaf(value), row, false,
+        )
+        return bounds.x + component.preferredSize.width
+    }
+
+    /**
+     * Makes the dialog wider, within its screen, so the first column, which holds the tree, fits the longest row with its
+     * summary (R10). The dialog sizes its own columns on every layout and gives the first one the rest of the width, so
+     * the window, not the column, is what can grow.
+     */
+    private fun widenWindow(table: TreeTable, tree: JTree) {
+        val columns = table.columnModel
+        if (columns.columnCount < 1) return
+        // The tree measures its rows again only at its next layout, so each row's width comes from the renderer itself.
+        val needed = (0 until tree.rowCount).maxOfOrNull { row -> rowWidth(tree, row) } ?: return
+        val missing = needed + JBUI.scale(NAME_MARGIN) - columns.getColumn(0).width
+        if (missing <= 0) return
+        val window = SwingUtilities.getWindowAncestor(table) ?: return
+        val screen = ScreenUtil.getScreenRectangle(java.awt.Point(window.x + window.width / 2, window.y + window.height / 2))
+        val width = minOf(window.width + missing, screen.width)
+        if (width <= window.width) return
+        val x = window.x.coerceAtMost(screen.x + screen.width - width).coerceAtLeast(screen.x)
+        window.setBounds(x, window.y, width, window.height)
+        window.validate()
+    }
+
     companion object {
         private const val TREE_TABLE_CLASS = "MergeConflictsTreeTable"
+
+        /** Room after the longest row's text in the first column. */
+        private const val NAME_MARGIN = 8
         private const val WRAPPED = "smartdiff.conflicts.summaries"
+        private const val TABLE = "smartdiff.conflicts.table"
 
         fun getInstance(): ConflictSummaries = service()
 

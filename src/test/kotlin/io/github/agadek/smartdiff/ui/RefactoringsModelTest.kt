@@ -99,6 +99,52 @@ class RefactoringsModelTest {
     }
 
     @Test
+    fun `R22 a usages renamed declaration is listed only under its rename`() {
+        // relationships/06-refactorings-view R22
+        val old = "class Order {\n    int total() { return 2; }\n    int twice() { return total() * 2; }\n}\n"
+        val new = "class Order {\n    int sum() { return 2; }\n    int twice() { return sum() * 2; }\n}\n"
+        val oldSum = TextRange(old.indexOf("int total()"), old.indexOf("}", old.indexOf("int total()")) + 1)
+        val newSum = TextRange(new.indexOf("int sum()"), new.indexOf("}", new.indexOf("int sum()")) + 1)
+        val oldSubject = Subject.Declaration(DeclarationKind.METHOD, "total", "")
+        val newSubject = Subject.Declaration(DeclarationKind.METHOD, "sum", "")
+        val sum = ChangeNode(newSubject, oldSum, newSum, Presence.MATCHED, renamedFrom = oldSubject)
+        val twice = ChangeNode(
+            Subject.Declaration(DeclarationKind.METHOD, "twice", ""),
+            TextRange(old.indexOf("int twice()"), old.length), TextRange(new.indexOf("int twice()"), new.length),
+            Presence.MATCHED, content = Content.CHANGED,
+        )
+        val order = ChangeNode(
+            Subject.Declaration(DeclarationKind.CLASS, "Order", null), TextRange(0, old.length), TextRange(0, new.length),
+            Presence.MATCHED, content = Content.CHANGED, children = listOf(sum, twice),
+        )
+        val usage = Evidence.Reference(
+            newSubject,
+            TextRange(old.indexOf("total() * 2"), old.indexOf("total() * 2") + "total".length),
+            TextRange(new.indexOf("sum() * 2"), new.indexOf("sum() * 2") + "sum".length),
+        )
+        val rename = Relationship(
+            kinds = EnumSet.of(RelationshipKind.RENAME),
+            old = listOf(RelationshipEndpoint(oldSubject, oldSum)),
+            new = listOf(RelationshipEndpoint(newSubject, newSum)),
+            confidence = Confidence.HIGH,
+            evidence = listOf(Evidence.Name("total", "sum"), usage, Evidence.Score(0.9)),
+        )
+        val result = ComparisonResult(EngineId("e"), "1", Status.ANALYZED, changes = listOf(order), relationships = listOf(rename))
+        fun titles(item: OutlineItem): List<String> = listOf(item.title) + item.children.flatMap(::titles)
+
+        val rows = RefactoringsModel.build(result, old, new, formattingInline = false)
+        val other = rows.single { it.title == RefactoringsModel.OTHER_CHANGES }
+        val row = refactorings(rows).children.single()
+        assertEquals(listOf("twice()  line 3"), row.children.filter { it.kind == ItemKind.USAGE }.map { it.label })
+        assertFalse(titles(other).toString(), titles(other).any { it.contains("twice") })
+        assertTrue("marking the rename marks the declaration that holds its usage", row.endpoints.any { it === twice })
+
+        val hidden = RefactoringsModel.build(result, old, new, formattingInline = false, hiddenKinds = setOf(RelationshipKind.RENAME))
+        val shownAgain = hidden.single { it.title == RefactoringsModel.OTHER_CHANGES }
+        assertTrue("a hidden rename leaves the declaration under Other changes", titles(shownAgain).any { it.contains("twice") })
+    }
+
+    @Test
     fun `R7 R8 rows show a confidence word, a medium row is a candidate and a low row is possible under both declarations`() {
         val oldLow = node("load", Presence.REMOVED, TextRange(10, 14), null)
         val newLow = node("read", Presence.ADDED, null, TextRange(20, 24))

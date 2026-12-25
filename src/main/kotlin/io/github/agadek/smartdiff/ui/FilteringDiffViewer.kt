@@ -22,6 +22,7 @@ import com.intellij.openapi.editor.event.EditorMouseMotionListener
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.IconLoader
+import com.intellij.util.ui.JBUI
 import java.util.IdentityHashMap
 import javax.swing.Icon
 import javax.swing.JComponent
@@ -154,6 +155,8 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
 
     override fun onInit() {
         super.onInit()
+        // outline/46 R9: the count keeps a margin from the window's right edge, as the outline's header does.
+        statusPanel.border = JBUI.Borders.empty(0, 2, 0, STATUS_RIGHT_MARGIN)
         for ((editor, side) in listOf(editor1 to Side.LEFT, editor2 to Side.RIGHT)) {
             editor.addEditorMouseMotionListener(object : EditorMouseMotionListener {
                 override fun mouseMoved(e: EditorMouseEvent) = pointerMoved(editor, side, e)
@@ -378,3 +381,6 @@ internal open class ArrowsChangeUi(private val owner: FilteringDiffViewer, chang
     /** How many gutter operations the change has now, for tests. */
     internal val arrowCount: Int get() = myOperations.size
 }
+
+/** The toolbar count's margin from the window's right edge, in unscaled pixels (outline/46 R9). */
+private const val STATUS_RIGHT_MARGIN = 10

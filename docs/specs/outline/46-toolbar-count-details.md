@@ -20,3 +20,7 @@ Status: implemented, 2026-12-23; R2 and R4 amended and R7 added 2026-12-24
 | --- | --- |
 | R1 | `SmartDiffSettingsTest` default and stored value; `SmartDiffConfigurableTest` place, checkbox and page order; `SettingHelpTest` checks the toggle's help like every other |
 | R2, R3, R4, R7 | `OutlineIntegrationTest` `test outline 46 the SMART Diff viewer's toolbar counts the outline's changes`: the count, its tooltip, the reviewed part after a mark, the count while the filter hides every row, and the native count with the setting off |
+
+## Right margin (R9)
+
+`FilteringDiffViewer.onInit` gives the platform's status panel an empty border of 2 px on the left and 10 px on the right (scaled), which with the label's own 2 px inset keeps the count 12 px from the toolbar's edge. The platform's panel has 2 px on each side, which put the long change-set count against the window's edge. Checked by hand in a diff opened as an editor tab.

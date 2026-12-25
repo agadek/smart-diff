@@ -8,7 +8,7 @@ Status: implemented, 2026-11-30; R1, R4 and R5 amended with the check mark and `
 
 ## Requirements
 
-- **R1** While at least one change of a summarized file is reviewed, a ring between its file icon and its name is filled by the share N of M, where N counts its reviewed changes and M every change of the tree's comparison of the file that can be marked, hidden or not.
+- **R1** While at least one change of a summarized file is reviewed, a ring in place of its file icon, as wide as the icon so the file names stay in one column, is filled by the share N of M, where N counts its reviewed changes and M every change of the tree's comparison of the file that can be marked, hidden or not.
 - **R2** When every such change is reviewed, a check mark takes the place of the ring.
 - **R3** With no change of the file reviewed, the file row and its declaration rows are the same as without this feature.
 - **R4** A reviewed declaration row starts with a grey check mark and has a grey title, as the outline does ([outline/12](../outline/12-reviewed-marks.md) R4).

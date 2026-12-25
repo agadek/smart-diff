@@ -27,6 +27,18 @@ internal object SummaryOrder {
     private val COUNT = Regex("""(\d+) (.+)""")
 
     /**
+     * The count [n] of [label] as a summary shows it, such as `2 changed`. `usages renamed` names the declarations whose
+     * usages were renamed, so it reads `1 with usages renamed`, never `1 usages renamed` (declarations/06 R6).
+     */
+    fun countText(n: Int, label: String): String = if (label == Tag.USAGES_RENAMED.text) "$n with $label" else "$n $label"
+
+    /** The label a count such as `2 changed` or `1 with usages renamed` counts, or null for a part that is no count. */
+    fun countedLabel(text: String): String? {
+        val label = COUNT.matchEntire(text)?.groupValues?.get(2) ?: return null
+        return if (label == "with ${Tag.USAGES_RENAMED.text}") Tag.USAGES_RENAMED.text else label
+    }
+
+    /**
      * A summary's parts in reading order: the [behaviour] counts, the [minor] ones, which are the single `+N minor` part
      * when there are many, and the [rest], such as `2 hidden`, as they were.
      */
@@ -34,7 +46,7 @@ internal object SummaryOrder {
 
     /** [parts] in reading order; with [fold] off, every minor count is a part of its own. */
     fun order(parts: List<SummaryPart>, fold: Boolean = true): Ordered {
-        val labels = parts.associateWith { COUNT.matchEntire(it.text)?.groupValues?.get(2) }
+        val labels = parts.associateWith { countedLabel(it.text) }
         val behaviour = parts.filter { labels[it] in BEHAVIOUR }.sortedBy { BEHAVIOUR.indexOf(labels[it]) }
         val minor = parts.filter { labels[it] in MINOR }.sortedBy { MINOR.indexOf(labels[it]) }
         val rest = parts.filter { it !in behaviour && it !in minor }

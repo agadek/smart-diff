@@ -36,7 +36,7 @@ The rows are copies, so the cached summary of one tree is never changed by anoth
 
 The end of a file row is the first thing a narrow Commit tool window cuts, so the progress is drawn before the name.
 
-- `TreeSummaryText.render` runs after the platform's node has drawn the file icon and name. While the summary is shown and N is above 0, it replaces the renderer's icon with a `ReviewProgressIcon`: the file icon, then the ring. The file icons of all rows stay in one column.
+- `TreeSummaryText.render` runs after the platform's node has drawn the file icon and name. While the summary is shown and N is above 0, it replaces the renderer's icon with a `ReviewProgressIcon`, which draws the ring where the file icon was and has the file icon's size, so the names of all rows stay in one column. Until 2026-12-25 the ring came after the file icon and pushed that row's name to the right.
 - The icon is 16 px wide: a circle 1 px thin, the track, and on it a 3 px arc, so the two differ in width as well as in colour. The arc starts at the top and runs clockwise over 360° · N / M, at least 30° and at most 330°, so 1 of 100 does not look like none, nor 99 of 100 like all.
 - When N equals M the platform's check mark (`AllIcons.Actions.Checked`), the icon of "Mark as Reviewed", takes the ring's place.
 - **Colours (R23).** On a row that is not selected the arc is blue, `JBColor(0x3574F0, 0x548AF7)`, in every theme. The theme's own progress bar colours are not used: its track nearly equals the tree background, and exactly the unfocused selection in Light and Dark, and Darcula's progress colour is grey. On a selected row the arc has the row's text colour, which the platform sets as the renderer's foreground for a focused and an unfocused tree. The track is the row's text colour at 60% opacity, and at 82% on a selected row, where Darcula's selection leaves the least contrast. There it is close to the arc's colour, so the width tells them apart.
@@ -79,7 +79,7 @@ Marks change only the text and the declaration rows. The file node is replaced a
 | Requirement | Check |
 | --- | --- |
 | R1, R4, R13, R20 | `ReviewProgressTest`: one mark gives `1/2 reviewed` and the row's `reviewed` label after its other labels |
-| R1, R2, R3, R21 | `ReviewProgressTest`: the renderer's icon is the file icon with 1 of 2, done with every change marked, and the platform's own with none; the drawn text is as without marks and the tooltip ends with `1/2 reviewed`. `ReviewProgressIconTest`: the filled angle and its limits |
+| R1, R2, R3, R21 | `ReviewProgressTest`: the renderer's icon is the file icon with 1 of 2, done with every change marked, and the platform's own with none; the drawn text is as without marks and the tooltip ends with `1/2 reviewed`. `ReviewProgressIconTest`: the filled angle and its limits, and the icon is as wide and high as the file icon it replaces |
 | R21, R22 | `TreeSummaryTextTest`: the reviewed part is only in the tooltip; `changed since review` comes first |
 | R23 | `ReviewProgressIconTest`: the contrast of both parts on the selected rows of Light, Dark, Darcula and High contrast, focused or not, and on their tree backgrounds. `ReviewProgressTest`: a selected row passes its state to the icon |
 | R2, R5 | `ReviewProgressTest`: every change marked gives `all reviewed` and a reviewed container |

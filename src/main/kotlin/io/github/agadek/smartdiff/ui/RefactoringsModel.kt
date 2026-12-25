@@ -55,14 +55,17 @@ object RefactoringsModel {
             later = identitySetOf(later),
         )
         fun mark(item: OutlineItem): OutlineItem = item.also(state::mark)
-        val rows = relationships.map { link -> mark(relationship(link, colours[link], newText, result, evidenceInTooltip)) }
-        val coverage = Coverage.of(relationships)
-        val lowLinks = lowLinks(relationships)
         val containerTree = OutlineModel.build(
             result, oldText, newText, formattingInline, hidden, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly,
             later, onlyLater, unresolved,
         )
-        val other = containerTree.mapNotNull { otherChanges(it, coverage, lowLinks) }
+        val holders = usageHolders(containerTree, result, relationships)
+        val rows = relationships.map { link ->
+            mark(relationship(link, colours[link], newText, result, evidenceInTooltip, holders.byRelationship[link].orEmpty()))
+        }
+        val coverage = Coverage.of(relationships)
+        val lowLinks = lowLinks(relationships)
+        val other = containerTree.mapNotNull { otherChanges(it, coverage, lowLinks, holders.covered) }
         val refactorings = rows.ifEmpty { listOf(OutlineItem(ItemKind.EVIDENCE, NO_REFACTORINGS)) }
         return listOf(
             mark(OutlineItem(ItemKind.SECTION, REFACTORINGS, children = refactorings)),
@@ -166,6 +169,7 @@ object RefactoringsModel {
         newText: CharSequence,
         result: ComparisonResult,
         evidenceInTooltip: Boolean,
+        holders: List<ChangeNode>,
     ): OutlineItem {
         val references = relationship.evidence.filterIsInstance<Evidence.Reference>()
         val content = relationship.evidence.filterIsInstance<Evidence.Content>()
@@ -195,7 +199,7 @@ object RefactoringsModel {
             confidence = relationship.confidence,
             frames = if (codeMove == null) frames else frames + RangePair(primaryOld, primaryNew),
             colour = colour,
-            endpoints = ReviewedMarks.endpointsOf(relationship, result),
+            endpoints = ReviewedMarks.endpointsOf(relationship, result) + holders,
             moved = RelationshipKind.MOVE in relationship.kinds || codeMove != null,
             evidence = if (evidenceInTooltip) evidence.map { it.title } else emptyList(),
             relationship = relationship,
@@ -267,6 +271,33 @@ object RefactoringsModel {
         }
     }
 
+    /**
+     * The declarations labelled only `usages renamed` whose every grouped usage belongs to a shown, high or medium
+     * relationship (R22). Their change is the rename's, so they are listed only under its row, as usages, and marking
+     * the row reviewed marks them too.
+     */
+    private class UsageHolders(val covered: Set<ChangeNode>, val byRelationship: Map<Relationship, List<ChangeNode>>)
+
+    private fun usageHolders(containerTree: List<OutlineItem>, result: ComparisonResult, shown: List<Relationship>): UsageHolders {
+        val shownLinks = identitySetOf(shown.filter { it.confidence != Confidence.LOW })
+        val covered = identitySetOf<ChangeNode>()
+        val byRelationship = LinkedHashMap<Relationship, MutableList<ChangeNode>>()
+        fun visit(item: OutlineItem) {
+            item.children.forEach(::visit)
+            val node = item.node ?: return
+            val range = item.newRange ?: return
+            if (item.kind != ItemKind.CHANGE || item.tags != listOf(Tag.USAGES_RENAMED)) return
+            val owners = result.relationships.filter { relationship ->
+                relationship.evidence.any { it is Evidence.Reference && it.newRange.start >= range.start && it.newRange.end <= range.end }
+            }
+            if (owners.isEmpty() || owners.any { it !in shownLinks }) return
+            covered += node
+            owners.forEach { byRelationship.getOrPut(it, ::mutableListOf) += node }
+        }
+        containerTree.forEach(::visit)
+        return UsageHolders(covered, byRelationship)
+    }
+
     /** The ranges of every endpoint a shown, high or medium relationship covers, except rows that keep their labels (R15). */
     private class Coverage(val old: Set<TextRange>, val new: Set<TextRange>) {
         fun covers(item: OutlineItem): Boolean =
@@ -334,11 +365,12 @@ object RefactoringsModel {
         item: OutlineItem,
         coverage: Coverage,
         lowLinks: LowLinks,
+        holders: Set<ChangeNode>,
     ): OutlineItem? {
-        val children = item.children.mapNotNull { otherChanges(it, coverage, lowLinks) }
+        val children = item.children.mapNotNull { otherChanges(it, coverage, lowLinks, holders) }
         val links = lowLinks.at(item)
         val allChildren = children + links
-        val covered = !keepsItsOwnLabels(item) && coverage.covers(item)
+        val covered = item.node?.let { it in holders } == true || !keepsItsOwnLabels(item) && coverage.covers(item)
         if (covered) {
             if (allChildren.isEmpty()) return null
             return item.asContainer(allChildren)
