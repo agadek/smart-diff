@@ -569,7 +569,8 @@ class RustDeclarationProviderTest : BasePlatformTestCase() {
             )
             assertEquals("1 changed on both sides", model.summary)
             val group = model.items.single()
-            assertEquals("Changed on both sides", group.title)
+            // merge/08-merge-outline-header R11: the heading names both sides once.
+            assertEquals("Changed on both sides · main | feature", group.title)
             val row = group.children.single()
             assertTrue("row has group side labels: ${row.label}", row.label.contains("main:") && row.label.contains("feature:"))
 

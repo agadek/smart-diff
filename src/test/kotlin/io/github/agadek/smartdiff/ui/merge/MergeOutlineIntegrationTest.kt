@@ -34,6 +34,7 @@ import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.SimpleColoredComponent
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
@@ -46,12 +47,16 @@ import io.github.agadek.smartdiff.engine.lines.TestLineEngineFactory
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
 import io.github.agadek.smartdiff.ui.ChangeType
 import io.github.agadek.smartdiff.ui.DiffContents
+import io.github.agadek.smartdiff.ui.OutlinePanel
+import io.github.agadek.smartdiff.ui.Tag
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.ToggleOutlineAction
 import io.github.agadek.smartdiff.ui.outlineMinimumWidth
 import io.github.agadek.smartdiff.ui.scrollFrame
 import java.awt.Component
 import java.awt.Container
+import java.awt.event.ActionEvent
+import java.awt.event.ActionListener
 import java.awt.event.KeyEvent
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -102,7 +107,7 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
         val outline = open().awaitShown()
 
         assertEquals("1 changed on both sides · 1 in feature only", (outline.state as MergeOutlineState.Shown).summary)
-        assertEquals(listOf("Changed on both sides", "Changed in feature only"), rows(outline).filter { !it.startsWith("  ") })
+        assertEquals(listOf("Changed on both sides · main | feature", "Changed in feature only"), rows(outline).filter { !it.startsWith("  ") })
         assertTrue(rows(outline).joinToString("\n"), rows(outline).any { it.trim() == "method total(int)  main: changed  feature: changed" })
     }
 
@@ -224,8 +229,104 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
 
         val shown = outline.state as MergeOutlineState.Shown
         assertTrue(shown.banner.orEmpty(), shown.banner.orEmpty().contains("main was not analyzed"))
+        // merge/08-merge-outline-header R8, R9: a notes link, not a banner, holds the warning.
+        assertTrue(outline.panel.notesLink.isVisible)
+        assertEquals("1 note", outline.panel.notesLink.text)
+        assertTrue(outline.panel.notesLink.toolTipText, outline.panel.notesLink.toolTipText.contains("main was not analyzed"))
+        var popup: String? = null
+        outline.panel.notesShower = { text, _ -> popup = text }
+        outline.panel.notesLink.doClick()
+        assertTrue(popup.orEmpty(), popup.orEmpty().contains("main was not analyzed"))
+        assertFalse("no separator without Show all", outline.panel.linkSeparator.isVisible)
+
+        // merge/08 R6, R8: with Show all and the notes link both shown, ` · ` stands between them.
+        outline.setHidden(ChangeType.CHANGED, true)
+        assertTrue(outline.panel.showAll.isVisible)
+        assertTrue(outline.panel.notesLink.isVisible)
+        assertTrue(outline.panel.linkSeparator.isVisible)
+        assertEquals(" · ", outline.panel.linkSeparator.text)
+        outline.setHidden(ChangeType.CHANGED, false)
         assertTrue(shown.items.isNotEmpty())
         assertTrue(shown.summary, !shown.summary.contains("only"))
+    }
+
+    fun `test merge 08 R1 R2 the shared filter does not hide merge rows, and the merge filter stays apart`() {
+        // merge/08-merge-outline-header R1, R2
+        settings.hiddenChangeTypes = setOf(ChangeType.CHANGED)
+        val outline = open().awaitShown()
+        assertTrue(rows(outline).joinToString("\n"), rows(outline).any { it.contains("method total(int)") })
+
+        settings.hiddenChangeTypes = emptySet()
+        outline.setHidden(ChangeType.ADDED, true)
+        assertEquals(setOf(ChangeType.ADDED), settings.mergeHiddenChangeTypes)
+        assertEquals("the merge filter leaves the shared one as it was", emptySet<ChangeType>(), settings.hiddenChangeTypes)
+    }
+
+    fun `test merge 08 R4 R5 R6 Show all and Clear Filter show every row again`() {
+        // merge/08-merge-outline-header R4, R5, R6
+        val outline = open().awaitShown()
+        assertFalse(outline.panel.showAll.isVisible)
+        assertFalse(outline.filterActive())
+
+        outline.setHidden(ChangeType.CHANGED, true)
+        assertTrue(outline.filterActive())
+        assertTrue("Show all follows N hidden", outline.panel.showAll.isVisible)
+        assertTrue((outline.state as MergeOutlineState.Shown).summary.endsWith("hidden"))
+
+        outline.panel.showAll.doClick()
+        assertFalse(outline.filterActive())
+        assertFalse(outline.panel.showAll.isVisible)
+        assertTrue(rows(outline).any { it.contains("method total(int)") })
+
+        outline.setLayout(MergeOutlineLayout.CONTAINER_TREE)
+        outline.setHideBothSides(true)
+        assertTrue(outline.filterActive())
+        filterAction(outline.panel, "Clear Filter").actionPerformed(TestActionEvent.createTestEvent())
+        assertFalse(settings.mergeHideBothSides)
+        assertEquals(emptySet<ChangeType>(), settings.mergeHiddenChangeTypes)
+    }
+
+    fun `test merge 08 R7 an outline the filter empties offers Clear Filter`() {
+        // merge/08-merge-outline-header R7
+        val outline = open().awaitShown()
+        outline.setLayout(MergeOutlineLayout.CONTAINER_TREE)
+        outline.setHidden(ChangeType.CHANGED, true)
+        assertEquals(emptyList<String>(), rows(outline))
+        assertEquals(listOf(MergeOutlinePanel.HIDES_EVERY_CHANGE, OutlinePanel.CLEAR_FILTER), emptyLines(outline))
+
+        clickEmptyTextLink(outline, OutlinePanel.CLEAR_FILTER)
+        assertEquals(emptySet<ChangeType>(), settings.mergeHiddenChangeTypes)
+        assertFalse(outline.filterActive())
+        assertTrue(rows(outline).contains("class OrderService"))
+    }
+
+    fun `test merge 08 R12 R13 R14 rows draw values without side names`() {
+        // merge/08-merge-outline-header R12, R13, R14
+        val outline = open(right = RIGHT_ADDED).awaitShown()
+        val both = rendered(item(outline) { it.label.contains("method total(int)") })
+        assertTrue(both, both.contains("changed | changed"))
+        assertFalse(both, both.contains("main:") || both.contains("feature:"))
+        val oneSide = rendered(item(outline) { it.label.contains("method extra()") })
+        assertTrue(oneSide, oneSide.contains("added"))
+        assertFalse(oneSide, oneSide.contains("feature:") || oneSide.contains("|"))
+
+        // R13: a side without labels in a two-sided group draws `–`.
+        val side = MergeSideLabel("main", "changed", listOf(Tag.CHANGED), "main")
+        val dash = rendered(MergeOutlineItem(MergeOutlineItem.Kind.CHANGE, "method total(int)", left = side, sideNames = false, twoSided = true))
+        assertEquals("method total(int)  changed | –", dash)
+        // R14: a base-mismatch row names no side, since its heading does.
+        val mismatch = rendered(MergeOutlineItem(MergeOutlineItem.Kind.CHANGE, "method total(int)", left = side, sideNames = false))
+        assertEquals("method total(int)  changed", mismatch)
+    }
+
+    fun `test merge 08 R3 the merge filter is the SMART Diff Filter with a section and Clear Filter`() {
+        // merge/08-merge-outline-header R3
+        val outline = open().awaitShown()
+        val filter = filterAction(outline.panel, "SMART Diff Filter") as ActionGroup
+        val names = filter.getChildren(null).map { (it as? com.intellij.openapi.actionSystem.Separator)?.text ?: it.templatePresentation.text }
+        assertEquals("Hide Change Types", names.first())
+        assertEquals("Clear Filter", names.last())
+        assertTrue(names.toString(), "Changed on both sides" in names)
     }
 
     fun `test the engine dropdown and refresh work in the merge outline`() {
@@ -623,6 +724,55 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
             .map { it as DefaultMutableTreeNode }
             .single { (it.userObject as? MergeOutlineItem)?.label == label }
         outline.panel.tree.selectionPath = TreePath(node.path)
+    }
+
+    /** The lines of the empty outline's text. */
+    private fun emptyLines(outline: MergeOutlineController): List<String> =
+        outline.panel.tree.emptyText.wrappedFragmentsIterable.map { (it as SimpleColoredComponent).getCharSequence(false).toString() }
+
+    /**
+     * Runs the listener of the empty text's link named [text]. StatusText keeps each fragment's click
+     * listeners in its private columns, not in the component's fragment tags, so the test reads them there.
+     */
+    private fun clickEmptyTextLink(outline: MergeOutlineController, text: String) {
+        val status = outline.panel.tree.emptyText
+        for ((component, listeners) in emptyTextFragments(status)) {
+            val fragments = component.iterator()
+            var index = 0
+            while (fragments.hasNext()) {
+                if (fragments.next() == text) {
+                    val listener = listeners.getOrNull(index) ?: throw AssertionError("the $text link has no listener")
+                    (listener as ActionListener).actionPerformed(ActionEvent(component, ActionEvent.ACTION_PERFORMED, text))
+                    PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+                    return
+                }
+                index++
+            }
+        }
+        fail("no $text link in the empty text")
+    }
+
+    /** Each fragment of [status] with its click listeners, one per appended text, read by reflection. */
+    private fun emptyTextFragments(status: com.intellij.util.ui.StatusText): List<Pair<SimpleColoredComponent, List<*>>> {
+        fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+        val columns = field(com.intellij.util.ui.StatusText::class.java, "columns").get(status) as List<*>
+        return columns.flatMap { column ->
+            (field(column!!.javaClass, "fragments").get(column) as List<*>).map { fragment ->
+                val type = fragment!!.javaClass
+                field(type, "myComponent").get(fragment) as SimpleColoredComponent to field(type, "myClickListeners").get(fragment) as List<*>
+            }
+        }
+    }
+
+    /** A row as the tree draws it. */
+    private fun rendered(item: MergeOutlineItem): String =
+        SimpleColoredComponent().also { appendMergeItem(it, item) }.getCharSequence(false).toString()
+
+    private fun item(outline: MergeOutlineController, predicate: (MergeOutlineItem) -> Boolean): MergeOutlineItem {
+        val root = outline.panel.tree.model.root as DefaultMutableTreeNode
+        return root.depthFirstEnumeration().toList()
+            .mapNotNull { (it as DefaultMutableTreeNode).userObject as? MergeOutlineItem }
+            .first { !it.isGroup && predicate(it) }
     }
 
     private fun rows(outline: MergeOutlineController): List<String> {
