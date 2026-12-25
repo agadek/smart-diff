@@ -92,6 +92,7 @@ internal class ConflictSummaries : Disposable {
             trees.forEach { (tree, original) ->
                 tree.cellRenderer = original
                 tree.putClientProperty(WRAPPED, null)
+                tree.putClientProperty(TABLE, null)
                 tree.repaint()
             }
         }
@@ -107,6 +108,8 @@ internal class ConflictSummaries : Disposable {
             val tree = table.tree
             if (tree.getClientProperty(WRAPPED) == true) return@run
             tree.putClientProperty(WRAPPED, true)
+            // A tree table's tree is its cell renderer, not its child, so the table can't be found from the tree later.
+            tree.putClientProperty(TABLE, table)
             // A new session's dialog starts again: its files' versions may have changed since.
             summaries.clear()
             val original = tree.cellRenderer
@@ -174,7 +177,7 @@ internal class ConflictSummaries : Disposable {
         (tree.ui as? BasicTreeUI)?.let { it.leftChildIndent = it.leftChildIndent }
         tree.revalidate()
         tree.repaint()
-        val table = SwingUtilities.getAncestorOfClass(TreeTable::class.java, tree) as? TreeTable
+        val table = tree.getClientProperty(TABLE) as? TreeTable
         if (table == null) {
             tree.parent?.repaint()
             return
@@ -183,11 +186,6 @@ internal class ConflictSummaries : Disposable {
         table.repaint()
     }
 
-    /**
-     * Makes the dialog wider, within its screen, so the first column, which holds the tree, fits the longest row with its
-     * summary (R10). The dialog sizes its own columns on every layout and gives the first one the rest of the width, so
-     * the window, not the column, is what can grow.
-     */
     /** Where row [row] of [tree] ends with its summary, as its renderer draws it now. */
     private fun rowWidth(tree: JTree, row: Int): Int {
         val path = tree.getPathForRow(row) ?: return 0
@@ -199,6 +197,11 @@ internal class ConflictSummaries : Disposable {
         return bounds.x + component.preferredSize.width
     }
 
+    /**
+     * Makes the dialog wider, within its screen, so the first column, which holds the tree, fits the longest row with its
+     * summary (R10). The dialog sizes its own columns on every layout and gives the first one the rest of the width, so
+     * the window, not the column, is what can grow.
+     */
     private fun widenWindow(table: TreeTable, tree: JTree) {
         val columns = table.columnModel
         if (columns.columnCount < 1) return
@@ -221,6 +224,7 @@ internal class ConflictSummaries : Disposable {
         /** Room after the longest row's text in the first column. */
         private const val NAME_MARGIN = 8
         private const val WRAPPED = "smartdiff.conflicts.summaries"
+        private const val TABLE = "smartdiff.conflicts.table"
 
         fun getInstance(): ConflictSummaries = service()
 
