@@ -1,8 +1,9 @@
 package io.github.agadek.smartdiff.ui.merge
 
-import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.util.Computable
 import com.intellij.openapi.vcs.FileStatus
 import com.intellij.openapi.vcs.changes.ChangeListManager
 import com.intellij.openapi.vfs.VfsUtilCore
@@ -33,7 +34,7 @@ internal object MergeOtherConflicts {
     /** The conflict blocks in [text]: its lines that start with the marker Git writes. */
     fun blocks(text: CharSequence): Int = text.lineSequence().count { it.startsWith(MARKER) }
 
-    private fun text(file: VirtualFile): CharSequence = ReadAction.compute<CharSequence, RuntimeException> {
+    private fun text(file: VirtualFile): CharSequence = ApplicationManager.getApplication().runReadAction(Computable {
         FileDocumentManager.getInstance().getCachedDocument(file)?.immutableCharSequence ?: VfsUtilCore.loadText(file)
-    }
+    })
 }
