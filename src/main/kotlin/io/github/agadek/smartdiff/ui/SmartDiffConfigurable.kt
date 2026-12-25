@@ -1,5 +1,7 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.icons.AllIcons
+import com.intellij.ide.BrowserUtil
 import com.intellij.ide.DataManager
 import com.intellij.lang.Language
 import com.intellij.openapi.Disposable
@@ -9,6 +11,7 @@ import com.intellij.openapi.options.ex.Settings
 import com.intellij.openapi.util.Disposer
 import com.intellij.ui.components.JBCheckBox
 import com.intellij.ui.components.JBLabel
+import com.intellij.ui.dsl.builder.BottomGap
 import com.intellij.ui.dsl.builder.Cell
 import com.intellij.ui.dsl.builder.Panel
 import com.intellij.ui.dsl.builder.RightGap
@@ -17,8 +20,10 @@ import com.intellij.ui.dsl.builder.bindIntValue
 import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.selected
 import com.intellij.util.ui.UIUtil
+import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import java.awt.Component
+import javax.swing.SwingConstants
 
 /**
  * Settings | Tools | SMART Diff (technical specification §11): the overview page with the presets, the main settings,
@@ -36,6 +41,19 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
     private var listening: Disposable? = null
 
     override fun Panel.content() {
+        // platform/02 R1 to R6: the features turned off in this IDE come first, where people look for a missing one.
+        val turnedOff = ApiGuard.turnedOff()
+        val ide = TurnedOffFeatures.ide()
+        TurnedOffFeatures.html(turnedOff, ide)?.let { text ->
+            row {
+                cell(JBLabel(text, AllIcons.General.Warning, SwingConstants.LEADING).apply { name = TURNED_OFF_NAME })
+            }
+            row {
+                link(TurnedOffFeatures.REPORT_PROBLEM) {
+                    BrowserUtil.browse(TurnedOffFeatures.reportUrl(turnedOff, ide, FallbackReport.pluginVersion()))
+                }
+            }.bottomGap(BottomGap.SMALL)
+        }
         // settings/05 R1 to R3: presets set the switches of every page at once.
         val matches = JBLabel().apply { foreground = UIUtil.getContextHelpForeground() }
         val undoShown = AtomicBooleanProperty(false)
@@ -195,6 +213,8 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
     companion object {
         const val RESET_TIPS = "Reset tips and notices"
         const val RESET_TIPS_HELP = "Shows the first-run tips and offers again, such as the notice about the SMART Diff viewer and the offer to mark files Viewed."
+        /** The name of the list of turned-off features, for tests (platform/02 R1). */
+        const val TURNED_OFF_NAME = "smartdiff.settings.turnedOff"
         const val START_FROM = "Start from:"
         const val UNDO = "Undo"
         const val CUSTOM = "Now: your own choice"
