@@ -212,11 +212,11 @@ internal object LabelLegend {
             colors.addHyperlinkListener { KindColors.opener(DataManager.getInstance().getDataContext(colors)) }
             grid.add(colors, constraints(0, row++).apply { gridwidth = 2; insets = JBUI.insetsTop(8) })
         }
-        val link = HyperlinkLabel(DOCUMENTATION).apply { addHyperlinkListener { browse(DOCUMENTATION_URL) } }
-        grid.add(link, constraints(0, row++).apply { gridwidth = 2; insets = JBUI.insetsTop(if (byKind) 2 else 8) })
-        // outline/56 R8: the tips come back from the legend too.
+        // outline/56 R8: the tips come back from the legend too, just above the documentation link.
         val tips = HyperlinkLabel(SHOW_TIPS_AGAIN).apply { addHyperlinkListener { FirstRunTips.reset() } }
-        grid.add(tips, constraints(0, row).apply { gridwidth = 2; insets = JBUI.insetsTop(2) })
+        grid.add(tips, constraints(0, row++).apply { gridwidth = 2; insets = JBUI.insetsTop(if (byKind) 2 else 8) })
+        val link = HyperlinkLabel(DOCUMENTATION).apply { addHyperlinkListener { browse(DOCUMENTATION_URL) } }
+        grid.add(link, constraints(0, row).apply { gridwidth = 2; insets = JBUI.insetsTop(2) })
         return JPanel(BorderLayout()).apply { add(ScrollPaneFactory.createScrollPane(grid, true), BorderLayout.CENTER) }
     }
 

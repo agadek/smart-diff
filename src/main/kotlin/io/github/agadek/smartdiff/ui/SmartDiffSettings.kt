@@ -245,6 +245,8 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
 
     /** A new installation, with nothing stored, starts the first-run tips from the first diff (outline/56 R1). */
     override fun noStateLoaded() {
+        // Tests start with nothing stored too; they keep the settled behaviour unless they ask for the first run.
+        if (com.intellij.openapi.application.ApplicationManager.getApplication()?.isUnitTestMode == true) return
         update { firstRunDiffs = 0 }
     }
 
