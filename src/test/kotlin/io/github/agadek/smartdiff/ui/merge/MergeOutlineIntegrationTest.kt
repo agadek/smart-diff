@@ -730,15 +730,19 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
     private fun emptyLines(outline: MergeOutlineController): List<String> =
         outline.panel.tree.emptyText.wrappedFragmentsIterable.map { (it as SimpleColoredComponent).getCharSequence(false).toString() }
 
-    /** Runs the listener of the empty text's link named [text]. */
+    /**
+     * Runs the listener of the empty text's link named [text]. StatusText keeps each fragment's click
+     * listeners in its private columns, not in the component's fragment tags, so the test reads them there.
+     */
     private fun clickEmptyTextLink(outline: MergeOutlineController, text: String) {
-        for (component in outline.panel.tree.emptyText.wrappedFragmentsIterable) {
-            component as SimpleColoredComponent
+        val status = outline.panel.tree.emptyText
+        for ((component, listeners) in emptyTextFragments(status)) {
             val fragments = component.iterator()
             var index = 0
             while (fragments.hasNext()) {
                 if (fragments.next() == text) {
-                    (component.getFragmentTag(index) as ActionListener).actionPerformed(ActionEvent(component, ActionEvent.ACTION_PERFORMED, text))
+                    val listener = listeners.getOrNull(index) ?: throw AssertionError("the $text link has no listener")
+                    (listener as ActionListener).actionPerformed(ActionEvent(component, ActionEvent.ACTION_PERFORMED, text))
                     PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
                     return
                 }
@@ -746,6 +750,18 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
             }
         }
         fail("no $text link in the empty text")
+    }
+
+    /** Each fragment of [status] with its click listeners, one per appended text, read by reflection. */
+    private fun emptyTextFragments(status: com.intellij.util.ui.StatusText): List<Pair<SimpleColoredComponent, List<*>>> {
+        fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+        val columns = field(com.intellij.util.ui.StatusText::class.java, "columns").get(status) as List<*>
+        return columns.flatMap { column ->
+            (field(column!!.javaClass, "fragments").get(column) as List<*>).map { fragment ->
+                val type = fragment!!.javaClass
+                field(type, "myComponent").get(fragment) as SimpleColoredComponent to field(type, "myClickListeners").get(fragment) as List<*>
+            }
+        }
     }
 
     /** A row as the tree draws it. */
