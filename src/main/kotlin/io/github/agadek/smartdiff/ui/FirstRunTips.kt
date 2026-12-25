@@ -7,24 +7,33 @@ package io.github.agadek.smartdiff.ui
  */
 internal object FirstRunTips {
 
-    /** The count of diffs from which every tip may show; a stored state from before the order loads as this. */
+    /** The count of diffs from which every tip may show. */
     const val DONE = 3
+
+    /**
+     * The stored count's default, which a state from before the order loads as (R6): every tip shows. It differs from
+     * every count, so a count is saved even when nothing else is.
+     */
+    const val SETTLED = -1
 
     private val settings get() = SmartDiffSettings.getInstance()
 
+    /** The diffs counted so far, with a settled state as done. */
+    private val opened: Int get() = settings.firstRunDiffs.let { if (it < 0) DONE else it }
+
     /** Counts one more diff with an outline, once per diff, until the order is done (R1). */
     fun diffOpened() {
-        val opened = settings.firstRunDiffs
-        if (opened < DONE) settings.firstRunDiffs = opened + 1
+        val count = settings.firstRunDiffs
+        if (count in 0 until DONE) settings.firstRunDiffs = count + 1
     }
 
     /** Whether the notice about the SMART Diff viewer may show: from the second diff on (R2). */
-    fun viewerNoticeAllowed(): Boolean = settings.firstRunDiffs >= 2
+    fun viewerNoticeAllowed(): Boolean = opened >= 2
 
     /** Whether the status line may show key hints: from the third diff on (R3). */
-    fun keyHintsAllowed(): Boolean = settings.firstRunDiffs >= DONE
+    fun keyHintsAllowed(): Boolean = opened >= DONE
 
-    /** Shows every tip and offer again, from the first diff on, in every open outline (R8). */
+    /** Shows every tip and offer again, all at once, in every open outline (R8). */
     fun reset() {
         settings.resetTips()
         com.intellij.openapi.application.ApplicationManager.getApplication().messageBus

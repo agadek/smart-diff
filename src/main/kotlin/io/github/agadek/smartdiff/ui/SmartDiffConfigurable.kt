@@ -161,7 +161,7 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
                     comment(summary)
                 }
             }
-            // outline/56 R8: the first-run tips and offers come back, from the first diff on.
+            // outline/56 R8: the first-run tips and offers come back, all at once.
             row {
                 link(RESET_TIPS) { FirstRunTips.reset() }
                 comment(RESET_TIPS_HELP)

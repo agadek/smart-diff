@@ -16,7 +16,7 @@ internal object ClearMarks {
     /** The notification group of plugin.xml. */
     const val GROUP = "SMART Diff"
     const val TITLE = "Clear Reviewed Marks"
-    /** Says what it undoes, unlike the Undo of the Viewed ticks (changes-tree/15 R11). */
+    /** Says what it undoes, unlike the Undo of the Viewed ticks (changes-tree/15 R12). */
     const val UNDO = "Undo Clear"
 
     /**

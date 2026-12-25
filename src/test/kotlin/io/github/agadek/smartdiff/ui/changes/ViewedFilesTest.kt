@@ -156,8 +156,8 @@ class ViewedFilesTest : BasePlatformTestCase() {
         assertTrue("it is not offered again", settings.tickViewedFilesAnswered)
     }
 
-    fun `test changes-tree 15 R10 R11 files finished one after another share one balloon and its Undo`() {
-        // changes-tree/15-viewed-when-reviewed R10, R11
+    fun `test changes-tree 15 R11 R12 files finished one after another share one balloon and its Undo`() {
+        // changes-tree/15-viewed-when-reviewed R11, R12
         val tree = show("Cart.java", "Order.java", "Tax.java")
         markAll(rows(tree)[0])
         markAll(rows(tree)[1])

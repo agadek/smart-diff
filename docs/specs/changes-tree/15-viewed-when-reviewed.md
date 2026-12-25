@@ -1,6 +1,6 @@
 # Mark fully reviewed files as viewed
 
-Status: implemented, 2026-12-24; R2 amended and R10, R11 added 2026-12-25
+Status: implemented, 2026-12-24; R2 amended and R11, R12 added 2026-12-25
 
 **Description:** When the last change of a file is marked reviewed, SMART Diff can also tick "Viewed" for the file in its GitHub pull request or GitLab merge request, so the reviewer keeps one list of what is done, not two.
 
@@ -17,8 +17,8 @@ Status: implemented, 2026-12-24; R2 amended and R10, R11 added 2026-12-25
 - **R7** A file already viewed, or already fully reviewed when its request is opened, brings no notification and is not marked.
 - **R8** It also works while the request's tool window is hidden, as long as the request stays open in it.
 - **R9** Without the plugins' API for viewed files, reviewed marks are as without this feature.
-- **R10** A file of the same request ticked within 60 s of the last balloon, while that balloon is up, joins it: the balloon names every file it holds, and its "Undo All Viewed" takes all their ticks off.
-- **R11** The balloons have a notification group of their own, "SMART Diff Viewed Files", and their Undo names the ticks, so it is not confused with the "Undo Clear" of cleared marks ([outline/54](../outline/54-one-key-per-action.md) R16).
+- **R11** A file of the same request ticked within 60 s of the last balloon, while that balloon is up, joins it: the balloon names every file it holds, and its "Undo All Viewed" takes all their ticks off.
+- **R12** The balloons have a notification group of their own, "SMART Diff Viewed Files", and their Undo names the ticks, so it is not confused with the "Undo Clear" of cleared marks ([outline/54](../outline/54-one-key-per-action.md) R16).
 - **R10** Only the file's viewed state goes to the request; the marks themselves stay in the IDE.
 
 ## Out of scope
