@@ -4,6 +4,7 @@
 
 ### Added
 
+- Tell a turned-off feature from a broken one: when an IDE update removes an API a SMART Diff feature needs, Settings | Tools | SMART Diff now lists that feature at the top, such as `1 feature is off in this IDE`, with the reason and a "Report a Problem" link, instead of only a line in the log.
 - Finish a file once, not twice: when you mark the last change of a file reviewed, SMART Diff can also mark the file viewed in its GitHub pull request, or in the IDE's view of its GitLab merge request, and says so with an "Undo". It offers this the first time you finish a file, and "Mark fully reviewed files as viewed in pull requests" turns it on or off.
 - See which commits only refactor without opening them: the Git log's commit list has a "SMART Diff" column that tags such commits `refactoring only`. The commits on screen are checked in the background once you stop scrolling. Hide the column in the log's "Columns" menu, or turn it off with "Mark refactoring-only commits in the Git log".
 - The same review keys in the outline and in read-only editors: Space marks the change reviewed and goes to the next unreviewed one, Shift+Space marks or unmarks it, and J and K step through the changes. In an editor you can edit, the keys type as always. Until now Space only marked or unmarked the change.
