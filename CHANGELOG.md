@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+Upgrading from 0.6.0: Space now marks the change reviewed and goes to the next unreviewed one, and Shift+Space marks or unmarks it. The outline toggle is Ctrl+Alt+Shift+G (Cmd+Option+Shift+G on macOS), and "Comment on This Change" is Ctrl+Alt+Shift+'. Local Changes and the Commit tool window start as a plain file list with each file's summary; "Declarations" in the tree's View Options lists the declarations again.
+
 ### Added
 
 - See how far you are in the whole pull request: a diff opened from a tree says where its file is and how much of the set is reviewed, such as `File 4 of 15 · 52/130 reviewed in all`, after the toolbar's own count, and the end-of-review panel of the last file says `Pull request reviewed: all 130 changes in 15 files` once everything is done. Review trees get a `Review progress` row above their files, such as `9 of 15 files · 52 of 130 changes reviewed`, once a change is reviewed, and "Next Unreviewed File", in the trees' "SMART Diff" submenu, selects the next file with something left, past reviewed and generated ones.
@@ -237,7 +241,8 @@
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/agadek/smart-diff/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/agadek/smart-diff/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/agadek/smart-diff/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/agadek/smart-diff/compare/v0.3.0...v0.4.0
