@@ -74,10 +74,14 @@ class MergeOutlineModelTest {
 
         assertEquals("1 changed on both sides", model.summary)
         val group = model.items.single()
-        assertEquals("Changed on both sides", group.title)
+        // merge/08-merge-outline-header R11, R12, R15: the heading names the sides, the row draws no names.
+        assertEquals("Changed on both sides · main | feature", group.title)
         val row = group.children.single()
         assertEquals("method f()  main: changed  feature: changed", row.label)
+        assertFalse(row.sideNames)
+        assertTrue(row.twoSided)
         assertEquals("main | feature", row.tooltip)
+        assertEquals("main: changed · feature: changed", row.rowTooltip)
         assertTrue(row.accessibleName, row.accessibleName.contains("main"))
     }
 
@@ -96,6 +100,8 @@ class MergeOutlineModelTest {
         assertEquals("class A", parent.title)
         assertEquals(null, parent.left)
         assertEquals("method f()  main: changed  feature: changed", parent.children.single().label)
+        // merge/08-merge-outline-header R16: the container tree keeps the side names.
+        assertTrue(parent.children.single().sideNames)
     }
 
     @Test
@@ -356,7 +362,7 @@ class MergeOutlineModelTest {
         val groups = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, listOf(range(10, 15))).items
 
         // merge/07-conflict-marks R3: the conflicting row moved to the Conflicts group, ahead of the merged ones.
-        assertEquals(listOf("Conflicts", "Changed on both sides"), groups.map { it.title })
+        assertEquals(listOf("Conflicts · main | feature", "Changed on both sides · main | feature"), groups.map { it.title })
         assertEquals(listOf("method conflicted()", "method clean()", "method same()"), groups.flatMap { it.children }.map { it.title })
         assertEquals("same change on both sides · merged without conflict", groups.last().children.last().note)
     }
@@ -391,7 +397,7 @@ class MergeOutlineModelTest {
 
         val model = build(joined, MergeOutlineLayout.GROUPED_BY_SIDE, conflicts = listOf(conflict(12, 14)))
 
-        assertEquals(listOf("Conflicts", "Changed in main only"), model.items.map { it.title })
+        assertEquals(listOf("Conflicts · main | feature", "Changed in main only"), model.items.map { it.title })
         val row = model.items.first().children.single()
         assertEquals(ConflictMark.UNRESOLVED, row.conflict)
         assertEquals("method tax()  conflict  main: changed  feature: changed", row.label)
