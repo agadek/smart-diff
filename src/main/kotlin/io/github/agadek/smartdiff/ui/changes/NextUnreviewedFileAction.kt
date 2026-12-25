@@ -37,7 +37,7 @@ class NextUnreviewedFileAction : DumbAwareAction("Next Unreviewed File") {
         /** The file row [NextUnreviewedFileAction] selects in [tree], or null when no other file needs a look (R7). */
         internal fun next(project: Project, tree: JTree): ChangesBrowserNode<*>? {
             val root = tree.model.root as? ChangesBrowserNode<*> ?: return null
-            val rows = fileRows(tree, root)
+            val rows = fileRows(project, tree, root)
             if (rows.isEmpty()) return null
             val selected = tree.selectionPath?.lastPathComponent
             // From a declaration row, the file it is under is where the search starts.
@@ -54,12 +54,17 @@ class NextUnreviewedFileAction : DumbAwareAction("Next Unreviewed File") {
         }
 
         /** Every file row under [root] in the tree's order, with what [ChangeSet] needs to know of it. */
-        private fun fileRows(tree: JTree, root: ChangesBrowserNode<*>): List<Pair<ChangesBrowserNode<*>, ChangeSetFile>> {
+        private fun fileRows(project: Project, tree: JTree, root: ChangesBrowserNode<*>): List<Pair<ChangesBrowserNode<*>, ChangeSetFile>> {
             val review = ReviewTreeSummaries.of(tree)
             val changesTree = tree as? ChangesTree
+            val service = ChangesSummaryService.getInstance(project)
+            val scope = review?.scope ?: service.changesScope
             // A plain row is a file only when it holds a change, which leaves out unversioned and ignored files.
-            fun isChange(node: ChangesBrowserNode<*>): Boolean =
-                if (review != null && changesTree != null) review.adapter.changeOf(changesTree, node) != null else node is ChangesBrowserChangeNode
+            fun changeOf(node: ChangesBrowserNode<*>): com.intellij.openapi.vcs.changes.Change? =
+                if (review != null && changesTree != null) review.adapter.changeOf(changesTree, node)
+                else (node as? ChangesBrowserChangeNode)?.userObject
+            // A plain row's summary may still be coming, or be final with nothing to show, such as a file without an engine.
+            fun isPending(change: com.intellij.openapi.vcs.changes.Change): Boolean = service.pending(listOf(change), scope).single()
             val rows = mutableListOf<Pair<ChangesBrowserNode<*>, ChangeSetFile>>()
             val all = root.depthFirstEnumeration()
             while (all.hasMoreElements()) {
@@ -70,7 +75,9 @@ class NextUnreviewedFileAction : DumbAwareAction("Next Unreviewed File") {
                         rows += node to ChangeSetFile(node.review?.index, node.review?.scope, isGenerated(text))
                     }
                     node is DeclarationNode || node is RefactoringOnlyNode || node is ChangeSetProgressNode -> Unit
-                    node.isLeaf && isChange(node) -> rows += node to ChangeSetFile(null, null, generated = false, pending = true)
+                    node.isLeaf -> changeOf(node)?.let { change ->
+                        rows += node to ChangeSetFile(null, null, generated = false, pending = isPending(change))
+                    }
                 }
             }
             return rows

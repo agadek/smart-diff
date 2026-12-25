@@ -168,14 +168,23 @@ class ChangeSets(private val project: Project) {
     companion object {
         fun getInstance(project: Project): ChangeSets = project.service()
 
-        /** The set of the files a tree shows, from each file's summary in [scope], or null while it has none yet. */
-        internal fun setOf(kind: String, summaries: List<FileSummary?>, scope: ChangesSummaryService.SummaryScope, capped: Boolean): ChangeSet =
+        /**
+         * The set of the files a tree shows, from each file's summary in [scope], null where it has none, and whether
+         * that summary is still [pending] ([ChangesSummaryService.pending]); a null summary that is not pending is final.
+         */
+        internal fun setOf(
+            kind: String,
+            summaries: List<FileSummary?>,
+            pending: List<Boolean>,
+            scope: ChangesSummaryService.SummaryScope,
+            capped: Boolean,
+        ): ChangeSet =
             ChangeSet(
                 kind,
-                summaries.map { summary ->
+                summaries.mapIndexed { at, summary ->
                     val generated = summary?.text?.let(NextUnreviewedFileAction::isGenerated) == true
                     // An analyzed generated file has an index too; it is left out of the counts as Next Unreviewed File passes it.
-                    ChangeSetFile(summary?.review?.takeUnless { generated }, scope, generated, pending = summary == null)
+                    ChangeSetFile(summary?.review?.takeUnless { generated }, scope, generated, pending = summary == null && pending[at])
                 },
                 capped,
             )

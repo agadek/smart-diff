@@ -180,7 +180,7 @@ class ChangeSetsTest : BasePlatformTestCase() {
             FileSummary("binary", emptyList()),
             null,
         )
-        val files = ChangeSets.setOf("pull request", summaries, service.changesScope, capped = false).files
+        val files = ChangeSets.setOf("pull request", summaries, listOf(false, false, true), service.changesScope, capped = false).files
         assertTrue(files[0].generated)
         assertNull("its index is left out, as Next Unreviewed File passes it", files[0].index)
         assertTrue(files[0].nothingToMark)
@@ -196,5 +196,22 @@ class ChangeSetsTest : BasePlatformTestCase() {
         tree.rebuildTree()
         settle()
         assertNull("no stale place from an old file list", sets.of(tree))
+    }
+    fun `test changes-tree 16 R4 R6 a file without an engine is final, so the set is done and Next passes it`() {
+        // changes-tree/16-change-set-total R4, R6; outline/55-change-set-progress R6
+        val tree = show("Cart.java", "notes.txt")
+        val java = rows(tree).first()
+        markAll(java)
+        tree.rebuildTree()
+        settle()
+        val set = sets.of(tree)!!
+        assertEquals(2, set.files.size)
+        assertFalse("the text file's summary is final, not still to come", set.files[1].pending)
+        val totals = sets.totals(set)
+        assertEquals(0, totals.unsummarized)
+        assertTrue("a file without an engine does not block the done title", totals.allReviewed)
+        assertNull(totals.tooltip)
+        tree.selectionPath = TreePath(rows(tree).first().path)
+        assertNull("Next Unreviewed File passes the text file", NextUnreviewedFileAction.next(project, tree))
     }
 }

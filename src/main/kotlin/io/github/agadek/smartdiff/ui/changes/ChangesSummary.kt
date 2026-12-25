@@ -122,7 +122,10 @@ class ChangesSummaryModifier internal constructor(
             hasDeclarationRows = hasDeclarationRows || row.rows.isNotEmpty()
         }
         // outline/55 R1: a diff opened from Local Changes says where its file is among them.
-        ChangeSets.getInstance(project).record(service.changesScope, ChangeSets.setOf(LOCAL_CHANGES_KIND, summaries, service.changesScope, capped))
+        ChangeSets.getInstance(project).record(
+            service.changesScope,
+            ChangeSets.setOf(LOCAL_CHANGES_KIND, summaries, service.pending(changes, service.changesScope), service.changesScope, capped),
+        )
         ChangesTreeSetup.schedule(project, suppressExpansion = hasDeclarationRows)
     }
 
@@ -530,6 +533,18 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         scope.retain(requests.mapNotNullTo(LinkedHashSet()) { it?.key })
         val generation = scope.generation
         return requests.map { request -> request?.let { enqueue(it, scope, generation) }?.summary }
+    }
+
+    /**
+     * Whether the summary of each of [changes] in [scope] is still to come: queued, being computed, or not asked for
+     * yet; read from the cache without queuing anything. A computed entry is final even when it has no summary, as for a
+     * file without an engine, an unreadable side or an added file with no changes, and so is a change that needs no
+     * summary at all (changes-tree/16 R4, R6).
+     */
+    fun pending(changes: List<Change>, scope: SummaryScope): List<Boolean> {
+        if (scope.isDisposed) return changes.map { false }
+        val stamp = currentAnalysisStamp()
+        return changes.map { change -> request(change, stamp)?.let { scope.cache[it.key] !is Entry.Done } ?: false }
     }
 
     /**
