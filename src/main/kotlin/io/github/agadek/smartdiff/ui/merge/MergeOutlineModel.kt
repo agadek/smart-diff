@@ -209,11 +209,12 @@ object MergeOutlineModel {
         return marks
     }
 
-    /** How many of [conflicts] touch no row, so no conflict mark counts them (merge/10-conflicts-dialog-summaries R4). */
-    fun conflictsOutsideRows(joined: JoinedResult, conflicts: List<MergeConflict>): Int {
-        val roots = joined.nodes + listOfNotNull(joined.fileRegion)
-        return conflicts.count { innermost(roots, it).isEmpty() }
-    }
+    /**
+     * How many of [conflicts] touch no declaration row (merge/10-conflicts-dialog-summaries R4). The file region's row
+     * spans the whole file, so a conflict in the imports or between declarations marks only that row, and counts here.
+     */
+    fun conflictsOutsideRows(joined: JoinedResult, conflicts: List<MergeConflict>): Int =
+        conflicts.count { innermost(joined.nodes, it).isEmpty() }
 
     /** The innermost rows [conflict] touches. */
     private fun innermost(nodes: List<MergeNode>, conflict: MergeConflict): List<MergeNode> = nodes.flatMap { node ->

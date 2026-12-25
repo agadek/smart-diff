@@ -186,7 +186,7 @@ internal class ConflictSummaries : Disposable {
         }
 
         /**
-         * The titles of the rows the conflicts mark, and how many conflicts touch no row; null when the file's language has
+         * The titles of the declaration rows the conflicts mark, and how many conflicts touch no declaration; null when the file's language has
          * no engine or the comparison fails.
          */
         private fun rows(project: Project, file: VirtualFile, base: String, left: String, right: String, conflicts: List<MergeConflict>): Pair<List<String>, Int>? {
@@ -207,7 +207,9 @@ internal class ConflictSummaries : Disposable {
                 MergeOutlineLayout.GROUPED_BY_SIDE,
                 conflicts = conflicts,
             )
-            return MergeConflictSteps.rows(model.items).map { it.title } to MergeOutlineModel.conflictsOutsideRows(joined, conflicts)
+            // The file region's row is no declaration: its conflicts are the ones counted outside (R4).
+            val declarations = MergeConflictSteps.rows(model.items).filter { it.kind != MergeOutlineItem.Kind.FILE_REGION }
+            return declarations.map { it.title } to MergeOutlineModel.conflictsOutsideRows(joined, conflicts)
         }
 
         /**

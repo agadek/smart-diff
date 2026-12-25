@@ -18,7 +18,7 @@ The plugin loads and unloads without a restart, so the service is `Disposable`, 
 
 1. finds the project with `ProjectLocator.guessProjectForFile` and the file's `MergeProvider` through `ProjectLevelVcsManager.getVcsFor(file).mergeProvider`, and loads the three versions with `loadRevisions` (public API, the same call the dialog makes), decoded with the file's charset and with line separators converted;
 2. reads the conflicts with `MergeWindowSupport.conflicts(current, original, last)` and counts every merge range with `ComparisonManager.mergeLines` (R1, R5);
-3. when the file's language has an engine, compares the three versions with `MergeComparison.compare`, within the analysis limit, and builds the grouped merge outline with the conflicts, then takes the rows that carry a conflict mark (R2 to R4), and counts with `MergeOutlineModel.conflictsOutsideRows` the conflicts that touch no row, which no mark shows (R4).
+3. when the file's language has an engine, compares the three versions with `MergeComparison.compare`, within the analysis limit, and builds the grouped merge outline with the conflicts, then takes the rows that carry a conflict mark (R2 to R4), and leaves out the file region's row, and counts with `MergeOutlineModel.conflictsOutsideRows` the conflicts that touch no declaration row, such as one in the imports (R4).
 
 A failure at any step stores no summary (R7). When a summary is stored, the tree repaints on the EDT with `ModalityState.any()`, since the dialog is modal.
 
