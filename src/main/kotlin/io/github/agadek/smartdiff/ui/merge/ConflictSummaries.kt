@@ -22,7 +22,6 @@ import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
 import com.intellij.ui.treeStructure.treetable.TreeTable
 import com.intellij.util.concurrency.AppExecutorUtil
-import com.intellij.util.containers.ContainerUtil
 import com.intellij.util.ui.JBUI
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.Cancellation
@@ -40,6 +39,7 @@ import java.awt.Window
 import java.awt.event.AWTEventListener
 import java.awt.event.WindowEvent
 import java.nio.charset.Charset
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.JTree
@@ -67,7 +67,7 @@ internal class ConflictSummaries : Disposable {
     private val queued: MutableSet<VirtualFile> = ConcurrentHashMap.newKeySet()
 
     /** The trees whose renderer is wrapped, with their own renderer, to give back on dispose. */
-    private val wrapped = ContainerUtil.createWeakMap<JTree, TreeCellRenderer>()
+    private val wrapped = WeakHashMap<JTree, TreeCellRenderer>()
 
     /** One file at a time (R6). */
     private val executor = AppExecutorUtil.createBoundedApplicationPoolExecutor("SMART Diff conflict summaries", 1)
