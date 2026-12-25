@@ -12,8 +12,8 @@ Status: implemented, 2026-12-25
 - **R2** While "Count the outline's changes in the toolbar" is on and the toolbar shows the outline's count ([outline/46](46-toolbar-count.md) R2), the count ends with `File P of F`, then ` · R/N reviewed in all` while at least one change of the set is reviewed, after `  |  `.
 - **R3** F counts every file of the set; N and R count the changes of the set's summarized files that can be marked, and the reviewed ones among them, as the trees count them ([changes-tree/09](../changes-tree/09-review-progress.md) R1).
 - **R4** While files of the set have no summary, or the tree has more files than it summarizes, the count's tooltip says so.
-- **R5** With the setting off, in a diff that belongs to no change set, and in every other viewer, the toolbar is as [outline/46](46-toolbar-count.md) says.
-- **R6** When the end-of-review panel is shown and every change of the set is reviewed, every file is summarized and nothing of the file is flagged for later or hidden, the panel's title is `Pull request reviewed: all N changes in F files`, naming the set as `Pull request`, `Merge request`, `Commit` or `Local changes`, after the note of outline/40 R3.
+- **R5** With the setting off, in a diff that belongs to no change set, and in every other viewer, the toolbar is as [outline/46](46-toolbar-count.md) says. The setting does not affect the panel's lines of R6 and R7.
+- **R6** When the end-of-review panel is shown and every change of the set is reviewed, no file's summary is still being computed and nothing of the file is flagged for later or hidden, the panel's title is `Pull request reviewed: all N changes in F files`, naming the set as `Pull request`, `Merge request`, `Commit` or `Local changes`, after the note of outline/40 R3.
 - **R7** When the panel is shown and the set has changes left, the title of outline/40 R3 is followed by `. Pull request: R of N changes reviewed`, named as in R6.
 - **R8** The counts follow the marks: marking or unmarking a change of the shown file updates them at once.
 

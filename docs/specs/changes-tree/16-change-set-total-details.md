@@ -10,7 +10,7 @@ Feature: [Total in the review trees](16-change-set-total.md)
 
 `ReviewTreeSummaries.showProgress` runs at the end of `applyTo`. It walks the tree's file rows in depth-first order: a summarized row gives its `FileSummary`, a plain file row the summary found in this pass, if any. That list becomes the tree's `ChangeSet` in [`ChangeSets`](../outline/55-change-set-progress-details.md), and `ChangeSets.totals` gives the counts of R2. The `ChangeSetProgressNode` is a helper node, like the `Refactoring only` row, inserted first under the root after that row, so it ends up above it (R1, R3). Marks rebuild every tree, which runs `applyTo` again, so the row follows them.
 
-A file with an index but no change that can be marked adds nothing to N and does not count in K. A generated file, whose summary is `generated` or starts with `generated ·`, has no index and is not counted as unsummarized.
+Each `ChangeSetFile` says whether its summary is still `pending` (no `FileSummary` yet). A file whose summary is final but has nothing to mark (`ChangeSetFile.nothingToMark`) counts in K and adds nothing to N: a file with a reason (`binary`, `too large`, `failed`, `timed out`), whose summary has no index; a file with an index but no change that can be marked, such as a pure rename; and a generated file, whose summary is `generated` or starts with `generated ·`. An analyzed generated file (`generated · 2 changed`) has an index, but `ChangeSets.setOf` drops it, so its changes are not in N while Next Unreviewed File passes the file (R2, R6). Only pending files count as unsummarized, for the tooltip of R4 and for outline/55 R6.
 
 ### Next Unreviewed File
 

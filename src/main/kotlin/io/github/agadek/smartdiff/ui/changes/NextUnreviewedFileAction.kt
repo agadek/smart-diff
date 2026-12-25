@@ -70,7 +70,7 @@ class NextUnreviewedFileAction : DumbAwareAction("Next Unreviewed File") {
                         rows += node to ChangeSetFile(node.review?.index, node.review?.scope, isGenerated(text))
                     }
                     node is DeclarationNode || node is RefactoringOnlyNode || node is ChangeSetProgressNode -> Unit
-                    node.isLeaf && isChange(node) -> rows += node to ChangeSetFile(null, null, generated = false)
+                    node.isLeaf && isChange(node) -> rows += node to ChangeSetFile(null, null, generated = false, pending = true)
                 }
             }
             return rows

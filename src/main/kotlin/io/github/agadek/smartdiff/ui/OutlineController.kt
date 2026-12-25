@@ -1228,11 +1228,11 @@ class OutlineController internal constructor(
     }
 
     /**
-     * The change set this diff's file was opened from, with the file's place in it, while the setting is on (outline/55
-     * R1, R5).
+     * The change set this diff's file was opened from, with the file's place in it (outline/55 R1). Only the toolbar's part
+     * depends on the toolbar count's setting (R5); the end-of-review panel's line does not.
      */
     internal fun changeSetPosition(): Pair<ChangeSet, Int>? {
-        if (disposed || !SmartDiffSettings.getInstance().outlineCountInToolbar) return null
+        if (disposed) return null
         return ChangeSets.getInstance(project).find(fileKey, markContext)
     }
 

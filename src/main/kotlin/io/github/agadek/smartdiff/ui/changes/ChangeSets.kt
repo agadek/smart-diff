@@ -10,13 +10,19 @@ import java.util.WeakHashMap
 
 /**
  * One file of a [ChangeSet]: the index that matches its reviewed marks, or null while it has no summary or has a reason in
- * place of one, and whether it is generated (changes-tree/16, outline/55).
+ * place of one, whether it is generated, and whether its summary is still [pending] (changes-tree/16, outline/55). A file
+ * with a final reason (binary, too large, failed), a generated one and one with no change that can be marked have nothing
+ * to mark: they count as done and add nothing to the changes.
  */
 class ChangeSetFile internal constructor(
     val index: ReviewIndex?,
     internal val scope: ChangesSummaryService.SummaryScope?,
     val generated: Boolean,
-)
+    val pending: Boolean = false,
+) {
+    /** Whether the file has no change that can be marked, so it needs no look (changes-tree/16 R2, R6). */
+    val nothingToMark: Boolean get() = !pending && (generated || index == null || index.markable.isEmpty())
+}
 
 /**
  * The files one tree shows, in the tree's order (changes-tree/16 R1, outline/55 R1). [kind] names it in the end-of-review
@@ -35,28 +41,32 @@ class ChangeSet internal constructor(val kind: String, val files: List<ChangeSet
         var reviewed = 0
         var unsummarized = 0
         for (file in files) {
-            val index = file.index
-            if (index == null) {
-                if (!file.generated) unsummarized++
+            if (file.pending) {
+                unsummarized++
                 continue
             }
+            if (file.nothingToMark) {
+                reviewedFiles++
+                continue
+            }
+            val index = file.index!!
             val total = index.markable.size
-            val done = if (total == 0) 0 else index.reviewed(marksOf(file)).size
+            val done = index.reviewed(marksOf(file)).size
             changes += total
             reviewed += done
-            if (total > 0 && done == total) reviewedFiles++
+            if (done == total) reviewedFiles++
         }
         return ChangeSetTotals(files.size, reviewedFiles, changes, reviewed, unsummarized, capped)
     }
 
     /**
-     * Whether [file] still needs a look: it is not generated, and it has no summary or a change that is not reviewed
-     * (changes-tree/16 R6).
+     * Whether [file] still needs a look: its summary is still pending, or it has a change that can be marked and is not
+     * reviewed (changes-tree/16 R6).
      */
     fun needsReview(file: ChangeSetFile, marksOf: (ChangeSetFile) -> List<ReviewedMark>): Boolean {
-        if (file.generated) return false
-        val index = file.index ?: return true
-        if (index.markable.isEmpty()) return false
+        if (file.pending) return true
+        if (file.nothingToMark) return false
+        val index = file.index!!
         return index.reviewed(marksOf(file)).size < index.markable.size
     }
 }
@@ -163,7 +173,9 @@ class ChangeSets(private val project: Project) {
             ChangeSet(
                 kind,
                 summaries.map { summary ->
-                    ChangeSetFile(summary?.review, scope, summary?.text?.let(NextUnreviewedFileAction::isGenerated) == true)
+                    val generated = summary?.text?.let(NextUnreviewedFileAction::isGenerated) == true
+                    // An analyzed generated file has an index too; it is left out of the counts as Next Unreviewed File passes it.
+                    ChangeSetFile(summary?.review?.takeUnless { generated }, scope, generated, pending = summary == null)
                 },
                 capped,
             )

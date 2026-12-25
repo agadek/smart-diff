@@ -22,13 +22,14 @@ The plugin cannot read the diff window's file list, and a pull request's diff ca
 
 ### Limits
 
-A tree summarizes at most 500 files (`ChangesSummaryModifier.MAX_FILES`); the set then holds the first 500 and is marked capped, so R6 never says a capped set is done.
+A tree summarizes at most 500 files (`ChangesSummaryModifier.MAX_FILES`); the set then holds the first 500 and is marked capped, so R6 never says a capped set is done. Both trees collect one file more than that to tell a list of exactly 500 files from a longer one. While both summary settings are off, a tree records no set and forgets the one it had, so a diff opened later shows no place from an old file list.
 
 ## Tests
 
 | Requirement | Check |
 | --- | --- |
 | R1 | `ChangeSetsTest`: the file is found with its position, and not for another review |
-| R2, R3, R6 | `ChangeSetsTest`: `ChangeSetTotals.toolbarText`, `ToolbarCount.text` and `doneText` |
+| R2, R3, R6 | `ChangeSetsTest`: `ChangeSetTotals.toolbarText`, `ToolbarCount.text` and `doneText`; files with a reason, generated files and files with nothing to mark count as done |
+| R6, R7 | `EndOfReviewTest`: the set's line in place of the file's count, and after it with a note, changes flagged for later or hidden changes |
 | R4 | `ChangeSetsTest`: the tooltip with unsummarized files |
 | R5, R7, R8 | Manual check: open a pull request's file from its tree, mark changes, and finish the last file |

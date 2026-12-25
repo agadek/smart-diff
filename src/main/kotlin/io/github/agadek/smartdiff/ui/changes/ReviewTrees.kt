@@ -255,7 +255,11 @@ class ReviewTreeSummaries internal constructor(
         val showSummary = settings.showChangesSummary
         val showDeclarations = settings.showReviewTreeDeclarations
         // As in the Changes tree: with both settings off nothing is compared and the platform's rows stay (R12).
-        if (!showSummary && !showDeclarations) return false
+        if (!showSummary && !showDeclarations) {
+            // outline/55 R1: with no summaries the tree has no set, so a diff opened later shows no stale place.
+            ChangeSets.getInstance(project).forget(tree)
+            return false
+        }
         val nodes = fileNodes(root)
         val service = ChangesSummaryService.getInstance(project)
         val changes = nodes.map { it.second }

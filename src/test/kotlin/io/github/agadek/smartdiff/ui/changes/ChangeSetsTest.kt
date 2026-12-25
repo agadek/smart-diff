@@ -149,4 +149,52 @@ class ChangeSetsTest : BasePlatformTestCase() {
         assertEquals("Counts only the files with a summary; 2 files have none yet.", totals.tooltip)
         assertNull(totals.copy(unsummarized = 0).tooltip)
     }
+    fun `test changes-tree 16 R2 R6 files with nothing to mark count as done and are passed`() {
+        // changes-tree/16-change-set-total R2, R4, R6; outline/55-change-set-progress R6
+        val tree = show("Cart.java", "Order.java")
+        markAll(rows(tree).first())
+        val review = rows(tree).first().review!!
+        val perFile = review.index!!.markable.size
+        val reviewed = ChangeSetFile(review.index, review.scope, generated = false)
+        val binary = ChangeSetFile(null, null, generated = false)
+        val generated = ChangeSetFile(null, null, generated = true)
+        val set = ChangeSet("pull request", listOf(reviewed, binary, generated))
+        val totals = sets.totals(set)
+        assertEquals(ChangeSetTotals(files = 3, reviewedFiles = 3, changes = perFile, reviewed = perFile), totals)
+        assertTrue("a binary file does not block the done title", totals.allReviewed)
+        assertNull(totals.tooltip)
+        assertFalse("Next Unreviewed File passes a file with a reason", set.needsReview(binary, sets::marksOf))
+        assertFalse(set.needsReview(generated, sets::marksOf))
+
+        val pending = ChangeSetFile(null, null, generated = false, pending = true)
+        val waiting = sets.totals(ChangeSet("pull request", listOf(reviewed, pending)))
+        assertEquals(1, waiting.unsummarized)
+        assertFalse("a file still being summarized may need a look", waiting.allReviewed)
+        assertTrue(ChangeSet("pull request", listOf(reviewed, pending)).needsReview(pending, sets::marksOf))
+    }
+
+    fun `test changes-tree 16 R2 an analyzed generated file adds nothing to the changes`() {
+        val index = show("Cart.java", "Order.java").let { rows(it).first().review!!.index!! }
+        val summaries = listOf(
+            FileSummary("generated · 2 changed", emptyList(), review = index, analyzed = true),
+            FileSummary("binary", emptyList()),
+            null,
+        )
+        val files = ChangeSets.setOf("pull request", summaries, service.changesScope, capped = false).files
+        assertTrue(files[0].generated)
+        assertNull("its index is left out, as Next Unreviewed File passes it", files[0].index)
+        assertTrue(files[0].nothingToMark)
+        assertTrue("a file with a reason has nothing to mark", files[1].nothingToMark)
+        assertTrue("a file with no summary yet is pending", files[2].pending)
+    }
+
+    fun `test outline 55 R1 a tree with no summaries forgets its set`() {
+        val tree = show("Cart.java", "Order.java")
+        assertNotNull(sets.of(tree))
+        settings.showChangesSummary = false
+        settings.showChangesDeclarations = false
+        tree.rebuildTree()
+        settle()
+        assertNull("no stale place from an old file list", sets.of(tree))
+    }
 }
