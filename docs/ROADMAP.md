@@ -46,7 +46,7 @@ Phase B5 of the [format coverage plan](FORMAT-COVERAGE.md#5-phases): a Ruby prov
 
 ### Code moved or extracted to another file
 
-Moves of whole declarations ([relationships/09](specs/relationships/09-moves-across-files.md)), extractions ([relationships/10](specs/relationships/10-extractions-across-files.md)), edits in moved code ([relationships/11](specs/relationships/11-edits-in-moved-code.md)) and stepping through moved code ([relationships/12](specs/relationships/12-step-through-moved-code.md)) are delivered. Still open:
+Moves of whole declarations ([relationships/09](specs/relationships/09-moves-across-files.md)), extractions ([relationships/10](specs/relationships/10-extractions-across-files.md)), and edits in moved code ([relationships/11](specs/relationships/11-edits-in-moved-code.md)) shipped in 0.6.0, and stepping through moved code ([relationships/12](specs/relationships/12-step-through-moved-code.md)) is implemented but not released yet. Still open:
 
 - **Group many-to-one moves:** methods pulled up into a new superclass read as one `extracted superclass` relationship, and members moved into a new class as one `extracted class`, with Compare with Original showing the source snippets stacked.
 - **Pull up and push down:** the PSI providers can tell a move into a superclass or subclass from a plain move; the Tree-sitter languages show `moved`.
@@ -54,7 +54,7 @@ Moves of whole declarations ([relationships/09](specs/relationships/09-moves-acr
 
 ### Pull request comments
 
-Comment on a change ([outline/27](specs/outline/27-comment-on-a-change.md)), comment marks ([outline/28](specs/outline/28-comment-marks.md)) and review thread details ([outline/29](specs/outline/29-review-thread-details.md)) are delivered. Replying, resolving, comment text filled in from the change, marks in the review trees and SMART Diff's own comment popup stay open; they need adapters on each plugin's internal view models ([ADR 0018](adr/0018-review-thread-details-through-each-plugins-thread-view-models.md)).
+Comment on a change ([outline/27](specs/outline/27-comment-on-a-change.md)) and comment marks ([outline/28](specs/outline/28-comment-marks.md)) shipped in 0.6.0, and review thread details ([outline/29](specs/outline/29-review-thread-details.md)) are implemented but not released yet. Replying, resolving, comment text filled in from the change, marks in the review trees and SMART Diff's own comment popup stay open; they need adapters on each plugin's internal view models ([ADR 0018](adr/0018-review-thread-details-through-each-plugins-thread-view-models.md)).
 
 ### Overview by change type across files
 
@@ -101,7 +101,7 @@ Change labels at the end of each declaration's header line in both editors ([out
 
 ### Refactoring-only commits
 
-A `Refactoring only` row in the Git log's commit details and a log column tag commits whose every change is a foldable declaration or an import-only change, without analysing commits while the log scrolls ([changes-tree/12](specs/changes-tree/12-refactoring-only-commits.md), [changes-tree/14](specs/changes-tree/14-refactoring-only-commit-tags.md)).
+A `Refactoring only` row in the Git log's commit details marks commits whose every change is a foldable declaration or an import-only change, without analysing commits while the log scrolls ([changes-tree/12](specs/changes-tree/12-refactoring-only-commits.md), 0.6.0). A log column that tags such commits ([changes-tree/14](specs/changes-tree/14-refactoring-only-commit-tags.md)) is implemented but not released yet.
 
 ### Structural relationships
 

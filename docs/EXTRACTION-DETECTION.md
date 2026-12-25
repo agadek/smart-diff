@@ -216,8 +216,3 @@ The results and the chosen thresholds are in VALIDATION.md.
 - **X1 Thresholds (resolved 2026-10-23).** The values in §4.5 were tuned on the validation corpus (§8); the results are in [VALIDATION.md](VALIDATION.md#2026-10-23-extraction-detection).
 - **X2 Property and field targets (resolved 2026-12-21).** Extracting an expression into a Kotlin property or a Java field initializer is common, but the extracted code is usually short. Fields and properties are targets under the rule for short helpers only, where the use that replaced the code is the evidence (§4.4a, [declarations/05](specs/declarations/05-extraction-detection.md) R19).
 - **X3 Order with rename candidates (resolved 2026-10-23).** Detection runs after rule M5 (§4.1); the validation found no case where M5 paired an extracted method with an unrelated removed one.
-
-## 11. Later
-
-- **Cross-file extraction,** once the multi-file view can compare more than one file at a time.
-- **Extract and modify:** showing the remaining token differences between the origin and the extracted body, through `details`, once fine-grained differencing exists ([roadmap](ROADMAP.md#fine-grained-differencing)).
