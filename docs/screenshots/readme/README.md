@@ -8,7 +8,8 @@ SMART Diff 0.6.0 built from `main` at commit 5cd2bd9.
 
 Every SMART Diff setting was at its default (the Reviewer preset), with one exception: for `commit-tree.gif` the
 Commit tree's *Declarations* toggle was on, so the files expand to their changed declarations. For that clip the IDE's
-own advanced setting that opens diffs as editor tabs was also on, so the diff opens beside the tree. The first-run tips
+own advanced setting that opens diffs as editor tabs was also on, so the diff opens beside the tree. The registry key
+`editor.paint.empty.text` was off for that clip, so the empty editor area beside the tree shows no hint text. The first-run tips
 had been seen before recording, so the key hints show in the outline's status line.
 
 ## Demo project
