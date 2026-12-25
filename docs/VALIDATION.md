@@ -1,6 +1,6 @@
 # SMART Diff Validation
 
-Classification quality beyond this release corpus is measured by the labelled [relationship benchmark](specs/relationships/01-relationship-benchmark.md); this file stays the record of the release runs. Every run below that includes Scala uses the pinned Scala plugin version (`scalaPluginVersion` in `gradle.properties`, currently 2025.1.32).
+Classification quality beyond this release corpus is measured by the labelled [relationship benchmark](specs/relationships/01-relationship-benchmark.md); this file stays the record of the release runs. Intermediate runs that a later run replaced are left out; the git history keeps them. Every run below that includes Scala uses the pinned Scala plugin version (`scalaPluginVersion` in `gradle.properties`, currently 2025.1.32).
 
 Results of running the declaration engine on real commits before a release, and what they changed. Rerun with
 `CorpusValidationTest` (technical specification §12):
@@ -1012,21 +1012,6 @@ Physical tree checks on IC 2025.1.3 with `.manual/fixture-multilang`.
 
 No product code was changed.
 
-## 2026-11-09: 0.3.0 #112 M6 and M8 (`f912d8c`)
-
-Physical checks on IC 2025.1.3 with `.manual/fixture-multilang`.
-
-- **M6, partial.** `Cart.java` was extended in the working tree with a moved-and-changed `compute` method and a
-  `total()` return-type change. With the Changed type hidden, `method compute(int,int)  moved, changed` stayed and the
-  changed rows disappeared. The return-type change was labelled `changed`, not `signature changed`, so the
-  signature-change case is **inconclusive** (the fixture did not produce that label). Hiding Moved at the same time did
-  not remove `compute` in this run; the menu toggle did not visibly apply, so the "hide both" case is **inconclusive**.
-  The uncertain/unanalyzed never-hidden case and the hidden-container-with-shown-children case were not produced.
-- **M8, inconclusive.** IU 2026.3 was not driven with non-default tree filter/toggles and restarted with the same
-  isolated paths, and the Settings | Tools | SMART Diff comparison was not done.
-
-No product code was changed.
-
 ## 2026-11-09: 0.3.0 release-head manual check (`f912d8c`)
 
 This was the physical check on the exact release head `f912d8c` (`pluginVersion=0.3.0`, including #137 and #142). R7
@@ -1270,8 +1255,8 @@ removed changes hides the removed row.
 
 The release checks for 0.3.0 from the release branch head on `chore/release-0.3.0`, with `DeclarationEngine.VERSION` 9,
 `ReferencePass.VERSION` 1 and Scala plugin 2025.1.32. **Publishing is blocked:** the automated checks below pass, but the
-[#110 R1–R10 manual check](#2026-11-08-changes-tree-caret-follow-110-r7-and-r8-failed) was run and **R7 and R8 failed**;
-the fix is in PR #137, and the R7/R8 re-check is outstanding. Do not merge `main`, which carries #132
+#110 R1–R10 manual check was run and **R7 and R8 failed**;
+the fix is in PR #137, and R7 and R8 passed on the [release head](#2026-11-09-030-release-head-manual-check-f912d8c). Do not merge `main`, which carries #132
 (relationships/04 step 2) as 0.4.0 work. The remaining #111 and #108 hand checks also stay open. The [manual runIde
 checklist](releases/0.3.0-manual-check.md) records the failed run and the re-check.
 
@@ -1410,158 +1395,6 @@ reproduces nor contradicts the warning.
 also lists its existing `PsiNamedElementWithCustomPresentation` reference (4 locally). There is no deprecated or
 internal usage, and this change adds no experimental usage.
 
-## 2026-11-08: Changes tree caret follow fixes: R8 one-sided diff and R7 pending follow
-
-This run fixes the two failures recorded in the PR #131 manual check: a deleted or added file shown in a one-sided
-diff did not select its row (R8), and a preview caret event replaced a follow that was waiting for a summary (R7/R11).
-The feature remains `implemented` and the full R1–R11 manual check is still outstanding.
-
-**Automated evidence.** `./gradlew clean buildPlugin check` passes, including all 35 `ChangesCaretFollowTest` tests.
-Five new regressions name the requirements:
-
-- R8: `test an added file in a one-sided diff selects only its file row` and `test a deleted file in a one-sided diff
-  selects only its file row`, using a real `SimpleOnesideDiffViewer` whose content has a null `highlightFile` as the
-  platform's `ContextReferentDocumentContent` does, and, for the deleted file, a plain editor without a `DIFF_VIEWER`.
-- R3: `test a plain editor prefers the change whose new revision is the file over a rename's old path`.
-- R7/R11: `test a preview caret event does not replace a pending summary follow` and `test an unfocused editor's caret
-  event does not replace a pending summary follow`.
-
-All pass on this head. The three one-sided and rename regressions fail when the caret fix is reverted; the two R7/R11 regressions fail when the earlier pending-follow fix is reverted.
-
-**Running-IDE probe, IC 2025.1.3 (`IC-251.26927.53`, `runIde` sandbox).** A temporary probe, removed before this
-change was committed, opened a Git project with a changed `Cart.java` (a changed class header, two changed methods and
-an added method), `Added.java`, a deleted `Old.java`, a modified `notes.txt` and an over-limit `Large.java`. It drove
-caret moves with `moveToOffset` and the follower, opened real two- and three-sided diffs, and selected the Commit tree
-in the Commit tool window.
-
-- Passed: R1 (the innermost changed method and the changed class), R3 (the new and old sides of a real two-sided diff,
-  a three-sided diff that left the tree alone, and the platform editor-tab preview kept the file row and stayed open),
-  R4 off, R5 (focus owner and included changes unchanged), and R6 click-during-follow.
-- The probe found the real `SimpleOnesideDiffViewer` for both the added and the deleted file, which is the class the
-  fix handles. Its caret moved to the file row instead of a declaration. The follow-up found that the platform's
-  deleted-file content has a null `highlightFile`; the fallback to the editor's own file and the null-highlight test
-  above cover it.
-- The probe harness could not keep the IDE window's focus owner non-null, so several later checks (R2, R4 on, R6
-  debounce, R7, R10, the unsupported and too-large rows) are not reliable results and are not claimed as passes. The
-  full R1–R11 table in all four setups, including the IC Local Changes splitter R7 race repeated at least 6 times,
-  was not completed in this run.
-
-**Verifier.** `./gradlew verifyPlugin` is compatible on IC 2025.1.3 and the latest release, with no new internal,
-experimental or deprecated usage from the follower. The existing experimental usages remain unchanged.
-
-**Outstanding.** The full R1–R11 manual table in the Commit tool window and Local Changes, on IntelliJ IDEA 2025.1 and
-the latest release, is still required before the feature is claimed as manually verified. The new R11 step is in the
-manual check of [changes-tree/05 details](specs/changes-tree/05-changes-tree-caret-follow-details.md#manual-check-partial-2026-11-09).
-
-## 2026-11-08: Changes tree caret follow (#110): R7 and R8 failed
-
-PR #131 adds the caret follow in [changes-tree/05](specs/changes-tree/05-changes-tree-caret-follow.md) R1–R10. The
-automated checks pass, and the preview blocker has a running-IDE check. The R1–R10 manual run was executed on
-2026-11-08; **R7 and R8 failed**, and the fix is in PR #137 for `release/0.3.0`; the re-check is outstanding.
-
-**Automated evidence.** `./gradlew clean buildPlugin check` passes, including all 30 `ChangesCaretFollowTest` tests. They
-cover the R7 stale and pending summaries through an installed intermediate pending model, R10's hidden-row fallback with
-the filter and with Declarations off, the real viewer and merge-viewer data-context lookup, the live tree lookup in the
-Version Control tool window, the old-path fallback rule, commit inclusion, a real focus owner, background-thread
-marshalling, a fresh summary with no rows, the editor-tab preview, the Local Changes splitter, and failure logging.
-
-**Verifier.** The CI verifier report records 3 experimental API usages, all existing `ChangesViewNodeAction` overrides or
-reference in `DeclarationNodeAction`, and no new internal, experimental or deprecated usage from the follower. A local run
-that resolves the Scala plugin also lists its existing `PsiNamedElementWithCustomPresentation` reference.
-
-**Preview runtime check.** A temporary startup probe, removed before this change was committed, used a Git project with a
-modified `Cart.java`, the built plugin, and the single-click preview setting on
-(`show.diff.preview.as.editor.tab.with.single.click=true`, `LOCAL_CHANGES_DETAILS_PREVIEW_SHOWN=true`).
-
-- **IC 2025.1.3 (`IC-251.26927.53`, `runIde`).** Selecting the summarized file row opened
-  `TabPreviewDiffVirtualFile` by the single-click path. Moving the caret in its editor kept the file row selected and the
-  preview open (`runs 0 -> 1`, request `LocalChangeListDiffRequest` with the `Cart.java` title). Selecting
-  `method total()  changed` directly then selected the declaration row, closed the preview (`previewOpen=false`) and
-  left `NoDiffRequest`.
-- **IU 2026.3 (`IU-263.7307.200`, extracted distribution).** The same settings were on. The tool window layout kept the
-  splitter preview for the single-click path, so the probe opened the same platform editor preview through
-  `DiffDataKeys.EDITOR_TAB_DIFF_PREVIEW`. Moving the caret in the preview kept the file row selected and the preview open
-  (`runs 0 -> 1`). Selecting `method total()  changed` directly kept the file open but rebuilt it to `NoDiffRequest` with
-  no title, the 2026.3 empty-preview symptom.
-- **Local Changes splitter, IC 2025.1.3.** The probe found `PreviewDiffSplitterComponent` as an ancestor of the tree,
-  selected the summarized file row and moved the caret in the splitter editor. The file row stayed selected, the splitter
-  stayed open, and its request kept the `Cart.java` title (`runs 0 -> 1`). Selecting `method total()  changed` directly
-  selected the declaration row and cleared the splitter request (`request=null`).
-- **Local Changes splitter, IU 2026.3.** The same check found the splitter component and passed: the caret kept the file
-  row and the splitter request, while selecting the declaration directly selected the helper row and cleared the request.
-
-The probe selected the declaration directly only to reproduce the platform symptom. In the fixed build, moving the caret
-in either preview maps to the file row, so the follower never selects the declaration there; normal editors and diff
-sides still map declarations in `ChangesCaretFollowTest`. The R3 preview behavior is therefore checked on both target
-releases in both preview forms. The separate R1–R10 manual run then failed R7 and R8; those are the release blockers.
-
-**Running-IDE check: run; R7 and R8 failed.** The R1–R10 manual run was executed on IntelliJ IDEA 2025.1 and the latest
-release, in Local Changes and in the Commit tool window. R7 (the stale summary and the intermediate pending rebuild) and
-R8 (files without a summary) failed; the other steps are not claimed as passed here. The fix is in PR #137 for `release/0.3.0`; do not merge `main`, which carries #132 (relationships/04 step 2) as 0.4.0 work. The
-[manual checklist](releases/0.3.0-manual-check.md) records the failed run and the re-check.
-
-## 2026-11-07: Changes tree row parity (issues #111 and #108)
-
-[changes-tree/02](specs/changes-tree/02-changes-tree-declarations.md) R17 to R20 and issue #111: a summarized file row must open the same preview, diff or source as a plain row under the same settings, on double-click and Enter. This run replaced the plugin's own Commit preview with the platform's handlers, and installed the tree setup in every Local Changes and Commit tree.
-
-**Build.** `./gradlew buildPlugin` produced `build/distributions/smart-diff-0.2.0.zip`, installed in isolated `idea.plugins.path` directories. The IDEs were IntelliJ IDEA Community 2025.1.3 (`IC-251.26927.53`) through the extracted distribution and IntelliJ IDEA Ultimate 2026.3 (`IU-263.7307.200`) from the cached `idea-2026.3-aarch64.dmg`. Both loaded SMART Diff 0.2.0.
-
-**Probe.** A temporary startup probe and a `DiffExtension`, both removed before this change was committed, found the real Local Changes and Commit trees and drove `SyntheticClickEvent` double-clicks, Enter through the tree's key listeners, and single clicks on the EDT. It recorded the open-editor class names, the diff request class, the outline state and the selected row. The logs are `evidence/row-parity-2025.1.log` and `evidence/row-parity-2026.3.log` in this validation run's temporary directory; the relevant lines are quoted by class name below.
-
-### #111: summarized and plain file rows
-
-| IDE | Tool window and setting | Row | Double-click | Enter |
-| --- | --- | --- | --- | --- |
-| 2025.1 | Commit, preview on | summarized | `TabPreviewDiffVirtualFile` | `TabPreviewDiffVirtualFile` |
-| 2025.1 | Commit, preview on | plain | `TabPreviewDiffVirtualFile` | `TabPreviewDiffVirtualFile` |
-| 2025.1 | Commit, preview off | summarized | `VirtualFileImpl[Cart.java]` | `VirtualFileImpl[Cart.java]` |
-| 2025.1 | Commit, preview off | plain | `VirtualFileImpl[notes.txt]` | `VirtualFileImpl[notes.txt]` |
-| 2025.1 | Local, `SHOW_EDITOR_PREVIEW_ON_DOUBLE_CLICK` on while Commit was shown | summarized | not driven (no Local row bounds in this launch) | `TabPreviewDiffVirtualFile` |
-| 2025.1 | Local, `SHOW_EDITOR_PREVIEW_ON_DOUBLE_CLICK` on while Commit was shown | plain | not driven (no Local row bounds in this launch) | `TabPreviewDiffVirtualFile` |
-| 2026.3 | Commit, preview on | summarized | `TabPreviewDiffVirtualFile` | no preview in this launch |
-| 2026.3 | Commit, preview on | plain | `TabPreviewDiffVirtualFile` | no preview in this launch |
-| 2026.3 | Commit, preview off | summarized | `VirtualFileImpl[Cart.java]` | no preview in this launch |
-| 2026.3 | Commit, preview off | plain | `VirtualFileImpl[notes.txt]` | no preview in this launch |
-| 2026.3 | Local | summarized | `VirtualFileImpl[Cart.java]` | no preview in this launch |
-| 2026.3 | Local | plain | `VirtualFileImpl[notes.txt]` | no preview in this launch |
-
-The summarized row and the plain row produced the same surface in every pair that was driven. No `Changes[PreviewDiffFile]` tab and no `Cannot call the platform's Changes diff action` warning appeared. The Local double-click rows could not be driven because the probe's Local tree had no visible row bounds in these launches; `ChangesTreeInteractionTest` covers double-click in both tool windows and settings with the platform handler recorded, and the Commit double-clicks above show the real platform surface. Single click opened no preview for either row on either IDE, as in the 2026-11-06 record, so B3/R19 remains unverified by hand; the unit test drives the platform selection listener for both rows. **#111 stays open** for the missing 2025.1 Local double-click hand check and the B3 single-click hand check; this change references it rather than closing it.
-
-### #108: declaration double-click on 2026.3
-
-A temporary `DiffExtension` recorded the request when the real tree handler opened a declaration. The synthetic double-click was a `SyntheticClickEvent` dispatched to the tree with `tree.processMouseEvent`, so it went through the tree's double-click handler and the plugin's `ChangesDoubleClickHandler`; it was not a direct call to `DeclarationNodeAction`. The 2026.3 double-click on `method total()  changed` opened a `LocalChangeListDiffRequest`, not the fallback `SimpleDiffRequest`; the outline reported `state=Shown selected=method total()  changed visible=true` at 500 ms, 2 s and 5 s, and the log has no `Cannot call the platform's Changes diff action` warning. The same tree-level probe opened `ChainDiffVirtualFile[Diff]` on 2025.1.
-
-The physical click was not delivered: `java.awt.Robot` reported `moved=false` on 2025.1, and the 2026.3 attempt failed with `Destination component not connected to component tree hierarchy` because the tool window was not showing in the probe launch. The platform `ShowDiffAction` path with the declaration selected is verified through the real tree handler, but a physical mouse double-click is not. **#108 stays open for the physical click-through.**
-
-### Verification
-
-- `./gradlew test --tests '*ChangesTreeInteractionTest*'` — passed, including the R17/R18 comparison tests for both tool windows and settings, the first-rebuild order test, the two-tree false-schedule test, and the second-press consumption test.
-- `./gradlew clean buildPlugin check` — passed.
-- `./gradlew verifyPlugin` — compatible on both `IC-251.26927.53` and `IU-263.7307.200`, with the same 4 experimental API usages as before (the existing Scala `PsiNamedElementWithCustomPresentation` reference and `ChangesViewNodeAction`) and no deprecated API usage.
-
-## 2026-11-07: Commit preview of a summarized row off the EDT (2025.1 and 2026.3)
-
-Superseded by the row parity record above: the plugin no longer creates its own Commit preview, so the preview is the platform's `TabPreviewDiffVirtualFile` and reads revisions through the platform. The preview-specific tests named below were replaced by the platform-handler comparisons in `ChangesTreeInteractionTest`.
-
-[changes-tree/02](specs/changes-tree/02-changes-tree-declarations.md) R19 and issue #126: opening the Commit tool window's preview of a summarized row must not read a committed revision on the UI thread. PR #127 moves the reads into the preview provider's `loadRequest` and replaces the deprecated `FileEditorManager.openFile` source fallback with `OpenFileDescriptor.navigate`.
-
-**Test evidence.** `ChangesTreeInteractionTest` and `ChangesSummaryTest` pass (20 and 19 tests). The new `test opening the Commit preview reads the revisions off the EDT and switches changes` fails on `origin/main` at the first double-click with `AssertionError: revision content is read on the EDT` from `CheckedRevision.getContent` → `ChangesDiff.content` → `ChangesDiff.request` → `PreviewSession.show`. On the branch it passes: both revisions are read on the background load, and switching the preview to a second change reads that change's revisions there too. `test reopening the Commit preview after its tab closed loads it again` covers a viewer disposed by closing the preview tab.
-
-**Manual run.** The IDE was started from the local IC-251.26927.53 and IU-263.7307.200 distributions with the built plugin and a Git project containing a summarized `Cart.java` change, a staged `Order.java` change and a plain `notes.txt` change. A temporary startup probe activated the Commit tool window, waited for the summary, and drove the tree's real double-click handler and Enter listener on the EDT. It logged the handler time and the time until the preview request had a title. The probe was removed before this change was committed.
-
-| Action | IC 2025.1.3, handler / preview | IU 2026.3, handler / preview |
-| --- | --- | --- |
-| Summarized row, double-click | 388 ms / 495 ms | 772 ms / 1091 ms |
-| Plain row, double-click | 140 ms / 207 ms | 65 ms / 203 ms |
-| Summarized row, Enter | 129 ms / 193 ms | 288 ms / 426 ms |
-| Plain row, Enter | 66 ms / 113 ms | 10 ms / 62 ms |
-
-The summarized preview is slower than the plain one because it opens the plugin's editor tab and loads through its provider; the first 2026.3 preview includes class loading and editor creation. The 2026-11-06 record's about 14 s delay did not reproduce. No `UI was frozen` or slow-operation warning followed the clicks; the post-startup activity logged `EDT responsiveness: ok` on both IDEs. The only severe log entry in the first 2025.1 run was the disposed-viewer failure below.
-
-**Found and fixed while checking Enter.** Closing the preview tab disposes its `DiffRequestProcessor`, so the next preview reused a disposed viewer and failed with `IncorrectOperationException: parent ... SingleRequestProcessor ... has already been disposed` (2025.1). `PreviewSession` now creates a new processor and diff file after disposal. Enter on the summarized row after closing its preview opened the preview again in 193 ms on 2025.1.
-
-**Verifier.** `./gradlew verifyPlugin` is compatible on IC-251.26927.53 and IU-263.7307.200 with 4 experimental API usages (the existing Scala `PsiNamedElementWithCustomPresentation` reference and `ChangesViewNodeAction`) and **no deprecated API usage**; removing `FileEditorManager.openFile` removed the last deprecated usage.
-
 ## 2026-11-07: rename grouping step 1 benchmark
 
 Java-only step 1 of [relationships/04](specs/relationships/04-rename-grouping.md). `ReferencePass.VERSION` is 1, separate
@@ -1650,89 +1483,6 @@ and `org.intellij.scala:2026.3.26` on IU 2026.3, so the Scala resolver is in bot
 Analysis API (`KaSession` / `KaExperimentalApi`); the Scala PSI usages are the reviewed internal plugin API of
 relationships/04 R15.
 
-## 2026-11-06: Changes tree manual check on 2025.1 and 2026.3
-
-This run checked #108, #111 and #112 (PR #124) in running IDEs. `./gradlew buildPlugin` produced
-`build/distributions/smart-diff-0.2.0.zip`, installed in isolated `idea.plugins.path` directories. The IDEs were
-IntelliJ IDEA Community 2025.1.3 (`IC-251.26927.53`) through `runIde`, and IntelliJ IDEA Ultimate 2026.3
-(`IU-263.7307.200`) from the `idea-2026.3-aarch64.dmg` in the Gradle cache. The test project was a real Git repository
-with an unstaged `Cart.java` change (`class Cart` changed, `method total()` changed, `method isEmpty()` added), a staged
-`Order.java` change and an unstaged plain `notes.txt`. The Commit and Local Changes trees showed the summarized rows.
-
-The check used a temporary startup probe and a `DiffExtension` in the built plugin; both were removed before this change
-was committed. The probe used `java.awt.Robot` when macOS allowed it (`ROBOT ... moved=true`) and otherwise dispatched
-the same Swing mouse and key events to the tree. The desktop was unlocked, but macOS accessibility was inconsistent:
-Robot moved the pointer in some launches and not others, and `osascript`/`CGEventPost` from the shell were not permitted.
-A Robot click that produced no visible result is recorded as inconclusive, not as a pass.
-
-### #108: declaration double-click path on 2026.3
-
-The programmatic probe invoked the same declaration handler that a double-click reaches. On 2026.3 it took the platform
-`ShowDiffAction` path: the temporary `DiffExtension` recorded `request=LocalChangeListDiffRequest outlinePath=class Cart`,
-and the outline reported `state=Shown selected=class Cart`. The log had no
-`Cannot call the platform's Changes diff action` warning, so the fallback did not run. The same path was seen on 2025.1,
-with the same declaration context and no warning.
-
-The physical Robot route is separate. In a 2026.3 launch where Robot moved the pointer, the physical double-click on the
-declaration row produced no visible diff. The `pressed count=2 consumed=true` diagnostic and the `open=none` open-files
-check came from different launches, so they are not combined as a physical failure. The physical double-click is still
-unverified; #108 stays open for a same-launch click-through with the log checked.
-
-### #111: summarized file rows
-
-- **B1, B2 (double-click and Enter): partial.** On 2025.1, the summarized double-click opened
-  `Changes[PreviewDiffFile]`, while the plain double-click opened `TabPreviewDiffVirtualFile`: different preview
-  surfaces. The 2025.1 summarized Enter opened nothing, while the plain Enter opened its preview. On 2026.3, the
-  physical summarized double-click opened an editor preview (a `SimpleDiffRequest`) and the plain row opened its own
-  preview; the summarized preview appeared about 14 seconds after the click, after the first 4-second check missed it.
-  The 2026.3 preview-off/diff-on Enter runs opened `Cart.java` for both. B1 and B2 are therefore partial, not a
-  summary/plain match.
-- **B3 (single-click preview).** Not verified. With
-  `show.diff.preview.as.editor.tab.with.single.click=true`, a single click opened no preview for the summarized row
-  or for the plain row on either IDE. This may be a tool-window mode or focus issue rather than a product difference,
-  but the probe cannot tell.
-- **B4 (arrow expansion).** Right expanded and Left collapsed the summarized row on both IDEs
-  (`right expanded=true`, `left expanded=false`).
-- **B5 (declaration rows): inconclusive.** The `DIFF` log lines predate the B5 dispatch and no new diff followed it, so
-  they do not show that B5 opened a diff. Retest with every diff closed before the declaration action.
-- **Directory and changelist rows.** The default tree grouped by changelist only, so there were no directory rows.
-  Enabling directory grouping in the probe caused a tree-UI assertion, and a physical double-click on the changelist
-  row left it collapsed (`expanded=false`); neither is a confirmed pass.
-
-B1/B2 are partial, B3, B5 and the directory/changelist rows are unverified, and B4 passes. #111 stays open.
-
-### #112 / PR #124: tree hide and filter
-
-PR #124 was built from its branch (commit `27c6dff`) in the same worktree and checked with a second temporary probe; it
-was not merged. The probe used a `Parser.java` change with `method parse() changed` and `method count() added`.
-
-- **M1 (View Options placement): pass.** On 2025.1 and on IU-263.7307.200, `ChangesView.ViewOptions` existed and the
-  `SmartDiff.ChangesTree` group was placed in it (`inViewOptions=true`, `inToolbar=false` on both). PR #124's updated
-  description now says both IDEs expose View Options and the toolbar fallback is defensive only; this probe agrees.
-- **Additional probe observations.** `analysisRevision` stayed `0` while `showChangesSummary` and
-  `showChangesDeclarations` were toggled, so the display toggles do not invalidate analysis. The probe's tree dumps did
-  not change after the toggles and explicit rebuild calls, so the visible rebuild for M2–M4 was not confirmed. With
-  `hiddenChangesTreeChangeTypes={ADDED}`, the `Parser` summary stayed `1 changed · 1 added` with both rows
-  (`class Parser`, `method parse() changed`, `method count() added`), so M6/M7 filter and hidden-count behavior were not
-  confirmed.
-- **Remaining #112 manual checks.** M2–M9 in PR #124's manual-check list remain: toggles rebuild without a comparison,
-  Declarations off, Structural Summary off, the Settings page mirror, filter rules, hidden counts/all hidden, separate
-  filters and persistence, and speed search.
-
-M1 passes; M2–M9 remain manual. #112 and PR #124 stay open; PR #124 is not merged.
-
-### Manual steps still needed
-
-1. Start 2025.1 with `./gradlew runIde --args=<project>` and 2026.3 with the built zip installed; open the Git project.
-2. **#108:** close every diff, expand the summarized Java file in Local Changes and double-click `class Cart` in the
-   same launch. Expect the Changes diff with that outline row selected. Check `idea.log` for
-   `Cannot call the platform's Changes diff action`.
-3. **#111:** repeat with the preview setting on and off, on the summarized row and a plain row: double-click, Enter,
-   single click, Right/Left, and the declaration rows with no diff open. Also check a directory row and a changelist row.
-4. **#112:** M1's action placement is covered by the probe and PR #124's updated description; the visual eye-icon
-   check is still outstanding. On both 2025.1 and 2026.3 click the eye icon and confirm Structural Summary, Declarations
-   and Hide Change Types appear below the platform options. Then run M2–M9 from PR #124's manual-check list, including
-   the `Parser` summary `1 changed · 1 added · 1 hidden` with `class Parser` still shown and `method count() added` hidden.
 ## 2026-11-07: Changes tree hide and filter, M2-M9
 
 This run checked PR #124 at head `7a773ad` in both target IDEs with the real Changes tree and a real Git project. The
@@ -1746,15 +1496,6 @@ opened the eye icon and selected the real View Options actions; it was removed b
 Settings-page check used the real `SmartDiffConfigurable` component. The desktop was unlocked. The eye menu itself was
 opened and its actions were selected through the popup's `ListPopupStep`; the "Hide Change Types" submenu could not be
 opened by the probe, so its child actions were invoked from the same registered action group. No product code changed.
-
-### Why the earlier probe saw no change
-
-The earlier probe set the settings directly and then called `tree.rebuildTree()` immediately after
-`notifyChangesTreeSettingsChanged()`. This trace shows that setting the value and publishing `SmartDiffSettings.CHANGED`
-alone rebuilds the real tree within about 0.5 s: `SummaryChangeNode.summary` became empty while the node and its rows
-stayed. The explicit `tree.rebuildTree()` is the difference in the earlier probe; it re-rendered the model built before
-the setting changed and masked the event-driven refresh. The working path is `SmartDiffSettings.CHANGED` ->
-`ChangesSummarySettingsListener` -> `refreshChangesView` -> `ChangesViewModifier.TOPIC`.
 
 ### M1: View Options
 
@@ -1831,83 +1572,6 @@ off states, so this run cannot tell whether the speed search works. M9 remains m
 - M7 commit inclusion of an all-hidden file (now passed 2026-11-10).
 - M8 the 2026.3 restart and the outline visual comparison.
 - M9 speed search (now passed 2026-11-10).
-
-## 2026-11-05: engine 9 relationship benchmark
-
-`DeclarationEngine.VERSION` 9 includes the assignment and container fixes, so the engine-8 confidence counts are not
-assumed to carry over. `RelationshipBenchmarkTest` was run over the existing corpus on this branch:
-
-```shell
-./gradlew test --tests '*RelationshipBenchmarkTest*' \
-  -Psmartdiff.relationships.corpus=src/test/testData/relationships-corpus-full.txt \
-  -Psmartdiff.relationships.gate=no-new-wrong-pairs \
-  -Psmartdiff.relationships.baseline=src/test/testData/relationships-baseline/report.json
-```
-
-**Result:** 424 cases (304 checked-in cases and 120 real commits), precision 1.000 and recall 0.826, with no wrong or
-forced pair; the gate passed. The 89 rename relationships are 69 high (77.5%), 20 medium and 0 low: Java 19 high and 5
-medium, Kotlin 18 and 3, Scala 2 17 and 6, Scala 3 15 and 6. The engine-9 counts therefore equal the engine-8 record on
-this corpus.
-
-This run is **not** the [relationships/04](specs/relationships/04-rename-grouping.md) R18 first gate: the list has no
-usage-grouping cases, so by R9/R18 it is a smoke run for the usage gate. The current harness does not count that category
-yet, which is why its own report says complete; the first gate is the 440-case corpus with the 16 usage-grouping
-fixtures (320 checked-in cases and 120 real commits), and each fixture adds one high rename, so that gate has 105
-renames: 85 high, 20 medium and 0 low. The report is in `build/reports/smartdiff-relationships/`.
-
-## 2026-11-05: Lazy fallback diff and the 2026.3 declaration path
-
-[changes-tree/02](specs/changes-tree/02-changes-tree-declarations.md) R16 now opens a lazy `DiffRequestProducer`, so the fallback reads revision content off the UI thread. The test `test the fallback loads revision content off the EDT` in `ChangesSummaryTest` uses a revision stub that fails if content is read on the EDT. Run it with:
-
-```shell
-./gradlew test --tests '*ChangesSummaryTest*'
-```
-
-**2026.3 sandbox:** the installed `idea-2026.3-aarch64.dmg` from the Gradle cache is IntelliJ IDEA Ultimate `IU-263.7307.200`. `./gradlew buildPlugin` produced `build/distributions/smart-diff-0.2.0.zip`; it was unpacked into an isolated `idea.plugins.path` and started with isolated `idea.config.path`, `idea.system.path` and `idea.log.path`. The log records the plugin:
-
-```text
-INFO - #c.i.p.i.b.AppStarter - Loaded custom plugins: SMART Diff (io.github.agadek.smartdiff, 0.2.0)
-```
-
-A temporary `com.intellij.postStartupActivity` (removed before the commit) ran on the EDT, built a `SummaryChangeNode` with a `DeclarationNode` for a synthetic change, and called `DeclarationNodeAction.handleDoubleClick`, the same handler a double-click and Enter reach. The log records:
-
-```text
-INFO - #io.github.agadek.smartdiff.ui.changes.ValidationProbe - VALIDATION_PROBE declaration double-click shown=true rootChildren=1
-INFO - #c.j.p.c.BeforeFileOpenLoggerListener - beforeFileOpened Diff
-INFO - #c.j.p.c.BeforeFileOpenLoggerListener - fileOpened Diff
-```
-
-There is no `Cannot call the platform's Changes diff action` warning, so the platform `ShowDiffAction` path ran rather than the R16 fallback, and the diff opened. This is a programmatic call of the same handler, not a mouse double-click: UI automation is not permitted in this environment, so a click-through of the tree on a local project is still a manual check. Issue #108 stays open for that check.
-
-## 2026-11-05: Changes tree file rows
-
-[changes-tree/02](specs/changes-tree/02-changes-tree-declarations.md) R17 to R20 make a summarized file row open like a
-file without a summary. The desktop session was locked, so the check was a temporary startup probe in the real IDE
-rather than a physical mouse click; the probe drove the same mouse and key events the platform receives and was removed
-before the change was committed.
-
-**2025.1:** `./gradlew runIde` started IntelliJ IDEA Community 2025.1.3 (IC-251.26927.53) with the built plugin. The
-probe found the real Changes tree with the plugin's tree setup installed and the platform's
-`ChangesViewToolWindowPanel` handler wrapped. Enter on the summarized file row opened the editor diff preview
-(`TabPreviewDiffVirtualFile`), and Enter on a declaration row opened the Changes diff.
-
-**2025.1 double-click note:** `ChangesViewToolWindowPanel` calls
-`EditSourceOnDoubleClickHandler.isToggleEvent` before its diff handler. On a non-leaf summarized row that returns
-true, because `ChangesListView.getToggleClickCount()` is 2, so the platform handler cannot open the diff even when
-the tree's own toggle is suppressed. The plugin now opens a summarized row through the platform setting (Changes
-diff, editor preview or source) and a declaration row through `DeclarationNodeAction`; the physical double-click on
-2025.1 remains for the unlocked-desktop click-through. The probe recorded:
-
-```text
-PROBE ready handler=ChangesTreeSetup$ChangesDoubleClickHandler platform=ChangesViewManager$ChangesViewToolWindowPanel$$Lambda
-PROBE result events=[STEP file-enter, handler-enter, viewer title=null, viewer title=Cart.java ... [Changes],
-  ... STEP declaration-enter, file TabPreviewDiffVirtualFile, viewer ... [Changes], file Diff ChainDiffVirtualFile]
-```
-
-**2026.3:** the installed IU-263.7307.200 IDE loaded the same plugin. The probe found the tree with the platform's
-`ChangesViewInputHandler` wrapped. Double-click reached that handler for both a summarized file row and a plain file
-row, and Enter on a declaration row opened the Changes diff. The locked session created no diff window for either file
-row; the plain row behaved the same, so the summarized row uses the same platform path.
 
 ## 2026-11-05: Scala plugin version in the engine version
 
