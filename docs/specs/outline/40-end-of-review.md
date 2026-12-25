@@ -19,7 +19,7 @@ Status: implemented, 2026-12-23; R2, R3, R4, R7 and R8 amended 2026-12-24
 
 ## Out of scope
 
-- The progress of the whole change set: totals on the root rows of the Changes tree and the review trees, and an `in this change` part in the summary line. These need the review progress of files the diff window has not compared yet, and are left for a later feature.
+- The progress of the whole change set, which [outline/55](55-change-set-progress.md) R6 and R7 add to the panel's title, and [changes-tree/16](../changes-tree/16-change-set-total.md) to the review trees.
 - "Submit Review…" for a pull request, which belongs to the platform's review tool window.
 - The merge outline.
 

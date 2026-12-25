@@ -13,7 +13,13 @@
         <vcs.changes.changesViewModifier implementation="io.github.agadek.smartdiff.ui.changes.ChangesSummaryModifier"/>
         <vcs.changes.changesViewNodeAction implementation="io.github.agadek.smartdiff.ui.changes.DeclarationNodeAction"/>
         <postStartupActivity implementation="io.github.agadek.smartdiff.ui.changes.ChangesTreeCaretFollowActivity"/>
+        <!-- outline/57 R6: the marks of committed files leave with them. -->
+        <checkinHandlerFactory implementation="io.github.agadek.smartdiff.ui.changes.CommittedMarksCheckinHandlerFactory"/>
     </extensions>
+    <projectListeners>
+        <listener class="io.github.agadek.smartdiff.ui.changes.CommittedMarksListener"
+                  topic="com.intellij.openapi.vcs.changes.ChangeListListener"/>
+    </projectListeners>
     <applicationListeners>
         <listener class="io.github.agadek.smartdiff.ui.changes.ChangesSummarySettingsListener"
                   topic="io.github.agadek.smartdiff.ui.SmartDiffSettings$Listener"/>
@@ -99,6 +105,10 @@
                     class="io.github.agadek.smartdiff.ui.changes.ClearReviewedInTreeAction"
                     text="Clear Reviewed Marks…"
                     description="Unmark every change of the selected files, after a question"/>
+            <action id="SmartDiff.ChangesTree.NextUnreviewedFile"
+                    class="io.github.agadek.smartdiff.ui.changes.NextUnreviewedFileAction"
+                    text="Next Unreviewed File"
+                    description="Select the next file that still has changes to review, passing reviewed and generated files"/>
         </group>
         <!-- changes-tree/13 R1 to R3: what the trees' context menus get. Mark as Reviewed and Unmark Reviewed stay at the top
              level; the plugin's other actions are in one "SMART Diff" submenu. -->
@@ -106,6 +116,7 @@
             <reference ref="SmartDiff.ChangesTree.ReviewLater"/>
             <reference ref="SmartDiff.ChangesTree.RemoveReviewLater"/>
             <reference ref="SmartDiff.ChangesTree.ClearReviewed"/>
+            <reference ref="SmartDiff.ChangesTree.NextUnreviewedFile"/>
             <separator/>
             <reference ref="SmartDiff.ChangesTree.CopyStructuralSummary"/>
             <reference ref="SmartDiff.ChangesTree.CopyRefactorings"/>

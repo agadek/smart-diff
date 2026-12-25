@@ -130,7 +130,7 @@ class ViewedFilesTest : BasePlatformTestCase() {
         settle()
         assertEquals(setOf(name), ticks.viewed)
         assertEquals("All changes in $name reviewed. Also marked it Viewed on GitHub.", said.single().content)
-        assertEquals(listOf("Undo", "Don't Do This"), said.single().actions.map { it.templatePresentation.text })
+        assertEquals(listOf("Undo Viewed", "Don't Do This"), said.single().actions.map { it.templatePresentation.text })
     }
 
     fun `test changes-tree 15 R2 files marked together are ticked and named together`() {
@@ -144,7 +144,7 @@ class ViewedFilesTest : BasePlatformTestCase() {
     fun `test changes-tree 15 R2 Undo takes the tick off and Don't Do This also turns the setting off`() {
         val tree = show("Cart.java", "Order.java")
         markAll(rows(tree)[0])
-        click("Undo")
+        click("Undo Viewed")
         assertEquals(emptySet<String>(), ticks.viewed)
         assertTrue(settings.tickViewedFiles)
 
@@ -154,6 +154,30 @@ class ViewedFilesTest : BasePlatformTestCase() {
         assertEquals(emptySet<String>(), ticks.viewed)
         assertFalse(settings.tickViewedFiles)
         assertTrue("it is not offered again", settings.tickViewedFilesAnswered)
+    }
+
+    fun `test changes-tree 15 R11 R12 files finished one after another share one balloon and its Undo`() {
+        // changes-tree/15-viewed-when-reviewed R11, R12
+        val tree = show("Cart.java", "Order.java", "Tax.java")
+        markAll(rows(tree)[0])
+        markAll(rows(tree)[1])
+        assertEquals(2, ticks.viewed.size)
+        val live = said.filterNot { it.isExpired }
+        assertEquals("one balloon is left", 1, live.size)
+        assertEquals("All changes in 2 files reviewed. Also marked them Viewed on GitHub.", live.single().content)
+        assertEquals(ViewedFilesSync.GROUP, live.single().groupId)
+        click("Undo All Viewed")
+        assertEquals("the Undo takes both ticks off", emptySet<String>(), ticks.viewed)
+
+        val sync = ViewedFilesSync.getInstance(project)
+        val start = System.currentTimeMillis()
+        sync.clock = { start + ViewedFilesSync.BATCH_MILLIS + 1 }
+        try {
+            markAll(rows(tree)[2])
+            assertEquals("a later file gets a balloon of its own", "All changes in Tax.java reviewed. Also marked it Viewed on GitHub.", said.last().content)
+        } finally {
+            sync.clock = System::currentTimeMillis
+        }
     }
 
     fun `test changes-tree 15 R3 R7 nothing is ticked where the request does not take ticks or has the tick`() {

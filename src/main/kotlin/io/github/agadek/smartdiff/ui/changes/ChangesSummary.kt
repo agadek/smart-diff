@@ -95,11 +95,15 @@ class ChangesSummaryModifier internal constructor(
         val showSummary = settings.showChangesSummary
         val showDeclarations = settings.showChangesDeclarations
         if (!showSummary && !showDeclarations) {
+            // outline/55 R1: with no summaries the tree has no set, so a diff opened later shows no stale place.
+            ChangeSets.getInstance(project).forget(ChangesSummaryService.getInstance(project).changesScope)
             ChangesTreeSetup.schedule(project, suppressExpansion = false)
             return
         }
         val root = (builder as? TreeModelBuilder)?.myRoot ?: return
-        val nodes = changeNodes(root)
+        val found = changeNodes(root)
+        val capped = found.size > MAX_FILES
+        val nodes = if (capped) found.dropLast(1) else found
         val changes = nodes.map { it.userObject }
         val service = ChangesSummaryService.getInstance(project)
         // relationships/09 R13: the rows of declarations moved to another file of the tree carry their notes.
@@ -117,14 +121,22 @@ class ChangesSummaryModifier internal constructor(
             )
             hasDeclarationRows = hasDeclarationRows || row.rows.isNotEmpty()
         }
+        // outline/55 R1: a diff opened from Local Changes says where its file is among them.
+        ChangeSets.getInstance(project).record(
+            service.changesScope,
+            ChangeSets.setOf(LOCAL_CHANGES_KIND, summaries, service.pending(changes, service.changesScope), service.changesScope, capped),
+        )
         ChangesTreeSetup.schedule(project, suppressExpansion = hasDeclarationRows)
     }
 
-    /** The file nodes of the tree, at most [MAX_FILES]; a node with children, such as a changed directory, is left alone. */
+    /**
+     * The file nodes of the tree, at most one more than [MAX_FILES] so that a list of exactly [MAX_FILES] is not taken
+     * for a capped one; a node with children, such as a changed directory, is left alone.
+     */
     private fun changeNodes(root: ChangesBrowserNode<*>): List<ChangesBrowserChangeNode> {
         val nodes = mutableListOf<ChangesBrowserChangeNode>()
         val all = root.depthFirstEnumeration()
-        while (all.hasMoreElements() && nodes.size < MAX_FILES) {
+        while (all.hasMoreElements() && nodes.size <= MAX_FILES) {
             val node = all.nextElement()
             if (node is ChangesBrowserChangeNode && node !is SummaryChangeNode && node.isLeaf) nodes += node
         }
@@ -134,6 +146,9 @@ class ChangesSummaryModifier internal constructor(
     companion object {
         /** Files summarized in one tree; the rest of a larger change list shows the platform's rows only. */
         const val MAX_FILES = 500
+
+        /** What the files of Local Changes are, as the end-of-review panel names them (outline/55 R6). */
+        const val LOCAL_CHANGES_KIND = "local changes"
     }
 }
 
@@ -518,6 +533,18 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
         scope.retain(requests.mapNotNullTo(LinkedHashSet()) { it?.key })
         val generation = scope.generation
         return requests.map { request -> request?.let { enqueue(it, scope, generation) }?.summary }
+    }
+
+    /**
+     * Whether the summary of each of [changes] in [scope] is still to come: queued, being computed, or not asked for
+     * yet; read from the cache without queuing anything. A computed entry is final even when it has no summary, as for a
+     * file without an engine, an unreadable side or an added file with no changes, and so is a change that needs no
+     * summary at all (changes-tree/16 R4, R6).
+     */
+    fun pending(changes: List<Change>, scope: SummaryScope): List<Boolean> {
+        if (scope.isDisposed) return changes.map { false }
+        val stamp = currentAnalysisStamp()
+        return changes.map { change -> request(change, stamp)?.let { scope.cache[it.key] !is Entry.Done } ?: false }
     }
 
     /**

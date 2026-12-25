@@ -56,4 +56,28 @@ class EndOfReviewTest {
         assertEquals("the progress always stays", "2/13 reviewed", fit(5))
         assertEquals("", StatusHints.fit(emptyList(), emptyList(), keepLast = true) { false })
     }
+    @Test
+    fun `outline 55 R6 R7 the change set's line in place of the count or after it`() {
+        // outline/55-change-set-progress R6, R7
+        val done = "Pull request reviewed: all 130 changes in 15 files"
+        assertEquals(done, EndOfReview(7, 7, 0, 0, canCopy = true, changeSet = done, changeSetDone = true).title)
+        assertEquals(
+            "Passed 2 reviewed files. $done",
+            EndOfReview(7, 7, 0, 0, canCopy = true, note = "Passed 2 reviewed files", changeSet = done, changeSetDone = true).title,
+        )
+        assertEquals(
+            "5 of 7 changes reviewed. $done",
+            EndOfReview(5, 7, 2, 0, canCopy = true, changeSet = done, changeSetDone = true).title,
+        )
+        assertEquals(
+            "All shown changes reviewed. $done",
+            EndOfReview(7, 7, 0, 0, canCopy = true, hidden = HiddenChanges(listOf("formatting-only"), canShow = true), changeSet = done, changeSetDone = true).title,
+        )
+        val left = "Pull request: 120 of 130 changes reviewed"
+        assertEquals("All 7 changes reviewed. $left", EndOfReview(7, 7, 0, 0, canCopy = true, changeSet = left).title)
+        assertEquals(
+            "Passed 2 reviewed files. All 7 changes reviewed. $left",
+            EndOfReview(7, 7, 0, 0, canCopy = true, note = "Passed 2 reviewed files", changeSet = left).title,
+        )
+    }
 }

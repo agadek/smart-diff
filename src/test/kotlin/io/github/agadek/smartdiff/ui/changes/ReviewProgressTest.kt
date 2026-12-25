@@ -252,7 +252,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertEquals(
             listOf(
                 "SmartDiff.ChangesTree.ReviewLater", "SmartDiff.ChangesTree.RemoveReviewLater", "SmartDiff.ChangesTree.ClearReviewed",
-                "SmartDiff.ChangesTree.CopyStructuralSummary", "SmartDiff.ChangesTree.CopyRefactorings", "SmartDiff.ChangesTree.CompareMovedCode",
+                "SmartDiff.ChangesTree.NextUnreviewedFile", "SmartDiff.ChangesTree.CopyStructuralSummary", "SmartDiff.ChangesTree.CopyRefactorings", "SmartDiff.ChangesTree.CompareMovedCode",
                 "SmartDiff.ReviewComments",
             ),
             submenu.getChildren(manager).filter { it !is com.intellij.openapi.actionSystem.Separator }.map { manager.getId(it) },
@@ -395,7 +395,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         val group = manager.getAction(ReviewedTreeMenus.GROUP_ID) as com.intellij.openapi.actionSystem.DefaultActionGroup
         val ids = group.getChildren(manager).mapNotNull { manager.getId(it) }
         assertEquals(
-            listOf("SmartDiff.ChangesTree.MarkReviewed", "SmartDiff.ChangesTree.UnmarkReviewed", "SmartDiff.ChangesTree.ReviewLater", "SmartDiff.ChangesTree.RemoveReviewLater", "SmartDiff.ChangesTree.ClearReviewed"),
+            listOf("SmartDiff.ChangesTree.MarkReviewed", "SmartDiff.ChangesTree.UnmarkReviewed", "SmartDiff.ChangesTree.ReviewLater", "SmartDiff.ChangesTree.RemoveReviewLater", "SmartDiff.ChangesTree.ClearReviewed", "SmartDiff.ChangesTree.NextUnreviewedFile"),
             ids,
         )
         for (id in listOf("SmartDiff.ChangesTree.ReviewLater", "SmartDiff.ChangesTree.RemoveReviewLater")) {

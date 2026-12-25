@@ -26,6 +26,7 @@ abstract class CodeReviewTreeAdapter(
     private val toolWindowId: String,
     private val pluginPackage: String,
     private val viewedPlace: String,
+    final override val changeSetKind: String,
 ) : ReviewTreeAdapter {
 
     override fun accepts(tree: ChangesTree): Boolean {
@@ -81,7 +82,7 @@ internal class LazyGitRevision(
 }
 
 /** The changes of a GitHub pull request, registered by `smartdiff-github.xml`. */
-class GitHubTreeAdapter : CodeReviewTreeAdapter("GitHub pull request", "Pull Requests", "org.jetbrains.plugins.github.", "on GitHub")
+class GitHubTreeAdapter : CodeReviewTreeAdapter("GitHub pull request", "Pull Requests", "org.jetbrains.plugins.github.", "on GitHub", "pull request")
 
 /** The changes of a GitLab merge request, registered by `smartdiff-gitlab.xml`. */
-class GitLabTreeAdapter : CodeReviewTreeAdapter("GitLab merge request", "Merge Requests", "org.jetbrains.plugins.gitlab.", "in the merge request")
+class GitLabTreeAdapter : CodeReviewTreeAdapter("GitLab merge request", "Merge Requests", "org.jetbrains.plugins.gitlab.", "in the merge request", "merge request")

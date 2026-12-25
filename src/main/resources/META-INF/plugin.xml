@@ -85,6 +85,7 @@
     <extensions defaultExtensionNs="com.intellij">
         <!-- What a clear removed, with an Undo (outline/54 R16). -->
         <notificationGroup id="SMART Diff" displayType="BALLOON"/>
+        <notificationGroup id="SMART Diff Viewed Files" displayType="BALLOON"/>
         <!-- The outline attaches to the native side-by-side viewer (ADR 0005). -->
         <diff.DiffExtension implementation="io.github.agadek.smartdiff.ui.OutlineDiffExtension"/>
         <!-- Offered beside the native viewer, which stays the default: fades the changes the outline filter hides. -->
