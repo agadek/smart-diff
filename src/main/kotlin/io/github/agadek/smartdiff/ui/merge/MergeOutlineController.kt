@@ -89,6 +89,12 @@ class MergeOutlineController private constructor(
     private val mergeWindow: Boolean,
 ) : Disposable, OutlineToggleTarget {
 
+    /** Whether the review keys step through conflicts and the header counts them: the merge window only (merge/09 R9). */
+    internal val stepsThroughConflicts: Boolean get() = mergeWindow
+
+    /** Whether the outline was disposed with its window, for results that arrive later. */
+    internal val isDisposed: Boolean get() = disposed
+
     val panel = MergeOutlinePanel(this)
 
     var state: MergeOutlineState = MergeOutlineState.Hidden

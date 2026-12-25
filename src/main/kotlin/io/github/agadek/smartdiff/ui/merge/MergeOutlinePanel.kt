@@ -90,6 +90,19 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
     internal var legendShower: (com.intellij.openapi.ui.popup.JBPopup, JComponent) -> Unit = { popup, under -> popup.showUnderneathOf(under) }
 
     private var notes: List<String> = emptyList()
+
+    /** `Conflict 1 of 2 in this file · 5 left in 3 other files` under the summary line (merge/09 R6, R7). */
+    internal val conflictLine = JBLabel()
+
+    /** The key hints under the rows (merge/09 R8). */
+    internal val keyHints = JBLabel(MergeConflictSteps.KEY_HINTS)
+
+    /** The conflicts in the project's other files, counted once when the merge window opened (merge/09 R7). */
+    internal var otherConflicts: OtherConflicts? = null
+        set(value) {
+            field = value
+            updateConflictLine()
+        }
     internal val engines = ComboBox<ComparisonEngine>()
     internal val tree = Tree(DefaultTreeModel(DefaultMutableTreeNode()))
     internal val message = JBLabel("", SwingConstants.CENTER)
@@ -179,10 +192,13 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         showAll.isVisible = false
         linkSeparator.isVisible = false
         notesLink.isVisible = false
+        conflictLine.foreground = UIUtil.getContextHelpForeground()
+        conflictLine.isVisible = false
         val header = JPanel(BorderLayout()).apply {
             border = JBUI.Borders.empty(2, 6, 2, 0)
             add(summaryLine, BorderLayout.CENTER)
             add(actions, BorderLayout.EAST)
+            add(conflictLine, BorderLayout.SOUTH)
         }
 
         tree.isRootVisible = false
@@ -190,10 +206,19 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         tree.selectionModel.selectionMode = TreeSelectionModel.SINGLE_TREE_SELECTION
         tree.cellRenderer = Renderer()
         tree.accessibleContext.accessibleName = "Merge outline"
-        tree.addTreeSelectionListener { if (!restoring) select(selectedItem()) }
+        tree.addTreeSelectionListener {
+            if (!restoring) select(selectedItem())
+            updateConflictLine()
+        }
         tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
                 if (e.keyCode == KeyEvent.VK_ENTER) selectedItem()?.let { controller.selection.navigate(it); e.consume() }
+                if (stepKey(e.keyCode, e.modifiersEx)) e.consume()
+            }
+
+            // The tree's type-ahead would jump to a row starting with the letter (merge/09 R1).
+            override fun keyTyped(e: KeyEvent) {
+                if (e.modifiersEx == 0 && e.keyChar in STEP_CHARS && keysOn() && conflictRows().isNotEmpty()) e.consume()
             }
         })
         object : DoubleClickListener() {
@@ -209,11 +234,18 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         absence.foreground = UIUtil.getContextHelpForeground()
         absence.border = JBUI.Borders.empty(2, 6)
 
+        keyHints.foreground = UIUtil.getContextHelpForeground()
+        keyHints.border = JBUI.Borders.empty(2, 6)
+        keyHints.isVisible = false
         body.add(ScrollPaneFactory.createScrollPane(tree, true), TREE)
         body.add(message, MESSAGE)
         add(header, BorderLayout.NORTH)
         add(body, BorderLayout.CENTER)
-        add(absence, BorderLayout.SOUTH)
+        add(JPanel(BorderLayout()).apply {
+            isOpaque = false
+            add(absence, BorderLayout.NORTH)
+            add(keyHints, BorderLayout.SOUTH)
+        }, BorderLayout.SOUTH)
     }
 
     internal fun showEngines(selection: EngineSelection) {
@@ -268,8 +300,50 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
             restoring = false
             refreshAbsence()
         }
+        updateConflictLine()
         revalidate()
         repaint()
+    }
+
+    /** The rows that hold a conflict, as the tree shows them now (merge/09 R1). */
+    private fun conflictRows(): List<MergeOutlineItem> =
+        (controller.state as? MergeOutlineState.Shown)?.items?.let(MergeConflictSteps::rows).orEmpty()
+
+    /** Whether the review keys step through conflicts here and now (merge/09 R1, R9). */
+    private fun keysOn(): Boolean = controller.stepsThroughConflicts && SmartDiffSettings.getInstance().singleKeyReview
+
+    /** Handles J, K and Space without modifiers; true when it moved or kept the selection for them (merge/09 R1 to R5). */
+    internal fun stepKey(keyCode: Int, modifiers: Int): Boolean {
+        if (modifiers != 0 || !keysOn()) return false
+        val rows = conflictRows()
+        if (rows.isEmpty()) return false
+        val target = when (keyCode) {
+            KeyEvent.VK_J -> MergeConflictSteps.step(rows, selectedItem(), forward = true)
+            KeyEvent.VK_K -> MergeConflictSteps.step(rows, selectedItem(), forward = false)
+            KeyEvent.VK_SPACE -> MergeConflictSteps.nextUnresolved(rows, selectedItem())
+            else -> return false
+        }
+        target?.let(::selectRow)
+        return true
+    }
+
+    /** Selects [item]'s tree row, which frames it as a click does. */
+    private fun selectRow(item: MergeOutlineItem) {
+        val root = tree.model.root as DefaultMutableTreeNode
+        val node = root.depthFirstEnumeration().asSequence()
+            .map { it as DefaultMutableTreeNode }
+            .firstOrNull { it.userObject == item } ?: return
+        tree.selectionPath = TreePath(node.path)
+        tree.scrollPathToVisible(tree.selectionPath)
+    }
+
+    /** Updates the conflict line and the key hints (merge/09 R6 to R8). */
+    private fun updateConflictLine() {
+        val rows = if (controller.stepsThroughConflicts) conflictRows() else emptyList()
+        val text = MergeConflictSteps.status(rows, selectedItem(), otherConflicts)
+        conflictLine.text = text.orEmpty()
+        conflictLine.isVisible = text != null
+        keyHints.isVisible = rows.isNotEmpty() && keysOn() && SmartDiffSettings.getInstance().showKeyHints
     }
 
     /** Shows `N notes` after the summary, or nothing without notes (merge/08 R8, R9). */
@@ -430,6 +504,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         const val TREE = "tree"
         const val MESSAGE = "message"
         const val HIDES_EVERY_CHANGE = "The filter hides every change"
+        val STEP_CHARS = setOf('j', 'k', 'J', 'K', ' ')
         const val FILTER_DESCRIPTION = "Hide types of changes from the merge outline"
         const val FILTER_ACTIVE = "${OutlinePanel.FILTER}: some changes are hidden"
 

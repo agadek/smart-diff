@@ -21,6 +21,7 @@ import com.intellij.openapi.vcs.changes.ui.NoneChangesGroupingFactory
 import com.intellij.openapi.vcs.changes.ui.TreeModelBuilder
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.treeStructure.treetable.TreeTable
 import com.intellij.vcs.log.ui.table.column.VcsLogCustomColumn
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.Cancellation
@@ -51,6 +52,7 @@ import io.github.agadek.smartdiff.ui.changes.ReviewTreeSummaries
 import io.github.agadek.smartdiff.ui.changes.SummaryChangeNode
 import io.github.agadek.smartdiff.ui.changes.TestReviewTree
 import io.github.agadek.smartdiff.ui.changes.ViewedFilesTest
+import io.github.agadek.smartdiff.ui.merge.ConflictSummaries
 import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
 import io.github.agadek.smartdiff.ui.review.ReviewInlay
 import io.github.agadek.smartdiff.ui.review.ThreadInlayFakes
@@ -253,6 +255,22 @@ class GuardedFeatureSmokeTest : BasePlatformTestCase() {
         val threads = GitLabReviewThreads.read(listOf(ReviewInlay(ThreadInlayFakes.gitLabDiscussion(gitLabDiscussion("Why not `parse`?\nsecond"), 4), 4)))
         assertOn(GuardedFeature.REVIEW_THREAD_TEXT)
         assertEquals("REVIEW_THREAD_TEXT: the first line of the comment", listOf("Why not `parse`?"), threads.orEmpty().map { it.firstLine })
+    }
+
+    fun `test CONFLICTS_DIALOG`() {
+        // The dialog's file tree, which the summaries find by its class name (merge/10 R8).
+        val table = Class.forName("com.intellij.openapi.vcs.merge.MergeConflictsTreeTable", false, javaClass.classLoader)
+        assertTrue("CONFLICTS_DIALOG: the Conflicts dialog's file tree is a TreeTable", TreeTable::class.java.isAssignableFrom(table))
+        val toolkit = java.awt.Toolkit.getDefaultToolkit()
+        val before = toolkit.awtEventListeners.size
+        val summaries = ConflictSummaries()
+        try {
+            summaries.install()
+            assertOn(GuardedFeature.CONFLICTS_DIALOG)
+            assertEquals("CONFLICTS_DIALOG: the summaries watch for the dialog", before + 1, toolkit.awtEventListeners.size)
+        } finally {
+            Disposer.dispose(summaries)
+        }
     }
 
     // The diff window.

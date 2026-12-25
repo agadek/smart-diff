@@ -37,6 +37,7 @@ enum class GuardedFeature(val displayName: String, val api: String) {
     GIT_LOG_COLUMN("the SMART Diff column of the Git log", "the Git log's experimental column API"),
     VIEWED_FILES("the Viewed ticks of fully reviewed files", "the pull or merge request's change list view model"),
     EDITOR_LETTER_KEYS("the J and K review keys in read-only editors", "the platform's setting for letter shortcuts in a text component"),
+    CONFLICTS_DIALOG("the conflict summaries in the Conflicts dialog", "the Conflicts dialog's file tree"),
 }
 
 /**
@@ -51,12 +52,22 @@ object ApiGuard {
 
     private val off: MutableSet<GuardedFeature> = Collections.newSetFromMap(ConcurrentHashMap())
 
+    /** Why each turned-off feature is off, in words for the settings page (platform/02 R2). */
+    private val reasons = ConcurrentHashMap<GuardedFeature, String>()
+
+    /** A feature turned off in this IDE session, with the reason the settings page gives (platform/02 R1, R2). */
+    data class TurnedOff(val feature: GuardedFeature, val reason: String)
+
     /** Where the one warning per turned-off feature goes; the plugin sets it to `Logger.warn`. */
     @Volatile
     var reporter: (String) -> Unit = { message -> java.util.logging.Logger.getLogger("SMART Diff").warning(message) }
 
     /** Whether [feature] is still on in this IDE session. */
     fun isOn(feature: GuardedFeature): Boolean = feature !in off
+
+    /** The features turned off in this IDE session, in the order [GuardedFeature] lists them (platform/02 R1, R3). */
+    fun turnedOff(): List<TurnedOff> =
+        GuardedFeature.entries.filter { it in off }.map { TurnedOff(it, reasons[it] ?: reason(null)) }
 
     /**
      * [fallback] when [feature] is off; otherwise [block], or [fallback] after turning the feature off when [block] meets
@@ -74,6 +85,7 @@ object ApiGuard {
 
     /** Turns [feature] off and logs the warning once, naming the API and the feature (R10). */
     fun turnOff(feature: GuardedFeature, error: Throwable) {
+        reasons.putIfAbsent(feature, reason(error))
         if (off.add(feature)) {
             reporter("SMART Diff turned off ${feature.displayName}: ${feature.api} is not available in this IDE ($error).")
         }
@@ -82,5 +94,15 @@ object ApiGuard {
     /** Turns every feature on again, so each test starts from a fresh IDE session. */
     internal fun resetForTests() {
         off.clear()
+        reasons.clear()
+    }
+
+    /** What went wrong, in plain words: the kind of [error], never its message, which names internal classes (platform/02 R2). */
+    fun reason(error: Throwable?): String = when (error) {
+        is NoSuchMethodError, is AbstractMethodError -> "a method it calls is missing"
+        is NoSuchFieldError -> "a field it reads is missing"
+        is NoClassDefFoundError, is ClassNotFoundException -> "a class it needs was not found"
+        is IncompatibleClassChangeError -> "an API it uses has changed"
+        else -> "an API it uses failed"
     }
 }
