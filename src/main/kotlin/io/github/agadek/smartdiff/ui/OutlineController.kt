@@ -1275,6 +1275,25 @@ class OutlineController internal constructor(
         ClearMarks.ask(project, viewer.component, listOf(name), ::clearReviewedMarks)
     }
 
+    /** The name of this diff's review, as "Start This Review Over" says it (outline/57 R1). */
+    internal fun reviewName(): String = when (markContext) {
+        MarkContext.LOCAL -> "Local Changes"
+        MarkContext.PULL_REQUEST -> "the pull and merge requests"
+        else -> "this comparison"
+    }
+
+    /** Whether "Start This Review Over" has marks to clear: this diff's review owns a mark (outline/57 R1). */
+    internal fun canStartReviewOver(): Boolean = !disposed && fileKey != null && marks.filesOf(markContext) > 0
+
+    /** Asks, removes every mark of this diff's review in every file, and offers them back (outline/57 R2, R3). */
+    fun askAndStartReviewOver() {
+        if (!canStartReviewOver()) return
+        ClearMarks.askStartOver(project, viewer.component, reviewName(), marks.filesOf(markContext)) {
+            val removed = marks.clearReview(markContext)
+            return@askStartOver { marks.restoreAll(removed) }
+        }
+    }
+
     /** Removes every mark of this file and returns what puts them back (outline/12 R11, outline/54 R16). */
     internal fun clearReviewedMarks(): () -> Unit {
         if (fileKey != null) {
