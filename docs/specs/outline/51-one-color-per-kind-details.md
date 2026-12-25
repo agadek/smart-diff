@@ -27,7 +27,7 @@ A renderer has the selection's background while it draws a selected row, so ever
 | Extracted or inlined code, background | `#e6dafa` | `#33225a` | `#35245c` | `#3a2070` |
 | Relationship count, background | `#6b3fa0` | `#c9a9f5` | `#c9a9f5` | `#d9bfff` |
 | Relationship count, foreground | `#ffffff` | `#1e1f22` | `#1e1f22` | `#000000` |
-| Selection frame, effect | `#e07b00` | `#f2a03d` | `#f2a03d` | `#ffb000` |
+| Selection frame, effect | `#3574f0` | `#548af7` | `#548af7` | `#1aebff` |
 | Reviewed code, foreground | `#9a9da3` | `#6f737a` | `#6f737a` | `#9a9da3` |
 | Changed since review, foreground | `#9a5b00` | `#f0c93d` | `#f0c93d` | `#ffe14d` |
 

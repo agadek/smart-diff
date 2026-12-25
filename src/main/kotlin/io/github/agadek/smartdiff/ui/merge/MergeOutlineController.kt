@@ -57,10 +57,12 @@ sealed interface MergeOutlineState {
         val layout: MergeOutlineLayout,
         val leftName: MergeSideName,
         val rightName: MergeSideName,
-        /** A status or base-mismatch warning shown above the tree; null when there is none. */
+        /** The status and base-mismatch warnings joined, as the notes link's tooltip says them; null when there is none. */
         val banner: String? = null,
         /** The rows with a conflict not resolved, when the summary line starts with them (merge/07-conflict-marks R7). */
         val unresolvedConflicts: Int? = null,
+        /** The warnings behind the summary line's notes link (merge/08 R8, R9). */
+        val notes: List<String> = listOfNotNull(banner),
     ) : MergeOutlineState
 }
 
@@ -114,7 +116,7 @@ class MergeOutlineController private constructor(
     }
 
     private data class DisplaySnapshot(
-        val hiddenChangeTypes: Set<ChangeType>,
+        val mergeHiddenChangeTypes: Set<ChangeType>,
         val mergeGroupedBySide: Boolean,
         val mergeHideBothSides: Boolean,
     )
@@ -158,7 +160,7 @@ class MergeOutlineController private constructor(
     }
 
     private fun displaySnapshot(settings: SmartDiffSettings): DisplaySnapshot = DisplaySnapshot(
-        settings.hiddenChangeTypes,
+        settings.mergeHiddenChangeTypes,
         settings.mergeGroupedBySide,
         settings.mergeHideBothSides,
     )
@@ -322,13 +324,32 @@ class MergeOutlineController private constructor(
         showResult(texts, joined, updated)
     }
 
-    /** Hides or shows changes of [type] from now on in every outline and the Changes tree, rebuilding this outline without comparing again. */
+    /**
+     * Hides or shows changes of [type] from now on in every merge outline, rebuilding this one without comparing again.
+     * The merge outline's filter is its own: the two-sided outlines and the Changes tree keep theirs (merge/08 R1, R2).
+     */
     fun setHidden(type: ChangeType, hide: Boolean) {
         val settings = SmartDiffSettings.getInstance()
-        settings.hiddenChangeTypes = if (hide) settings.hiddenChangeTypes + type else settings.hiddenChangeTypes - type
+        settings.mergeHiddenChangeTypes = if (hide) settings.mergeHiddenChangeTypes + type else settings.mergeHiddenChangeTypes - type
+        filterChanged()
+    }
+
+    /** Shows every change type again and turns off the "Changed on both sides" entry (merge/08 R4, R6, R7). */
+    fun clearFilter() {
+        SmartDiffSettings.getInstance().clearMergeFilter()
+        filterChanged()
+    }
+
+    /** Whether the merge outline's filter hides anything (merge/08 R5). */
+    internal fun filterActive(): Boolean {
+        val settings = SmartDiffSettings.getInstance()
+        return settings.mergeHiddenChangeTypes.isNotEmpty() || settings.mergeHideBothSides
+    }
+
+    private fun filterChanged() {
         rebuild()
-        // This outline is already rebuilt; the other outlines and the Changes trees rebuild from the shared setting.
-        displaySnapshot = displaySnapshot(settings)
+        // This outline is already rebuilt; the other merge outlines rebuild from the setting.
+        displaySnapshot = displaySnapshot(SmartDiffSettings.getInstance())
         ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
     }
 
@@ -358,22 +379,24 @@ class MergeOutlineController private constructor(
             leftName,
             rightName,
             layout,
-            settings.hiddenChangeTypes,
+            settings.mergeHiddenChangeTypes,
             settings.mergeHideBothSides,
             conflicts,
         )
         shownTexts = texts
         shownJoined = joined
         shownConflicts = conflicts
-        val banner = buildList {
+        val notes = buildList {
             if (result.baseMismatch) add("the base was read differently for each side")
             problem(joined, MergeSide.LEFT, leftName)?.let(::add)
             problem(joined, MergeSide.RIGHT, rightName)?.let(::add)
-        }.takeIf { it.isNotEmpty() }?.joinToString(" ")
+        }
         show(
             MergeOutlineState.Shown(
-                joined, result.summary, result.items, result.hiddenCount, layout, leftName, rightName, banner,
+                joined, result.summary, result.items, result.hiddenCount, layout, leftName, rightName,
+                notes.takeIf { it.isNotEmpty() }?.joinToString(" "),
                 result.unresolvedConflicts.takeIf { result.countsConflicts },
+                notes,
             ),
         )
         (selection as? MergeResultPane)?.prepare(result.baseRanges)

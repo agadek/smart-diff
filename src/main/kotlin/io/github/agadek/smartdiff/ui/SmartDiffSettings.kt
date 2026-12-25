@@ -185,6 +185,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** The [ChangeType] names hidden from the outline and the Changes tree, comma-separated (changes-tree/04 R19). */
         var hiddenChangeTypes: String = ""
 
+        /** The [ChangeType] names hidden from the merge outline only, comma-separated; empty by default (merge/08 R1). */
+        var mergeHiddenChangeTypes: String = ""
+
         /** The [OutlineView] name the outline starts in (relationships/06 R2); `CONTAINER_TREE` by default. */
         var outlineView: String = OutlineView.CONTAINER_TREE.name
 
@@ -573,6 +576,17 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = parseNames<ChangeType>(current.hiddenChangeTypes)
         set(value) = update { hiddenChangeTypes = joinNames(value) }
 
+    /** The change types hidden from the merge outline, apart from the shared filter (merge/08 R1, R2). */
+    var mergeHiddenChangeTypes: Set<ChangeType>
+        get() = parseNames<ChangeType>(current.mergeHiddenChangeTypes)
+        set(value) = update { mergeHiddenChangeTypes = joinNames(value) }
+
+    /** Turns off the merge outline's filter: its types and the "Changed on both sides" entry (merge/08 R4). */
+    fun clearMergeFilter() = update {
+        mergeHiddenChangeTypes = ""
+        mergeHideBothSides = false
+    }
+
     /** The outline's view, the container tree or the refactorings view (relationships/06 R1, R2). */
     var outlineView: OutlineView
         get() = OutlineView.entries.firstOrNull { it.name == current.outlineView } ?: OutlineView.CONTAINER_TREE
@@ -734,6 +748,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.mergeGroupedBySide = old.mergeGroupedBySide
             it.mergeHideBothSides = old.mergeHideBothSides
             it.hiddenChangeTypes = old.hiddenChangeTypes
+            it.mergeHiddenChangeTypes = old.mergeHiddenChangeTypes
             it.hiddenChangesTreeChangeTypes = old.hiddenChangesTreeChangeTypes
             it.outlineView = old.outlineView
             it.hiddenRelationshipKinds = old.hiddenRelationshipKinds

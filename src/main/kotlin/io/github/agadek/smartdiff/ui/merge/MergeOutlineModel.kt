@@ -51,6 +51,10 @@ data class MergeOutlineItem(
     val tooltip: String? = null,
     /** The row's conflict mark; null when it holds no conflict or conflicts cannot be read. */
     val conflict: ConflictMark? = null,
+    /** Whether the row draws each side's name before its labels; false where the group heading names the sides (merge/08 R12, R14). */
+    val sideNames: Boolean = true,
+    /** Whether a row without side names draws both sides' places, `left | right` (merge/08 R12, R13). */
+    val twoSided: Boolean = false,
 ) {
     enum class Kind { CHANGE, FILE_REGION, GROUP, CANDIDATE }
 
@@ -71,6 +75,14 @@ data class MergeOutlineItem(
     /** The full side titles, which the side-name tooltip and accessibility use (spec 02 R11). */
     val accessibleName: String
         get() = tooltip?.let { "$label ($it)" } ?: label
+
+    /** The row's tooltip: the side titles, or for a row without side names each side's full title and labels (merge/08 R15). */
+    val rowTooltip: String?
+        get() {
+            if (sideNames || isGroup) return tooltip
+            val sides = listOfNotNull(left, right).map { "${it.fullTitle}: ${it.value}" }
+            return sides.takeIf { it.isNotEmpty() }?.joinToString(" · ") ?: tooltip
+        }
 
     override fun toString(): String = accessibleName
 }
@@ -221,7 +233,7 @@ object MergeOutlineModel {
         // Rows that hold a conflict come first in their own group, unresolved before resolved (merge/07 R3, R4).
         val conflicting = rows.filter { it in ctx.marks }
             .sortedBy { ctx.marks.getValue(it).resolved }
-            .map { row(it, ctx.candidates(it), ctx, hidden = false) }
+            .map { row(it, ctx.candidates(it), ctx, hidden = false).copy(sideNames = false, twoSided = true) }
         val byGroup = shown.filter { it !in ctx.marks }.groupBy { it.group }
         val groups = listOf(MergeGroup.CHANGED_ON_BOTH_SIDES, MergeGroup.LEFT_ONLY, MergeGroup.RIGHT_ONLY, MergeGroup.UNCERTAIN)
         val sideGroups = groups.mapNotNull { group ->
@@ -229,7 +241,10 @@ object MergeOutlineModel {
                 // Merged-without-conflict rows come after rows with conflicts (merge window spec R13).
                 // The sort is stable, so rows of the same rank keep their order.
                 .sortedWith(compareBy<MergeNode> { mergedWithoutConflict(it, ctx.conflictRanges) }.thenBy { it.sameChange })
-                .map { row(it, ctx.candidates(it), ctx, hidden = false) }
+                .map {
+                    row(it, ctx.candidates(it), ctx, hidden = false)
+                        .copy(sideNames = false, twoSided = group == MergeGroup.CHANGED_ON_BOTH_SIDES)
+                }
             if (children.isEmpty()) null else MergeOutlineItem(
                 MergeOutlineItem.Kind.GROUP,
                 groupTitle(group, ctx.leftName, ctx.rightName, ctx.joined.isAnalyzed(MergeSide.LEFT), ctx.joined.isAnalyzed(MergeSide.RIGHT)),
@@ -238,7 +253,7 @@ object MergeOutlineModel {
             )
         }
         val conflictGroup = conflicting.takeIf { it.isNotEmpty() }?.let {
-            MergeOutlineItem(MergeOutlineItem.Kind.GROUP, CONFLICTS_GROUP, children = it)
+            MergeOutlineItem(MergeOutlineItem.Kind.GROUP, "$CONFLICTS_GROUP${sidesHeading(ctx.leftName, ctx.rightName)}", children = it)
         }
         return listOfNotNull(conflictGroup) + sideGroups
     }
@@ -367,7 +382,7 @@ object MergeOutlineModel {
         leftAnalyzed: Boolean,
         rightAnalyzed: Boolean,
     ): String = when (group) {
-        MergeGroup.CHANGED_ON_BOTH_SIDES -> "Changed on both sides"
+        MergeGroup.CHANGED_ON_BOTH_SIDES -> "Changed on both sides${sidesHeading(leftName, rightName)}"
         MergeGroup.LEFT_ONLY -> "Changed in ${leftName.display}" + if (rightAnalyzed) " only" else ""
         MergeGroup.RIGHT_ONLY -> "Changed in ${rightName.display}" + if (leftAnalyzed) " only" else ""
         MergeGroup.UNCERTAIN -> "Uncertain"
@@ -391,6 +406,9 @@ object MergeOutlineModel {
         )
         return if (parts.isEmpty()) "No structural changes" else parts.joinToString(" · ")
     }
+
+    /** What a heading of a group with both sides' labels adds: ` · main | feature/tax` (merge/08 R11). */
+    fun sidesHeading(leftName: MergeSideName, rightName: MergeSideName): String = " · ${leftName.display} | ${rightName.display}"
 
     /** The summary line's first part when any row holds a conflict (merge/07-conflict-marks R7). */
     fun conflictCount(unresolved: Int): String = if (unresolved == 1) "1 conflict" else "$unresolved conflicts"
@@ -473,6 +491,8 @@ object MergeOutlineModel {
             note = item.note,
             children = item.children.map { sideItem(it, name, side) },
             tooltip = name.fullTitle,
+            // The list's heading names the side (merge/08 R14).
+            sideNames = false,
         )
     }
 }
