@@ -188,10 +188,22 @@ internal class ConflictSummaries : Disposable {
      * summary (R10). The dialog sizes its own columns on every layout and gives the first one the rest of the width, so
      * the window, not the column, is what can grow.
      */
+    /** Where row [row] of [tree] ends with its summary, as its renderer draws it now. */
+    private fun rowWidth(tree: JTree, row: Int): Int {
+        val path = tree.getPathForRow(row) ?: return 0
+        val bounds = tree.getRowBounds(row) ?: return 0
+        val value = path.lastPathComponent
+        val component = tree.cellRenderer.getTreeCellRendererComponent(
+            tree, value, false, tree.isExpanded(row), tree.model.isLeaf(value), row, false,
+        )
+        return bounds.x + component.preferredSize.width
+    }
+
     private fun widenWindow(table: TreeTable, tree: JTree) {
         val columns = table.columnModel
         if (columns.columnCount < 1) return
-        val needed = (0 until tree.rowCount).maxOfOrNull { row -> tree.getRowBounds(row)?.let { it.x + it.width } ?: 0 } ?: return
+        // The tree measures its rows again only at its next layout, so each row's width comes from the renderer itself.
+        val needed = (0 until tree.rowCount).maxOfOrNull { row -> rowWidth(tree, row) } ?: return
         val missing = needed + JBUI.scale(NAME_MARGIN) - columns.getColumn(0).width
         if (missing <= 0) return
         val window = SwingUtilities.getWindowAncestor(table) ?: return
