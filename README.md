@@ -7,16 +7,17 @@
 
 A structure-aware diff viewer for IntelliJ-based IDEs.
 
-SMART Diff lets you review a change by the declarations it touches instead of line by line. Beside the side-by-side
-diff it lists the classes, methods, functions and keys that were added, removed, changed or moved. A brace-style
-reformat or re-indentation is grouped as formatting-only, apart from the changes that alter content, and moves,
-extractions, inlinings and renames show up as single rows. The native text diff stays one toolbar click away.
+**See which methods changed, moved or were only reformatted, and review a change declaration by declaration instead
+of line by line.**
 
-![A dark-theme IntelliJ IDEA diff of OrderService.java in the SMART Diff side-by-side viewer. Above the structural outline on the right, the summary line on its own line reads "7 changed · 2 extracted · 3 added · 1 removed · 2 moved · 6 formatting-only". The outline marks class OrderService "formatting-only, 8 changes inside" and lists under it the changed, added, removed and moved methods, summary with its code extracted to describeItems, and describeItems extracted from summary, which is selected and framed in both editors. The brace-style reformat of the remaining members is grouped as Formatting-only, class OrderRepository is "formatting-only, 1 change inside", and the new class ShippingRates holds costFor, extracted from shippingCost.](docs/screenshots/readme/hero.png)
+- **An outline of every changed declaration** beside the side-by-side diff, with each kind of change in its own colour,
+  so a reformat or a move no longer hides the one method that changed.
+- **A review loop**: Space marks a change reviewed and goes to the next one, J and K step through the changes, and the
+  outline counts what is left in the file and in the whole pull request.
+- **Refactorings found for you**: renames, moves, extractions and inlinings are single rows, also across files, and the
+  Git log tags commits that only refactor.
 
-*A noisy change to `OrderService.java`: the brace style was reformatted throughout, and a few methods were added,
-moved, extracted or removed. The outline marks each reformatted class as formatting-only with the number of real
-changes inside, and names the moves and extractions on the rows of the methods they touch.*
+![The SMART Diff side-by-side viewer on a change to OrderService.java, with the summary line 7 changed · 3 added · 1 removed · +10 minor above the structural outline, each kind of change in its own colour. J steps through the changed declarations, framing each in both editors, from imports changed past class OrderService formatting-only, 8 changes inside, to the method describeItems added, extracted from summary(Order).](docs/screenshots/readme/outline.gif)
 
 JetBrains Marketplace: [plugins.jetbrains.com/plugin/36327-smart-diff](https://plugins.jetbrains.com/plugin/36327-smart-diff)
 
@@ -28,34 +29,42 @@ Plugin ID: `io.github.agadek.smartdiff`
 
 ### Structural outline
 
-Open a two-sided diff (local changes, VCS history or "Compare with…") and the outline appears beside the editors: a
-summary line, then the declarations that changed, each with its kind: added, removed, changed, moved, signature
-changed, formatting-only or rename candidate. Select a row to frame the declaration on both sides, or press Enter to
-jump to it. Moved code gets markers in both editors, and *Expand Declaration* opens collapsed unchanged fragments of
-the declaration at the caret.
+Open a two-sided diff (local changes, a commit, a pull request or "Compare with…") and the outline appears beside the
+editors: a summary line, such as `7 changed · 3 added · 1 removed · +10 minor`, then the declarations that changed, each
+with its kind: added, removed, changed, moved, signature changed, renamed, formatting-only and more. Select a row to
+frame the declaration on both sides, or press Enter to jump to it. A class that was only reformatted but holds real
+changes says so, such as `formatting-only, 8 changes inside`, so a collapsed row never looks safe to skip.
+*Structural Outline* (Ctrl+Alt+Shift+G, on macOS Cmd+Option+Shift+G) shows or hides it.
 
-A method whose parameters changed shows what changed in its row, such as `applyDiscount(Order, double → BigDecimal)`.
-Declarations that were only moved, reformatted, rewritten or renamed carry their label, such as `moved` or
-`formatting-only`, at the end of their header line in the code, and *Fold Minor Declarations in Editors* folds them, and
-import-only changes, so the diff shows the code that needs reading. Find (Ctrl+F, on macOS Cmd+F) in the outline keeps
-only the matching rows, and a help button explains each label.
+In the SMART Diff side-by-side viewer each change is filled with the colour of its kind, in both editors and on the
+scrollbar: added, removed and changed code is strong, while code that was only moved, reformatted, renamed or rewritten
+is faint, so what needs reading stands out. The sides are titled Before and After, labels such as `moved` sit as chips
+at the end of their declaration's line, and *Fold Minor Declarations in Editors* folds what only moved or was
+reformatted. Pick the viewer in the diff's viewer menu; the outline offers it the first time a diff opens in the native
+viewer. In narrow windows the outline starts minimized to a strip at the right edge that counts what is left.
 
-### Rewrite-only changes
+### Review loop
 
-A declaration whose only edits are ones a formatter or clean-up pass makes, such as other string quotes, numeric
-literals in another form, trailing commas, redundant parentheses or reordered imports, shows as `rewrite-only` instead
-of `changed` when *Mark rewrite-only changes* is on; it is off by default. There are rules for Java, Kotlin, Scala,
-JavaScript and TypeScript, Python, Go, Rust, PHP, and CSS, SCSS and Less, each with its own checkbox on the settings
-page.
+With the outline focused, or in a read-only editor, Space marks the change reviewed and goes to the next unreviewed
+one, Shift+Space marks or unmarks it, J and K step through the changes, and L flags one for later. Reviewed rows get a
+grey check mark and their code fades in the editors. The toolbar counts `13 changes · 2/13 reviewed`, a diff opened
+from a review tree adds `File 4 of 15 · 52/130 reviewed in all`, and at the end of a file a panel says
+`All 13 changes reviewed` and what is left to do. A change whose text changes after you reviewed it, such as after a
+new push, says `changed since review`.
+
+![Reviewing Customer.java and then Discounts.kt in one diff window: Space marks each change reviewed with a grey check, fades its code and goes to the next, while the toolbar counts up to 4 changes · 4/4 reviewed and the status line says All changes reviewed. Press again to go to the next file. The next Space opens Discounts.kt, and after its third change the outline shows the panel All 3 changes reviewed with the link Copy Structural Summary.](docs/screenshots/readme/review.gif)
+
+The *SMART Diff Filter* hides chosen kinds of change, or shows only the changes to review later or changed since review;
+the header says `2 hidden · Show all`. *Mark Reviewed and Next* (Ctrl+Alt+Shift+Space, on macOS Cmd+Option+Shift+Space)
+does the same as Space from anywhere, and *Start This Review Over…* clears a review's marks with an Undo.
 
 ### Refactorings view
 
 One toolbar toggle lists the refactorings before the other changes: each rename with its grouped usages, each move,
 each extraction (`extracted from <source>`) and each inlining (`inlined into <target>`), with a confidence word, the
-evidence behind it and a filter by kind. Selecting a row frames every endpoint on both sides. A declaration with
-several relationships gets one gutter icon in each editor that lists them.
+evidence behind it and a filter by kind. Selecting a row frames every endpoint on both sides.
 
-![The SMART Diff side-by-side viewer for Customer.java with the refactorings view on. The outline lists, under Refactorings, the row "rename fullName → displayName, 2 usages" with its two usages, and under Other changes the methods greeting() and mailHeader() as usages renamed and isCorporate() as changed. The selected rename is framed in both editors.](docs/screenshots/readme/refactorings-view.png)
+![The Refactorings view of the outline for Customer.java, with the row rename fullName → displayName, 2 usages selected and expanded to its usages in greeting() and mailHeader(), and the renamed method framed in both editors.](docs/screenshots/readme/refactorings-view.png)
 
 ### Moves and extractions across files
 
@@ -64,54 +73,48 @@ A declaration removed from one file of a commit, pull request or change list and
 `moved unchanged` or `moved with 2 edits`. A method whose code came from a method in another file shows
 `extracted from summary in OrderService.java`. *Go to Moved Declaration* opens the other file's diff,
 *Compare with Original* shows the old and new code side by side, and *Compare Moved Code* opens one diff window with
-every moved or extracted declaration of the change set, so *Compare Next File* steps through them.
+every moved or extracted declaration of the change set. When the caret enters moved code, the other editor follows it.
 
-### Reviewed marks and filters
+### Git log and review trees
 
-In the outline and in read-only editors, Space marks a change reviewed and goes to the next one, and Shift+Space marks or
-unmarks it. Follow `N/M reviewed` in the summary line, and hide
-reviewed rows with the reviewed filter. The change type filter hides chosen kinds from the outline, the SMART Diff
-side-by-side viewer can fade them, and formatting-only changes stay apart from content changes.
+In the Git log, the *SMART Diff* column tags each commit whose every change is a move, rename, reformat or rewrite as
+`refactoring only`, so it can be skipped or read last, and its details start with a `Refactoring only` row.
 
-While the pointer is over a change in the outline, *Mark as Reviewed*, *Review Later* and, in a pull request, *Comment on This Change*
-appear beside it. *Mark Reviewed and Next* (Ctrl+Alt+Shift+Space, on macOS Cmd+Alt+Shift+Space),
-*Next Change* and *Previous Change* step through the changes from the editors or the outline and go on into the next
-file of a multi-file diff. With *List behaviour changes first* on, changed, added and removed declarations come before
-the ones that were only moved or reformatted.
+![The Git log, where the SMART Diff column tags the commit "Rename Inventory.count to stockLevel" as refactoring only. Selecting "Round tax, flat shipping for light parcels" shows PriceRules.java with method tax(int) changed and method shipping(int) changed in the details; selecting the rename commit shows the row Refactoring only 1 file · renamed, usages renamed and the renamed method count → stockLevel(String).](docs/screenshots/readme/git-log.gif)
 
-![The structural outline for Customer.java with "2/4 reviewed" in the summary line. The rename and greeting() are greyed out and start with a check mark, while mailHeader() and isCorporate() are still to review.](docs/screenshots/readme/reviewed-marks.png)
+Local Changes, the Commit tool window, the Git log's commit details and the changes of a GitHub pull request or GitLab
+merge request show each changed file's summary, such as `2 changed · 1 added`, and its review progress as a small ring
+before its name. In the Git log and pull requests a file expands to its changed declarations, and in Local Changes and
+the Commit tool window too once *Declarations* is on in the tree's View Options; double-click one to open the diff
+with it selected. *Next Unreviewed File* goes to the next file with something left. Lock files, minified files and
+files marked generated show `generated` instead and are not compared. *Copy Structural Summary* copies the summaries as
+Markdown for a pull request description, and *Insert Refactorings*, in the commit message toolbar, adds one line per
+rename, move, extraction and inlining to the commit message.
+
+![The Commit tool window with a summary after each changed file, such as OrderService.java 7 changed · 3 added · 1 removed · +10 minor, gradle.lockfile shown as generated, and a half review ring on Customer.java. With the tree's Declarations option on, OrderService.java expands to its changed declarations, and a double-click on method describeItems(Order,StringBuilder) opens the diff in an editor tab with that row selected and File 5 of 5 · 2/31 reviewed in all in the toolbar.](docs/screenshots/readme/commit-tree.gif)
 
 ### Pull request comments
 
 In a diff opened from a GitHub pull request or a GitLab merge request, *Comment on This Change* opens a comment editor
 on the selected declaration's changed lines. Each row whose code has review threads shows a comment mark, such as
 `1/3` for one unresolved thread of three, with each thread's author and first line in its tooltip.
-*Next Unresolved Comment* steps through them, *Show Only Unresolved Comments* hides every other row, and
-*Show Review Threads* opens a row's threads in the editor, where they are answered and resolved.
+*Next Unresolved Comment* steps through them, and *Show Only Unresolved Comments* hides every other row. When you finish
+a file, SMART Diff can also mark it viewed in its pull request.
 
-### Summaries in review trees
+### Merge window
 
-Local Changes, the Commit tool window, the Git log's commit details and the changes of a GitHub pull request or GitLab
-merge request show each changed file's summary, such as `2 changed · 1 added`. Expand a file to see its changed
-declarations, and double-click one to open the diff with that declaration selected. Lock files, files with a
-generated-code header and paths `.gitattributes` marks `linguist-generated`, `linguist-vendored` or `gitlab-generated`
-show `generated` instead, and are not compared there, as do minified files, source maps and the output of common
-code generators. Each file also shows its review progress, a small ring before its name, and the marks are shared with
-the outline. If you turn it on, a fully reviewed file is also marked viewed in its pull or merge request.
+The merge window and three-sided diffs show a structural outline grouped by side, such as
+`Changed on both sides · main | feature/tax`, with every conflicting declaration listed first and marked `conflict`
+until its result takes a side. J and K step through the conflicts, and the header counts what is left across files.
 
-In the Git log, a commit whose every change is a move, rename, reformat or rewrite starts its details with a
-`Refactoring only` row, so it can be skipped or read last, and the log's *SMART Diff* column tags it in the list. *Copy Structural Summary* copies the selected files'
-summaries as Markdown for a pull request description, and *Insert Refactorings*, in the commit message toolbar, adds
-one line per rename, move, extraction and inlining to the commit message.
+![The merge window for PriceRules.java between main and feature/tax, with the header 1 conflict · 1 in main only · 1 in feature/tax and Conflict 1 of 1 in this file. The outline groups the changes under Conflicts · main | feature/tax, Changed in main only and Changed in feature/tax only, and the conflicting method tax(int) is selected and framed in all three editors.](docs/screenshots/readme/merge-outline.png)
 
-![The Commit tool window listing five changed files, each with its summary: application.yaml "4 changed · 1 added", Customer.java "3 changed · 1 rename candidate", Discounts.kt "1 changed · 2 extracted", gradle.lockfile "generated", and OrderService.java "7 changed · 2 extracted · 3 added · 1 removed · 2 moved · 6 formatting-only". Customer.java and Discounts.kt are expanded to their changed declarations, such as the rename fullName → displayName and the functions loyaltyRate() and couponRate() extracted from discountFor().](docs/screenshots/readme/review-tree-summaries.png)
+### Rewrite-only changes
 
-### Merge and three-sided diffs
-
-The merge window and three-sided diffs show a structural outline grouped by side, so changes on both sides stay
-visible.
-
-![The merge window for a conflict in PriceRules.java between main and feature/tax. Beside the three editors the outline groups the declarations as Changed on both sides (method tax(int)), Changed in main only (method shipping(int)) and Changed in feature/tax only (method isTaxFree(int), added). The selected tax(int) is framed in all three editors.](docs/screenshots/readme/merge-outline.png)
+A declaration whose only edits are ones a formatter or clean-up pass makes, such as other string quotes, numeric
+literals in another form, trailing commas, redundant parentheses or reordered imports, shows as `rewrite-only` instead
+of `changed` when *Mark rewrite-only changes* is on; it is off by default. There are rules for Java, Kotlin, Scala,
+JavaScript and TypeScript, Python, Go, Rust, PHP, and CSS, SCSS and Less.
 
 ### Languages and formats
 
@@ -119,7 +122,7 @@ visible.
   JavaScript and TypeScript (JSX and TSX included), Go, PHP
 - SQL: tables and their columns, views, indexes, sequences, functions, procedures, triggers, types and schemas
 - CSS, SCSS and Less: rule sets, at-rules such as `@media` and `@keyframes`, custom properties, variables and mixins
-- Swift, through a bundled Tree-sitter grammar when the IDE has no Swift support
+- Swift, C#, C and C++, through bundled Tree-sitter grammars when the IDE has no support for them
 - Shell scripts, JSON, JSON with comments and JSON5, YAML, TOML, Java properties, XML and HTML, Markdown; for JSON and
   YAML, keys are declarations, including keys inside identified array items
 - Other languages get an outline from the IDE's structure view; plain text and unsupported files list moved lines as
@@ -128,16 +131,15 @@ visible.
 Scala, Python, Rust, JavaScript, TypeScript, Go, the stylesheet languages, PHP and SQL need their IDE plugins (Python
 and Rust are bundled in PyCharm and RustRover, JavaScript, TypeScript, CSS, SCSS and Less in WebStorm, IntelliJ IDEA
 Ultimate and the other paid IDEs, Go in GoLand, PHP in PhpStorm, SQL in DataGrip, IntelliJ IDEA and the other paid
-IDEs); the other formats use language support bundled with the IDE. Unsupported, malformed or oversized files stay in the plain
-native diff with the reason shown.
+IDEs); the other formats use language support bundled with the IDE. Unsupported, malformed or oversized files stay in
+the plain native diff with the reason shown.
 
 ### Settings
 
 *Settings | Tools | SMART Diff* starts with three presets, Minimal, Reviewer (the defaults) and Everything, that set
 every switch at once. Below them are the main settings and the settings of the SMART Diff viewer; the child pages hold
-the rest, with fine-tuning folded into an Advanced group, including how formatting-only changes are shown, the default
-engine per language and the analysis limits. The **Structural Outline** toolbar button switches any diff
-back to the plain native view.
+the rest, with fine-tuning folded into an Advanced group. The colours are on *Settings | Editor | Color Scheme |
+SMART Diff*. The **Structural Outline** toolbar button switches any diff back to the plain native view.
 
 ## Compatibility
 
