@@ -192,7 +192,7 @@ class ChangeSetsTest : BasePlatformTestCase() {
         val tree = show("Cart.java", "Order.java")
         assertNotNull(sets.of(tree))
         settings.showChangesSummary = false
-        settings.showChangesDeclarations = false
+        settings.showReviewTreeDeclarations = false
         tree.rebuildTree()
         settle()
         assertNull("no stale place from an old file list", sets.of(tree))
