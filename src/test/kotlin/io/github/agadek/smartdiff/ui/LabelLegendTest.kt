@@ -161,7 +161,7 @@ class LabelLegendTest : BasePlatformTestCase() {
             val labels = UIUtil.findComponentsOfType(panel, JLabel::class.java).map { it.text }
             assertTrue(LabelLegend.CAN_SKIM in labels)
             val links = UIUtil.findComponentsOfType(panel, HyperlinkLabel::class.java)
-            assertEquals(listOf(LabelLegend.CHANGE_COLORS, LabelLegend.DOCUMENTATION, LabelLegend.SHOW_TIPS_AGAIN), links.map { it.text })
+            assertEquals(listOf(LabelLegend.CHANGE_COLORS, LabelLegend.SHOW_TIPS_AGAIN, LabelLegend.DOCUMENTATION), links.map { it.text })
             links.first().doClick()
             assertEquals(listOf("colors"), opened)
         } finally {
