@@ -154,6 +154,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [53 A roomier outline](outline/53-roomier-outline.md) | implemented, 2026-12-24 |
 | [54 One key per review action](outline/54-one-key-per-action.md) | implemented, 2026-12-24 |
 | [56 First-run tips in one order](outline/56-first-run-tips.md) | implemented, 2026-12-25 |
+| [57 Start a review over, and marks of committed files](outline/57-start-review-over.md) | implemented, 2026-12-25 |
 
 ## Changes tree
 
