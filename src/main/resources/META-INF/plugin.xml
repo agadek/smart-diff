@@ -161,8 +161,10 @@
             <!-- Registered first so a narrow diff toolbar keeps it visible instead of moving it into the overflow. -->
             <add-to-group group-id="Diff.ViewerToolbar" anchor="first"/>
             <add-to-group group-id="Diff.Conflicts.Additional.Actions" anchor="last"/>
-            <!-- Ctrl+Alt+Shift+O is free in the platform's default and diff keymaps; Keymap lists it under SMART Diff. -->
-            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift O"/>
+            <!-- Ctrl+Alt+Shift+G (Cmd+Option+Shift+G on macOS) is free in IntelliJ IDEA 2025.1 and 2026.3 with their bundled
+                 plugins and the Scala and Python plugins, in every keymap that inherits $default; Keymap lists it under
+                 SMART Diff (outline/02 R12). Ctrl+Alt+Shift+O was given up: Python's "Install Package" takes it in 2026.3. -->
+            <keyboard-shortcut keymap="$default" first-keystroke="control alt shift G"/>
         </action>
         <!-- Expands the collapsed unchanged fragments of the declaration at the caret (outline/14). No default shortcut:
              a user can assign one in the keymap. Diff.EditorPopupMenu is the diff editors' context menu. -->

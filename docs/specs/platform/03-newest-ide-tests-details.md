@@ -16,7 +16,6 @@ The include list is a `Test` filter in the build: every root test class, which i
 | --- | --- |
 | `RefactoringOnlyColumnTest` | The test builds the Git log's table with a `VcsLogData` constructor that 2026.3 no longer has |
 | `ChangesTreeInteractionTest`, the preview handler test | The test reads `ChangesTreeEditorDiffPreview`, which 2026.3 removed |
-| `OutlineIntegrationTest` R12, the toggle's shortcut | The Python plugin of 2026.3 binds Ctrl/Cmd+Alt+Shift+O to its global "Install Package" action (`PyInstallPackageAction`), which is enabled whenever the project has a Python interpreter, also in a diff window, so the toggle does not reliably win. A clash for users, excluded until the maintainer picks the default (outline/02 R12) |
 
 `check` does not depend on `testNewestIde`, because it downloads a second IDE; CI and local CI run it as its own step.
 

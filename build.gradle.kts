@@ -433,10 +433,6 @@ intellijPlatformTesting {
                     excludeTestsMatching("io.github.agadek.smartdiff.ui.changes.RefactoringOnlyColumnTest")
                     // The test reads the preview handler through ChangesTreeEditorDiffPreview, which 2026.3 removed.
                     excludeTestsMatching("io.github.agadek.smartdiff.ui.changes.ChangesTreeInteractionTest.test a single click on a summarized row matches a plain row in the preview handler")
-                    // The Python plugin of 2026.3 binds Ctrl/Cmd+Alt+Shift+O to "Install Package" as well (PyInstallPackageAction,
-                    // global, enabled whenever the project has a Python interpreter, also in a diff). A real clash, kept
-                    // excluded until the maintainer picks a new default (outline/02 R12).
-                    excludeTestsMatching("io.github.agadek.smartdiff.ui.OutlineIntegrationTest.test outline 02 R12 the toggle has a default shortcut that does not clash and Keymap lists it")
                 }
             }
         }
