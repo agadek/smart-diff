@@ -338,8 +338,8 @@ class OutlineWheelTest : BasePlatformTestCase() {
         const val JAVA_NEW = "class Greeter {\n    String hello() { return \"hello\"; }\n\n    void bye() {}\n}\n"
         const val FORMATTED_OLD = "class Counter {\n    int a() { return 1; }\n\n    int b() { return 2; }\n}\n"
         const val FORMATTED_NEW = "class Counter {\n    int a() { return 3; }\n\n    int b() {\n        return 2;\n    }\n}\n"
-        const val USAGE_OLD = "class Order {\n    int total() { return 2; }\n    int twice() { return total() * 2; }\n}\n"
-        const val USAGE_NEW = "class Order {\n    int sum() { return 2; }\n    int twice() { return sum() * 2; }\n}\n"
+        const val USAGE_OLD = "class Order {\n    int total() { return 2; }\n    int twice() { return total() * 2; }\n    int three() { return 3; }\n}\n"
+        const val USAGE_NEW = "class Order {\n    int sum() { return 2; }\n    int twice() { return sum() * 2; }\n    int three() { return 4; }\n}\n"
         val LONG_OLD = "class Long {\n" + (1..80).joinToString("\n") { "    int a$it() { return $it; }" } + "\n}\n"
         val LONG_NEW = "class Long {\n" + (1..80).joinToString("\n") { "    int a$it() { return ${it + 1}; }" } + "\n}\n"
     }

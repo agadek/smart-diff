@@ -135,7 +135,7 @@ class RefactoringsModelTest {
         val rows = RefactoringsModel.build(result, old, new, formattingInline = false)
         val other = rows.single { it.title == RefactoringsModel.OTHER_CHANGES }
         val row = refactorings(rows).children.single()
-        assertEquals("twice()  line 3", row.children.single().label)
+        assertEquals(listOf("twice()  line 3"), row.children.filter { it.kind == ItemKind.USAGE }.map { it.label })
         assertFalse(titles(other).toString(), titles(other).any { it.contains("twice") })
         assertTrue("marking the rename marks the declaration that holds its usage", row.endpoints.any { it === twice })
 

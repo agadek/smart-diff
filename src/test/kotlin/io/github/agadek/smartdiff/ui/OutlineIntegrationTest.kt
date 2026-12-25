@@ -3638,7 +3638,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHidden(ChangeType.CHANGED, true)
 
         assertTrue("a relationship has no change type: ${rows(outline)}", rows(outline).any { it.trimStart() == "rename total → sum, 1 usage  high" })
-        assertTrue("a grouped usage is never hidden", rows(outline).any { it.contains("method twice()  usages renamed") })
+        assertTrue("a grouped usage is never hidden: ${rows(outline)}", rows(outline).any { it.trimStart() == "twice()  line 3" })
 
         outline.setHidden(ChangeType.CHANGED, false)
         outline.setHiddenRelationshipKind(RelationshipKind.RENAME, true)
