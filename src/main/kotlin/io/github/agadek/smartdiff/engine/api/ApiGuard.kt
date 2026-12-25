@@ -37,6 +37,7 @@ enum class GuardedFeature(val displayName: String, val api: String) {
     GIT_LOG_COLUMN("the SMART Diff column of the Git log", "the Git log's experimental column API"),
     VIEWED_FILES("the Viewed ticks of fully reviewed files", "the pull or merge request's change list view model"),
     EDITOR_LETTER_KEYS("the J and K review keys in read-only editors", "the platform's setting for letter shortcuts in a text component"),
+    CONFLICTS_DIALOG("the conflict summaries in the Conflicts dialog", "the Conflicts dialog's file tree"),
 }
 
 /**
