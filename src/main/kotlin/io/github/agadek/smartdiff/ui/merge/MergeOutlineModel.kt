@@ -188,17 +188,6 @@ object MergeOutlineModel {
     ): Map<MergeNode, ConflictMark> {
         if (conflicts.isNullOrEmpty()) return emptyMap()
         val byNode = java.util.IdentityHashMap<MergeNode, MutableList<MergeConflict>>()
-        fun touches(node: MergeNode, conflict: MergeConflict): Boolean =
-            baseRange(node)?.intersects(conflict.baseRange) == true
-
-        fun innermost(nodes: List<MergeNode>, conflict: MergeConflict): List<MergeNode> = nodes.flatMap { node ->
-            val inner = innermost(node.children, conflict)
-            when {
-                inner.isNotEmpty() -> inner
-                touches(node, conflict) -> listOf(node)
-                else -> emptyList()
-            }
-        }
         val roots = joined.nodes + listOfNotNull(joined.fileRegion)
         for (conflict in conflicts) {
             innermost(roots, conflict).forEach { byNode.getOrPut(it) { mutableListOf() } += conflict }
@@ -218,6 +207,23 @@ object MergeOutlineModel {
             }
         }
         return marks
+    }
+
+    /**
+     * How many of [conflicts] touch no declaration row (merge/10-conflicts-dialog-summaries R4). The file region's row
+     * spans the whole file, so a conflict in the imports or between declarations marks only that row, and counts here.
+     */
+    fun conflictsOutsideRows(joined: JoinedResult, conflicts: List<MergeConflict>): Int =
+        conflicts.count { innermost(joined.nodes, it).isEmpty() }
+
+    /** The innermost rows [conflict] touches. */
+    private fun innermost(nodes: List<MergeNode>, conflict: MergeConflict): List<MergeNode> = nodes.flatMap { node ->
+        val inner = innermost(node.children, conflict)
+        when {
+            inner.isNotEmpty() -> inner
+            baseRange(node)?.intersects(conflict.baseRange) == true -> listOf(node)
+            else -> emptyList()
+        }
     }
 
     /** Every row, including containers whose own group is unchanged. */
