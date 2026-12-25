@@ -7,7 +7,7 @@ import org.junit.Test
 import java.awt.Color
 import kotlin.math.pow
 
-/** The progress ring before a file name (changes-tree/09 R1, R2), without the IDE. */
+/** The progress ring in place of a file icon (changes-tree/09 R1, R2), without the IDE. */
 class ReviewProgressIconTest {
 
     @Test
@@ -23,6 +23,18 @@ class ReviewProgressIconTest {
         // changes-tree/09-review-progress R2
         assertFalse(ReviewProgressIcon(null, 4, 5).isDone)
         assertTrue(ReviewProgressIcon(null, 5, 5).isDone)
+    }
+
+    @Test
+    fun `test changes-tree 09 R1 the ring takes the file icon's place and size`() {
+        // changes-tree/09-review-progress R1
+        val file = object : javax.swing.Icon {
+            override fun paintIcon(c: java.awt.Component?, g: java.awt.Graphics, x: Int, y: Int) = Unit
+            override fun getIconWidth() = 16
+            override fun getIconHeight() = 16
+        }
+        assertEquals("the names stay in one column", 16, ReviewProgressIcon(file, 1, 2).iconWidth)
+        assertEquals(16, ReviewProgressIcon(file, 1, 2).iconHeight)
     }
 
     @Test

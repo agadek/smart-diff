@@ -36,6 +36,15 @@ class TreeSummaryTextTest {
     }
 
     @Test
+    fun `test declarations 06 R6 the usages renamed count keeps its colour and place`() {
+        // declarations/06-change-labels R6
+        assertEquals(
+            listOf(SummaryPart("1 changed", Tag.CHANGED), SummaryPart("1 renamed", Tag.RENAMED), SummaryPart("1 with usages renamed", Tag.USAGES_RENAMED)),
+            TreeSummaryText.parts("1 with usages renamed · 1 renamed · 1 changed"),
+        )
+    }
+
+    @Test
     fun `test changes-tree 01 R18 parts without a label keep their place at the end`() {
         // changes-tree/01-changes-tree-summary R18
         assertEquals(

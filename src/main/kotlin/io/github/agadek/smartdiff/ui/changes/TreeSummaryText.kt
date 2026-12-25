@@ -37,7 +37,7 @@ internal object TreeSummaryText {
 
     /** [text] with the change label it counts, if any, or the role of a count such as `1 changed since review` (outline/51 R7). */
     private fun part(text: String): SummaryPart =
-        SummaryPart(text, Tag.entries.firstOrNull { text.substringBefore(' ').toIntOrNull() != null && it.text == text.substringAfter(' ') }, SummaryRole.of(text))
+        SummaryPart(text, SummaryOrder.countedLabel(text)?.let { label -> Tag.entries.firstOrNull { it.text == label } }, SummaryRole.of(text))
 
     /**
      * The row's tooltip: [tooltip], then the full summary when its minor counts are folded (R17) or its reviewed part is

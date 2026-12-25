@@ -1,6 +1,6 @@
 # One count in the toolbar
 
-Status: implemented, 2026-12-23; R2 and R4 amended and R7 added 2026-12-24; R8 added 2026-12-25
+Status: implemented, 2026-12-23; R2 and R4 amended and R7 added 2026-12-24; R8 added 2026-12-25; R9 added 2026-12-25
 
 **Description:** In the [SMART Diff viewer](04-smart-diff-viewer.md), the diff toolbar counts what the outline lists, such as `13 changes · 2/13 reviewed`. The toolbar and the outline then give one count with one meaning. A setting brings back the native count.
 
@@ -14,6 +14,7 @@ Status: implemented, 2026-12-23; R2 and R4 amended and R7 added 2026-12-24; R8 a
 - **R4** While the setting is off, while the outline shows no result or has no such change, and in every other viewer, the toolbar shows the native `N differences`.
 - **R7** The count's tooltip says that it counts the outline's changes, that "Next Change" and "Previous Change" step through them, with their shortcuts, and that the toolbar's arrows step through the differences in the text.
 - **R8** In a diff opened from a tree, the count ends with the change set's part of [outline/55](55-change-set-progress.md) R2.
+- **R9** The count ends at least 12 px from the toolbar's right edge, so it does not run into the edge of the window or the tool window strip beside it.
 
 ## Out of scope
 

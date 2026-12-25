@@ -3109,7 +3109,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
         val shownState = awaitResult(outline) { state -> labels(state.items).any { it.contains("usages renamed") } }
         assertNull("the resolving note is gone when the pass finishes", shownState.usageNote)
-        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.fullText)
+        assertEquals("1 renamed · 1 with usages renamed", outline.panel.summary.fullText)
         assertTrue(rows(outline).any { it.contains("method total → sum()  renamed, 1 usage") })
         assertTrue(rows(outline).any { it.contains("method twice()  usages renamed") })
         assertFalse("the clipboard note is not shown", outline.panel.usageNote.isVisible)
@@ -3197,7 +3197,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         outline.setHidden(ChangeType.CHANGED, true)
 
         assertTrue(rows(outline).any { it.contains("method twice()  usages renamed") })
-        assertEquals("1 renamed · 1 usages renamed", outline.panel.summary.fullText)
+        assertEquals("1 renamed · 1 with usages renamed", outline.panel.summary.fullText)
     }
 
     fun `test relationships 04 R2 replacing the model keeps the selection`() {

@@ -46,8 +46,11 @@ import io.github.agadek.smartdiff.ui.tagAttributes
 import java.awt.BorderLayout
 import java.awt.CardLayout
 import java.awt.Color
+import java.awt.Component
+import java.awt.Container
 import java.awt.Dimension
 import java.awt.FlowLayout
+import java.awt.LayoutManager
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
 import java.awt.event.MouseEvent
@@ -194,11 +197,11 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         notesLink.isVisible = false
         conflictLine.foreground = UIUtil.getContextHelpForeground()
         conflictLine.isVisible = false
-        val header = JPanel(BorderLayout()).apply {
+        val header = JPanel(HeaderLayout(summaryLine, actions, conflictLine)).apply {
             border = JBUI.Borders.empty(2, 6, 2, 0)
-            add(summaryLine, BorderLayout.CENTER)
-            add(actions, BorderLayout.EAST)
-            add(conflictLine, BorderLayout.SOUTH)
+            add(summaryLine)
+            add(actions)
+            add(conflictLine)
         }
 
         tree.isRootVisible = false
@@ -574,4 +577,59 @@ private fun attributes(tags: List<Tag>): SimpleTextAttributes = when {
     Tag.ADDED in tags -> tagAttributes(Tag.ADDED)
     Tag.REMOVED in tags -> tagAttributes(Tag.REMOVED)
     else -> (tags.firstOrNull { it.changeKind?.quiet == false } ?: tags.firstOrNull())?.let(::tagAttributes) ?: secondaryAttributes()
+}
+
+/**
+ * The merge outline's header: the summary line beside the buttons when it fits, otherwise below them across the whole
+ * width, so it is never cut off (merge/08 R18); the conflict line under both.
+ */
+internal class HeaderLayout(
+    private val summaryLine: Component,
+    private val actions: Component,
+    private val conflictLine: Component,
+) : LayoutManager {
+
+    override fun addLayoutComponent(name: String?, comp: Component) = Unit
+
+    override fun removeLayoutComponent(comp: Component) = Unit
+
+    /** Whether the summary line fits beside the buttons in [width]. */
+    internal fun oneRow(width: Int): Boolean = summaryLine.preferredSize.width + actions.preferredSize.width <= width
+
+    override fun preferredLayoutSize(parent: Container): Dimension {
+        val insets = parent.insets
+        val summary = summaryLine.preferredSize
+        val buttons = actions.preferredSize
+        val width = if (parent.width > 0) parent.width - insets.left - insets.right else summary.width + buttons.width
+        val rows = if (oneRow(width)) maxOf(summary.height, buttons.height) else summary.height + buttons.height
+        val conflict = if (conflictLine.isVisible) conflictLine.preferredSize.height else 0
+        return Dimension(summary.width + buttons.width + insets.left + insets.right, rows + conflict + insets.top + insets.bottom)
+    }
+
+    override fun minimumLayoutSize(parent: Container): Dimension {
+        val preferred = preferredLayoutSize(parent)
+        return Dimension(actions.minimumSize.width + parent.insets.left + parent.insets.right, preferred.height)
+    }
+
+    override fun layoutContainer(parent: Container) {
+        val insets = parent.insets
+        val x = insets.left
+        var y = insets.top
+        val width = (parent.width - insets.left - insets.right).coerceAtLeast(0)
+        val summary = summaryLine.preferredSize
+        val buttons = actions.preferredSize
+        if (oneRow(width)) {
+            val height = maxOf(summary.height, buttons.height)
+            actions.setBounds(x + width - buttons.width, y, buttons.width, height)
+            summaryLine.setBounds(x, y, width - buttons.width, height)
+            y += height
+        } else {
+            actions.setBounds(x + (width - buttons.width).coerceAtLeast(0), y, minOf(buttons.width, width), buttons.height)
+            y += buttons.height
+            summaryLine.setBounds(x, y, width, summary.height)
+            y += summary.height
+        }
+        val conflict = if (conflictLine.isVisible) conflictLine.preferredSize.height else 0
+        conflictLine.setBounds(x, y, width, conflict)
+    }
 }

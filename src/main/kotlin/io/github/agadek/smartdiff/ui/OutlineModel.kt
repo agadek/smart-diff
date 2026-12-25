@@ -464,7 +464,7 @@ object OutlineModel {
         val uncolored = listOfNotNull(
             hiddenCount(result, hidden, markCommentOnly, reviewedSet, hideReviewed, rewriteOnly, laterSet, onlyLater, unresolved).takeIf { it > 0 }?.let { "$it hidden" },
         ) + reviewedPart + note
-        return counts.filterValues { it > 0 }.map { (label, n) -> SummaryPart("$n $label", COLORED_TAGS.firstOrNull { it.text == label }, SummaryRole.of("$n $label")) } +
+        return counts.filterValues { it > 0 }.map { (label, n) -> SummaryPart(SummaryOrder.countText(n, label), COLORED_TAGS.firstOrNull { it.text == label }, SummaryRole.of("$n $label")) } +
             uncolored.map { SummaryPart(it, role = SummaryRole.of(it)) }
     }
 

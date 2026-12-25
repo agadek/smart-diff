@@ -1,6 +1,6 @@
 # Fine-grained differencing
 
-Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17); R24 and R25 2026-11-30; R26 to R32 2026-12-23 (the validation of R32 in [VALIDATION.md](../../VALIDATION.md#2026-12-23-highlighted-runs-against-difftastic-and-gumtree))
+Status: implemented, 2026-11-23 (the validation against Difftastic and GumTree, R21 and R22, on 2026-11-23; the rest on 2026-11-17); R24 and R25 2026-11-30; R26 to R32 2026-12-23 (the validation of R32 in [VALIDATION.md](../../VALIDATION.md#2026-12-23-highlighted-runs-against-difftastic-and-gumtree)); R33 2026-12-25
 
 **Description:** The [declaration engine](../../GLOSSARY.md#declaration-engine) compares the tokens of each [changed](../../GLOSSARY.md#changed) [declaration](../../GLOSSARY.md#declaration) and reports its [changed runs](../../GLOSSARY.md#changed-run): the tokens that differ once whitespace is compared as for [formatting-only](../../GLOSSARY.md#formatting-only) changes. The [SMART Diff viewer](../../GLOSSARY.md#smart-diff-viewer) highlights those runs inside changed lines instead of the [native diff](../../GLOSSARY.md#native-diff)'s word highlights, so reformatted code inside a changed declaration is not highlighted.
 
@@ -45,6 +45,7 @@ The SMART Diff viewer and the outline's selection highlight a declaration's *hig
 - **R30** A highlighted run does not start or end with whitespace, unless that side of the run holds only whitespace. In a language whose indentation is significant (Python, Scala 3), a run of whole tokens keeps the indentation after a line break at its edge, because it can be the edit; its line breaks and other whitespace are left out as elsewhere.
 - **R31** Every word the word comparison finds different lies in a highlighted run, apart from whitespace left out at a run's edge under R30, so a declaration's own text outside its highlighted runs, whitespace and comment-line `*` leaders left out, is the same on both sides; the changed runs, which classification, code moves and cross-file moves read, are the same as without R26 to R30, and R19 still holds.
 - **R32** The validation of R21 and R22 is run again with the highlighted runs, and the validation record gives each language's median highlighted share before and after them.
+- **R33** Selecting a row in the structural outline does not highlight a side of a highlighted run or detail that holds only whitespace across a line break, so no band of the highlight color runs over blank lines and the diff's own colors; the viewer's inner fragments are unchanged.
 
 ## Out of scope
 

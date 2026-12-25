@@ -14,25 +14,23 @@ import java.awt.geom.Ellipse2D
 import javax.swing.Icon
 
 /**
- * A file row's own icon, [base], followed by its review progress (changes-tree/09 R1, R2, R21): a ring filled by the
- * share of [reviewed] in [total], or a check mark once they are equal. It stands before the file name, so a narrow tree
- * does not cut it off. On a [selected] row the ring takes the row's text color. Drawn here rather than with a platform row
- * icon, so it is the same in every supported IDE build.
+ * A file row's review progress in place of its own icon, [base] (changes-tree/09 R1, R2, R21): a ring filled by the share
+ * of [reviewed] in [total], or a check mark once they are equal. It is as wide as [base], so the file names of all rows
+ * stay in one column, and it stands before the file name, so a narrow tree does not cut it off. On a [selected] row the
+ * ring takes the row's text color. Drawn here rather than with a platform row icon, so it is the same in every supported
+ * IDE build.
  */
 internal data class ReviewProgressIcon(val base: Icon?, val reviewed: Int, val total: Int, val selected: Boolean = false) : Icon {
 
     val isDone: Boolean get() = reviewed >= total
 
-    private val baseWidth: Int get() = base?.let { it.iconWidth + JBUI.scale(GAP) } ?: 0
+    override fun getIconWidth(): Int = base?.iconWidth ?: JBUI.scale(SIZE)
 
-    override fun getIconWidth(): Int = baseWidth + JBUI.scale(SIZE)
-
-    override fun getIconHeight(): Int = maxOf(base?.iconHeight ?: 0, JBUI.scale(SIZE))
+    override fun getIconHeight(): Int = base?.iconHeight ?: JBUI.scale(SIZE)
 
     override fun paintIcon(c: Component?, g: Graphics, x: Int, y: Int) {
-        base?.let { it.paintIcon(c, g, x, y + (iconHeight - it.iconHeight) / 2) }
-        val size = JBUI.scale(SIZE)
-        val left = x + baseWidth
+        val size = minOf(JBUI.scale(SIZE), iconWidth, iconHeight)
+        val left = x + (iconWidth - size) / 2
         val top = y + (iconHeight - size) / 2
         if (isDone) {
             val check = AllIcons.Actions.Checked
@@ -60,7 +58,6 @@ internal data class ReviewProgressIcon(val base: Icon?, val reviewed: Int, val t
 
     companion object {
         private const val SIZE = 16
-        private const val GAP = 2
         private const val INSET = 3
         private const val TRACK_STROKE = 1
         private const val PROGRESS_STROKE = 3

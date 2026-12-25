@@ -30,6 +30,10 @@ The toolbar gains a legend action built like `OutlinePanel.legendAction`: `DotIc
 
 `SMARTDIFF_SELECTION_FRAME`'s effect colour in the bundled schemes becomes the platform's accent blue: `#3574f0` in Default, `#548af7` in Dark and Darcula, `#1aebff` in High contrast. Users who changed the colour keep theirs. The merge window's conflicts and `changed since review` keep their orange and amber.
 
+### Header layout (R18)
+
+`MergeOutlinePanel`'s header uses `HeaderLayout`: the summary line and the buttons share one row when the summary line's preferred width and the buttons' fit the header's width; otherwise the buttons keep the first row on the right and the summary line takes the next row across the whole width. The conflict line stays under both. Before, the summary line was the center of a `BorderLayout` and a long one was cut off under the buttons.
+
 ## Tests
 
 | Test | Checks |
@@ -37,4 +41,5 @@ The toolbar gains a legend action built like `OutlinePanel.legendAction`: `DotIc
 | `MergeOutlineModelTest` | R11 to R16: headings with both names, rows built without names, tooltips, container tree with names |
 | `MergeOutlineIntegrationTest` | R1, R2 (shared filter leaves the merge outline as it is), R4, R6 (`Show all` clears, ` · ` before the notes link), R7 (empty text and its `Clear Filter` link, which clears the merge filter), R8, R9 (notes link instead of a banner), R12 to R14 (rows drawn through `appendMergeItem`: `changed | changed`, `–` for an empty side, no side name in one-side and base-mismatch rows) |
 | `SmartDiffSettingsTest` | R1, R2: `mergeHiddenChangeTypes` defaults to empty and survives `clearFilter` |
+| `MergeHeaderLayoutTest` | R18: a summary that fits shares the row with the buttons; a longer one goes below them, full width, and the header grows by its height |
 | Manual check | R3, R5, R10 menu and dots; R17 frame colour in Light, Darcula and High contrast |

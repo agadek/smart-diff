@@ -38,7 +38,7 @@ Feature: [Change labels](06-change-labels.md)
 | R3 | `OutlineModelTest` `a kind change shows both kinds and carries signature changed`: `trait → class Shape` and `signature changed` |
 | R4 | `OutlineModelTest` `a rename candidate shows both names, is never hidden and is counted`; `R9 a rename row notes one usage or twelve usages` |
 | R5 | `OutlineModelTest` `extractions name both ends, qualified by container only when it differs`: `extracted from` and `code extracted to`; `an inlining names both ends and lists at most three names`: `inlined into` and `code inlined from` |
-| R6 | `OutlineModelTest` `the summary counts every label in a fixed order`: all eleven counts in order, with zero counts left out |
+| R6 | `OutlineModelTest` `the summary counts every label in a fixed order`: all eleven counts in order, with zero counts left out; `R10 a declaration whose only change is a grouped usage is labelled usages renamed`: the count reads `1 with usages renamed`; `TreeSummaryTextTest`: that count keeps its colour and its place among the minor counts |
 | R7 | `OutlineModelTest` `extractions name both ends, qualified by container only when it differs`: an extraction counts as `extracted`, not `added` |
 | R8 | `OutlineModelTest` `a signature change and a kind change count as changed` |
 | R9 | `OutlineModelTest` `R9 a rename row notes one usage or twelve usages`; `R10 a declaration whose only change is a grouped usage is labelled usages renamed` |

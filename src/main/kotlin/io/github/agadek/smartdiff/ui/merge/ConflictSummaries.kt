@@ -41,6 +41,8 @@ import java.nio.charset.Charset
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.JTree
+import javax.swing.SwingUtilities
+import javax.swing.plaf.basic.BasicTreeUI
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.TreeCellRenderer
 
@@ -147,10 +149,21 @@ internal class ConflictSummaries : Disposable {
                 } finally {
                     queued.remove(file)
                 }
-                ApplicationManager.getApplication().invokeLater({ tree.repaint() }, ModalityState.any())
+                ApplicationManager.getApplication().invokeLater({ relayout(tree) }, ModalityState.any())
             }
         }
         return null
+    }
+
+    /**
+     * Repaints [tree] with its rows measured again: the tree keeps each row's width from its first paint, before the
+     * summary, and would cut the summary off at that width (R1).
+     */
+    private fun relayout(tree: JTree) {
+        (tree.ui as? BasicTreeUI)?.let { it.leftChildIndent = it.leftChildIndent }
+        tree.revalidate()
+        tree.repaint()
+        (SwingUtilities.getAncestorOfClass(TreeTable::class.java, tree) ?: tree.parent)?.repaint()
     }
 
     companion object {

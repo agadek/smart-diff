@@ -5,6 +5,7 @@ import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.ide.IdeTooltip
 import com.intellij.ide.IdeTooltipManager
 import com.intellij.openapi.Disposable
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.EditorCustomElementRenderer
 import com.intellij.openapi.editor.Inlay
@@ -104,8 +105,11 @@ internal class EditorReviewButtons(
         rest()
     }
 
-    /** The outline was minimized or restored: the buttons show at the caret, or go (outline/54 R10, R11). */
-    fun outlineChanged() = rest()
+    /**
+     * The outline was minimized or restored: the buttons show at the caret, or go (outline/54 R10, R11). It can come
+     * from a plain resize event, which holds no lock, so the caret's row is read in a read action.
+     */
+    fun outlineChanged() = ApplicationManager.getApplication().runReadAction(Runnable { rest() })
 
     /** Puts the buttons on the declaration at the caret, or takes them away without one (outline/54 R11). */
     internal fun rest() {
