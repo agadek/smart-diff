@@ -227,6 +227,9 @@ class OutlineController internal constructor(
         ?: change?.let { ReviewContexts.of(project, it) }
         ?: MarkContext(MarkContext.UNKNOWN_BASE, working = file != null && FileDocumentManager.getInstance().getCachedDocument(file) === newDocument)
 
+    /** Whether this diff was counted among the first-run diffs (outline/56 R1). */
+    private var countedFirstRun = false
+
     /** Marks of a diff without a file key; they go away with the controller (outline/12 R10). */
     private val localMarks = mutableListOf<ReviewedMark>()
 
@@ -542,7 +545,7 @@ class OutlineController internal constructor(
     }
 
     private fun viewerNoticeOpen(): Boolean =
-        !disposed && viewer is SimpleDiffViewer && viewer !is FilteringDiffViewer && isOutlineVisible && !isMinimised &&
+        !disposed && FirstRunTips.viewerNoticeAllowed() && viewer is SimpleDiffViewer && viewer !is FilteringDiffViewer && isOutlineVisible && !isMinimised &&
             ViewerSwitch.place(context) !in SmartDiffSettings.getInstance().smartDiffViewerNoticeDone &&
             viewerSwitch != null
 
@@ -1306,6 +1309,25 @@ class OutlineController internal constructor(
         ClearMarks.ask(project, viewer.component, listOf(name), ::clearReviewedMarks)
     }
 
+    /** The name of this diff's review, as "Start This Review Over" says it (outline/57 R1). */
+    internal fun reviewName(): String = when (markContext) {
+        MarkContext.LOCAL -> "Local Changes"
+        MarkContext.PULL_REQUEST -> "the pull and merge requests"
+        else -> "this comparison"
+    }
+
+    /** Whether "Start This Review Over" has marks to clear: this diff's review owns a mark (outline/57 R1). */
+    internal fun canStartReviewOver(): Boolean = !disposed && fileKey != null && marks.filesOf(markContext) > 0
+
+    /** Asks, removes every mark of this diff's review in every file, and offers them back (outline/57 R2, R3). */
+    fun askAndStartReviewOver() {
+        if (!canStartReviewOver()) return
+        ClearMarks.askStartOver(project, viewer.component, reviewName(), marks.filesOf(markContext)) {
+            val removed = marks.clearReview(markContext)
+            return@askStartOver { marks.restoreAll(removed) }
+        }
+    }
+
     /** Removes every mark of this file and returns what puts them back (outline/12 R11, outline/54 R16). */
     internal fun clearReviewedMarks(): () -> Unit {
         if (fileKey != null) {
@@ -1473,6 +1495,12 @@ class OutlineController internal constructor(
         // outline/39 R3: the `changed since review` label on each row whose own change changed since it was reviewed.
         if (reviewed.changed.isNotEmpty()) markChanged(items)
         val revealApplied = !keepSelection && reveal != null
+        // outline/56 R1: the first result this diff shows counts it among the first-run diffs.
+        if (!countedFirstRun) {
+            countedFirstRun = true
+            FirstRunTips.diffOpened()
+            updateViewerNotice()
+        }
         shownRequest = request
         show(
             OutlineState.Shown(

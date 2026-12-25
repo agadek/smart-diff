@@ -312,6 +312,30 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         publish(fileKey)
     }
 
+    /**
+     * Removes every mark and review-later flag that the review [context] owns, in every file, and returns them by file key
+     * (outline/57 R2).
+     */
+    fun clearReview(context: MarkContext): Map<String, List<ReviewedMark>> = clearWhere { context.owns(it) }
+
+    /** Removes the marks of Local Changes in the files of [fileKeys] and returns them by file key (outline/57 R6). */
+    fun clearLocal(fileKeys: Set<String>): Map<String, List<ReviewedMark>> =
+        clearWhere { it.fileKey in fileKeys && MarkContext.isLocal(it) }
+
+    private fun clearWhere(owned: (ReviewedMark) -> Boolean): Map<String, List<ReviewedMark>> {
+        val removed = current.marks.filter(owned).groupBy { it.fileKey }
+        if (removed.isEmpty()) return removed
+        replace(current.marks.filterNot(owned))
+        removed.keys.forEach(::publish)
+        return removed
+    }
+
+    /** Puts back what [clearReview] or [clearLocal] returned, except where the same text got a new mark since. */
+    fun restoreAll(removed: Map<String, List<ReviewedMark>>) = removed.forEach { (fileKey, marks) -> restore(fileKey, marks) }
+
+    /** How many files have a mark or flag that [context] owns (outline/57 R1, R2). */
+    fun filesOf(context: MarkContext): Int = current.marks.filter { context.owns(it) }.mapTo(HashSet()) { it.fileKey }.size
+
     /** Tells every outline of [fileKey] to rebuild from its kept result (outline/12 R14). */
     fun publish(fileKey: String) {
         project.messageBus.syncPublisher(CHANGED).changed(fileKey)

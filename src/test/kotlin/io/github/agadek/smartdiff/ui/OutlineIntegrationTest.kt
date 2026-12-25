@@ -1965,13 +1965,14 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                 actions.getAction(OutlinePanel.SHOW_REVIEW_THREADS_ACTION), outline.panel.expandDeclarationAction,
                 outline.panel.goToCrossFileMoveAction, outline.panel.compareCrossFileMoveAction, outline.panel.compareMovedCodeAction,
                 outline.panel.goToGroup, outline.panel.copySummaryAction, outline.panel.clearReviewedAction,
+                outline.panel.startReviewOverAction,
             ),
             entries,
         )
         assertEquals(OutlinePanel.GO_TO_MENU, outline.panel.goToGroup.templatePresentation.text)
         assertTrue(outline.panel.goToGroup.isPopup)
         assertEquals(OutlinePanel.GO_TO_ACTIONS, outline.panel.goToGroup.childActionsOrStubs.map { actions.getId(it) })
-        assertTrue("Clear Reviewed Marks comes last, after a separator", menu[menu.size - 2] is Separator)
+        assertTrue("Clear Reviewed Marks and Start This Review Over come last, after a separator", menu[menu.size - 3] is Separator)
     }
 
     fun `test outline 16 R9 the actions work from an editor`() {
@@ -4083,7 +4084,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         select(outline, "method hello()  changed")
         perform(outline.panel.markReviewedAction)
         val undo = notification.actions.single()
-        assertEquals("Undo", undo.templatePresentation.text)
+        assertEquals(ClearMarks.UNDO, undo.templatePresentation.text)
         com.intellij.notification.Notification.fire(notification, undo, null)
         val after = rows(outline)
         assertTrue("the cleared mark is back: $after", after.contains("  method bye()  added, reviewed"))

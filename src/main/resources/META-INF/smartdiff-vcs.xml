@@ -13,7 +13,13 @@
         <vcs.changes.changesViewModifier implementation="io.github.agadek.smartdiff.ui.changes.ChangesSummaryModifier"/>
         <vcs.changes.changesViewNodeAction implementation="io.github.agadek.smartdiff.ui.changes.DeclarationNodeAction"/>
         <postStartupActivity implementation="io.github.agadek.smartdiff.ui.changes.ChangesTreeCaretFollowActivity"/>
+        <!-- outline/57 R6: the marks of committed files leave with them. -->
+        <checkinHandlerFactory implementation="io.github.agadek.smartdiff.ui.changes.CommittedMarksCheckinHandlerFactory"/>
     </extensions>
+    <projectListeners>
+        <listener class="io.github.agadek.smartdiff.ui.changes.CommittedMarksListener"
+                  topic="com.intellij.openapi.vcs.changes.ChangeListListener"/>
+    </projectListeners>
     <applicationListeners>
         <listener class="io.github.agadek.smartdiff.ui.changes.ChangesSummarySettingsListener"
                   topic="io.github.agadek.smartdiff.ui.SmartDiffSettings$Listener"/>
