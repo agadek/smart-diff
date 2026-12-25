@@ -89,4 +89,25 @@ class ApiGuardTest {
             assertEquals(1, ApiGuard.run(it, { 0 }) { 1 })
         }
     }
+
+    // platform/02-turned-off-features R1, R2, R3
+    @Test
+    fun `turned-off features are listed in order with a plain reason`() {
+        assertTrue(ApiGuard.turnedOff().isEmpty())
+        ApiGuard.run(GuardedFeature.GIT_LOG_COLUMN, { 0 }) { throw NoSuchMethodError("VcsLogUi.gone()") }
+        ApiGuard.run(GuardedFeature.CSS_PROVIDER, { 0 }) { throw NoClassDefFoundError("com/intellij/psi/css/Gone") }
+        // A second failure keeps the first reason.
+        ApiGuard.turnOff(GuardedFeature.GIT_LOG_COLUMN, NoClassDefFoundError("Other"))
+
+        assertEquals(
+            listOf(
+                ApiGuard.TurnedOff(GuardedFeature.CSS_PROVIDER, "a class it needs was not found"),
+                ApiGuard.TurnedOff(GuardedFeature.GIT_LOG_COLUMN, "a method it calls is missing"),
+            ),
+            ApiGuard.turnedOff(),
+        )
+        assertEquals("a field it reads is missing", ApiGuard.reason(NoSuchFieldError("X")))
+        assertEquals("an API it uses has changed", ApiGuard.reason(IncompatibleClassChangeError("X")))
+        assertEquals("an API it uses failed", ApiGuard.reason(IllegalStateException("X")))
+    }
 }
