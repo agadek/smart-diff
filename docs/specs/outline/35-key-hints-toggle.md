@@ -1,6 +1,6 @@
 # Hide and show the key hints
 
-Status: implemented, 2026-12-23; R9 amended 2026-12-24
+Status: implemented, 2026-12-23; R9 amended 2026-12-24 and 2026-12-25
 
 **Description:** The [status line](16-review-navigation.md) under the [structural outline](../../GLOSSARY.md#structural-outline) lists the review keys or shortcuts. A setting, a "Show Key Hints" checkbox in the outline's More menu and in the status line's context menu, and a link in the `?` popup hide them and bring them back.
 
@@ -16,7 +16,7 @@ Status: implemented, 2026-12-23; R9 amended 2026-12-24
 - **R6** The `?` popup ends with a link, "Hide key hints" while the hints show and "Show key hints" while they are hidden, that switches the setting and closes the popup.
 - **R7** A change from any of R1, R4, R5 or R6 updates every open outline without reopening the diff and without comparing again.
 - **R8** While review navigation is off, the setting can't be changed on the settings page, and R4, R5 and R6 do not show.
-- **R9** With the setting on, the status line shows the keys that have room in it ([outline/53](53-roomier-outline.md) R4).
+- **R9** With the setting on, the status line shows the keys that have room in it ([outline/53](53-roomier-outline.md) R4), from the third diff on ([outline/56](56-first-run-tips.md) R3).
 
 ## Out of scope
 

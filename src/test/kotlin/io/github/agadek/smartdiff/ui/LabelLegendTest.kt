@@ -122,7 +122,7 @@ class LabelLegendTest : BasePlatformTestCase() {
         settings.colorChangesByKind = false
         val opened = mutableListOf<String>()
         val panel = LabelLegend.panel(settings) { opened += it }
-        val link = UIUtil.findComponentsOfType(panel, HyperlinkLabel::class.java).single()
+        val link = UIUtil.findComponentsOfType(panel, HyperlinkLabel::class.java).single { it.text != LabelLegend.SHOW_TIPS_AGAIN }
         assertEquals("More in the documentation", link.text)
         assertEquals("showing the legend opens nothing", emptyList<String>(), opened)
         link.doClick()
@@ -161,7 +161,7 @@ class LabelLegendTest : BasePlatformTestCase() {
             val labels = UIUtil.findComponentsOfType(panel, JLabel::class.java).map { it.text }
             assertTrue(LabelLegend.CAN_SKIM in labels)
             val links = UIUtil.findComponentsOfType(panel, HyperlinkLabel::class.java)
-            assertEquals(listOf(LabelLegend.CHANGE_COLORS, LabelLegend.DOCUMENTATION), links.map { it.text })
+            assertEquals(listOf(LabelLegend.CHANGE_COLORS, LabelLegend.SHOW_TIPS_AGAIN, LabelLegend.DOCUMENTATION), links.map { it.text })
             links.first().doClick()
             assertEquals(listOf("colors"), opened)
         } finally {
@@ -173,7 +173,7 @@ class LabelLegendTest : BasePlatformTestCase() {
         val off = LabelLegend.panel(settings) {}
         assertTrue(UIUtil.findComponentsOfType(off, SimpleColoredComponent::class.java).none { it.icon != null })
         assertFalse(LabelLegend.CAN_SKIM in UIUtil.findComponentsOfType(off, JLabel::class.java).map { it.text })
-        assertEquals(1, UIUtil.findComponentsOfType(off, HyperlinkLabel::class.java).size)
+        assertEquals(listOf(LabelLegend.SHOW_TIPS_AGAIN, LabelLegend.DOCUMENTATION), UIUtil.findComponentsOfType(off, HyperlinkLabel::class.java).map { it.text })
     }
 
     fun `test outline 41 R27 every kind is named by a legend entry and its color key`() {

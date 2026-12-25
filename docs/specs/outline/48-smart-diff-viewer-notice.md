@@ -1,6 +1,6 @@
 # Point people to the SMART Diff viewer
 
-Status: implemented, 2026-12-24
+Status: implemented, 2026-12-24; R1 amended 2026-12-25
 
 **Description:** While the native side-by-side viewer shows a diff with the [structural outline](../../GLOSSARY.md#structural-outline), a notice under the outline's header says what the [SMART Diff viewer](04-smart-diff-viewer.md) adds and switches to it in one click. It comes back in each kind of diff until the reviewer picks the viewer there or says "Not now".
 
@@ -8,7 +8,7 @@ Status: implemented, 2026-12-24
 
 ## Requirements
 
-- **R1** While the native side-by-side viewer shows a diff whose outline is visible and open, the outline shows a notice under its header that says what the viewer adds (R8), such as `See changes colored by kind, with Before and After titles.`, followed by the links "Switch to SMART Diff viewer" and "Not now".
+- **R1** While the native side-by-side viewer shows a diff whose outline is visible and open, from the second diff on ([outline/56](56-first-run-tips.md) R2), the outline shows a notice under its header that says what the viewer adds (R8), such as `See changes colored by kind, with Before and After titles.`, followed by the links "Switch to SMART Diff viewer" and "Not now".
 - **R2** "Switch to SMART Diff viewer" shows the same diff in the SMART Diff viewer in the same window, as picking "Side-by-side viewer (SMART Diff)" from the viewer list does, so the IDE remembers it for that kind of diff ([outline/04](04-smart-diff-viewer.md) R3).
 - **R3** A kind of diff is the place the diff window says it was opened from, such as Local Changes, the Git log, a file's history or the shelf. Diffs that name no place, such as Compare Files, a pull request or a diff the Commit tool window opens in an editor tab, count as one kind.
 - **R4** "Not now" takes the notice away from every open outline of that kind of diff, and the notice no longer shows in that kind.

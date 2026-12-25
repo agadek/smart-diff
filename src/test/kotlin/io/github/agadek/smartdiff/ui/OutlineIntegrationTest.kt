@@ -4084,7 +4084,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         select(outline, "method hello()  changed")
         perform(outline.panel.markReviewedAction)
         val undo = notification.actions.single()
-        assertEquals("Undo", undo.templatePresentation.text)
+        assertEquals(ClearMarks.UNDO, undo.templatePresentation.text)
         com.intellij.notification.Notification.fire(notification, undo, null)
         val after = rows(outline)
         assertTrue("the cleared mark is back: $after", after.contains("  method bye()  added, reviewed"))
