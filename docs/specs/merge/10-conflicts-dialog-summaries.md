@@ -9,9 +9,9 @@ Status: implemented, 2026-12-25
 ## Requirements
 
 - **R1** A file row of the Conflicts dialog ends with the count of the file's merge conflicts: `1 conflict` or `N conflicts`.
-- **R2** When the conflicts lie in one declaration, the count names it: `2 conflicts in method total(Order)`.
-- **R3** When they lie in several declarations, the count says how many: `3 conflicts in 2 declarations`.
-- **R4** When no declaration holds them, or the file's language has no [comparison engine](../../GLOSSARY.md#comparison-engine), the count says `outside declarations` or nothing more.
+- **R2** When all the conflicts lie in one declaration, the count names it: `2 conflicts in method total(Order)`.
+- **R3** When they all lie in several declarations, the count says how many: `3 conflicts in 2 declarations`.
+- **R4** When no declaration holds them, or the file's language has no [comparison engine](../../GLOSSARY.md#comparison-engine), the count says `outside declarations` or nothing more. When some lie in declarations and others outside every declaration, the count names both: `2 conflicts: 1 in method total(Order), 1 outside declarations`, or `4 conflicts: 3 in 2 declarations, 1 outside declarations`.
 - **R5** The count is followed by ` · N changes merge cleanly` when other changes merge without conflict.
 - **R6** The summaries are computed in the background, one file at a time, and each row shows its summary once it is ready, with no text before.
 - **R7** A file whose versions cannot be read, or whose comparison fails or takes longer than the [analysis limit](../../GLOSSARY.md#analysis-limits), shows no summary.

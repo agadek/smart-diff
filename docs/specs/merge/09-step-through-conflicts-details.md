@@ -19,5 +19,6 @@ The key hints of R8 are a second grey label under the tree, next to the note on 
 | Test | Checks |
 | --- | --- |
 | `MergeConflictStepsTest` | R1 to R4, R6, R7: order, ends, wrapping, the status line with and without other files |
-| `MergeWindowIntegrationTest` | R1, R3, R6, R9 in a merge window with a conflict |
-| Manual check | R7 during a rebase with conflicts in several files; R8 |
+| `MergeWindowIntegrationTest` | R1 to R6, R8 in a merge window with a conflict: `stepKey` for J, K and Space selects the row or keeps it at an end, a modifier leaves the key alone, the typed character is consumed, `conflictLine` and `keyHints`; R9 with single-key review off |
+| `MergeOutlineIntegrationTest` | R9: a three-sided diff has no keys, no conflict line and no key hints |
+| Manual check | R7 during a rebase with conflicts in several files |
