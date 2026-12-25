@@ -117,6 +117,8 @@ class ChangesSummaryModifier internal constructor(
             )
             hasDeclarationRows = hasDeclarationRows || row.rows.isNotEmpty()
         }
+        // outline/55 R1: a diff opened from Local Changes says where its file is among them.
+        ChangeSets.getInstance(project).record(service.changesScope, ChangeSets.setOf(LOCAL_CHANGES_KIND, summaries, service.changesScope, nodes.size >= MAX_FILES))
         ChangesTreeSetup.schedule(project, suppressExpansion = hasDeclarationRows)
     }
 
@@ -134,6 +136,9 @@ class ChangesSummaryModifier internal constructor(
     companion object {
         /** Files summarized in one tree; the rest of a larger change list shows the platform's rows only. */
         const val MAX_FILES = 500
+
+        /** What the files of Local Changes are, as the end-of-review panel names them (outline/55 R6). */
+        const val LOCAL_CHANGES_KIND = "local changes"
     }
 }
 

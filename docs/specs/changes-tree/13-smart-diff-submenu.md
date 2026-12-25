@@ -1,6 +1,6 @@
 # A SMART Diff submenu in the trees' context menus
 
-Status: implemented, 2026-12-22
+Status: implemented, 2026-12-22; R2 amended 2026-12-25
 
 **Description:** In the context menus of Local Changes, the Commit tool window, the Git log and the pull and merge request trees, SMART Diff keeps Mark as Reviewed and Unmark Reviewed at the top level and puts its other actions in one "SMART Diff" submenu. Its View Options entries get a "SMART Diff" header.
 
@@ -9,7 +9,7 @@ Status: implemented, 2026-12-22
 ## Requirements
 
 - **R1** Each tree's context menu has, after a separator, Mark as Reviewed, Unmark Reviewed and a "SMART Diff" submenu, each shown while it applies.
-- **R2** The submenu holds Review Later, Remove Review Later and Clear Reviewed Marks…, then Copy Structural Summary, Copy Refactorings and Compare Moved Code, then, in pull and merge request trees, the comment actions.
+- **R2** The submenu holds Review Later, Remove Review Later, Clear Reviewed Marks… and Next Unreviewed File ([changes-tree/16](16-change-set-total.md) R5), then Copy Structural Summary, Copy Refactorings and Compare Moved Code, then, in pull and merge request trees, the comment actions.
 - **R3** Each action keeps its text, visibility and effect; where another spec adds an action to these menus, the action is where R1 and R2 put it.
 - **R4** The plugin's entries in the Changes tree's View Options start with a "SMART Diff" header.
 

@@ -1,0 +1,171 @@
+package io.github.agadek.smartdiff.ui.changes
+
+import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.service
+import com.intellij.openapi.project.Project
+import io.github.agadek.smartdiff.ui.MarkContext
+import io.github.agadek.smartdiff.ui.ReviewedMark
+import org.jetbrains.annotations.TestOnly
+import java.util.WeakHashMap
+
+/**
+ * One file of a [ChangeSet]: the index that matches its reviewed marks, or null while it has no summary or has a reason in
+ * place of one, and whether it is generated (changes-tree/16, outline/55).
+ */
+class ChangeSetFile internal constructor(
+    val index: ReviewIndex?,
+    internal val scope: ChangesSummaryService.SummaryScope?,
+    val generated: Boolean,
+)
+
+/**
+ * The files one tree shows, in the tree's order (changes-tree/16 R1, outline/55 R1). [kind] names it in the end-of-review
+ * panel, such as `pull request`; [capped] says that the tree has more files than it summarizes.
+ */
+class ChangeSet internal constructor(val kind: String, val files: List<ChangeSetFile>, val capped: Boolean = false) {
+
+    /** Where the file of [fileKey] compared in [context] is in the set, or null when the set does not hold it. */
+    fun positionOf(fileKey: String, context: MarkContext): Int? =
+        files.indexOfFirst { it.index?.fileKey == fileKey && it.index.context?.key == context.key }.takeIf { it >= 0 }
+
+    /** The set's totals against the marks [marksOf] gives for each summarized file. */
+    fun totals(marksOf: (ChangeSetFile) -> List<ReviewedMark>): ChangeSetTotals {
+        var reviewedFiles = 0
+        var changes = 0
+        var reviewed = 0
+        var unsummarized = 0
+        for (file in files) {
+            val index = file.index
+            if (index == null) {
+                if (!file.generated) unsummarized++
+                continue
+            }
+            val total = index.markable.size
+            val done = if (total == 0) 0 else index.reviewed(marksOf(file)).size
+            changes += total
+            reviewed += done
+            if (total > 0 && done == total) reviewedFiles++
+        }
+        return ChangeSetTotals(files.size, reviewedFiles, changes, reviewed, unsummarized, capped)
+    }
+
+    /**
+     * Whether [file] still needs a look: it is not generated, and it has no summary or a change that is not reviewed
+     * (changes-tree/16 R6).
+     */
+    fun needsReview(file: ChangeSetFile, marksOf: (ChangeSetFile) -> List<ReviewedMark>): Boolean {
+        if (file.generated) return false
+        val index = file.index ?: return true
+        if (index.markable.isEmpty()) return false
+        return index.reviewed(marksOf(file)).size < index.markable.size
+    }
+}
+
+/**
+ * How far the review of a change set is: [files] and how many are fully reviewed, the changes of its summarized files that
+ * can be marked and how many are reviewed, and the files that are not summarized (yet).
+ */
+data class ChangeSetTotals(
+    val files: Int,
+    val reviewedFiles: Int,
+    val changes: Int,
+    val reviewed: Int,
+    val unsummarized: Int = 0,
+    val capped: Boolean = false,
+) {
+    /** Whether every change of the set is reviewed and every file is summarized (outline/55 R6). */
+    val allReviewed: Boolean get() = changes > 0 && reviewed == changes && unsummarized == 0 && !capped
+
+    /** `9 of 15 files · 52 of 130 changes reviewed` (changes-tree/16 R2). */
+    val treeText: String
+        get() = "${reviewedFiles} of $files ${if (files == 1) "file" else "files"} · $reviewed of $changes ${if (changes == 1) "change" else "changes"} reviewed"
+
+    /** The tooltip of the tree row and of the toolbar's part (changes-tree/16 R4, outline/55 R4). */
+    val tooltip: String?
+        get() = listOfNotNull(
+            "Counts only the files with a summary; $unsummarized ${if (unsummarized == 1) "file has" else "files have"} none yet.".takeIf { unsummarized > 0 },
+            "Only the first ${ChangesSummaryModifier.MAX_FILES} files are summarized and counted.".takeIf { capped },
+        ).joinToString(" ").ifEmpty { null }
+
+    companion object {
+        /** The toolbar's part for the file at [position] (0-based), such as `File 4 of 15 · 52/130 reviewed` (outline/55 R2). */
+        fun toolbarText(position: Int, totals: ChangeSetTotals): String = listOfNotNull(
+            "File ${position + 1} of ${totals.files}",
+            "${totals.reviewed}/${totals.changes} reviewed in all".takeIf { totals.reviewed > 0 },
+        ).joinToString(" · ")
+
+        /** The end-of-review panel's title once the whole set is reviewed (outline/55 R6). */
+        fun doneText(kind: String, totals: ChangeSetTotals): String =
+            "${kind.replaceFirstChar { it.uppercase() }} reviewed: all ${totals.changes} ${if (totals.changes == 1) "change" else "changes"} in ${totals.files} ${if (totals.files == 1) "file" else "files"}"
+    }
+}
+
+/**
+ * The change sets the project's trees show, so a diff opened from one can say where its file is in it (outline/55). Each
+ * tree records its set whenever it puts its summaries in; the tree is only a key and its set goes with it. Called on the
+ * EDT, and from the Changes tree's model builder.
+ */
+@Service(Service.Level.PROJECT)
+class ChangeSets(private val project: Project) {
+
+    private val sets = WeakHashMap<Any, Recorded>()
+    private var stamp = 0L
+
+    private class Recorded(val set: ChangeSet, val stamp: Long)
+
+    /** Records [set] for [owner], such as a review tree, in place of the one it had. */
+    @Synchronized
+    fun record(owner: Any, set: ChangeSet) {
+        sets[owner] = Recorded(set, ++stamp)
+    }
+
+    @Synchronized
+    fun forget(owner: Any) {
+        sets.remove(owner)
+    }
+
+    /** The set recorded for [owner], if any. */
+    @Synchronized
+    fun of(owner: Any): ChangeSet? = sets[owner]?.set
+
+    /**
+     * The most recently recorded set of at least two files that holds the file of [fileKey] compared in [context], with the
+     * file's position in it (outline/55 R1, R7).
+     */
+    @Synchronized
+    fun find(fileKey: String?, context: MarkContext): Pair<ChangeSet, Int>? {
+        if (fileKey == null) return null
+        return sets.values.sortedByDescending { it.stamp }.firstNotNullOfOrNull { recorded ->
+            recorded.set.takeIf { it.files.size >= 2 }?.positionOf(fileKey, context)?.let { recorded.set to it }
+        }
+    }
+
+    /** The stored marks of [file], as the tree reads them. */
+    fun marksOf(file: ChangeSetFile): List<ReviewedMark> {
+        val index = file.index ?: return emptyList()
+        val scope = file.scope ?: return emptyList()
+        return ChangesSummaryService.getInstance(project).marksOf(index, scope)
+    }
+
+    fun totals(set: ChangeSet): ChangeSetTotals = set.totals(::marksOf)
+
+    @TestOnly
+    @Synchronized
+    internal fun reset() {
+        sets.clear()
+    }
+
+    companion object {
+        fun getInstance(project: Project): ChangeSets = project.service()
+
+        /** The set of the files a tree shows, from each file's summary in [scope], or null while it has none yet. */
+        internal fun setOf(kind: String, summaries: List<FileSummary?>, scope: ChangesSummaryService.SummaryScope, capped: Boolean): ChangeSet =
+            ChangeSet(
+                kind,
+                summaries.map { summary ->
+                    ChangeSetFile(summary?.review, scope, summary?.text?.let(NextUnreviewedFileAction::isGenerated) == true)
+                },
+                capped,
+            )
+    }
+}

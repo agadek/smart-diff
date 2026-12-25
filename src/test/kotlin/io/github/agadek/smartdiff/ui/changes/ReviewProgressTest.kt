@@ -252,7 +252,7 @@ class ReviewProgressTest : BasePlatformTestCase() {
         assertEquals(
             listOf(
                 "SmartDiff.ChangesTree.ReviewLater", "SmartDiff.ChangesTree.RemoveReviewLater", "SmartDiff.ChangesTree.ClearReviewed",
-                "SmartDiff.ChangesTree.CopyStructuralSummary", "SmartDiff.ChangesTree.CopyRefactorings", "SmartDiff.ChangesTree.CompareMovedCode",
+                "SmartDiff.ChangesTree.NextUnreviewedFile", "SmartDiff.ChangesTree.CopyStructuralSummary", "SmartDiff.ChangesTree.CopyRefactorings", "SmartDiff.ChangesTree.CompareMovedCode",
                 "SmartDiff.ReviewComments",
             ),
             submenu.getChildren(manager).filter { it !is com.intellij.openapi.actionSystem.Separator }.map { manager.getId(it) },
