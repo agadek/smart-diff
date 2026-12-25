@@ -153,6 +153,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [52 Clear outline filters and counts](outline/52-clear-outline-filters.md) | implemented, 2026-12-24 |
 | [53 A roomier outline](outline/53-roomier-outline.md) | implemented, 2026-12-24 |
 | [54 One key per review action](outline/54-one-key-per-action.md) | implemented, 2026-12-24 |
+| [55 Progress of the whole change set](outline/55-change-set-progress.md) | implemented, 2026-12-25 |
 | [56 First-run tips in one order](outline/56-first-run-tips.md) | implemented, 2026-12-25 |
 | [57 Start a review over, and marks of committed files](outline/57-start-review-over.md) | implemented, 2026-12-25 |
 
@@ -175,6 +176,8 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [13 A SMART Diff submenu in the trees' context menus](changes-tree/13-smart-diff-submenu.md) | implemented, 2026-12-22 |
 | [14 Refactoring-only tags in the commit list](changes-tree/14-refactoring-only-commit-tags.md) | implemented, 2026-12-24 |
 | [15 Mark fully reviewed files as viewed](changes-tree/15-viewed-when-reviewed.md) | implemented, 2026-12-24 |
+| [16 Total in the review trees](changes-tree/16-change-set-total.md) | implemented, 2026-12-25 |
+| [17 Overview of a change set by kind](changes-tree/17-change-set-overview.md) | proposed, 2026-12-25 |
 
 ## Settings
 

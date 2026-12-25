@@ -308,7 +308,8 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     override fun getStatusTextMessage(): String? {
         val count = OutlineController.of(this)?.toolbarCount()
         statusPanel.toolTipText = count?.let {
-            ToolbarCount.tooltip(KeymapUtil.getFirstKeyboardShortcutText("SmartDiff.NextChange"), KeymapUtil.getFirstKeyboardShortcutText("SmartDiff.PreviousChange"))
+            ToolbarCount.tooltip(KeymapUtil.getFirstKeyboardShortcutText("SmartDiff.NextChange"), KeymapUtil.getFirstKeyboardShortcutText("SmartDiff.PreviousChange")) +
+                it.changeSetTooltip?.let { extra -> " $extra" }.orEmpty()
         }
         return count?.text ?: super.getStatusTextMessage()
     }

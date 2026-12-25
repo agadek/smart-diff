@@ -76,6 +76,9 @@ interface ReviewTreeAdapter {
     /** The "Viewed" ticks of the request [tree] shows, or null while they cannot be reached, as in a hidden tree. */
     fun viewedFiles(tree: ChangesTree): ViewedFiles? = null
 
+    /** What the tree's files are, as the end-of-review panel names them, such as `pull request` (outline/55 R6). */
+    val changeSetKind: String get() = "commit"
+
     companion object {
         val EP_NAME: ExtensionPointName<ReviewTreeAdapter> = ExtensionPointName.create("io.github.agadek.smartdiff.reviewTreeAdapter")
     }
@@ -144,6 +147,38 @@ class RefactoringOnlyNode internal constructor(val row: RefactoringOnlyRow) : Ch
     override fun getSortWeight(): Int = Int.MIN_VALUE
 
     override fun toString(): String = row.title + " " + row.detail
+}
+
+/**
+ * The `Review progress` row first under the root of a review tree (changes-tree/16 R1 to R4). It is a helper node, so it
+ * is not a change: the tree's selected changes, file count and actions are the same as without it.
+ */
+class ChangeSetProgressNode internal constructor(val totals: ChangeSetTotals) : ChangesBrowserNode<String>(TITLE) {
+
+    init {
+        markAsHelperNode()
+    }
+
+    val detail: String get() = totals.treeText
+
+    override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
+        renderer.append(TITLE, SimpleTextAttributes.REGULAR_ATTRIBUTES)
+        renderer.append(FontUtil.spaceAndThinSpace() + detail, readableOn(renderer, secondaryAttributes()))
+        renderer.toolTipText = totals.tooltip
+    }
+
+    override fun getTextPresentation(): String = TITLE
+
+    override fun isFile(): Boolean = false
+
+    /** First under the root, before the `Refactoring only` row. */
+    override fun getSortWeight(): Int = Int.MIN_VALUE
+
+    override fun toString(): String = "$TITLE $detail"
+
+    companion object {
+        const val TITLE = "Review progress"
+    }
 }
 
 /**
@@ -220,7 +255,11 @@ class ReviewTreeSummaries internal constructor(
         val showSummary = settings.showChangesSummary
         val showDeclarations = settings.showReviewTreeDeclarations
         // As in the Changes tree: with both settings off nothing is compared and the platform's rows stay (R12).
-        if (!showSummary && !showDeclarations) return false
+        if (!showSummary && !showDeclarations) {
+            // outline/55 R1: with no summaries the tree has no set, so a diff opened later shows no stale place.
+            ChangeSets.getInstance(project).forget(tree)
+            return false
+        }
         val nodes = fileNodes(root)
         val service = ChangesSummaryService.getInstance(project)
         val changes = nodes.map { it.second }
@@ -241,7 +280,9 @@ class ReviewTreeSummaries internal constructor(
             )
             changed = true
         }
-        return changed
+        val byNode = java.util.IdentityHashMap<ChangesBrowserNode<*>, FileSummary?>()
+        nodes.zip(summaries).forEach { (pair, summary) -> byNode[pair.first] = summary }
+        return showProgress(root, byNode) || changed
     }
 
     /**
@@ -273,6 +314,51 @@ class ReviewTreeSummaries internal constructor(
     }
 
     /**
+     * Records the tree's change set and puts the `Review progress` row first under [root] while a change of it is
+     * reviewed, or removes one left from an earlier pass (changes-tree/16 R1 to R3, outline/55 R1). Returns whether the
+     * root's children changed.
+     */
+    private fun showProgress(root: ChangesBrowserNode<*>, byNode: Map<ChangesBrowserNode<*>, FileSummary?>): Boolean {
+        val existing = (0 until root.childCount).map(root::getChildAt).filterIsInstance<ChangeSetProgressNode>()
+        // Every file row in the tree's order: a summarized one by its own summary, any other by what this pass found.
+        val summaries = mutableListOf<FileSummary?>()
+        // The change of each plain row, to ask whether its summary is still to come; null for a summarized row.
+        val plain = mutableListOf<Change?>()
+        val all = root.depthFirstEnumeration()
+        while (all.hasMoreElements() && summaries.size <= ChangesSummaryModifier.MAX_FILES) {
+            val node = all.nextElement() as? ChangesBrowserNode<*> ?: continue
+            when {
+                node is ReviewSummaryNode -> {
+                    summaries += node.fileSummary
+                    plain += null
+                }
+                node is DeclarationNode || node is RefactoringOnlyNode || node is ChangeSetProgressNode || !node.isLeaf -> Unit
+                else -> adapter.changeOf(tree, node)?.let { change ->
+                    summaries += byNode[node]
+                    plain += change
+                }
+            }
+        }
+        val capped = summaries.size > ChangesSummaryModifier.MAX_FILES
+        if (capped) {
+            summaries.removeAt(summaries.lastIndex)
+            plain.removeAt(plain.lastIndex)
+        }
+        val service = ChangesSummaryService.getInstance(project)
+        val asked = plain.filterNotNull()
+        val stillPending = asked.zip(service.pending(asked, scope)).toMap()
+        val pending = plain.map { change -> change != null && stillPending[change] == true }
+        val sets = ChangeSets.getInstance(project)
+        val set = ChangeSets.setOf(adapter.changeSetKind, summaries, pending, scope, capped)
+        sets.record(tree, set)
+        val totals = sets.totals(set)
+        existing.forEach { root.remove(it) }
+        val show = SmartDiffSettings.getInstance().showChangesSummary && set.files.size >= 2 && totals.reviewed > 0
+        if (show) root.insert(ChangeSetProgressNode(totals), 0)
+        return existing.isNotEmpty() || show
+    }
+
+    /**
      * The changes of every file node under [root] in depth-first order, summarized or not, stopping after one more than
      * [ChangesSummaryModifier.MAX_FILES] (changes-tree/12 R13).
      */
@@ -281,7 +367,7 @@ class ReviewTreeSummaries internal constructor(
         val all = root.depthFirstEnumeration()
         while (all.hasMoreElements() && found.size <= ChangesSummaryModifier.MAX_FILES) {
             val node = all.nextElement() as? ChangesBrowserNode<*> ?: continue
-            if (node is DeclarationNode || node is RefactoringOnlyNode) continue
+            if (node is DeclarationNode || node is RefactoringOnlyNode || node is ChangeSetProgressNode) continue
             val change = (node as? ReviewSummaryNode)?.change ?: if (node.isLeaf) adapter.changeOf(tree, node) else null
             if (change != null) found += change
         }
@@ -296,7 +382,7 @@ class ReviewTreeSummaries internal constructor(
         val all = root.depthFirstEnumeration()
         while (all.hasMoreElements() && nodes.size < ChangesSummaryModifier.MAX_FILES) {
             val node = all.nextElement() as? ChangesBrowserNode<*> ?: continue
-            if (node is ReviewSummaryNode || node is DeclarationNode || node is RefactoringOnlyNode || !node.isLeaf) continue
+            if (node is ReviewSummaryNode || node is DeclarationNode || node is RefactoringOnlyNode || node is ChangeSetProgressNode || !node.isLeaf) continue
             val change = adapter.changeOf(tree, node) ?: continue
             nodes += node to change
         }
@@ -311,6 +397,7 @@ class ReviewTreeSummaries internal constructor(
     }
 
     override fun dispose() {
+        if (!project.isDisposed) project.serviceIfCreated<ChangeSets>()?.forget(tree)
         ApplicationManager.getApplication().serviceIfCreated<ReviewTreeWatcher>()?.forget(tree, this)
         tree.removePropertyChangeListener(JTree.TREE_MODEL_PROPERTY, modelListener)
         if (tree.getClientProperty(KEY) === this) tree.putClientProperty(KEY, null)

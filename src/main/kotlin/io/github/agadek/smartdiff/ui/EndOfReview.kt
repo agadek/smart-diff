@@ -13,6 +13,14 @@ internal data class EndOfReview(
     val canCopy: Boolean,
     val note: String? = null,
     val hidden: HiddenChanges = HiddenChanges.NONE,
+    /**
+     * The whole change set's line (outline/55 R6, R7): `Pull request reviewed: all 130 changes in 15 files` in place of
+     * the file's count once every change of the set is reviewed, otherwise `Pull request: 120 of 130 changes reviewed`
+     * after it; null when the diff is not opened from a change set.
+     */
+    val changeSet: String? = null,
+    /** Whether [changeSet] says the whole set is reviewed, so it takes the file's count's place. */
+    val changeSetDone: Boolean = false,
 ) {
     /**
      * `All 7 changes reviewed`, or `5 of 7 changes reviewed` while some are flagged for later (outline/40 R3), or
@@ -26,7 +34,8 @@ internal data class EndOfReview(
                 total == 1 -> "The only change is reviewed"
                 else -> "All $total changes reviewed"
             }
-            return listOfNotNull(note, counted).joinToString(". ")
+            if (changeSetDone && changeSet != null && hidden.count == 0 && later == 0) return listOfNotNull(note, changeSet).joinToString(". ")
+            return listOfNotNull(note, counted, changeSet).joinToString(". ")
         }
 
     companion object {

@@ -62,7 +62,7 @@ internal class TestReviewTree(project: Project) : ChangesTree(project, false, fa
     /** The file rows in tree order. */
     fun fileRows(): List<ChangesBrowserNode<*>> =
         root.depthFirstEnumeration().toList().filterIsInstance<ChangesBrowserNode<*>>()
-            .filter { it !is DeclarationNode && (it is ReviewSummaryNode || it.isLeaf) && it !== root }
+            .filter { it !is DeclarationNode && it !is ChangeSetProgressNode && (it is ReviewSummaryNode || it.isLeaf) && it !== root }
 }
 
 /** An adapter for [TestReviewTree] that takes each node's [Change] as the Git log adapter does. */
