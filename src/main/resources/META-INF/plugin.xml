@@ -4,24 +4,66 @@
     <vendor url="https://github.com/agadek">agadek</vendor>
 
     <description><![CDATA[
-        See which methods changed, moved or were only reformatted, and review a change declaration by declaration instead of line by line, in IntelliJ-based IDEs, with the native text diff always one click away.
+        <h2>SMART Diff: review code by structure, not by line</h2>
+        <p>A normal diff shows which lines changed. SMART Diff shows what happened to each class, method and function, so you can find the changes that matter and skip the noise.</p>
+        <p><img src="https://raw.githubusercontent.com/agadek/smart-diff/main/docs/screenshots/readme/outline.gif" alt="The structural outline beside the diff, each kind of change in its own color" width="800"/></p>
+
+        <h3>Why use it</h3>
         <ul>
-            <li><b>An outline of every changed declaration</b> beside the side-by-side diff, with each kind of change in its own color, so a reformat or a move no longer hides the one method that changed.</li>
-            <li><b>A review loop</b>: Space marks a change reviewed and goes to the next one, J and K step through the changes, and the outline counts what is left in the file and in the whole pull request. Reviewed code fades, and a change edited after you reviewed it says <i>changed since review</i>.</li>
-            <li><b>Refactorings found for you</b>: renames, moves, extractions and inlinings are single rows, also across files, and the Git log tags commits that only refactor.</li>
-            <li><b>Wherever you review</b>: Local Changes, the Commit tool window, the Git log and GitHub and GitLab pull requests show each file's summary, such as <i>2 changed · 1 added</i>, and its review progress; generated files are marked and skipped. In the merge window, J, K and Space step through the conflicts declaration by declaration.</li>
+            <li><b>See the whole change at a glance.</b> An outline beside the diff lists every declaration that was added, removed, changed, renamed, moved or only reformatted.</li>
+            <li><b>Spot the real edits.</b> Each kind of change has its own color, so a reformat or a move no longer hides the one method that changed.</li>
+            <li><b>Never lose your place.</b> Mark changes as reviewed and see how much is left in the file and in the whole pull request.</li>
         </ul>
-        Languages and formats: Java, Kotlin, Scala 2 and 3, Groovy and Gradle scripts, Python, Rust, JavaScript and TypeScript, Go, PHP, SQL, CSS, SCSS and Less, shell scripts, JSON, YAML, TOML, XML and HTML, Java properties and Markdown, plus Swift, C#, C and C++ through bundled Tree-sitter grammars. Other files use the IDE's structure view or report moved lines, and unsupported, malformed or oversized files stay in the plain native diff with the reason shown.
-        <br/><br/>
-        Scala, Python, Rust, JavaScript, TypeScript, Go, CSS, SCSS, Less, PHP and SQL support need their IDE plugins installed (Python and Rust are bundled in PyCharm and RustRover, JavaScript, TypeScript, CSS, SCSS and Less in WebStorm, IntelliJ IDEA Ultimate and the other paid IDEs, Go in GoLand, PHP in PhpStorm, SQL in DataGrip, IntelliJ IDEA and the other paid IDEs); the other formats use language support bundled with the IDE. Settings are under <i>Settings | Tools | SMART Diff</i>.
-        <br/><br/>
-        Help test SMART Diff: volunteers who read Java, Kotlin and Scala are wanted for a 15–25 minute usability session.
-        See the <a href="https://github.com/agadek/smart-diff/blob/main/docs/usability-study/participant-guide.md">participant guide</a>.
-        <br/><br/>
-        Free for noncommercial use under the
-        <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial License 1.0.0</a>.
-        Commercial use requires a separate license from the author.
-        Source code and issues: <a href="https://github.com/agadek/smart-diff">github.com/agadek/smart-diff</a>.
+
+        <h3>Key features</h3>
+        <p><b>Structural outline</b></p>
+        <ul>
+            <li>Select a declaration to frame it on both sides of the diff</li>
+            <li>Filter out the kinds of change you don't want to see</li>
+        </ul>
+        <p><b>Refactoring detection</b></p>
+        <ul>
+            <li>Renames, moves, extracted and inlined methods each appear as one row</li>
+            <li>Moves and extractions are found across files too</li>
+            <li>The Git log tags commits that only refactor</li>
+        </ul>
+        <p><img src="https://raw.githubusercontent.com/agadek/smart-diff/main/docs/screenshots/readme/refactorings-view.png" alt="The Refactorings view, with a rename and its usages as one row" width="800"/></p>
+        <p><b>Fast keyboard review</b></p>
+        <ul>
+            <li>Space marks a change reviewed and goes to the next one</li>
+            <li>J and K step through the changes</li>
+            <li>Code that was edited after you reviewed it is flagged</li>
+        </ul>
+        <p><img src="https://raw.githubusercontent.com/agadek/smart-diff/main/docs/screenshots/readme/review.gif" alt="Reviewing two files with Space, each reviewed change fading" width="800"/></p>
+        <p><b>Merge conflicts</b></p>
+        <ul>
+            <li>Conflicts are listed by declaration, and you step through them one by one</li>
+        </ul>
+        <p><img src="https://raw.githubusercontent.com/agadek/smart-diff/main/docs/screenshots/readme/merge-outline.png" alt="The merge window, with the conflicting method framed in all three editors" width="800"/></p>
+
+        <h3>Works where you review</h3>
+        <p>Local changes, the Commit tool window, the Git log, GitHub pull requests, GitLab merge requests and the merge window.</p>
+        <p><img src="https://raw.githubusercontent.com/agadek/smart-diff/main/docs/screenshots/readme/commit-tree.gif" alt="The Commit tool window, with a summary and review progress after each changed file" width="800"/></p>
+
+        <h3>Supported languages</h3>
+        <ul>
+            <li><b>Code:</b> Java, Kotlin, Scala, Groovy, Python, JavaScript, TypeScript, Go, Rust, PHP, Swift, C#, C, C++, SQL and shell scripts</li>
+            <li><b>Styles and markup:</b> CSS, SCSS, Less, HTML, XML and Markdown</li>
+            <li><b>Configuration:</b> JSON, YAML, TOML and Java properties</li>
+        </ul>
+        <p>Scala, Python, Rust, JavaScript, TypeScript, Go, CSS, SCSS, Less, PHP and SQL need their IDE plugin installed.</p>
+
+        <h3>Getting started</h3>
+        <ol>
+            <li>Install SMART Diff in a JetBrains IDE, version 2025.1.3 or newer.</li>
+            <li>Open any diff. The outline appears beside the code.</li>
+            <li>Click a change in the outline, then press Space to mark it reviewed and go to the next one.</li>
+        </ol>
+        <p>The IDE's own diff is always one click away.</p>
+
+        <h3>License</h3>
+        <p>Free for noncommercial use under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0">PolyForm Noncommercial License 1.0.0</a>. Commercial use requires a separate license from the author.</p>
+        <p>Source code and issues: <a href="https://github.com/agadek/smart-diff">github.com/agadek/smart-diff</a></p>
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>

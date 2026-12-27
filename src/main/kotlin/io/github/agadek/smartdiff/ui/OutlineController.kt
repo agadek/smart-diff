@@ -139,6 +139,8 @@ class OutlineController internal constructor(
         newEditor,
         { twosideViewer?.syncScrollSupport },
         { twosideViewer?.syncScrollSupport?.scrollable?.isSyncScrollEnabled == true },
+        // outline/58 R1, R2: codeLabels is set by the time a row can be selected.
+        { item -> if (!disposed) codeLabels.frame(item) },
     )
     internal val strip = OutlineStrip { setMinimised(false) }
     internal val usageHighlights = RelationshipHighlights(viewer)

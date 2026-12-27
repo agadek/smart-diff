@@ -17,7 +17,7 @@ class MovedCodeSelectionTest : BasePlatformTestCase() {
     private fun fileRow(index: Int): ChangesBrowserNode<*> {
         val change = ReviewTreeFixtures.modified(fixture.files[index].path)
         val summary = FileSummary("1 added", fixture.annotated[index], analyzed = true)
-        return ReviewSummaryNode(ChangesBrowserNode.createRoot(), change, summary.text, fileSummary = summary)
+        return ReviewSummaryNode(ChangesBrowserNode.createRoot(), change, summary.text, fileSummary = summary).node
     }
 
     private fun titles(selection: MovedCodeSelection.Selection) = selection.entries.map(CompareWithOriginal::title)
@@ -65,7 +65,7 @@ class MovedCodeSelectionTest : BasePlatformTestCase() {
         // relationships/12 R6, R16
         val plain = ReviewSummaryNode(ChangesBrowserNode.createRoot(), ReviewTreeFixtures.modified("src/A.java"), "1 changed",
             fileSummary = FileSummary("1 changed", fixture.service.items, analyzed = true))
-        assertFalse(MovedCodeSelection.hasLinks(listOf(plain)))
+        assertFalse(MovedCodeSelection.hasLinks(listOf(plain.node)))
         val settings = SmartDiffSettings.getInstance()
         val before = settings.linkCrossFileMoves
         try {

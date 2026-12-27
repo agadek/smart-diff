@@ -1,6 +1,6 @@
 # Summaries in the Git log and pull requests
 
-Status: implemented, 2026-11-17; own declarations setting (R12, R23), implemented 2026-12-24
+Status: implemented, 2026-11-17; own declarations setting (R12, R23), implemented 2026-12-24; opening a summarized file row (R24), implemented 2026-12-27
 
 **Description:** Each changed file in a [review tree](../../GLOSSARY.md#review-tree), the Git log's commit details and the changes of a GitHub pull request or GitLab merge request, gets the same [summary line](../../GLOSSARY.md#summary-line) and [declaration](../../GLOSSARY.md#declaration) rows as in the [Changes tree](../../GLOSSARY.md#changes-tree).
 
@@ -31,6 +31,7 @@ Status: implemented, 2026-11-17; own declarations setting (R12, R23), implemente
 - **R21** The plugin loads, and the other trees are unchanged, when Git, GitHub or GitLab support is not installed or is disabled.
 - **R22** A [generated file](../../GLOSSARY.md#generated-file) shows `generated` in place of its summary line, as [changes-tree/08](08-generated-files.md) specifies.
 - **R23** Declarations that a user turned off while one setting served the Changes tree and the review trees stay off in review trees.
+- **R24** Double-clicking a summarized file row, or pressing Enter on it, opens the file's diff as it opens for a file without a summary, including in the Git log, where the diff opens in its editor tab.
 
 ## Out of scope
 
