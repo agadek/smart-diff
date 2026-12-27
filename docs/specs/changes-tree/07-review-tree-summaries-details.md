@@ -77,6 +77,7 @@ All scopes share the one-thread summary executor and the 500-file limit applies 
 - **Git log:** the adapter takes the producer from `VcsLogChangesBrowser.getDiffRequestProducer`, or builds a `ChangeDiffRequestProducer` with the `OutlinePath` in its context, and shows it through `DiffManager`, with the tree's other changes next to it.
 - **Pull requests:** the diff opens through the pull request's own view model, which takes no context. The adapter records the `OutlinePath` with the file's path and name in `PendingOutlineReveal`, selects the file row and calls the tree's own Enter handler, which the collaboration tools set to open the selected file's diff; the next outline shown for that file within 5 s takes the path and selects the row. The file is matched by the path of the diff content's file, so two files of the same name in one request, such as two `build.gradle.kts`, do not take each other's path; only content without a path is matched by the file name. 5 s covers loading both revisions of a large file. When the tree has no handler or it declines, the file's own diff opens without a selection (R11).
 - **Double-click and Enter:** a summarized row has children, so `ChangesTreeSetup` gives review trees the same press, double-click and Enter handling as the Changes tree, with the adapter as the declaration opener.
+- **The Git log's diff preview (R24):** the log opens a file row through `VcsLogDiffPreviewHandler`, which keeps only `ChangesBrowserChangeNode` rows of the selection. A summarized row that replaces a change node is therefore a `ChangesBrowserChangeNode` itself (`ReviewSummaryChangeNode`), with the same user object; a row that replaces any other node, such as a pull request file, keeps that node's class of user object in a plain node (`ReviewSummaryObjectNode`). Both are a `ReviewSummaryNode`.
 
 ### Edge cases
 
@@ -91,7 +92,7 @@ All scopes share the one-thread summary executor and the 500-file limit applies 
 
 | Test | Checks |
 | --- | --- |
-| `ReviewTreeSummaryTest` (platform test with a real `ChangesTree` whose model is set through `updateTreeModel` from a `TreeModelBuilder` of changes with fixed revisions, through the Git log adapter and the GitHub and GitLab conversion) | R1 to R3, R5 to R9, R12 to R15, and the hook order of S11 |
+| `ReviewTreeSummaryTest` (platform test with a real `ChangesTree` whose model is set through `updateTreeModel` from a `TreeModelBuilder` of changes with fixed revisions, through the Git log adapter and the GitHub and GitLab conversion) | R1 to R3, R5 to R9, R12 to R15, R24, and the hook order of S11 |
 | `ReviewTreeRevisionsTest` | R4, R7 |
 | `SummaryScopeTest` | R16 to R19 |
 | `ReviewTreeOpenTest` | R10, R11 |

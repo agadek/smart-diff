@@ -4,6 +4,7 @@ import com.intellij.collaboration.util.RefComparisonChange
 import com.intellij.openapi.util.BooleanGetter
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vcs.changes.Change
+import com.intellij.openapi.vcs.changes.ui.ChangesBrowserChangeNode
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNodeRenderer
 import com.intellij.openapi.vcs.changes.ui.ChangesTree
@@ -11,11 +12,13 @@ import com.intellij.openapi.vcs.changes.ui.VcsTreeModelData
 import com.intellij.openapi.vcs.history.ShortVcsRevisionNumber
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.util.Processor
 import io.github.agadek.smartdiff.engine.api.Limits
 import io.github.agadek.smartdiff.ui.ChangeType
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.changes.ReviewTreeFixtures.modified
 import io.github.agadek.smartdiff.ui.changes.ReviewTreeFixtures.path
+import java.awt.event.KeyEvent
 import javax.swing.tree.TreePath
 
 /**
@@ -75,10 +78,32 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
         assertNotNull("the file row has a summary", row)
         assertEquals("the same text as the Changes tree", "1 changed · 1 added", row!!.summary)
         val renderer = ChangesBrowserNodeRenderer(project, BooleanGetter { false }, false)
-        row.render(renderer, false, false, false)
+        row.node.render(renderer, false, false, false)
         val text = renderer.getCharSequence(false).toString()
         assertTrue(text, text.startsWith("Cart.java"))
         assertTrue(text, text.endsWith("1 changed · 1 added"))
+    }
+
+    /** The changes the Git log's diff preview opens for the selection: it takes only change nodes (VcsLogDiffPreviewHandler). */
+    private fun logPreviewChanges(tree: ChangesTree): List<Change> =
+        VcsTreeModelData.selected(tree).iterateNodes().filter(ChangesBrowserChangeNode::class.java).map { it.userObject }.toList()
+
+    fun `test Enter on a summarized Git log file opens it in the log's diff preview`() {
+        // changes-tree/07 R24: a summarized file row is still a change node, so the log's preview opens its change
+        val change = modified("Cart.java")
+        val tree = summarized(listOf(change))
+        val row = summaryRow(tree, change)!!
+        assertTrue("the row is a change node", row is ChangesBrowserChangeNode)
+        val opened = mutableListOf<List<Change>>()
+        tree.enterKeyHandler = Processor<KeyEvent> { logPreviewChanges(tree).also { opened += it }.isNotEmpty() }
+        ChangesTreeSetup.configure(tree, ChangesTreeSetup.hasDeclarationRows(tree))
+        tree.selectionPath = TreePath(row.node.path)
+
+        val enter = KeyEvent(tree, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, KeyEvent.VK_ENTER, KeyEvent.CHAR_UNDEFINED)
+        tree.keyListeners.forEach { if (!enter.isConsumed) it.keyPressed(enter) }
+
+        assertEquals("the preview opens the file's change once", listOf(listOf(change)), opened)
+        assertTrue("Enter is taken", enter.isConsumed)
     }
 
     fun `test the summary is added before the platform restores the tree state`() {
@@ -104,11 +129,11 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
         val tree = summarized(listOf(change))
 
         val row = summaryRow(tree, change)!!
-        val labels = row.children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
+        val labels = row.node.children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
         assertEquals(listOf("class Cart"), labels)
-        val nested = (row.firstChild as DeclarationNode).children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
+        val nested = (row.node.firstChild as DeclarationNode).children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
         assertEquals(listOf("method total()", "method count()"), nested)
-        assertFalse("the row starts collapsed", tree.isExpanded(TreePath(row.path)))
+        assertFalse("the row starts collapsed", tree.isExpanded(TreePath(row.node.path)))
     }
 
     fun `test added and deleted files get a summary`() {
@@ -129,7 +154,7 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
 
         val row = summaryRow(tree, change)!!
         assertEquals("not analyzed: too large", row.summary)
-        assertEquals(0, row.childCount)
+        assertEquals(0, row.node.childCount)
     }
 
     fun `test unsupported and unreadable files keep the platform row`() {
@@ -152,7 +177,7 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
 
         val row = summaryRow(tree, change)!!
         assertEquals("1 changed · 1 added · 1 hidden", row.summary)
-        val nested = (row.firstChild as DeclarationNode).children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
+        val nested = (row.node.firstChild as DeclarationNode).children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
         assertEquals(listOf("method total()"), nested)
     }
 
@@ -164,10 +189,10 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
 
         assertEquals(setOf(first, second), VcsTreeModelData.all(tree).userObjects(Change::class.java).toSet())
         assertEquals("the file count is the platform's", 2, tree.root.fileCount)
-        val declaration = summaryRow(tree, first)!!.firstChild as DeclarationNode
+        val declaration = summaryRow(tree, first)!!.node.firstChild as DeclarationNode
         tree.selectionPath = treePath(declaration)
         assertEquals("a declaration selects no change", emptyList<Change>(), VcsTreeModelData.selected(tree).userObjects(Change::class.java))
-        tree.selectionPath = TreePath(summaryRow(tree, first)!!.path)
+        tree.selectionPath = TreePath(summaryRow(tree, first)!!.node.path)
         assertEquals(listOf(first), VcsTreeModelData.selected(tree).userObjects(Change::class.java))
     }
 
@@ -210,7 +235,7 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
 
                 val row = tree.root.depthFirstEnumeration().toList().filterIsInstance<ReviewSummaryNode>().single()
                 assertEquals(adapter.name, "1 changed · 1 added", row.summary)
-                assertSame("the node keeps the request's change", ref, row.userObject)
+                assertSame("the node keeps the request's change", ref, row.node.userObject)
                 assertEquals(listOf(ref), VcsTreeModelData.all(tree).userObjects(RefComparisonChange::class.java))
             } finally {
                 Disposer.dispose(disposable)
