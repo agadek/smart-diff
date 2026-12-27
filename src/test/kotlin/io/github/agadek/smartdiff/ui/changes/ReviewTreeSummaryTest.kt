@@ -78,7 +78,7 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
         assertNotNull("the file row has a summary", row)
         assertEquals("the same text as the Changes tree", "1 changed · 1 added", row!!.summary)
         val renderer = ChangesBrowserNodeRenderer(project, BooleanGetter { false }, false)
-        row.render(renderer, false, false, false)
+        row.node.render(renderer, false, false, false)
         val text = renderer.getCharSequence(false).toString()
         assertTrue(text, text.startsWith("Cart.java"))
         assertTrue(text, text.endsWith("1 changed · 1 added"))
@@ -129,11 +129,11 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
         val tree = summarized(listOf(change))
 
         val row = summaryRow(tree, change)!!
-        val labels = row.children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
+        val labels = row.node.children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
         assertEquals(listOf("class Cart"), labels)
-        val nested = (row.firstChild as DeclarationNode).children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
+        val nested = (row.node.firstChild as DeclarationNode).children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
         assertEquals(listOf("method total()", "method count()"), nested)
-        assertFalse("the row starts collapsed", tree.isExpanded(TreePath(row.path)))
+        assertFalse("the row starts collapsed", tree.isExpanded(TreePath(row.node.path)))
     }
 
     fun `test added and deleted files get a summary`() {
@@ -154,7 +154,7 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
 
         val row = summaryRow(tree, change)!!
         assertEquals("not analyzed: too large", row.summary)
-        assertEquals(0, row.childCount)
+        assertEquals(0, row.node.childCount)
     }
 
     fun `test unsupported and unreadable files keep the platform row`() {
@@ -177,7 +177,7 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
 
         val row = summaryRow(tree, change)!!
         assertEquals("1 changed · 1 added · 1 hidden", row.summary)
-        val nested = (row.firstChild as DeclarationNode).children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
+        val nested = (row.node.firstChild as DeclarationNode).children().toList().filterIsInstance<DeclarationNode>().map { it.item.title }
         assertEquals(listOf("method total()"), nested)
     }
 
@@ -189,10 +189,10 @@ class ReviewTreeSummaryTest : BasePlatformTestCase() {
 
         assertEquals(setOf(first, second), VcsTreeModelData.all(tree).userObjects(Change::class.java).toSet())
         assertEquals("the file count is the platform's", 2, tree.root.fileCount)
-        val declaration = summaryRow(tree, first)!!.firstChild as DeclarationNode
+        val declaration = summaryRow(tree, first)!!.node.firstChild as DeclarationNode
         tree.selectionPath = treePath(declaration)
         assertEquals("a declaration selects no change", emptyList<Change>(), VcsTreeModelData.selected(tree).userObjects(Change::class.java))
-        tree.selectionPath = TreePath(summaryRow(tree, first)!!.path)
+        tree.selectionPath = TreePath(summaryRow(tree, first)!!.node.path)
         assertEquals(listOf(first), VcsTreeModelData.selected(tree).userObjects(Change::class.java))
     }
 
