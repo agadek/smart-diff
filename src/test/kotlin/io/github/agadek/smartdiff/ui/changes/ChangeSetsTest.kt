@@ -116,15 +116,15 @@ class ChangeSetsTest : BasePlatformTestCase() {
         tree.rebuildTree()
         settle()
         val files = rows(tree)
-        tree.selectionPath = TreePath(files[0].path)
-        assertSame("the reviewed second file is passed", files[2].userObject, NextUnreviewedFileAction.next(project, tree)?.userObject)
-        tree.selectionPath = TreePath(files[2].path)
-        assertSame("it goes round to the first file", files[0].userObject, NextUnreviewedFileAction.next(project, tree)?.userObject)
+        tree.selectionPath = TreePath(files[0].node.path)
+        assertSame("the reviewed second file is passed", files[2].node.userObject, NextUnreviewedFileAction.next(project, tree)?.userObject)
+        tree.selectionPath = TreePath(files[2].node.path)
+        assertSame("it goes round to the first file", files[0].node.userObject, NextUnreviewedFileAction.next(project, tree)?.userObject)
 
         markAll(*rows(tree).toTypedArray())
         tree.rebuildTree()
         settle()
-        tree.selectionPath = TreePath(rows(tree)[0].path)
+        tree.selectionPath = TreePath(rows(tree)[0].node.path)
         assertNull("every file reviewed", NextUnreviewedFileAction.next(project, tree))
     }
 
@@ -211,7 +211,7 @@ class ChangeSetsTest : BasePlatformTestCase() {
         assertEquals(0, totals.unsummarized)
         assertTrue("a file without an engine does not block the done title", totals.allReviewed)
         assertNull(totals.tooltip)
-        tree.selectionPath = TreePath(rows(tree).first().path)
+        tree.selectionPath = TreePath(rows(tree).first().node.path)
         assertNull("Next Unreviewed File passes the text file", NextUnreviewedFileAction.next(project, tree))
     }
 }
