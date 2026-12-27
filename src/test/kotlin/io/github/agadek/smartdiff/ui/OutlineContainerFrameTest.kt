@@ -1,11 +1,14 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.diff.DiffContext
+import com.intellij.diff.DiffExtension
 import com.intellij.diff.DiffManager
 import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.requests.DiffRequest
 import com.intellij.diff.requests.SimpleDiffRequest
 import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.openapi.util.Disposer
+import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import javax.swing.tree.DefaultMutableTreeNode
@@ -18,12 +21,12 @@ class OutlineContainerFrameTest : BasePlatformTestCase() {
 
     override fun setUp() {
         super.setUp()
-        val extension = object : com.intellij.diff.DiffExtension() {
-            override fun onViewerCreated(viewer: FrameDiffTool.DiffViewer, context: com.intellij.diff.DiffContext, request: DiffRequest) {
+        val extension = object : DiffExtension() {
+            override fun onViewerCreated(viewer: FrameDiffTool.DiffViewer, context: DiffContext, request: DiffRequest) {
                 created += request to viewer
             }
         }
-        com.intellij.testFramework.ExtensionTestUtil.addExtensions(com.intellij.diff.DiffExtension.EP_NAME, listOf(extension), testRootDisposable)
+        ExtensionTestUtil.addExtensions(DiffExtension.EP_NAME, listOf(extension), testRootDisposable)
     }
 
     fun `test selecting a container shown only for its children does not frame it`() {
