@@ -124,7 +124,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [21 Review across files](outline/21-review-across-files.md) | implemented, 2026-12-03 |
 | [22 Old and new signature](outline/22-old-and-new-signature.md) | implemented, 2026-12-08 |
 | [23 Riskiest changes first](outline/23-riskiest-changes-first.md) | implemented, 2026-12-09 |
-| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13; R15 implemented 2026-12-22 |
+| [24 Labels in the code](outline/24-labels-in-the-code.md) | implemented, 2026-12-13; R15 implemented 2026-12-22; R2, R4 amended 2026-12-27 |
 | [25 Fold quiet declarations](outline/25-fold-quiet-declarations.md) | implemented, 2026-12-13; amended with import-only file region changes, implemented 2026-12-15; amended with the `imports` title, implemented 2026-12-22 |
 | [26 Review buttons](outline/26-review-buttons.md) | implemented, 2026-12-15 |
 | [27 Comment on a change](outline/27-comment-on-a-change.md) | implemented, 2026-12-14 |
@@ -156,6 +156,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [55 Progress of the whole change set](outline/55-change-set-progress.md) | implemented, 2026-12-25 |
 | [56 First-run tips in one order](outline/56-first-run-tips.md) | implemented, 2026-12-25 |
 | [57 Start a review over, and marks of committed files](outline/57-start-review-over.md) | implemented, 2026-12-25 |
+| [58 Kind of change and reviewed mark in code labels](outline/58-kind-and-reviewed-in-code-labels.md) | implemented, 2026-12-27 |
 
 ## Changes tree
 

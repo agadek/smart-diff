@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The diff editors say more in words: the declaration you selected in the outline gets a chip with its kind of change, such as `changed` or `added`, on its header line, and each reviewed declaration gets a grey `reviewed` chip next to its faded code.
+
 ## [0.7.0] - 2026-12-25
 
 Upgrading from 0.6.0: Space now marks the change reviewed and goes to the next unreviewed one, and Shift+Space marks or unmarks it. The outline toggle is Ctrl+Alt+Shift+G (Cmd+Option+Shift+G on macOS), and "Comment on This Change" is Ctrl+Alt+Shift+'. Local Changes and the Commit tool window start as a plain file list with each file's summary; "Declarations" in the tree's View Options lists the declarations again.
