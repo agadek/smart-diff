@@ -14,6 +14,7 @@ import com.intellij.openapi.startup.ProjectActivity
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.vcs.changes.Change
+import com.intellij.openapi.vcs.changes.ui.ChangesBrowserChangeNode
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
 import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNodeRenderer
 import com.intellij.openapi.vcs.changes.ui.ChangesTree
@@ -88,23 +89,88 @@ interface ReviewTreeAdapter {
  * A file row of a review tree with its structural summary. It keeps the platform node's user object, so the tree's
  * selected changes, diff preview and actions see the same change (R14), and draws as that node does, followed by the
  * summary in grey. It starts collapsed.
+ *
+ * A platform change row is replaced by a [ReviewSummaryChangeNode], which is itself a change node: the Git log's diff
+ * preview, opened by a double-click or Enter, only takes change nodes, so a plain node would open nothing
+ * (changes-tree/07 R24). Any other row, such as a pull request file, is replaced by a [ReviewSummaryObjectNode].
  */
-class ReviewSummaryNode internal constructor(
-    val original: ChangesBrowserNode<*>,
-    val change: Change,
-    val summary: String,
+sealed interface ReviewSummaryNode : ReviewFileNode {
+    /** The platform node this row replaces. */
+    val original: ChangesBrowserNode<*>
+    val change: Change
+    val summary: String
     /** The summary's tooltip, such as `generated: lock file` (changes-tree/08 R13). */
-    val tooltip: String? = null,
-    /** The file's review progress in this tree (changes-tree/09 R18). */
-    override val review: FileReview? = null,
+    val summaryTooltip: String?
     /** The unfiltered summary used by Copy Structural Summary (changes-tree/10 R10). */
-    val fileSummary: FileSummary? = null,
-) : ChangesBrowserNode<Any>(original.userObject), ReviewFileNode {
+    val fileSummary: FileSummary?
 
-    override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
+    /** This row as a tree node; both implementations are one. */
+    val node: ChangesBrowserNode<*> get() = this as ChangesBrowserNode<*>
+
+    /** Draws [original] followed by the summary. */
+    fun renderRow(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
-        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, tooltip, review?.progress, selected)
+        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress, selected)
     }
+}
+
+/** A summary row for [original]: a change node when [original] is one, as in the Git log (changes-tree/07 R24). */
+internal fun ReviewSummaryNode(
+    original: ChangesBrowserNode<*>,
+    change: Change,
+    summary: String,
+    tooltip: String? = null,
+    review: FileReview? = null,
+    fileSummary: FileSummary? = null,
+): ReviewSummaryNode =
+    if (original is ChangesBrowserChangeNode) ReviewSummaryChangeNode(original, change, summary, tooltip, review, fileSummary)
+    else ReviewSummaryObjectNode(original, change, summary, tooltip, review, fileSummary)
+
+/** The summary row of a platform change row; see [ReviewSummaryNode]. */
+class ReviewSummaryChangeNode internal constructor(
+    override val original: ChangesBrowserChangeNode,
+    override val change: Change,
+    override val summary: String,
+    override val summaryTooltip: String?,
+    /** The file's review progress in this tree (changes-tree/09 R18). */
+    override val review: FileReview?,
+    override val fileSummary: FileSummary?,
+) : ChangesBrowserChangeNode(null, original.userObject, null), ReviewSummaryNode {
+
+    override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) =
+        renderRow(renderer, selected, expanded, hasFocus)
+
+    /** The platform's tooltip of a change row, or the summary's when it has one (changes-tree/08 R13). */
+    override fun getTooltip(): String? =
+        TreeSummaryText.tooltip(summary, summaryTooltip)?.takeIf { summary.isNotEmpty() } ?: original.tooltip
+
+    override fun getTextPresentation(): String = original.textPresentation
+
+    override fun getSortWeight(): Int = original.sortWeight
+
+    /** Counted as a file, as the node it replaces, so the directory counts stay the platform's (R14). */
+    override fun isFile(): Boolean = true
+
+    override fun getBackgroundColor(project: Project): java.awt.Color? = original.getBackgroundColor(project)
+
+    override fun shouldExpandByDefault(): Boolean = false
+
+    override fun toString(): String = original.toString()
+}
+
+/** The summary row of any other platform row, such as a pull request file; see [ReviewSummaryNode]. */
+class ReviewSummaryObjectNode internal constructor(
+    override val original: ChangesBrowserNode<*>,
+    override val change: Change,
+    override val summary: String,
+    override val summaryTooltip: String?,
+    /** The file's review progress in this tree (changes-tree/09 R18). */
+    override val review: FileReview?,
+    override val fileSummary: FileSummary?,
+) : ChangesBrowserNode<Any>(original.userObject), ReviewSummaryNode {
+
+    override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) =
+        renderRow(renderer, selected, expanded, hasFocus)
 
     override fun getTextPresentation(): String = original.textPresentation
 
@@ -275,7 +341,7 @@ class ReviewTreeSummaries internal constructor(
             val index = parent.getIndex(node)
             parent.remove(index)
             parent.insert(
-                ReviewSummaryNode(node, change, row.text, row.tooltip, row.review, summary).apply { row.rows.forEach { add(DeclarationNode(it)) } },
+                ReviewSummaryNode(node, change, row.text, row.tooltip, row.review, summary).node.apply { row.rows.forEach { add(DeclarationNode(it)) } },
                 index,
             )
             changed = true
@@ -529,7 +595,7 @@ internal fun openThroughTree(
     val project = tree.project
     val file = (node.change.afterRevision ?: node.change.beforeRevision)?.file
     val fileName = file?.name
-    tree.selectionPath = TreePath(node.path)
+    tree.selectionPath = TreePath(node.node.path)
     val handler = tree.enterKeyHandler
     if (handler != null && file != null && fileName != null) {
         PendingOutlineReveal.getInstance(project).put(file.path, fileName, path)
