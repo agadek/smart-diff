@@ -260,7 +260,7 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
         PlatformTestUtil.waitWithEventsDispatching("no reviewed chip", { outline.codeLabels.shownTargets.any { it.newName == "beta" && it.reviewed } }, 10)
         val editor = shown.viewer.editor2
         val chip = inlays(editor).single { it.offset == lineEnd(editor, NEW, "int beta()") }.renderer as CodeLabelRenderer
-        assertTrue(chip.reviewed)
+        assertTrue(chip.target!!.reviewed)
         assertEquals("no label, only the reviewed chip", "", chip.text)
         assertEquals(CodeLabelRenderer.chipWidth(editor, CodeLabelRenderer.REVIEWED), CodeLabelRenderer.chipsWidth(editor, "", true))
         assertTrue(

@@ -49,7 +49,7 @@ internal class OutlineNavigator(
      */
     fun select(item: OutlineItem?, scroll: Boolean = true) {
         clearHighlights()
-        onFramed(item?.takeUnless { it.isGroup })
+        onFramed(item)
         if (item == null || item.isGroup) return
         val oldRanges = listOfNotNull(item.oldRange) + item.frames.mapNotNull { it.old }
         val newRanges = listOfNotNull(item.newRange) + item.frames.mapNotNull { it.new }

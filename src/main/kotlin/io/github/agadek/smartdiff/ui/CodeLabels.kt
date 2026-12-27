@@ -105,9 +105,11 @@ enum class CodeLabelKind(internal val changeKind: ChangeKind?) {
 
 /**
  * Draws a code label as a chip after a line's text (outline/24 R8, R9; outline/43 R1, R2), followed by a `reviewed` chip
- * when [reviewed] (outline/58 R3). An empty [text] draws only the `reviewed` chip.
+ * when [target] is reviewed (outline/58 R3). An empty [text] draws only the `reviewed` chip.
  */
-internal class CodeLabelRenderer(val text: String, val target: CodeLabelTarget? = null, val reviewed: Boolean = false) : EditorCustomElementRenderer {
+internal class CodeLabelRenderer(val text: String, val target: CodeLabelTarget? = null) : EditorCustomElementRenderer {
+
+    private val reviewed: Boolean get() = target?.reviewed == true
 
     override fun calcWidthInPixels(inlay: Inlay<*>): Int = width(inlay.editor, text, reviewed)
 
@@ -187,8 +189,9 @@ internal class CodeLabelBlockRenderer(
     val text: String,
     val indent: Int,
     val target: CodeLabelTarget? = null,
-    val reviewed: Boolean = false,
 ) : EditorCustomElementRenderer {
+
+    private val reviewed: Boolean get() = target?.reviewed == true
 
     override fun calcWidthInPixels(inlay: Inlay<*>): Int = indent + CodeLabelRenderer.chipsWidth(inlay.editor, text, reviewed)
 
@@ -387,18 +390,17 @@ internal class CodeLabels(
             // outline/24 R2, outline/58 R1, R3: a row with nothing to show leaves the line to the next one.
             if (!target.showsAnything(isFramed)) continue
             val label = target.text(isFramed)
-            val reviewed = target.reviewed
             val line = document.getLineNumber(headerOffset(text, range, name).coerceIn(0, document.textLength))
             if (!lines.add(line)) continue
             val lineEnd = document.getLineEndOffset(line)
             // R15: a label that would run past the visible width goes on a line of its own above the header line.
-            if (fits(width, editor.offsetToXY(lineEnd).x, CodeLabelRenderer.width(editor, label, reviewed))) {
-                editor.inlayModel.addAfterLineEndElement(lineEnd, true, CodeLabelRenderer(label, target, reviewed))?.let(inlays::add)
+            if (fits(width, editor.offsetToXY(lineEnd).x, CodeLabelRenderer.width(editor, label, target.reviewed))) {
+                editor.inlayModel.addAfterLineEndElement(lineEnd, true, CodeLabelRenderer(label, target))?.let(inlays::add)
             } else {
                 val lineStart = document.getLineStartOffset(line)
                 val code = (lineStart until lineEnd).firstOrNull { !text[it].isWhitespace() } ?: lineStart
                 val indent = editor.offsetToXY(code).x - editor.offsetToXY(lineStart).x
-                editor.inlayModel.addBlockElement(lineStart, false, true, 0, CodeLabelBlockRenderer(label, indent, target, reviewed))?.let(inlays::add)
+                editor.inlayModel.addBlockElement(lineStart, false, true, 0, CodeLabelBlockRenderer(label, indent, target))?.let(inlays::add)
             }
         }
     }
@@ -550,8 +552,11 @@ internal class CodeLabels(
         private fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_' || c == '$'
 
         /** The row's labels other than those the diff colours show, then its note, cut to [MAX_LENGTH] (R3, R4, R7). */
-        fun text(item: OutlineItem): String {
-            val text = withoutParameters(fullText(item))
+        fun text(item: OutlineItem): String = cut(fullText(item))
+
+        /** [full] without parameter lists, cut to [MAX_LENGTH] (R7; outline/43 R3). */
+        private fun cut(full: String): String {
+            val text = withoutParameters(full)
             return if (text.length > MAX_LENGTH) text.take(MAX_LENGTH - 1) + "…" else text
         }
 
@@ -560,10 +565,7 @@ internal class CodeLabels(
             (item.tags.filter { it !in OutlineModel.SHOWN_BY_DIFF }.map { it.text } + listOfNotNull(item.note)).joinToString(", ")
 
         /** The framed row's label: all its labels in the outline's order, then its note, cut to [MAX_LENGTH] (outline/58 R1). */
-        fun framedText(item: OutlineItem): String {
-            val text = withoutParameters(framedFullText(item))
-            return if (text.length > MAX_LENGTH) text.take(MAX_LENGTH - 1) + "…" else text
-        }
+        fun framedText(item: OutlineItem): String = cut(framedFullText(item))
 
         /** The framed row's label in full, with parameter lists (outline/58 R1; outline/43 R4). */
         fun framedFullText(item: OutlineItem): String = (item.tags.map { it.text } + listOfNotNull(item.note)).joinToString(", ")

@@ -17,13 +17,13 @@ Status: implemented, 2026-12-27
 
 ### The framed declaration (R1, R2)
 
-`OutlineNavigator` takes an `onFramed` callback. `select(item)` calls it with the item, or null for a group or no item, right after it removes the old highlighters and before it scrolls; `clear()` calls it with null. `OutlineController` passes `codeLabels.frame(item)`.
+`OutlineNavigator` takes an `onFramed` callback. `select(item)` calls it with the item, or null for no item, right after it removes the old highlighters and before it scrolls; `clear()` calls it with null. `OutlineController` passes `codeLabels.frame(item)`.
 
-`CodeLabels.frame(item)` keeps the framed row's old and new ranges and, when they change while labels are shown, places the labels again with the kept targets. A target is framed when both its ranges equal the kept ones, so the match survives the refactorings view, whose rows are rebuilt from the same result, and a new result for the same text. Placing the labels before the navigator scrolls keeps the scroll right when the framed label goes on a line of its own (outline/24 R15) and adds a block inlay above the header.
+`CodeLabels.frame(item)` treats a group or a row without a range as no frame, keeps the framed row's old and new ranges and, when they change while labels are shown, places the labels again with the kept targets. A target is framed when both its ranges equal the kept ones, so the match survives the refactorings view, whose rows are rebuilt from the same result, and a new result for the same text. Placing the labels before the navigator scrolls keeps the scroll right when the framed label goes on a line of its own (outline/24 R15) and adds a block inlay above the header.
 
 ### Placing and drawing (R3, R4, R6)
 
-`CodeLabels.add` skips a target that shows nothing before it claims its line, so a declaration with nothing to show leaves the line to the next one listed (R6). `CodeLabelRenderer` and `CodeLabelBlockRenderer` take a `reviewed` flag: `CodeLabelRenderer.chipsWidth` is the label's chip, when it has text, plus 4 scaled pixels and a chip for `reviewed`; `drawAll` draws the label's chip in its kind's tint and then the `reviewed` chip in `CodeLabelKind.QUIET`'s tint (R4). The R15 width check uses the width of both chips, so they move to a line of their own together. The whole inlay after the gap counts as the chip for clicks and the tooltip, as before.
+`CodeLabels.add` skips a target that shows nothing before it claims its line, so a declaration with nothing to show leaves the line to the next one listed (R6). `CodeLabelRenderer` and `CodeLabelBlockRenderer` read the target's `reviewed` flag: `CodeLabelRenderer.chipsWidth` is the label's chip, when it has text, plus 4 scaled pixels and a chip for `reviewed`; `drawAll` draws the label's chip in its kind's tint and then the `reviewed` chip in `CodeLabelKind.QUIET`'s tint (R4). The R15 width check uses the width of both chips, so they move to a line of their own together. The whole inlay after the gap counts as the chip for clicks and the tooltip, as before.
 
 ### Tooltip (R5)
 
