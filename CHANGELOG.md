@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-27
+
 ### Added
 
 - The diff editors say more in words: the declaration you selected in the outline gets a chip with its kind of change, such as `changed` or `added`, on its header line, and each reviewed declaration gets a grey `reviewed` chip next to its faded code.
@@ -250,7 +252,8 @@ Upgrading from 0.6.0: Space now marks the change reviewed and goes to the next u
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/agadek/smart-diff/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/agadek/smart-diff/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/agadek/smart-diff/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/agadek/smart-diff/compare/v0.4.0...v0.5.0

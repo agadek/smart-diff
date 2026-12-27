@@ -1,8 +1,8 @@
 # SMART Diff Roadmap
 
-Status: 2026-12-25. What each release contains is in the [changelog](../CHANGELOG.md), and the requirements are in the [feature specifications](specs/README.md).
+Status: 2026-12-27. What each release contains is in the [changelog](../CHANGELOG.md), and the requirements are in the [feature specifications](specs/README.md).
 
-The latest release is 0.7.0, published on 2026-12-25 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). Its manual checks and those of 0.6.0 are still open ([Close the open manual checks](#close-the-open-manual-checks)).
+The latest release is 0.7.1, a patch release published on 2026-12-27 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). The manual checks of 0.7.0 and 0.6.0 are still open ([Close the open manual checks](#close-the-open-manual-checks)).
 
 ## Releases
 
@@ -16,6 +16,7 @@ The latest release is 0.7.0, published on 2026-12-25 on GitHub and on the [JetBr
 | 0.5.0 | 2026-11-26 | JavaScript and TypeScript, Go, CSS, PHP, SQL, C#, C and C++, moves inside declarations, one shared filter, Marketplace distribution | [Validation](VALIDATION.md#2026-11-25-050-release-validation) |
 | 0.6.0 | 2026-12-15 | Outline interface improvements, review progress and buttons, generated files, code moved or extracted to another file, pull request comments, labels and folding in the code, more rewrite-only rules | [Changelog](../CHANGELOG.md#060---2026-12-15), [manual check](releases/0.6.0-manual-check.md) (pending) |
 | 0.7.0 | 2026-12-25 | Review loop with Space, J and K in the outline and editors, whole pull request progress, colors by kind, a calmer outline, settings presets, merge window conflict stepping, refactoring-only commits in the Git log | [Changelog](../CHANGELOG.md#070---2026-12-25), [manual check](releases/0.7.0-manual-check.md) (pending) |
+| 0.7.1 | 2026-12-27 | Kind and reviewed chips in the diff editors; fixes for opening summarized files from the Git log and for framing a class changed only inside | [Changelog](../CHANGELOG.md#071---2026-12-27) |
 
 ## Open
 
