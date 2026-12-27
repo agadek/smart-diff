@@ -26,7 +26,8 @@ import kotlin.math.roundToInt
  * item's range on that side and frames its lines, plus the item's detail spans.
  *
  * The frame is drawn over the diff's own colors rather than replacing them, so the change stays readable inside it,
- * and it is marked on the editor's scrollbar.
+ * and it is marked on the editor's scrollbar. A container shown only for its changed children is scrolled to but not
+ * framed, since it has no change of its own (outline/01 R30).
  */
 internal class OutlineNavigator(
     private val controller: OutlineController,
@@ -49,19 +50,21 @@ internal class OutlineNavigator(
      */
     fun select(item: OutlineItem?, scroll: Boolean = true) {
         clearHighlights()
-        onFramed(item)
+        // outline/01 R30: a container shown only for its children is not framed, so it gets no code label either.
+        onFramed(item?.takeUnless { it.isContainerOnly })
         if (item == null || item.isGroup) return
         val oldRanges = listOfNotNull(item.oldRange) + item.frames.mapNotNull { it.old }
         val newRanges = listOfNotNull(item.newRange) + item.frames.mapNotNull { it.new }
-        val follows = scroll && oldRanges.size == 1 && newRanges.size == 1 && oldEditor != null && newEditor != null &&
+        val framed = !item.isContainerOnly
+        val follows = scroll && framed && oldRanges.size == 1 && newRanges.size == 1 && oldEditor != null && newEditor != null &&
             followsSynchronizedScrolling()
         // declarations/10 R17: a row built from a node also highlights its changed runs, while the setting is on.
         val runs = item.node?.highlightedRuns.orEmpty().takeIf { SmartDiffSettings.getInstance().highlightChangedTokens }.orEmpty()
         val highlighted = item.details + runs
         val showEditors = {
             withSyncDisabled {
-                oldEditor?.let { show(it, oldRanges, highlighted.mapNotNull { it.old }.distinct(), scroll) }
-                newEditor?.let { show(it, newRanges, highlighted.mapNotNull { it.new }.distinct(), scroll) }
+                oldEditor?.let { show(it, oldRanges, highlighted.mapNotNull { it.old }.distinct(), scroll, framed) }
+                newEditor?.let { show(it, newRanges, highlighted.mapNotNull { it.new }.distinct(), scroll, framed) }
             }
         }
         if (scroll) controller.withSuppressedCaretFollow(showEditors) else showEditors()
@@ -159,9 +162,9 @@ internal class OutlineNavigator(
     /** Whether the platform is currently synchronizing this viewer's scrolling for the user. */
     private fun followsSynchronizedScrolling(): Boolean = syncScrollEnabled()
 
-    private fun show(editor: Editor, ranges: List<TextRange>, details: List<TextRange>, scroll: Boolean) {
+    private fun show(editor: Editor, ranges: List<TextRange>, details: List<TextRange>, scroll: Boolean, framed: Boolean) {
         ranges.forEachIndexed { index, range ->
-            frame(editor, range)
+            if (framed) frame(editor, range)
             if (scroll && index == 0) {
                 // Without animation, so the scroll is done before synchronized scrolling resumes.
                 DiffUtil.scrollEditor(editor, editor.document.getLineNumber(clamp(editor, range.start)), false)
