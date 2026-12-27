@@ -9,6 +9,7 @@
 ### Fixed
 
 - Double-clicking a file with a summary in the Git log's commit details, or pressing Enter on it, opens its diff again. Until now nothing happened for any file that showed a summary.
+- Selecting a class whose only changes are in its methods no longer frames the whole class; both sides scroll to it.
 
 ## [0.7.0] - 2026-12-25
 

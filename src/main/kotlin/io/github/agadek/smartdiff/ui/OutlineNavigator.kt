@@ -50,7 +50,8 @@ internal class OutlineNavigator(
      */
     fun select(item: OutlineItem?, scroll: Boolean = true) {
         clearHighlights()
-        onFramed(item)
+        // outline/01 R30: a container shown only for its children is not framed, so it gets no code label either.
+        onFramed(item?.takeUnless { it.isContainerOnly })
         if (item == null || item.isGroup) return
         val oldRanges = listOfNotNull(item.oldRange) + item.frames.mapNotNull { it.old }
         val newRanges = listOfNotNull(item.newRange) + item.frames.mapNotNull { it.new }
