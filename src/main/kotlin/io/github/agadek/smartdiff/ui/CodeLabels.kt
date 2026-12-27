@@ -41,7 +41,19 @@ data class CodeLabelTarget(
     val fullText: String = text,
     /** The row the chip selects when clicked, or null for none (outline/43 R5). */
     val path: OutlinePath? = null,
-)
+    /** The chip's text while the declaration is framed: every label, `changed` and `added` included, then the note (outline/58 R1). */
+    val framedText: String = text,
+    /** [framedText] in full, for the tooltip while the declaration is framed (outline/58 R1). */
+    val framedFullText: String = fullText,
+    /** Whether the row shows the `reviewed` mark, which adds a `reviewed` chip (outline/58 R3). */
+    val reviewed: Boolean = false,
+) {
+    /** The label's text: [framedText] when [framed], else [text] (outline/58 R1, R2). */
+    fun text(framed: Boolean): String = if (framed) framedText else text
+
+    /** Whether this target shows anything: a label, or the `reviewed` chip (outline/24 R2; outline/58 R3). */
+    fun showsAnything(framed: Boolean): Boolean = text(framed).isNotEmpty() || reviewed
+}
 
 /**
  * What a code label's chip is tinted by (outline/43 R2): the change kind whose color it takes, or null for code extracted
@@ -91,26 +103,53 @@ enum class CodeLabelKind(internal val changeKind: ChangeKind?) {
     }
 }
 
-/** Draws a code label as a chip after a line's text (outline/24 R8, R9; outline/43 R1, R2). */
+/**
+ * Draws a code label as a chip after a line's text (outline/24 R8, R9; outline/43 R1, R2), followed by a `reviewed` chip
+ * when [target] is reviewed (outline/58 R3). An empty [text] draws only the `reviewed` chip.
+ */
 internal class CodeLabelRenderer(val text: String, val target: CodeLabelTarget? = null) : EditorCustomElementRenderer {
 
-    override fun calcWidthInPixels(inlay: Inlay<*>): Int = width(inlay.editor, text)
+    private val reviewed: Boolean get() = target?.reviewed == true
+
+    override fun calcWidthInPixels(inlay: Inlay<*>): Int = width(inlay.editor, text, reviewed)
 
     override fun paint(inlay: Inlay<*>, g: Graphics, targetRegion: Rectangle, textAttributes: TextAttributes) =
-        draw(inlay.editor, g, text, targetRegion.x + gap(inlay.editor), targetRegion.y, target?.kind ?: CodeLabelKind.QUIET)
+        drawAll(inlay.editor, g, text, reviewed, targetRegion.x + gap(inlay.editor), targetRegion.y, target?.kind ?: CodeLabelKind.QUIET)
 
     companion object {
         /** The space between the line's text and the label. */
         const val GAP = "  "
 
+        /** The text of the chip that marks a reviewed declaration (outline/58 R3), the outline's wording for the mark. */
+        const val REVIEWED = "reviewed"
+
         /** The width of a label after a line's text, with its gap. */
-        fun width(editor: Editor, text: String): Int = gap(editor) + chipWidth(editor, text)
+        fun width(editor: Editor, text: String, reviewed: Boolean = false): Int = gap(editor) + chipsWidth(editor, text, reviewed)
 
         internal fun gap(editor: Editor): Int = editor.contentComponent.getFontMetrics(font(editor)).stringWidth(GAP)
 
         /** The width of [text]'s chip, padding included. */
         fun chipWidth(editor: Editor, text: String): Int =
             editor.contentComponent.getFontMetrics(font(editor)).stringWidth(text) + 2 * JBUIScale.scale(PADDING)
+
+        /** The width of [text]'s chip, when it has text, and of the `reviewed` chip after it, when [reviewed] (outline/58 R3). */
+        fun chipsWidth(editor: Editor, text: String, reviewed: Boolean): Int {
+            val label = if (text.isEmpty()) 0 else chipWidth(editor, text)
+            if (!reviewed) return label
+            val between = if (text.isEmpty()) 0 else JBUIScale.scale(BETWEEN)
+            return label + between + chipWidth(editor, REVIEWED)
+        }
+
+        /** Draws [text]'s chip in [kind]'s tint at [x], when it has text, then the `reviewed` chip after it when [reviewed]. */
+        fun drawAll(editor: Editor, g: Graphics, text: String, reviewed: Boolean, x: Int, y: Int, kind: CodeLabelKind) {
+            var left = x
+            if (text.isNotEmpty()) {
+                draw(editor, g, text, left, y, kind)
+                left += chipWidth(editor, text) + JBUIScale.scale(BETWEEN)
+            }
+            // outline/58 R4: grey, in the quiet tint, as the reviewed code itself fades.
+            if (reviewed) draw(editor, g, REVIEWED, left, y, CodeLabelKind.QUIET)
+        }
 
         /**
          * Draws [text] as a chip whose left edge is at [x], on the line whose top is [y]: a rounded fill in [kind]'s tint,
@@ -135,9 +174,10 @@ internal class CodeLabelRenderer(val text: String, val target: CodeLabelTarget? 
 
         private fun font(editor: Editor) = editor.colorsScheme.getFont(EditorFontType.PLAIN)
 
-        /** The chip's horizontal padding and corner arc, before scaling. */
+        /** The chip's horizontal padding and corner arc, and the space between two chips, before scaling. */
         private const val PADDING = 5
         private const val ARC = 8
+        private const val BETWEEN = 4
     }
 }
 
@@ -145,12 +185,18 @@ internal class CodeLabelRenderer(val text: String, val target: CodeLabelTarget? 
  * Draws a code label that does not fit after its line's text as a chip on a line of its own above it, indented as the
  * line's code is (outline/24 R15).
  */
-internal class CodeLabelBlockRenderer(val text: String, val indent: Int, val target: CodeLabelTarget? = null) : EditorCustomElementRenderer {
+internal class CodeLabelBlockRenderer(
+    val text: String,
+    val indent: Int,
+    val target: CodeLabelTarget? = null,
+) : EditorCustomElementRenderer {
 
-    override fun calcWidthInPixels(inlay: Inlay<*>): Int = indent + CodeLabelRenderer.chipWidth(inlay.editor, text)
+    private val reviewed: Boolean get() = target?.reviewed == true
+
+    override fun calcWidthInPixels(inlay: Inlay<*>): Int = indent + CodeLabelRenderer.chipsWidth(inlay.editor, text, reviewed)
 
     override fun paint(inlay: Inlay<*>, g: Graphics, targetRegion: Rectangle, textAttributes: TextAttributes) =
-        CodeLabelRenderer.draw(inlay.editor, g, text, targetRegion.x + indent, targetRegion.y, target?.kind ?: CodeLabelKind.QUIET)
+        CodeLabelRenderer.drawAll(inlay.editor, g, text, reviewed, targetRegion.x + indent, targetRegion.y, target?.kind ?: CodeLabelKind.QUIET)
 }
 
 /**
@@ -167,6 +213,24 @@ internal class CodeLabels(
 
     /** The targets shown, to place them again when an editor's width changes (R15). */
     private var targets: List<CodeLabelTarget> = emptyList()
+
+    /** The ranges of the framed declaration, whose label also shows the labels the diff colours show (outline/58 R1, R2). */
+    private var framed: Pair<TextRange?, TextRange?>? = null
+
+    /** Whether [target] is the framed declaration (outline/58 R1). */
+    internal fun isFramed(target: CodeLabelTarget): Boolean =
+        framed?.let { (old, new) -> target.oldRange == old && target.newRange == new } == true
+
+    /**
+     * Notes that the selection frame is now on [item], or on nothing when null, and places the labels again when that
+     * changes which declaration is framed (outline/58 R1, R2). A group or a row without a range frames no declaration.
+     */
+    fun frame(item: OutlineItem?) {
+        val ranges = item?.takeUnless { it.isGroup || (it.oldRange == null && it.newRange == null) }?.let { it.oldRange to it.newRange }
+        if (ranges == framed) return
+        framed = ranges
+        if (!updating && targets.isNotEmpty()) show(targets)
+    }
 
     /** The width of each editor's visible area when its labels were placed. */
     private val placedWidths = HashMap<Editor, Int>()
@@ -198,7 +262,7 @@ internal class CodeLabels(
             }
             if (tooltipTarget === target) return
             hideTooltip()
-            val tip = IdeTooltip(e.editor.contentComponent, e.mouseEvent.point, JBLabel(tooltipText(target)))
+            val tip = IdeTooltip(e.editor.contentComponent, e.mouseEvent.point, JBLabel(tooltipText(target, isFramed(target))))
             tooltip = tip
             tooltipTarget = target
             IdeTooltipManager.getInstance().show(tip, false)
@@ -322,12 +386,15 @@ internal class CodeLabels(
         placedWidths[editor] = width
         val lines = HashSet<Int>()
         for ((range, name, target) in labels) {
-            val label = target.text
+            val isFramed = isFramed(target)
+            // outline/24 R2, outline/58 R1, R3: a row with nothing to show leaves the line to the next one.
+            if (!target.showsAnything(isFramed)) continue
+            val label = target.text(isFramed)
             val line = document.getLineNumber(headerOffset(text, range, name).coerceIn(0, document.textLength))
             if (!lines.add(line)) continue
             val lineEnd = document.getLineEndOffset(line)
             // R15: a label that would run past the visible width goes on a line of its own above the header line.
-            if (fits(width, editor.offsetToXY(lineEnd).x, CodeLabelRenderer.width(editor, label))) {
+            if (fits(width, editor.offsetToXY(lineEnd).x, CodeLabelRenderer.width(editor, label, target.reviewed))) {
                 editor.inlayModel.addAfterLineEndElement(lineEnd, true, CodeLabelRenderer(label, target))?.let(inlays::add)
             } else {
                 val lineStart = document.getLineStartOffset(line)
@@ -350,7 +417,8 @@ internal class CodeLabels(
 
         /**
          * The code labels of the declaration rows among [items], children included, in the order the rows are listed
-         * (R2, R6). A row whose [text] is empty has none.
+         * (R2, R6). A row with no label, no note and no `reviewed` mark has none; a row whose only labels are those the
+         * diff colours show has one with an empty [text], which shows only while it is framed (outline/58 R1).
          */
         fun targets(items: List<OutlineItem>): List<CodeLabelTarget> {
             val targets = mutableListOf<CodeLabelTarget>()
@@ -359,13 +427,15 @@ internal class CodeLabels(
                     val path = parents + item
                     if (item.kind == ItemKind.CHANGE) {
                         val text = text(item)
-                        if (text.isNotEmpty() && (item.oldRange != null || item.newRange != null)) {
+                        val framedText = framedText(item)
+                        if ((framedText.isNotEmpty() || item.reviewed) && (item.oldRange != null || item.newRange != null)) {
                             val node = item.node
                             val newName = (node?.subject as? Subject.Declaration)?.name
                             val oldName = (node?.renamedFrom as? Subject.Declaration)?.name ?: newName
                             targets += CodeLabelTarget(
                                 item.oldRange, item.newRange, text, oldName, newName,
                                 kind = kind(item), fullText = fullText(item), path = OutlinePath.of(path),
+                                framedText = framedText, framedFullText = framedFullText(item), reviewed = item.reviewed,
                             )
                         }
                     }
@@ -406,9 +476,17 @@ internal class CodeLabels(
         /** The fixed starts of a move note, to or from another file included (relationships/09 R10). */
         private val MOVE_PREFIXES = listOf("code moved to ", "moved code ", "moved unchanged ", "moved with ", "from ")
 
-        /** The tooltip of [target]'s chip: its full text, and what a click does when it has a row (outline/43 R4, R5). */
-        fun tooltipText(target: CodeLabelTarget): String =
-            if (target.path != null) "${target.fullText} · click to select in the outline" else target.fullText
+        /**
+         * The tooltip of [target]'s chip: its full text, [framed] or not, then `reviewed` when it has that chip, and what a
+         * click does when it has a row (outline/43 R4, R5; outline/58 R1, R3).
+         */
+        fun tooltipText(target: CodeLabelTarget, framed: Boolean = false): String {
+            val text = listOfNotNull(
+                (if (framed) target.framedFullText else target.fullText).takeIf { it.isNotEmpty() },
+                CodeLabelRenderer.REVIEWED.takeIf { target.reviewed },
+            ).joinToString(", ")
+            return if (target.path != null) "$text · click to select in the outline" else text
+        }
 
         /** A parameter list right after a name, with one level of nested parentheses (outline/43 R3). */
         private val PARAMETERS = Regex("""(?<=[\w$>\]])\((?:[^()]|\([^()]*\))*\)""")
@@ -474,13 +552,22 @@ internal class CodeLabels(
         private fun isWordChar(c: Char): Boolean = c.isLetterOrDigit() || c == '_' || c == '$'
 
         /** The row's labels other than those the diff colours show, then its note, cut to [MAX_LENGTH] (R3, R4, R7). */
-        fun text(item: OutlineItem): String {
-            val text = withoutParameters(fullText(item))
+        fun text(item: OutlineItem): String = cut(fullText(item))
+
+        /** [full] without parameter lists, cut to [MAX_LENGTH] (R7; outline/43 R3). */
+        private fun cut(full: String): String {
+            val text = withoutParameters(full)
             return if (text.length > MAX_LENGTH) text.take(MAX_LENGTH - 1) + "…" else text
         }
 
         /** The row's labels other than those the diff colours show, then its note, in full (R3, R4; outline/43 R4). */
         fun fullText(item: OutlineItem): String =
             (item.tags.filter { it !in OutlineModel.SHOWN_BY_DIFF }.map { it.text } + listOfNotNull(item.note)).joinToString(", ")
+
+        /** The framed row's label: all its labels in the outline's order, then its note, cut to [MAX_LENGTH] (outline/58 R1). */
+        fun framedText(item: OutlineItem): String = cut(framedFullText(item))
+
+        /** The framed row's label in full, with parameter lists (outline/58 R1; outline/43 R4). */
+        fun framedFullText(item: OutlineItem): String = (item.tags.map { it.text } + listOfNotNull(item.note)).joinToString(", ")
     }
 }

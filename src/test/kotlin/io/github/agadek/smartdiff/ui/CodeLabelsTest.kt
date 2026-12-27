@@ -34,12 +34,58 @@ class CodeLabelsTest {
             row("added()", Tag.ADDED, old = null),
             row("removed()", Tag.REMOVED, new = null),
         )
-        assertEquals(listOf("moved", "formatting-only"), CodeLabels.targets(rows).map { it.text })
+        val targets = CodeLabels.targets(rows)
+        assertEquals(listOf("moved", "formatting-only", "", "", "", ""), targets.map { it.text })
+        assertEquals("only the quieter ones show while not framed", listOf("moved", "formatting-only"), targets.filter { it.showsAnything(framed = false) }.map { it.text })
+    }
+
+    @Test
+    fun `test outline 58 R1 a framed declaration's label also names the kinds the diff colours show`() {
+        // outline/58-kind-and-reviewed-in-code-labels R1
+        val targets = CodeLabels.targets(
+            listOf(
+                row("moved()", Tag.MOVED),
+                row("changed()", Tag.CHANGED),
+                row("signature()", Tag.SIGNATURE_CHANGED),
+                row("added()", Tag.ADDED, old = null),
+                row("removed()", Tag.REMOVED, new = null),
+                row("both()", Tag.MOVED, Tag.CHANGED),
+                row("noted()", Tag.ADDED, note = "extracted from summary(Order)"),
+            ),
+        )
+        assertEquals(
+            listOf("moved", "changed", "signature changed", "added", "removed", "moved, changed", "added, extracted from summary"),
+            targets.map { it.text(framed = true) },
+        )
+        assertTrue("every one of them shows while framed", targets.all { it.showsAnything(framed = true) })
+        assertEquals("added, extracted from summary(Order)", targets.last().framedFullText)
+        assertTrue(CodeLabels.tooltipText(targets.last(), framed = true).startsWith("added, extracted from summary(Order) · "))
+        assertEquals("not framed, the tooltip is outline/24's", "extracted from summary(Order) · click to select in the outline", CodeLabels.tooltipText(targets.last()))
+    }
+
+    @Test
+    fun `test outline 58 R3 a reviewed declaration gets a reviewed chip`() {
+        // outline/58-kind-and-reviewed-in-code-labels R3
+        val targets = CodeLabels.targets(
+            listOf(
+                row("changed()", Tag.CHANGED, reviewed = true),
+                row("moved()", Tag.MOVED, reviewed = true),
+                row("open()", Tag.CHANGED),
+                row("Outer", reviewed = true, children = listOf(row("inner()", Tag.CHANGED, reviewed = true, old = TextRange(20, 25), new = TextRange(30, 35)))),
+            ),
+        )
+        assertEquals(listOf(true, true, false, true, true), targets.map { it.reviewed })
+        assertTrue("a reviewed changed row shows its reviewed chip without a label", targets[0].showsAnything(framed = false))
+        assertEquals("", targets[0].text)
+        assertFalse(targets[2].showsAnything(framed = false))
+        assertEquals("reviewed · click to select in the outline", CodeLabels.tooltipText(targets[0]))
+        assertEquals("moved, reviewed · click to select in the outline", CodeLabels.tooltipText(targets[1]))
+        assertEquals("changed, reviewed · click to select in the outline", CodeLabels.tooltipText(targets[0], framed = true))
     }
 
     @Test
     fun `test outline 24 R3 R4 the labels then the note, without changed or reviewed`() {
-        // outline/24-labels-in-the-code R3, R4
+        // outline/24-labels-in-the-code R3, R4; outline/58 R3 shows `reviewed` as a chip of its own
         assertEquals("moved", CodeLabels.text(row("a()", Tag.MOVED, Tag.CHANGED)))
         assertEquals("rename candidate, moved", CodeLabels.text(row("a()", Tag.RENAME_CANDIDATE, Tag.MOVED)))
         assertEquals("comment-only, moved to Other.java", CodeLabels.text(row("a()", Tag.COMMENT_ONLY, note = "moved to Other.java")))
@@ -75,7 +121,7 @@ class CodeLabelsTest {
         val moved = row("moved()", Tag.MOVED, old = TextRange(50, 55), new = TextRange(5, 9))
         assertEquals(
             listOf(
-                CodeLabelTarget(TextRange(40, 45), null, "moved", kind = CodeLabelKind.MOVE),
+                CodeLabelTarget(TextRange(40, 45), null, "moved", kind = CodeLabelKind.MOVE, framedText = "removed, moved", framedFullText = "removed, moved"),
                 CodeLabelTarget(TextRange(50, 55), TextRange(5, 9), "moved", kind = CodeLabelKind.MOVE),
             ),
             CodeLabels.targets(listOf(removed, moved)).withoutPaths(),

@@ -34,6 +34,8 @@ internal class OutlineNavigator(
     private val newEditor: Editor?,
     private val scrollSupport: () -> SyncScrollSupport.Support?,
     private val syncScrollEnabled: () -> Boolean,
+    /** Told which row the frame is on, or null when it is on none, so its code label can name its kind (outline/58 R1, R2). */
+    private val onFramed: (OutlineItem?) -> Unit = {},
 ) {
 
     private val highlighters = mutableListOf<RangeHighlighter>()
@@ -46,7 +48,8 @@ internal class OutlineNavigator(
      * frames aligned until one leaves view or the selection is released; otherwise the row is only framed.
      */
     fun select(item: OutlineItem?, scroll: Boolean = true) {
-        clear()
+        clearHighlights()
+        onFramed(item)
         if (item == null || item.isGroup) return
         val oldRanges = listOfNotNull(item.oldRange) + item.frames.mapNotNull { it.old }
         val newRanges = listOfNotNull(item.newRange) + item.frames.mapNotNull { it.new }
@@ -130,6 +133,11 @@ internal class OutlineNavigator(
     val shown: List<RangeHighlighter> get() = highlighters.toList()
 
     fun clear() {
+        clearHighlights()
+        onFramed(null)
+    }
+
+    private fun clearHighlights() {
         releaseScrollSync()
         followedTop = null
         highlighters.forEach { it.dispose() }

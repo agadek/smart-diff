@@ -405,7 +405,7 @@ _Avoid_: tag, badge, status
 
 ### Code label
 
-A small chip at the end of a declaration's header line in a diff editor that repeats its quieter labels and note from the outline, such as `moved` or `formatting-only`, tinted by the kind of change.
+A small chip at the end of a declaration's header line in a diff editor that repeats its quieter labels and note from the outline, such as `moved` or `formatting-only`, tinted by the kind of change. The framed declaration's code label names every label, `changed` and `added` included, and a reviewed declaration gets a grey `reviewed` chip.
 _Avoid_: inlay, code annotation, editor badge
 
 ### Foldable declaration

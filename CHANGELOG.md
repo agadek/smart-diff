@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- The diff editors say more in words: the declaration you selected in the outline gets a chip with its kind of change, such as `changed` or `added`, on its header line, and each reviewed declaration gets a grey `reviewed` chip next to its faded code.
+
 ### Fixed
 
 - Double-clicking a file with a summary in the Git log's commit details, or pressing Enter on it, opens its diff again. Until now nothing happened for any file that showed a summary.

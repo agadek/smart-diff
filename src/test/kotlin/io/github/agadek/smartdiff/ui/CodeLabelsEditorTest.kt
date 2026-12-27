@@ -226,6 +226,49 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
         assertSame("the result stays", result, (shown.outline.state as OutlineState.Shown).result)
     }
 
+    fun `test outline 58 R1 R2 the framed declaration's label names its kind until the frame leaves it`() {
+        // outline/58-kind-and-reviewed-in-code-labels R1, R2
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        fun beta() = outline.codeLabels.shownTargets.single { it.newName == "beta" }
+        assertTrue("changed BETA has a target with nothing to show", beta().text.isEmpty())
+
+        outline.navigator.select(beta().path!!.find((outline.state as OutlineState.Shown).items).last())
+
+        for ((editor, text) in listOf(shown.viewer.editor1 to OLD, shown.viewer.editor2 to NEW)) {
+            assertEquals(
+                "framed, BETA's header line ends with its kind",
+                listOf("int alpha()" to "moved", "int beta()" to "changed", "int gamma()" to "formatting-only")
+                    .map { (header, label) -> lineEnd(editor, text, header) to label }.sortedBy { it.first },
+                labels(editor),
+            )
+        }
+
+        outline.navigator.select(outline.codeLabels.shownTargets.single { it.newName == "alpha" }.let { it.path!!.find((outline.state as OutlineState.Shown).items).last() })
+        assertFalse("the frame left BETA", labels(shown.viewer.editor2).any { it.second == "changed" })
+        outline.navigator.clear()
+        assertEquals(4, outline.codeLabels.shown.size)
+    }
+
+    fun `test outline 58 R3 a reviewed declaration gets a reviewed chip`() {
+        // outline/58-kind-and-reviewed-in-code-labels R3
+        val shown = open(history()).awaitResult()
+        val outline = shown.outline
+        val items = (outline.state as OutlineState.Shown).items
+        val beta = outline.codeLabels.shownTargets.single { it.newName == "beta" }.path!!.find(items).last()
+        outline.toggleReviewed(beta)
+        PlatformTestUtil.waitWithEventsDispatching("no reviewed chip", { outline.codeLabels.shownTargets.any { it.newName == "beta" && it.reviewed } }, 10)
+        val editor = shown.viewer.editor2
+        val chip = inlays(editor).single { it.offset == lineEnd(editor, NEW, "int beta()") }.renderer as CodeLabelRenderer
+        assertTrue(chip.target!!.reviewed)
+        assertEquals("no label, only the reviewed chip", "", chip.text)
+        assertEquals(CodeLabelRenderer.chipWidth(editor, CodeLabelRenderer.REVIEWED), CodeLabelRenderer.chipsWidth(editor, "", true))
+        assertTrue(
+            "a label and the reviewed chip are wider than both chips",
+            CodeLabelRenderer.chipsWidth(editor, "moved", true) > CodeLabelRenderer.chipWidth(editor, "moved") + CodeLabelRenderer.chipWidth(editor, CodeLabelRenderer.REVIEWED),
+        )
+    }
+
     private fun changed() =
         ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
 
