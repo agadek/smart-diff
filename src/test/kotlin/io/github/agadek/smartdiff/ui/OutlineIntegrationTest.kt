@@ -370,7 +370,12 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val sync = requireNotNull(shown.viewer.syncScrollSupport) { "the native viewer has no synchronized scrolling" }
         assertTrue(sync.isDuringSyncScroll)
 
+        // outline/01-structural-outline R30: the class is shown only for its moved method, so it is not framed or held.
         selectItem(outline) { it.title == "class Moved" }
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertFalse("selecting an unframed container releases the hold", sync.isDuringSyncScroll)
+
+        selectItem(outline) { it.title == "method moved()" }
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
         assertTrue("the hold moves to the new selection", sync.isDuringSyncScroll)
 
