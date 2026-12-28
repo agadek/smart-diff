@@ -171,7 +171,10 @@ internal class OutlineNavigator(
             }
         }
         val text = editor.document.immutableCharSequence
-        details.filter { showsAsDetail(it, text) }.forEach { add(editor, it, DETAIL, HighlighterTargetArea.EXACT_RANGE) }
+        // declarations/10 R34: a detail across lines is drawn line by line, without indentation or line ends.
+        details.filter { showsAsDetail(it, text) }
+            .flatMap { LinePieces.of(it.start, it.end, text) }
+            .forEach { add(editor, it, DETAIL, HighlighterTargetArea.EXACT_RANGE) }
     }
 
     private fun frame(editor: Editor, range: TextRange) {

@@ -44,7 +44,7 @@ A run that spans the boundary of a native change is cut to the part inside it; t
 
 ### The outline
 
-`OutlineNavigator` highlights `changedRuns` with the existing `DETAIL` attributes next to `details` when a row built from a node is selected (R17). It leaves out a side whose text is only whitespace with a line break in it, from both lists (`OutlineNavigator.showsAsDetail`, R33): such a side, such as the blank lines before a moved method on the old side, would otherwise fill those lines with the search-result color over the diff's removed color. Nothing else in the outline, the summary, the Changes tree, the merge join or the benchmark reads the field (R19). The native viewers are not touched (R20).
+`OutlineNavigator` highlights `changedRuns` with the existing `DETAIL` attributes next to `details` when a row built from a node is selected (R17). It leaves out a side whose text is only whitespace with a line break in it, from both lists (`OutlineNavigator.showsAsDetail`, R33): such a side, such as the blank lines before a moved method on the old side, would otherwise fill those lines with the search-result color over the diff's removed color. Each side it draws is split by `LinePieces.of(start, end, text)` (R34): the piece of each line the range touches, with the line break left out and, at each line break inside the range, the whitespace on both sides of it (the end of one line and the indentation of the next); the range's own start and end are kept, and an empty piece of a multi-line range is dropped. An `EXACT_RANGE` highlighter that holds a line break paints its background to the editor's right edge, so a multi-line run would otherwise color whole lines. `KindDiffChangeUi` splits the kind word highlights the same way. Nothing else in the outline, the summary, the Changes tree, the merge join or the benchmark reads the field (R19). The native viewers are not touched (R20).
 
 ### The setting
 
@@ -136,6 +136,7 @@ Each test names its requirement, for example `// declarations/10-fine-grained-di
 - `ChangedRunsTest` and `OutlineNavigatorTest`: the viewer and the selection use the highlighted runs (R26); `OutlineControllerTest`'s outline text, summary and Changes tree rows are unchanged (R31, R19); the code-move and cross-file golden fixtures are unchanged (R31).
 - The validation record of R32, written by `fineGrainedBaselines` and the manual review.
 - `OutlineNavigatorDetailTest`: a side that holds only whitespace across a line break is not drawn, while one with a token, an empty one and a whitespace-only one inside a line are (R33).
+- `LinePiecesTest` (pure): a range inside a line is one piece, indentation inside a line included; a range across lines leaves out line breaks, indentation and spaces at line ends; the range's own edges are kept; whitespace across a line break gives no piece (R34).
 - `TreeSitterCodeMovesTest` (with the Tree-sitter helper), per Tree-sitter language: a renamed local variable gives runs only on its occurrences, a reformatted function is formatting-only with none, a function with a parse error has none (R24, R2, R4, R9); a changed file region is compared by tokens (R24); a C++ function parsed with macro recovery gets runs when its masked text is equal on both sides and none when it differs (R25).
 
 ## Open questions

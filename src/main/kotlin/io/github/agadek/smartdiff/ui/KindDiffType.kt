@@ -116,7 +116,12 @@ internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private
                 val start = side.getStartOffset(change.fragment) + side.getStartOffset(word)
                 val end = side.getStartOffset(change.fragment) + side.getEndOffset(word)
                 if (start >= end) continue
-                myHighlighters.addAll(DiffDrawUtil.createInlineHighlighter(viewer.getEditor(side), start, end, type))
+                val editor = viewer.getEditor(side)
+                // R10: a word across lines is colored line by line, without indentation or line ends.
+                for (piece in LinePieces.of(start, end, editor.document.immutableCharSequence)) {
+                    if (piece.start >= piece.end) continue
+                    myHighlighters.addAll(DiffDrawUtil.createInlineHighlighter(editor, piece.start, piece.end, type))
+                }
             }
         }
     }
