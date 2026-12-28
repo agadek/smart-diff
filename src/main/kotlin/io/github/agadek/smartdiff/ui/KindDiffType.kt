@@ -12,6 +12,7 @@ import com.intellij.diff.util.TextDiffType
 import com.intellij.openapi.diff.DiffBundle
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.colors.EditorColorsManager
+import com.intellij.openapi.editor.ex.RangeHighlighterEx
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.util.text.StringUtil
@@ -81,11 +82,25 @@ class KindDiffChange(
 
     override val diffType: TextDiffType
         get() = KindDiffType.of(kind, contrast)
+
+    /**
+     * Whether only [words] are colored in the editors' text, without the line fill: the change is not faded, not
+     * formatting-only, has lines on both sides and a word with text on a side (R9).
+     */
+    val wordsOnly: Boolean
+        get() = wordsOnly(isSkipped, kind, words, getStartLine(Side.LEFT) != getEndLine(Side.LEFT) && getStartLine(Side.RIGHT) != getEndLine(Side.RIGHT))
+
+    companion object {
+        /** [wordsOnly] for a change of these parts, pure for tests (R9). */
+        internal fun wordsOnly(isSkipped: Boolean, kind: ChangeKind, words: List<DiffFragment>?, bothSides: Boolean): Boolean =
+            !isSkipped && kind != ChangeKind.FORMATTING_ONLY && bothSides &&
+                words.orEmpty().any { it.startOffset1 < it.endOffset1 || it.startOffset2 < it.endOffset2 }
+    }
 }
 
 /**
- * Draws a [KindDiffChange]: the platform's line highlighters in the kind's type, then the words in its word color, none
- * for formatting-only (R10, R11). Its own accept operations keep Ctrl+click append on a change with lines on both sides,
+ * Draws a [KindDiffChange]: the platform's line highlighters in the kind's type, without their fill in the text when
+ * [KindDiffChange.wordsOnly] holds (R9), then the words in its word color, none for formatting-only (R10, R11). Its own accept operations keep Ctrl+click append on a change with lines on both sides,
  * which the platform offers only to its own modified type (R22).
  */
 internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private val change: KindDiffChange) :
@@ -93,6 +108,7 @@ internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private
 
     override fun installHighlighter(previousChange: SimpleDiffChange?) {
         super.installHighlighter(previousChange)
+        if (change.wordsOnly) clearLineFill()
         if (change.isSkipped || change.kind == ChangeKind.FORMATTING_ONLY) return
         val type = KindDiffType.of(change.kind, change.contrast, word = true)
         for (word in change.words.orEmpty()) {
@@ -102,6 +118,17 @@ internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private
                 if (start >= end) continue
                 myHighlighters.addAll(DiffDrawUtil.createInlineHighlighter(viewer.getEditor(side), start, end, type))
             }
+        }
+    }
+
+    /**
+     * Takes the background off the platform's line highlighters, the ones with a gutter renderer, so only the words are
+     * colored in the text; the gutter, the divider and the scrollbar keep the line color (R9).
+     */
+    private fun clearLineFill() {
+        for (highlighter in myHighlighters) {
+            if (highlighter.lineMarkerRenderer == null || highlighter.getTextAttributes(null)?.backgroundColor == null) continue
+            (highlighter as? RangeHighlighterEx)?.setTextAttributes(null)
         }
     }
 

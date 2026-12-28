@@ -1,10 +1,10 @@
 # Colors by kind of change
 
-Status: implemented, 2026-12-23; R14 to R17 amended 2026-12-24; R18 amended 2026-12-24
+Status: implemented, 2026-12-23; R14 to R17 amended 2026-12-24; R18 amended 2026-12-24; R9 amended 2026-12-28
 
 **Description:** In the [SMART Diff viewer](../../GLOSSARY.md#smart-diff-viewer), each change is drawn in the color of its [change kind](../../GLOSSARY.md#change-kind): added, removed, changed, moved, comment-only, rewrite-only, formatting-only or usages renamed. The three kinds that need reading (added, removed, changed) get strong colors; the five quiet kinds get one calmer family close to the editor background, so the reader sees "must read" versus "can skim" before reading which kind it is. Every color is a key of the color scheme, and one number, the word highlight contrast, sets how much a changed word stands out from its line for every kind. This replaces the single grey of [quiet changes in the code](36-quiet-changes-in-code.md).
 
-**Use case:** A reviewer opens a pull request diff in the SMART Diff viewer. A method whose logic changed is blue, a new method green, a removed one red; a moved method is a faint violet and a reformatted one a beige barely off the background. The eye goes to blue, green and red first. When the reviewer finds the dark theme's highlights hard to read, one number in the settings softens every word highlight at once; a link next to it opens the colors.
+**Use case:** A reviewer opens a pull request diff in the SMART Diff viewer. A method whose logic changed has its changed code in blue, a new method is green, a removed one red; a moved method is a faint violet and a reformatted one a beige barely off the background. The eye goes to blue, green and red first. When the reviewer finds the dark theme's highlights hard to read, one number in the settings softens every word highlight at once; a link next to it opens the colors.
 
 ## Requirements
 
@@ -30,7 +30,7 @@ Status: implemented, 2026-12-23; R14 to R17 amended 2026-12-24; R18 amended 2026
 
 ### How a kind is drawn
 
-- **R9** A change is filled with its kind's line color in both editors and in the divider between them, whether or not it has word highlights.
+- **R9** A change is marked with its kind's line color in the gutter of both editors and in the divider between them. In the editors' text, a change with lines on both sides that has word highlights is not filled: only its word highlights are colored, so the code that did not change keeps the editor background. Every other change, such as an added or removed block, a formatting-only change or a change without word highlights, is filled with its kind's line color.
 - **R10** Each word highlight inside a change (the [changed runs](../../GLOSSARY.md#changed-run), or the diff's own word highlights where there are none) is filled with the kind's word color: the line color moved, in OKLCH, the contrast's number of lightness points (hundredths of L) away from the editor background, lighter on a dark background and darker on a light one, with its chroma multiplied by 1 + contrast / 40 and then reduced until the color fits sRGB. At 0 the word color is the line color.
 - **R11** A formatting-only change has no word highlights.
 - **R12** Text keeps its syntax colors on line and word colors: only the background changes.

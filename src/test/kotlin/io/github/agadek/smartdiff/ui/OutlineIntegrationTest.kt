@@ -540,6 +540,17 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             // R9, R10: the platform draws no words of its own; the kind's words come from the change.
             assertEquals(emptyList<Any>(), change(1).fragment.innerFragments)
             assertFalse((change(1) as KindDiffChange).words.isNullOrEmpty())
+            // R9: the changed a() colors only its words in the text; the formatting-only b() keeps its line fill.
+            fun lineFills(change: SimpleDiffChange) = Side.entries.flatMap { side ->
+                val editor = viewer.getEditor(side)
+                val lines = change.getStartLine(side) until change.getEndLine(side)
+                editor.markupModel.allHighlighters
+                    .filter { it.lineMarkerRenderer != null && editor.document.getLineNumber(it.startOffset) in lines }
+                    .mapNotNull { it.getTextAttributes(null)?.backgroundColor }
+            }
+            assertTrue((change(1) as KindDiffChange).wordsOnly)
+            assertEquals(emptyList<Any>(), lineFills(change(1)))
+            assertFalse(lineFills(change(3)).isEmpty())
 
             // R20: hiding formatting-only changes fades that change instead.
             outline.setHidden(ChangeType.FORMATTING_ONLY, true)

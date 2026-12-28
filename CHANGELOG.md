@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- On a modified line, the SMART Diff viewer colors only the code that changed instead of the whole line. The gutter, the divider and the scrollbar still show the change's extent in its kind's color, and added or removed blocks stay fully colored.
+
 ## [0.7.1] - 2026-12-27
 
 ### Added
