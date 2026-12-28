@@ -30,6 +30,10 @@ jobs:
   # engines/05 R22, ADR 0016: the Tree-sitter helper for each platform (treesitter-helper.yml).
   helper:
     uses: ./.github/workflows/treesitter-helper.yml
+    # actions: read lets it find and download the Mac helpers from a run on main.
+    permissions:
+      actions: read
+      contents: read
 
   build:
     name: Build and test
@@ -55,9 +59,9 @@ jobs:
           chmod +x */smartdiff-treesitter || true
           ls -R
 
-      # Every Linux and Windows helper must be there. The Mac ones are there only once the Mac Tree-sitter helper
-      # workflow has filled its cache for this commit (treesitter-helper.yml); without them the zip is uploaded as
-      # plugin-without-mac-helpers. Release builds all six itself and never uses this zip.
+      # Every Linux and Windows helper must be there. The Mac ones are there only once a run on main of the Mac
+      # Tree-sitter helper workflow has built them for this commit's helper sources (treesitter-helper.yml); without
+      # them the zip is uploaded as plugin-without-mac-helpers. Release gathers its own six and never uses this zip.
       - name: Check the helpers
         id: helpers
         run: .github/scripts/check-helpers.sh build/treesitter/helpers
@@ -99,7 +103,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Read-only: this job downloads a second full IDE, and saving its Gradle cache on every push to main pushed the
+      # repository past its cache size limit, so GitHub evicted the helper caches. Only the build job above and the
+      # weekly verifier run save Gradle caches.
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
 
       - name: Wait for the disk space
         run: |
