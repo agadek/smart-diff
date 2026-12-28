@@ -96,6 +96,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [18 CSS, SCSS and Less](languages/18-css.md) | implemented, 2026-11-24 |
 | [19 PHP](languages/19-php.md) | implemented, 2026-11-24 |
 | [20 SQL](languages/20-sql.md) | implemented, 2026-11-25 |
+| [21 Point Markdown diffs to Markdown Review](languages/21-markdown-review-notice.md) | implemented, 2026-12-28 |
 
 ## Outline
 

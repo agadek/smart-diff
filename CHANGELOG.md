@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A diff of a Markdown file shows a one-line notice above the code about Markdown Review, a plugin by the same author that shows Markdown changes rendered. "View plugin" opens its Marketplace page; "Don't show again" hides the notice for good, and it never shows while Markdown Review is installed.
+
 ### Changed
 
 - On a modified line, the SMART Diff viewer colors only the code that changed instead of the whole line. The gutter, the divider and the scrollbar still show the change's extent in its kind's color, and added or removed blocks stay fully colored. A line whose only change is a line break or indentation keeps its line color.
