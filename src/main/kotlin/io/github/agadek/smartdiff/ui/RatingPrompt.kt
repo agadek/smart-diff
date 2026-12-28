@@ -33,6 +33,9 @@ internal object RatingPrompt {
     /** SMART Diff's reviews page on JetBrains Marketplace (R4). */
     const val REVIEWS_URL = "https://plugins.jetbrains.com/plugin/36327-smart-diff/reviews"
 
+    /** Starts the file part of a change key for a mark kept only in an outline or a review tree, not in [ReviewedMarks] (R1). */
+    const val LOCAL_KEY_PREFIX = "local:"
+
     /** Reviewed changes before the first ask (R2). */
     const val CHANGES = 20
 
@@ -73,8 +76,9 @@ internal object RatingPrompt {
         if (application.isUnitTestMode && !countInTests) return
         val stored = state
         if (stored.done) return
-        stored.record(keys, today(), CHANGES, DAYS)
-        if (!due(today())) return
+        val today = today()
+        stored.record(keys, today, CHANGES, DAYS)
+        if (!due(today)) return
         application.invokeLater {
             if (project != null && project.isDisposed) return@invokeLater
             // Checked again here, so two queued calls cannot both show it, and a closed project uses up no ask (R7).
@@ -95,11 +99,23 @@ internal object RatingPrompt {
         return digest.take(8).joinToString("") { "%02x".format(it) }
     }
 
+    /**
+     * The keys of the [marks] in [state] that newly mark a change reviewed in the file [fileKey], against the marks it has
+     * now, [existing]; none for another state (R1). Every place that stores a reviewed mark, in [ReviewedMarks] or only in
+     * an outline or a review tree, passes them to [reviewed].
+     */
+    fun newlyReviewed(fileKey: String, existing: List<ReviewedMark>, marks: List<ReviewedMark>, state: String): List<String> {
+        if (state != ReviewedMark.REVIEWED) return emptyList()
+        return marks.filter { mark -> existing.none { it.path == mark.path && it.fingerprint == mark.fingerprint && it.isReviewed } }
+            .map { changeKey(fileKey, it.path, it.fingerprint) }
+            .distinct()
+    }
+
     /** Whether the notification may show on [day] (R2, R6, R7). */
     internal fun due(day: Long): Boolean {
         val stored = state
         return !stored.done && !shownThisSession && stored.askedTimes < MAX_ASKS &&
-            stored.reviewedChanges >= CHANGES && stored.days.size >= DAYS && day >= stored.askAfterDay
+            stored.reviewedChanges >= CHANGES && stored.days >= DAYS && day >= stored.askAfterDay
     }
 
     /** The notification with its three actions (R2 to R6). */
@@ -123,14 +139,11 @@ internal object RatingPrompt {
 class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
 
     class Stored {
-        /**
-         * The changes marked reviewed, as hashes of their file, path and fingerprint, comma-separated, at most as many as
-         * the threshold (R1, R9).
-         */
-        var reviewedChangeKeys: String = ""
+        /** The changes counted for R1, as [RatingPrompt.changeKey] hashes, at most as many as the threshold (R1, R9). */
+        var changeKeys: MutableSet<String> = LinkedHashSet()
 
-        /** The epoch days with a reviewed change, comma-separated, at most as many as the threshold (R1). */
-        var reviewDays: String = ""
+        /** The epoch days with a reviewed change, at most as many as the threshold (R1). */
+        var reviewDays: MutableSet<String> = LinkedHashSet()
 
         /** The first epoch day the notification may show again (R6). */
         var askAfterDay: Long = 0
@@ -142,58 +155,36 @@ class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
         var done: Boolean = false
     }
 
-    @Volatile
+    /** Read and changed only under this object's lock. */
     private var current = Stored()
 
     /** How many different changes were marked reviewed, up to the threshold (R1). */
-    val reviewedChanges: Int get() = changes.size
+    val reviewedChanges: Int get() = synchronized(this) { current.changeKeys.size }
 
-    private val changes: Set<String>
-        get() = current.reviewedChangeKeys.split(',').mapNotNullTo(LinkedHashSet()) { it.trim().takeIf(String::isNotEmpty) }
-    val askAfterDay: Long get() = current.askAfterDay
-    val askedTimes: Int get() = current.asked
-
-    val days: Set<Long>
-        get() = current.reviewDays.split(',').mapNotNullTo(LinkedHashSet()) { it.trim().toLongOrNull() }
+    val days: Int get() = synchronized(this) { current.reviewDays.size }
+    val askAfterDay: Long get() = synchronized(this) { current.askAfterDay }
+    val askedTimes: Int get() = synchronized(this) { current.asked }
 
     var done: Boolean
-        get() = current.done
-        set(value) = update { done = value }
+        get() = synchronized(this) { current.done }
+        set(value) = synchronized(this) { current.done = value }
 
     /** Adds the changes of [keys], marked reviewed on [day], keeping at most [maxChanges] changes and [maxDays] days (R1). */
-    @Synchronized
-    fun record(keys: Collection<String>, day: Long, maxChanges: Int, maxDays: Int) {
-        val changes = changes
-        val days = days
-        update {
-            reviewedChangeKeys = (changes + keys).take(maxChanges).joinToString(",")
-            if (day !in days && days.size < maxDays) reviewDays = (days + day).joinToString(",")
-        }
+    fun record(keys: Collection<String>, day: Long, maxChanges: Int, maxDays: Int) = synchronized(this) {
+        for (key in keys) if (current.changeKeys.size < maxChanges) current.changeKeys += key
+        if (current.reviewDays.size < maxDays) current.reviewDays += day.toString()
     }
 
     /** Records one showing, after which the next waits until [nextDay] (R6, R7). */
-    @Synchronized
-    fun asked(nextDay: Long) = update {
-        asked += 1
-        askAfterDay = nextDay
+    fun asked(nextDay: Long) = synchronized(this) {
+        current.asked += 1
+        current.askAfterDay = nextDay
     }
 
-    override fun getState(): Stored = current
+    override fun getState(): Stored = synchronized(this) { current }
 
-    override fun loadState(state: Stored) {
+    override fun loadState(state: Stored) = synchronized(this) {
         current = state
-    }
-
-    private fun update(change: Stored.() -> Unit) {
-        val old = current
-        current = Stored().also {
-            it.reviewedChangeKeys = old.reviewedChangeKeys
-            it.reviewDays = old.reviewDays
-            it.askAfterDay = old.askAfterDay
-            it.asked = old.asked
-            it.done = old.done
-            it.change()
-        }
     }
 
     companion object {

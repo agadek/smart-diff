@@ -8,19 +8,19 @@ Status: implemented, 2026-12-28
 
 ### Counting (R1, R9)
 
-`ReviewedMarks.add` is where every reviewed mark is stored, from the outline, the editor's review buttons and keys, and the review trees. With the state `REVIEWED`, it takes the marks whose path and fingerprint were not already reviewed in that file and passes their keys to `RatingPrompt.reviewed(project, keys)`. A key, `RatingPrompt.changeKey`, is the first 8 bytes of the SHA-256 of the file key, path and fingerprint, in hex, so the stored state names no file or declaration (R9). The state keeps a set of keys, so a change unmarked, or cleared, and marked again counts once (R1). A diff whose content has no file keeps its marks in the outline only and is not counted.
+`ReviewedMarks.add` is where every reviewed mark is stored, from the outline, the editor's review buttons and keys, and the review trees. With the state `REVIEWED`, it takes the marks whose path and fingerprint were not already reviewed in that file and passes their keys to `RatingPrompt.reviewed(project, keys)`. A key, `RatingPrompt.changeKey`, is the first 8 bytes of the SHA-256 of the file key, path and fingerprint, in hex, so the stored state names no file or declaration (R9). The state keeps a set of keys, so a change unmarked, or cleared, and marked again counts once (R1). A diff whose content has no stored file key keeps its marks in the outline, or in the review tree, only; `OutlineController.setState` and `ReviewedTreeActions.put` pass those too, with keys whose file part is `local:` and the file's name or the tree's local key. `RatingPrompt.newlyReviewed` picks the newly reviewed marks for all three places.
 
 `RatingPromptState` is an application service saved in `smartdiff.xml` under its own name, `SmartDiffRatingPrompt`, apart from `SmartDiffSettings`, so `resetTips` leaves it alone (R10). It holds:
 
 | Value | Meaning |
 | --- | --- |
-| `reviewedChangeKeys` | The keys of the changes counted for R1, comma-separated, at most 20; the count is their number |
-| `reviewDays` | The local days, as epoch days, comma-separated, on which a change was marked reviewed; at most 3 are kept |
+| `changeKeys` | The keys of the changes counted for R1, at most 20; the count is their number |
+| `reviewDays` | The local days, as epoch days, on which a change was marked reviewed; at most 3 are kept |
 | `askAfterDay` | The first epoch day on which the notification may show again (R6) |
 | `asked` | How many times it has shown (R7) |
 | `done` | Whether "Rate", the settings link or "Don't ask again" ended it (R4, R5, R8) |
 
-Nothing else is stored, and nothing is sent (R9).
+The state is changed in place under one lock. Nothing else is stored, and nothing is sent (R9).
 
 ### When it shows (R2, R6, R7)
 
@@ -50,6 +50,8 @@ The day and the browser are replaced through `RatingPrompt.today` and `RatingPro
 | R1 | `RatingPromptTest`: a new reviewed mark counts one and records the day; the same mark again, a review-later flag and a second mark of the same change count nothing |
 | R1 | `RatingPromptTest`: mark, unmark and mark again counts one change; clearing the file and marking again counts nothing extra; the stored keys name no file or declaration |
 | R7 | `RatingPromptTest`: a call for a disposed project shows nothing and uses up no ask |
+| R1 | `RatingPromptTest`: marks kept only in an outline or a tree count once, a flag and an already reviewed mark count nothing |
+| R9 | `RatingPromptTest`: the state survives saving and loading |
 | R2, R3 | `RatingPromptTest`: 20 changes on 2 days show nothing, a mark on a third day shows the notification with its title, text and three actions |
 | R4, R5 | `RatingPromptTest`: "Rate" opens the reviews page and ends it; "Don't ask again" ends it |
 | R6, R7 | `RatingPromptTest`: after one showing, a mark 13 days later shows nothing, 14 days later it shows again in a new session, at most 3 times, and never twice in one session |

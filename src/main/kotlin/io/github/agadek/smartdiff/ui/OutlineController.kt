@@ -1288,6 +1288,8 @@ class OutlineController internal constructor(
         }
         if (fileKey == null) {
             if (set) {
+                // settings/06 R1: a mark kept only in this outline counts too.
+                RatingPrompt.reviewed(project, RatingPrompt.newlyReviewed(RatingPrompt.LOCAL_KEY_PREFIX + (fileName ?: ""), localMarks, entries, state))
                 for (entry in entries) {
                     localMarks.removeAll { it.path == entry.path && it.fingerprint == entry.fingerprint && it.state != state }
                     if (localMarks.none { it.path == entry.path && it.fingerprint == entry.fingerprint }) localMarks += entry

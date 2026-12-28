@@ -55,7 +55,8 @@ class RatingPromptTest : BasePlatformTestCase() {
         val mark = mark()
         marks.add("src/A.java", listOf(mark))
         assertEquals(1, state.reviewedChanges)
-        assertEquals(setOf(day), state.days)
+        assertEquals(1, state.days)
+        assertEquals(setOf(day.toString()), state.state.reviewDays)
 
         marks.add("src/A.java", listOf(mark))
         assertEquals("the same change again counts nothing", 1, state.reviewedChanges)
@@ -81,7 +82,31 @@ class RatingPromptTest : BasePlatformTestCase() {
         marks.clear("src/A.java")
         marks.add("src/A.java", listOf(mark))
         assertEquals("clearing and marking again counts nothing extra", 1, state.reviewedChanges)
-        assertFalse("the stored state names no file or declaration", state.state.reviewedChangeKeys.contains("A.java") || state.state.reviewedChangeKeys.contains(mark.path))
+        assertFalse("the stored state names no file or declaration", state.state.changeKeys.any { "A.java" in it || mark.path in it })
+    }
+
+    fun `test settings 06 R1 marks kept only in an outline or a tree count too`() {
+        // settings/06-rate-smart-diff R1: a diff whose content has no stored file key keeps its marks out of ReviewedMarks.
+        val first = mark()
+        val key = RatingPrompt.LOCAL_KEY_PREFIX + "Notes.java"
+        RatingPrompt.reviewed(project, RatingPrompt.newlyReviewed(key, emptyList(), listOf(first), ReviewedMark.REVIEWED))
+        assertEquals(1, state.reviewedChanges)
+        val kept = listOf(ReviewedMark(path = first.path, fingerprint = first.fingerprint, state = ReviewedMark.REVIEWED))
+        assertTrue("already reviewed there", RatingPrompt.newlyReviewed(key, kept, listOf(first), ReviewedMark.REVIEWED).isEmpty())
+        assertTrue("a flag counts nothing", RatingPrompt.newlyReviewed(key, emptyList(), listOf(mark()), ReviewedMark.LATER).isEmpty())
+        RatingPrompt.reviewed(project, RatingPrompt.newlyReviewed(key, emptyList(), listOf(first), ReviewedMark.REVIEWED))
+        assertEquals("marked again after an unmark counts once", 1, state.reviewedChanges)
+    }
+
+    fun `test settings 06 R9 the state is saved and loaded as it was`() {
+        // settings/06-rate-smart-diff R9
+        reachThreshold()
+        val element = com.intellij.util.xmlb.XmlSerializer.serialize(state.state)
+        val loaded = com.intellij.util.xmlb.XmlSerializer.deserialize(element, RatingPromptState.Stored::class.java)
+        assertEquals(state.state.changeKeys, loaded.changeKeys)
+        assertEquals(state.state.reviewDays, loaded.reviewDays)
+        assertEquals(state.askAfterDay, loaded.askAfterDay)
+        assertEquals(state.askedTimes, loaded.asked)
     }
 
     fun `test settings 06 R7 a closed project uses up no ask`() {
