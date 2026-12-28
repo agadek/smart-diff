@@ -46,6 +46,9 @@ jobs:
     needs: plan
     if: ${{ needs.plan.outputs.hit != 'true' }}
     runs-on: ${{ matrix.runner }}
+    # Outside a release, a Mac job that gets no macOS runner doesn't fail the run by itself: Build's "Check the
+    # helpers" step fails it unless the job never started (.github/scripts/check-helpers.sh). A release needs all six.
+    continue-on-error: ${{ matrix.platform == 'mac-arm64' && !inputs.fresh }}
     strategy:
       fail-fast: false
       matrix:
@@ -112,7 +115,18 @@ jobs:
           for dir in treesitter-helper-*; do mv "$dir" "${dir#treesitter-helper-}"; done
           chmod +x */smartdiff-treesitter || true
           ls -R
-      - uses: actions/cache/save@v6
+      # The Mac job may end without failing the run (see the helper job), so only a full set of six is cached.
+      - name: Check every platform's helper is there
+        id: complete
+        run: |
+          cd build/treesitter/helpers
+          complete=true
+          for platform in linux-x64 linux-arm64 mac-arm64 mac-x64; do test -x "$platform/smartdiff-treesitter" || complete=false; done
+          for platform in windows-x64 windows-arm64; do test -f "$platform/smartdiff-treesitter.exe" || complete=false; done
+          echo "complete=$complete" >> "$GITHUB_OUTPUT"
+          [ "$complete" = true ] || echo "::notice::Not every platform's helper was built, so the helper cache is not saved."
+      - if: ${{ steps.complete.outputs.complete == 'true' }}
+        uses: actions/cache/save@v6
         with:
           path: build/treesitter/helpers
           key: ${{ needs.plan.outputs.key }}

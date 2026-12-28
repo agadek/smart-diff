@@ -34,7 +34,13 @@ jobs:
   build:
     name: Build and test
     needs: helper
+    # GitHub sometimes has no macOS runner free and cancels the Mac helper's job after 15 minutes. The build and tests
+    # still run then; "Check the helpers" below decides whether a missing helper fails the job.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -55,6 +61,15 @@ jobs:
           chmod +x */smartdiff-treesitter || true
           ls -R
 
+      # Every helper but the two Mac ones must be there. The Mac ones may be missing only when their job never got a
+      # runner; a Mac job that ran and failed still fails the build. Releases build all six in release.yml, which
+      # does not use this zip, and a set missing the Mac helpers is never cached (treesitter-helper.yml's save job).
+      - name: Check the helpers
+        id: helpers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/check-helpers.sh build/treesitter/helpers
+
       - name: Test the Gradle retry script
         run: .github/scripts/gradlew-retry-test.sh
 
@@ -74,13 +89,15 @@ jobs:
       - name: Upload plugin
         uses: actions/upload-artifact@v7
         with:
-          name: plugin
+          name: ${{ steps.helpers.outputs.mac == 'missing' && 'plugin-without-mac-helpers' || 'plugin' }}
           path: build/distributions/*.zip
 
   # platform/03 R5, R6: the light tests and the guarded feature smoke tests on the newest IntelliJ IDEA release.
   test-newest-ide:
     name: Tests (newest IDE)
     needs: helper
+    # Runs when the Mac helper's job got no runner too (see the build job); it uses no helper.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       # A second full IDE is downloaded; make room on the runner as the verifier jobs do.
