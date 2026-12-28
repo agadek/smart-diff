@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-28
+
 ### Changed
 
 - On a modified line, the SMART Diff viewer colors only the code that changed instead of the whole line. The gutter, the divider and the scrollbar still show the change's extent in its kind's color, and added or removed blocks stay fully colored. A line whose only change is a line break or indentation keeps its line color.
@@ -256,7 +258,8 @@ Upgrading from 0.6.0: Space now marks the change reviewed and goes to the next u
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/agadek/smart-diff/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/agadek/smart-diff/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/agadek/smart-diff/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/agadek/smart-diff/compare/v0.5.0...v0.6.0
