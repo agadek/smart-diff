@@ -47,8 +47,8 @@ internal object MarkdownReviewNotice : DiffNotificationProvider {
     /** Opens a link in the browser; replaced by the tests (R3). */
     internal var browse: (String) -> Unit = { BrowserUtil.browse(it) }
 
-    /** The notices shown now, so "Don't show again" can take them all away (R4). */
-    private val shown: MutableSet<EditorNotificationPanel> = Collections.synchronizedSet(Collections.newSetFromMap(WeakHashMap()))
+    /** The notices shown now, so "Don't show again" can take them all away (R4); read and written on the UI thread only. */
+    private val shown: MutableSet<EditorNotificationPanel> = Collections.newSetFromMap(WeakHashMap())
 
     /** Adds the notice to a request of a Markdown file, once, before its viewer builds its notifications (R1, R7). */
     fun attach(request: DiffRequest) {
@@ -74,7 +74,8 @@ internal object MarkdownReviewNotice : DiffNotificationProvider {
     /** Stores the choice and hides every shown notice (R4). */
     fun dismiss() {
         MarkdownReviewNoticeState.getInstance().dismissed = true
-        val panels = synchronized(shown) { shown.toList().also { shown.clear() } }
+        val panels = shown.toList()
+        shown.clear()
         for (panel in panels) {
             panel.isVisible = false
             panel.parent?.let { parent ->
@@ -116,7 +117,7 @@ class MarkdownReviewNoticeState : PersistentStateComponent<MarkdownReviewNoticeS
     var dismissed: Boolean
         get() = current.dismissed
         set(value) {
-            current = Stored().also { it.dismissed = value }
+            current.dismissed = value
         }
 
     override fun getState(): Stored = current
