@@ -267,14 +267,15 @@ internal object SettingExamples {
 
     /**
      * The color page's preview (outline/41 R15) with each change in its kind's color and the changed words at the current
-     * word highlight contrast, against the same lines in the diff's own colors (outline/41 R1, R2, R9, R10).
+     * word highlight contrast, against the same lines in the diff's own colors (outline/41 R1, R2, R9, R10). Only the changed line's words are colored (R9).
      */
     private fun colorsByKind(): SettingExample {
         val contrast = SmartDiffSettings.getInstance().wordHighlightContrast
         fun kindLine(number: Int, kind: ChangeKind, text: String, word: String = ""): ExampleLine {
             val type = KindDiffType.of(kind, contrast)
             val fragments = listOf(plain(text)) + if (word.isEmpty()) emptyList() else listOf(fill(word, type.wordColor(null)), plain("; }"))
-            return ExampleLine(fragments, number = number, background = type.lineColor(null))
+            // R9: a changed line with words colors only its words.
+            return ExampleLine(fragments, number = number, background = if (word.isEmpty()) type.lineColor(null) else null)
         }
         fun diffLine(number: Int, kind: ChangeKind, text: String, word: String = ""): ExampleLine {
             val base = KindDiffType.base(kind)

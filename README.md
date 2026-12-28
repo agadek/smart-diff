@@ -36,9 +36,10 @@ frame the declaration on both sides, or press Enter to jump to it. A class that 
 changes says so, such as `formatting-only, 8 changes inside`, so a collapsed row never looks safe to skip.
 *Structural Outline* (Ctrl+Alt+Shift+G, on macOS Cmd+Option+Shift+G) shows or hides it.
 
-In the SMART Diff side-by-side viewer each change is filled with the colour of its kind, in both editors and on the
+In the SMART Diff side-by-side viewer each change is drawn in the colour of its kind, in both editors and on the
 scrollbar: added, removed and changed code is strong, while code that was only moved, reformatted, renamed or rewritten
-is faint, so what needs reading stands out. The sides are titled Before and After, labels such as `moved` sit as chips
+is faint, so what needs reading stands out. On a modified line only the code that changed is coloured, not the whole
+line. The sides are titled Before and After, labels such as `moved` sit as chips
 at the end of their declaration's line, and *Fold Minor Declarations in Editors* folds what only moved or was
 reformatted. Pick the viewer in the diff's viewer menu; the outline offers it the first time a diff opens in the native
 viewer. In narrow windows the outline starts minimized to a strip at the right edge that counts what is left.

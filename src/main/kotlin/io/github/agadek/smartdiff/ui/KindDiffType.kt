@@ -12,6 +12,9 @@ import com.intellij.diff.util.TextDiffType
 import com.intellij.openapi.diff.DiffBundle
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.colors.EditorColorsManager
+import com.intellij.openapi.editor.ex.RangeHighlighterEx
+import com.intellij.openapi.editor.markup.HighlighterTargetArea
+import com.intellij.openapi.editor.markup.TextAttributes
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.util.text.StringUtil
@@ -81,11 +84,25 @@ class KindDiffChange(
 
     override val diffType: TextDiffType
         get() = KindDiffType.of(kind, contrast)
+
+    /**
+     * Whether only [words] are colored in the editors' text, without the line fill: the change is not faded, not
+     * formatting-only, has lines on both sides and a word with text on a side (R9).
+     */
+    val wordsOnly: Boolean
+        get() = wordsOnly(isSkipped, kind, words, getStartLine(Side.LEFT) != getEndLine(Side.LEFT) && getStartLine(Side.RIGHT) != getEndLine(Side.RIGHT))
+
+    companion object {
+        /** [wordsOnly] for a change of these parts, pure for tests (R9). */
+        internal fun wordsOnly(isSkipped: Boolean, kind: ChangeKind, words: List<DiffFragment>?, bothSides: Boolean): Boolean =
+            !isSkipped && kind != ChangeKind.FORMATTING_ONLY && bothSides &&
+                words.orEmpty().any { it.startOffset1 < it.endOffset1 || it.startOffset2 < it.endOffset2 }
+    }
 }
 
 /**
- * Draws a [KindDiffChange]: the platform's line highlighters in the kind's type, then the words in its word color, none
- * for formatting-only (R10, R11). Its own accept operations keep Ctrl+click append on a change with lines on both sides,
+ * Draws a [KindDiffChange]: the platform's line highlighters in the kind's type, without their fill in the text when
+ * [KindDiffChange.wordsOnly] holds except on lines with no colored word (R9), then the words in its word color, none for formatting-only (R10, R11). Its own accept operations keep Ctrl+click append on a change with lines on both sides,
  * which the platform offers only to its own modified type (R22).
  */
 internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private val change: KindDiffChange) :
@@ -93,15 +110,68 @@ internal class KindDiffChangeUi(private val viewer: FilteringDiffViewer, private
 
     override fun installHighlighter(previousChange: SimpleDiffChange?) {
         super.installHighlighter(previousChange)
+        if (change.wordsOnly) clearLineFill()
         if (change.isSkipped || change.kind == ChangeKind.FORMATTING_ONLY) return
         val type = KindDiffType.of(change.kind, change.contrast, word = true)
+        // The lines of each side that show a colored word piece or an insertion marker (R9).
+        val colored = Side.entries.associateWith { mutableSetOf<Int>() }
         for (word in change.words.orEmpty()) {
             for (side in Side.entries) {
                 val start = side.getStartOffset(change.fragment) + side.getStartOffset(word)
                 val end = side.getStartOffset(change.fragment) + side.getEndOffset(word)
-                if (start >= end) continue
-                myHighlighters.addAll(DiffDrawUtil.createInlineHighlighter(viewer.getEditor(side), start, end, type))
+                val editor = viewer.getEditor(side)
+                if (start >= end) {
+                    // An empty word is an insertion or deletion point: the platform's marker, as for its own words, which
+                    // shows the line's change without a fill (R9).
+                    if (start == end) {
+                        myHighlighters.addAll(DiffDrawUtil.createInlineHighlighter(editor, start, start, type))
+                        colored.getValue(side) += editor.document.getLineNumber(start)
+                    }
+                    continue
+                }
+                // R10: a word across lines is colored line by line, without indentation or line ends.
+                for (piece in LinePieces.of(start, end, editor.document.immutableCharSequence)) {
+                    if (piece.start >= piece.end) continue
+                    myHighlighters.addAll(DiffDrawUtil.createInlineHighlighter(editor, piece.start, piece.end, type))
+                    colored.getValue(side) += editor.document.getLineNumber(piece.start)
+                }
             }
+        }
+        if (change.wordsOnly) Side.entries.forEach { fillUncolored(it, colored.getValue(it)) }
+    }
+
+    /**
+     * Takes the background off the platform's line highlighters, the ones with a gutter renderer, so only the words are
+     * colored in the text; the gutter, the divider and the scrollbar keep the line color (R9).
+     */
+    private fun clearLineFill() {
+        for (highlighter in myHighlighters) {
+            if (highlighter.lineMarkerRenderer == null || highlighter.getTextAttributes(null)?.backgroundColor == null) continue
+            (highlighter as? RangeHighlighterEx)?.setTextAttributes(null)
+        }
+    }
+
+    /**
+     * Fills the lines of the change on [side] that show neither a colored word nor an insertion marker, such as a line
+     * whose only edit is a line break or indentation, with the kind's line color, so no changed line looks unchanged (R9).
+     */
+    private fun fillUncolored(side: Side, colored: Set<Int>) {
+        val editor = viewer.getEditor(side)
+        val attributes = TextAttributes().apply { backgroundColor = (change.diffType as KindDiffType).lineColor(editor) }
+        var line = change.getStartLine(side)
+        val end = change.getEndLine(side)
+        while (line < end) {
+            if (line in colored) {
+                line++
+                continue
+            }
+            var last = line + 1
+            while (last < end && last !in colored) last++
+            val range = DiffUtil.getLinesRange(editor.document, line, last)
+            myHighlighters += editor.markupModel.addRangeHighlighter(
+                range.startOffset, range.endOffset, DiffDrawUtil.DEFAULT_LAYER, attributes, HighlighterTargetArea.LINES_IN_RANGE,
+            )
+            line = last
         }
     }
 

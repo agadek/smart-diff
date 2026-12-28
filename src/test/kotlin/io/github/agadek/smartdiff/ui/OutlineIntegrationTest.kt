@@ -53,6 +53,7 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.markup.HighlighterLayer
+import com.intellij.openapi.editor.markup.HighlighterTargetArea
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.project.Project
@@ -520,6 +521,109 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/41-colors-by-kind-of-change R9, R10; declarations/10-fine-grained-differencing R34
+    fun `test a rewritten body colors only its changed code, line by line`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val shown = open(history(IS_PREFIX_OLD, IS_PREFIX_NEW, "Lines.kt"))
+            val viewer = shown.viewer as FilteringDiffViewer
+            shown.awaitResult()
+            awaitChanges(viewer) { changes -> changes.any { it is KindDiffChange } }
+            val change = viewer.diffChanges.single() as KindDiffChange
+            assertEquals(ChangeKind.CHANGED, change.kind)
+            assertTrue("the change colors only its words", change.wordsOnly)
+            // The word highlighters as drawn on each side: their text, one per line piece.
+            fun drawn(side: Side): List<String> {
+                val editor = viewer.getEditor(side)
+                val lines = change.getStartLine(side) until change.getEndLine(side)
+                return editor.markupModel.allHighlighters
+                    .filter { it.lineMarkerRenderer == null && it.targetArea == HighlighterTargetArea.EXACT_RANGE && it.startOffset < it.endOffset }
+                    .filter { editor.document.getLineNumber(it.startOffset) in lines }
+                    .sortedBy { it.startOffset }
+                    .map { editor.document.immutableCharSequence.substring(it.startOffset, it.endOffset) }
+            }
+            val old = drawn(Side.LEFT)
+            val new = drawn(Side.RIGHT)
+            val message = "old $old, new $new"
+            assertTrue(message, old.isNotEmpty() && new.isNotEmpty())
+            assertTrue("no piece crosses a line or starts or ends with whitespace: $message",
+                (old + new).none { '\n' in it || it.first().isWhitespace() || it.last().isWhitespace() })
+            assertTrue("the removed line is highlighted: $message", old.any { "startsWith(\"[[" in it } && old.any { "]]\")) return true" in it })
+            assertTrue("the new comment is highlighted: $message", new.any { it.startsWith("// A `+` continuation") })
+            assertTrue("the unchanged comparison is not highlighted on the new side: $message", new.none { "trimmed ==" in it })
+            assertTrue("the unchanged last condition is not highlighted on the old side: $message",
+                old.none { "startsWith(\"[\")" in it })
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/41-colors-by-kind-of-change R9
+    fun `test an insertion inside a line shows a marker and no fill on the other side`() {
+        val viewer = openKindViewer(
+            "class C {\n    int g() {\n        return foo(a);\n    }\n}\n",
+            "class C {\n    int g() {\n        return foo(a, b);\n    }\n}\n",
+        )
+        try {
+            val change = viewer.diffChanges.single() as KindDiffChange
+            assertTrue(change.wordsOnly)
+            assertEquals("no line of the change is filled", emptySet<Int>(), fills(viewer, change, Side.LEFT) + fills(viewer, change, Side.RIGHT))
+            val old = viewer.getEditor(Side.LEFT)
+            assertTrue("the old line has the insertion marker",
+                old.markupModel.allHighlighters.any { it.startOffset == it.endOffset && old.document.getLineNumber(it.startOffset) == 2 && it.lineMarkerRenderer == null })
+        } finally {
+            closeKindViewer()
+        }
+    }
+
+    // outline/41-colors-by-kind-of-change R9
+    fun `test a line changed only by a line break keeps its fill`() {
+        val viewer = openKindViewer(
+            "class C {\n    int g() {\n        int x = 1;\n        return foo(a, b);\n    }\n}\n",
+            "class C {\n    int g() {\n        int x = 2;\n        return foo(a,\n                b);\n    }\n}\n",
+        )
+        try {
+            val change = viewer.diffChanges.single() as KindDiffChange
+            assertTrue(change.wordsOnly)
+            assertEquals("the old return line is filled, the edited line is not", setOf(3), fills(viewer, change, Side.LEFT))
+            assertEquals("the split call is filled, the edited line is not", setOf(3, 4), fills(viewer, change, Side.RIGHT))
+        } finally {
+            closeKindViewer()
+        }
+    }
+
+    private var savedToolsOrder: List<String>? = null
+
+    /** A SMART Diff viewer of [old] and [new] as `C.java`, once its changes are colored by kind. */
+    private fun openKindViewer(old: String, new: String): FilteringDiffViewer {
+        val diffSettings = DiffSettings.getSettings()
+        savedToolsOrder = diffSettings.diffToolsOrder
+        diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + diffSettings.diffToolsOrder
+        val shown = open(history(old, new, "C.java"))
+        val viewer = shown.viewer as FilteringDiffViewer
+        shown.awaitResult()
+        awaitChanges(viewer) { changes -> changes.isNotEmpty() && changes.all { it is KindDiffChange } }
+        return viewer
+    }
+
+    private fun closeKindViewer() {
+        savedToolsOrder?.let { DiffSettings.getSettings().diffToolsOrder = it }
+    }
+
+    /** The lines of [change] on [side] filled with its kind's line color in the text (R9). */
+    private fun fills(viewer: FilteringDiffViewer, change: KindDiffChange, side: Side): Set<Int> {
+        val editor = viewer.getEditor(side)
+        val color = (change.diffType as KindDiffType).lineColor(editor)
+        val lines = change.getStartLine(side) until change.getEndLine(side)
+        return editor.markupModel.allHighlighters
+            .filter { it.targetArea == HighlighterTargetArea.LINES_IN_RANGE && it.getTextAttributes(null)?.backgroundColor == color }
+            .flatMap { editor.document.getLineNumber(it.startOffset)..editor.document.getLineNumber(maxOf(it.startOffset, it.endOffset - 1)) }
+            .filter { it in lines }
+            .toSet()
+    }
+
     // outline/41-colors-by-kind-of-change R4, R6, R7, R9, R10, R11, R20, R22, R23, R24, R25
     fun `test the SMART Diff viewer colors each change by its kind`() {
         val diffSettings = DiffSettings.getSettings()
@@ -540,6 +644,17 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             // R9, R10: the platform draws no words of its own; the kind's words come from the change.
             assertEquals(emptyList<Any>(), change(1).fragment.innerFragments)
             assertFalse((change(1) as KindDiffChange).words.isNullOrEmpty())
+            // R9: the changed a() colors only its words in the text; the formatting-only b() keeps its line fill.
+            fun lineFills(change: SimpleDiffChange) = Side.entries.flatMap { side ->
+                val editor = viewer.getEditor(side)
+                val lines = change.getStartLine(side) until change.getEndLine(side)
+                editor.markupModel.allHighlighters
+                    .filter { it.lineMarkerRenderer != null && editor.document.getLineNumber(it.startOffset) in lines }
+                    .mapNotNull { it.getTextAttributes(null)?.backgroundColor }
+            }
+            assertTrue((change(1) as KindDiffChange).wordsOnly)
+            assertEquals(emptyList<Any>(), lineFills(change(1)))
+            assertFalse(lineFills(change(3)).isEmpty())
 
             // R20: hiding formatting-only changes fades that change instead.
             outline.setHidden(ChangeType.FORMATTING_ONLY, true)
@@ -5465,6 +5580,27 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         const val USAGE_NEW = "class Order {\n    int sum() { return 2; }\n    int twice() { return sum() * 2; }\n}\n"
         const val KOTLIN_OLD = "class Greeter {\n    fun hello() = \"hi\"\n}\n"
         const val KOTLIN_NEW = "class Greeter {\n    fun hello() = \"hello\"\n\n    fun bye() {}\n}\n"
+
+        /** A function body rewritten as one expression, as the maintainer reported it (outline/41 R9, declarations/10 R34). */
+        val IS_PREFIX_OLD = """
+            |object Lines {
+            |    private fun isPrefix(line: String): Boolean {
+            |        val trimmed = line.trim()
+            |        if (trimmed == "+") return true
+            |        if (trimmed.startsWith("[[") && trimmed.endsWith("]]")) return true
+            |        return trimmed.startsWith("[") && trimmed.endsWith("]")
+            |    }
+            |}
+            |""".trimMargin()
+        val IS_PREFIX_NEW = """
+            |object Lines {
+            |    private fun isPrefix(line: String): Boolean {
+            |        val trimmed = line.trim()
+            |        // A `+` continuation, or an attribute list or anchor (`[source]`, `[[id]]`).
+            |        return trimmed == "+" || (trimmed.startsWith("[") && trimmed.endsWith("]"))
+            |    }
+            |}
+            |""".trimMargin()
     }
 
     fun `test changes-tree 08 R16 R17 a generated file is compared and its summary line ends with generated`() {
