@@ -560,6 +560,70 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         }
     }
 
+    // outline/41-colors-by-kind-of-change R9
+    fun `test an insertion inside a line shows a marker and no fill on the other side`() {
+        val viewer = openKindViewer(
+            "class C {\n    int g() {\n        return foo(a);\n    }\n}\n",
+            "class C {\n    int g() {\n        return foo(a, b);\n    }\n}\n",
+        )
+        try {
+            val change = viewer.diffChanges.single() as KindDiffChange
+            assertTrue(change.wordsOnly)
+            assertEquals("no line of the change is filled", emptySet<Int>(), fills(viewer, change, Side.LEFT) + fills(viewer, change, Side.RIGHT))
+            val old = viewer.getEditor(Side.LEFT)
+            assertTrue("the old line has the insertion marker",
+                old.markupModel.allHighlighters.any { it.startOffset == it.endOffset && old.document.getLineNumber(it.startOffset) == 2 && it.lineMarkerRenderer == null })
+        } finally {
+            closeKindViewer()
+        }
+    }
+
+    // outline/41-colors-by-kind-of-change R9
+    fun `test a line changed only by a line break keeps its fill`() {
+        val viewer = openKindViewer(
+            "class C {\n    int g() {\n        int x = 1;\n        return foo(a, b);\n    }\n}\n",
+            "class C {\n    int g() {\n        int x = 2;\n        return foo(a,\n                b);\n    }\n}\n",
+        )
+        try {
+            val change = viewer.diffChanges.single() as KindDiffChange
+            assertTrue(change.wordsOnly)
+            assertEquals("the old return line is filled, the edited line is not", setOf(3), fills(viewer, change, Side.LEFT))
+            assertEquals("the split call is filled, the edited line is not", setOf(3, 4), fills(viewer, change, Side.RIGHT))
+        } finally {
+            closeKindViewer()
+        }
+    }
+
+    private var savedToolsOrder: List<String>? = null
+
+    /** A SMART Diff viewer of [old] and [new] as `C.java`, once its changes are colored by kind. */
+    private fun openKindViewer(old: String, new: String): FilteringDiffViewer {
+        val diffSettings = DiffSettings.getSettings()
+        savedToolsOrder = diffSettings.diffToolsOrder
+        diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + diffSettings.diffToolsOrder
+        val shown = open(history(old, new, "C.java"))
+        val viewer = shown.viewer as FilteringDiffViewer
+        shown.awaitResult()
+        awaitChanges(viewer) { changes -> changes.isNotEmpty() && changes.all { it is KindDiffChange } }
+        return viewer
+    }
+
+    private fun closeKindViewer() {
+        savedToolsOrder?.let { DiffSettings.getSettings().diffToolsOrder = it }
+    }
+
+    /** The lines of [change] on [side] filled with its kind's line color in the text (R9). */
+    private fun fills(viewer: FilteringDiffViewer, change: KindDiffChange, side: Side): Set<Int> {
+        val editor = viewer.getEditor(side)
+        val color = (change.diffType as KindDiffType).lineColor(editor)
+        val lines = change.getStartLine(side) until change.getEndLine(side)
+        return editor.markupModel.allHighlighters
+            .filter { it.targetArea == HighlighterTargetArea.LINES_IN_RANGE && it.getTextAttributes(null)?.backgroundColor == color }
+            .flatMap { editor.document.getLineNumber(it.startOffset)..editor.document.getLineNumber(maxOf(it.startOffset, it.endOffset - 1)) }
+            .filter { it in lines }
+            .toSet()
+    }
+
     // outline/41-colors-by-kind-of-change R4, R6, R7, R9, R10, R11, R20, R22, R23, R24, R25
     fun `test the SMART Diff viewer colors each change by its kind`() {
         val diffSettings = DiffSettings.getSettings()
