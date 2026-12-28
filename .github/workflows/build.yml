@@ -55,6 +55,13 @@ jobs:
           chmod +x */smartdiff-treesitter || true
           ls -R
 
+      # Every Linux and Windows helper must be there. The Mac ones are there only once the Mac Tree-sitter helper
+      # workflow has filled its cache for this commit (treesitter-helper.yml); without them the zip is uploaded as
+      # plugin-without-mac-helpers. Release builds all six itself and never uses this zip.
+      - name: Check the helpers
+        id: helpers
+        run: .github/scripts/check-helpers.sh build/treesitter/helpers
+
       - name: Test the Gradle retry script
         run: .github/scripts/gradlew-retry-test.sh
 
@@ -74,7 +81,7 @@ jobs:
       - name: Upload plugin
         uses: actions/upload-artifact@v7
         with:
-          name: plugin
+          name: ${{ steps.helpers.outputs.mac == 'missing' && 'plugin-without-mac-helpers' || 'plugin' }}
           path: build/distributions/*.zip
 
   # platform/03 R5, R6: the light tests and the guarded feature smoke tests on the newest IntelliJ IDEA release.

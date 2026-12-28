@@ -56,6 +56,9 @@ jobs:
           for dir in treesitter-helper-*; do mv "$dir" "${dir#treesitter-helper-}"; done
           chmod +x */smartdiff-treesitter || true
           ls -R
+          # A release ships every platform's helper; nothing built without one may be released.
+          for platform in linux-x64 linux-arm64 mac-arm64 mac-x64; do test -x "$platform/smartdiff-treesitter"; done
+          for platform in windows-x64 windows-arm64; do test -f "$platform/smartdiff-treesitter.exe"; done
 
       - name: Build and test
         run: .github/scripts/gradlew-retry.sh buildPlugin check

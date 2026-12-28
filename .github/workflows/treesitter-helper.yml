@@ -1,13 +1,18 @@
 name: Tree-sitter helper
 
 # engines/05 R22, ADR 0016: the Tree-sitter helper for each platform, built and started on that platform's runner and
-# uploaded as treesitter-helper-<platform>. The Intel Mac helper is cross-built in the Apple silicon job. Build and
-# Release download all six before packaging the plugin.
+# uploaded as treesitter-helper-<platform>. Build and Release download them before packaging the plugin.
 #
-# The six helpers are cached together under a hash of everything that builds them (the helper source, the pinned
-# grammar sources and compiler flags in gradle/treesitter-helper.gradle.kts, and this workflow's compilers). The cache is
-# saved only after every platform's job built its helper and started it, so a cache hit re-publishes helpers that
-# passed the same checks. Release passes `fresh` to always build them anew.
+# The Linux and Windows helpers are cached together under a hash of everything that builds them (the helper source, the
+# pinned grammar sources and compiler flags in gradle/treesitter-helper.gradle.kts, and this workflow's compilers). The
+# cache is saved only after every one of those jobs built its helper and started it, so a cache hit re-publishes
+# helpers that passed the same checks.
+#
+# The two Mac helpers come from treesitter-helper-mac.yml. Outside a release that workflow runs on its own and fills
+# the Mac helper cache, and this one only re-publishes the Mac helpers when that cache holds them: a macOS runner GitHub
+# can't provide then never fails the calling run, and Build goes on without the Mac helpers
+# (.github/scripts/check-helpers.sh). Release passes `fresh`, which builds all six anew, the Mac ones included, and
+# needs every one of them.
 on:
   workflow_call:
     inputs:
@@ -16,7 +21,7 @@ on:
         type: string
         default: ""
       fresh:
-        description: Build every helper even when the cache holds them.
+        description: Build every helper, the Mac ones included, even when the caches hold them.
         type: boolean
         default: false
 
@@ -27,12 +32,16 @@ jobs:
     outputs:
       key: ${{ steps.key.outputs.key }}
       hit: ${{ steps.lookup.outputs.cache-hit }}
+      mac-key: ${{ steps.key.outputs.mac-key }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
+      # mac-key is the same expression as the key in treesitter-helper-mac.yml, which saves that cache.
       - id: key
-        run: echo "key=treesitter-helpers-v1-${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper.yml') }}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "key=treesitter-helpers-v2-${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper.yml') }}" >> "$GITHUB_OUTPUT"
+          echo "mac-key=treesitter-helpers-mac-v1-${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper-mac.yml') }}" >> "$GITHUB_OUTPUT"
       - id: lookup
         if: ${{ !inputs.fresh }}
         uses: actions/cache/restore@v6
@@ -52,8 +61,6 @@ jobs:
         include:
           - { platform: linux-x64, runner: ubuntu-latest }
           - { platform: linux-arm64, runner: ubuntu-24.04-arm }
-          # The Intel Mac helper is cross-built here too, so a rebuild waits for one macOS runner, not two.
-          - { platform: mac-arm64, runner: macos-latest, cross: mac-x64, cross-cc: "clang -arch x86_64" }
           - { platform: windows-x64, runner: windows-latest, cc: clang }
           - { platform: windows-arm64, runner: windows-11-arm, cc: clang }
     steps:
@@ -80,20 +87,6 @@ jobs:
         with:
           name: treesitter-helper-${{ matrix.platform }}
           path: build/treesitter/helpers/${{ matrix.platform }}
-          if-no-files-found: error
-
-      - name: Cross-build the ${{ matrix.cross }} helper
-        if: ${{ matrix.cross }}
-        shell: bash
-        env:
-          CC: ${{ matrix.cross-cc }}
-        run: ./gradlew buildTreeSitterHelper -PtreeSitterPlatform=${{ matrix.cross }}
-
-      - if: ${{ matrix.cross }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: treesitter-helper-${{ matrix.cross }}
-          path: build/treesitter/helpers/${{ matrix.cross }}
           if-no-files-found: error
 
   save:
@@ -128,10 +121,10 @@ jobs:
           path: build/treesitter/helpers
           key: ${{ needs.plan.outputs.key }}
           fail-on-cache-miss: true
-      - name: Check every platform's helper is there
+      - name: Check every Linux and Windows helper is there
         run: |
           ls -R build/treesitter/helpers
-          for platform in linux-x64 linux-arm64 mac-arm64 mac-x64; do test -x "build/treesitter/helpers/$platform/smartdiff-treesitter"; done
+          for platform in linux-x64 linux-arm64; do test -x "build/treesitter/helpers/$platform/smartdiff-treesitter"; done
           for platform in windows-x64 windows-arm64; do test -f "build/treesitter/helpers/$platform/smartdiff-treesitter.exe"; done
       - uses: actions/upload-artifact@v7
         with:
@@ -145,16 +138,6 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:
-          name: treesitter-helper-mac-arm64
-          path: build/treesitter/helpers/mac-arm64
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
-          name: treesitter-helper-mac-x64
-          path: build/treesitter/helpers/mac-x64
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
           name: treesitter-helper-windows-x64
           path: build/treesitter/helpers/windows-x64
           if-no-files-found: error
@@ -162,4 +145,46 @@ jobs:
         with:
           name: treesitter-helper-windows-arm64
           path: build/treesitter/helpers/windows-arm64
+          if-no-files-found: error
+
+  # Release: build both Mac helpers anew; a Mac job that fails or gets no runner fails the release.
+  mac:
+    name: Mac
+    if: ${{ inputs.fresh }}
+    uses: ./.github/workflows/treesitter-helper-mac.yml
+    with:
+      ref: ${{ inputs.ref }}
+      fresh: true
+
+  # Everything else: re-publish the Mac helpers when the Mac helper cache holds them, else publish none.
+  mac-cached:
+    name: Mac Tree-sitter helpers (cached)
+    needs: plan
+    if: ${{ !inputs.fresh }}
+    runs-on: ubuntu-latest
+    steps:
+      - id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: build/treesitter/helpers
+          key: ${{ needs.plan.outputs.mac-key }}
+      - name: Check the Mac helpers
+        id: check
+        run: |
+          if [ -x build/treesitter/helpers/mac-arm64/smartdiff-treesitter ] && [ -x build/treesitter/helpers/mac-x64/smartdiff-treesitter ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The Mac helper cache doesn't hold this commit's Mac helpers yet (the Mac Tree-sitter helper workflow fills it), so this run has none."
+          fi
+      - if: ${{ steps.check.outputs.present == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-mac-arm64
+          path: build/treesitter/helpers/mac-arm64
+          if-no-files-found: error
+      - if: ${{ steps.check.outputs.present == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-mac-x64
+          path: build/treesitter/helpers/mac-x64
           if-no-files-found: error
