@@ -12,8 +12,14 @@ jobs:
     uses: ./.github/workflows/treesitter-helper.yml
     with:
       ref: ${{ github.event.release.tag_name }}
-      # A release always builds and starts every helper anew rather than reusing cached ones.
+      # A release builds and starts the Linux and Windows helpers anew. It reuses the Mac helpers that a successful push
+      # run on main built and started from the same helper sources, and builds them anew when main has none
+      # (treesitter-helper.yml).
       fresh: true
+    # actions: read lets it find and download the Mac helpers from a run on main.
+    permissions:
+      actions: read
+      contents: read
 
   release:
     name: Build, sign and publish
@@ -33,7 +39,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Read-only, like every job but Build's build job and the weekly verifiers (build.yml).
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
 
       - name: Check the tag matches the plugin version
         env:

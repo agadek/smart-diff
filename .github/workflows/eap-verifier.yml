@@ -26,7 +26,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Read-only, like the other jobs but Build's: this job downloads an early-access IDE that no other job reuses.
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
 
       - name: Verify plugin
         run: .github/scripts/gradlew-retry.sh verifyPlugin -Psmartdiff.verifier.ides=eap

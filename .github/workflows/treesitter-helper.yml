@@ -8,11 +8,12 @@ name: Tree-sitter helper
 # cache is saved only after every one of those jobs built its helper and started it, so a cache hit re-publishes
 # helpers that passed the same checks.
 #
-# The two Mac helpers come from treesitter-helper-mac.yml. Outside a release that workflow runs on its own and fills
-# the Mac helper cache, and this one only re-publishes the Mac helpers when that cache holds them: a macOS runner GitHub
-# can't provide then never fails the calling run, and Build goes on without the Mac helpers
-# (.github/scripts/check-helpers.sh). Release passes `fresh`, which builds all six anew, the Mac ones included, and
-# needs every one of them.
+# The two Mac helpers come from treesitter-helper-mac.yml, which runs on its own and keeps them as an artifact of its
+# run. The mac-reuse job here re-publishes the ones that a successful run on main built and started for the same
+# helper sources (.github/scripts/find-mac-helpers.sh), so Build's run has no macOS job and a macOS runner GitHub can't
+# provide never fails it; without them Build goes on without the Mac helpers (.github/scripts/check-helpers.sh).
+# Release passes `fresh`: the Linux and Windows helpers are built anew, the Mac ones are reused from main the same way,
+# or built anew when main has none, and Release needs all six.
 on:
   workflow_call:
     inputs:
@@ -21,7 +22,7 @@ on:
         type: string
         default: ""
       fresh:
-        description: Build every helper, the Mac ones included, even when the caches hold them.
+        description: Build the Linux and Windows helpers even when the cache holds them, and the Mac ones when main has none.
         type: boolean
         default: false
 
@@ -37,11 +38,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      # mac-key is the same expression as the key in treesitter-helper-mac.yml, which saves that cache.
+      # mac-key is the same expression as the key in treesitter-helper-mac.yml, which names its artifact after it.
       - id: key
         run: |
           echo "key=treesitter-helpers-v2-${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper.yml') }}" >> "$GITHUB_OUTPUT"
-          echo "mac-key=treesitter-helpers-mac-v1-${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper-mac.yml') }}" >> "$GITHUB_OUTPUT"
+          echo "mac-key=${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper-mac.yml') }}" >> "$GITHUB_OUTPUT"
       - id: lookup
         if: ${{ !inputs.fresh }}
         uses: actions/cache/restore@v6
@@ -71,7 +72,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Read-only: only Build's build job and the weekly verifiers save Gradle caches (build.yml), so the repository
+      # stays under its cache size limit.
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
 
       - name: Build the helper
         shell: bash
@@ -147,44 +152,61 @@ jobs:
           path: build/treesitter/helpers/windows-arm64
           if-no-files-found: error
 
-  # Release: build both Mac helpers anew; a Mac job that fails or gets no runner fails the release.
-  mac:
-    name: Mac
-    if: ${{ inputs.fresh }}
-    uses: ./.github/workflows/treesitter-helper-mac.yml
-    with:
-      ref: ${{ inputs.ref }}
-      fresh: true
-
-  # Everything else: re-publish the Mac helpers when the Mac helper cache holds them, else publish none.
-  mac-cached:
-    name: Mac Tree-sitter helpers (cached)
+  # The Mac helpers that a successful run on main of the Mac Tree-sitter helper workflow built and started for
+  # this key (.github/scripts/find-mac-helpers.sh), re-published as treesitter-helper-mac-arm64 and -mac-x64.
+  mac-reuse:
+    name: Mac Tree-sitter helpers (from main)
     needs: plan
-    if: ${{ !inputs.fresh }}
     runs-on: ubuntu-latest
+    outputs:
+      found: ${{ steps.check.outputs.found }}
     steps:
-      - id: restore
-        uses: actions/cache/restore@v6
+      - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
+          sparse-checkout: .github/scripts
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/find-mac-helpers.sh "${{ needs.plan.outputs.mac-key }}"
+      - if: ${{ steps.find.outputs.run-id != '' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: treesitter-helpers-mac-${{ needs.plan.outputs.mac-key }}
           path: build/treesitter/helpers
-          key: ${{ needs.plan.outputs.mac-key }}
+          run-id: ${{ steps.find.outputs.run-id }}
+          github-token: ${{ github.token }}
       - name: Check the Mac helpers
         id: check
         run: |
+          chmod +x build/treesitter/helpers/*/smartdiff-treesitter 2>/dev/null || true
           if [ -x build/treesitter/helpers/mac-arm64/smartdiff-treesitter ] && [ -x build/treesitter/helpers/mac-x64/smartdiff-treesitter ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          elif [ "${{ inputs.fresh }}" = true ]; then
+            echo "::notice::Main has no Mac helpers for this commit's helper sources, so they are built anew."
           else
-            echo "::warning::The Mac helper cache doesn't hold this commit's Mac helpers yet (the Mac Tree-sitter helper workflow fills it), so this run has none."
+            echo "::warning::Main has no Mac helpers for this commit's helper sources yet (the Mac Tree-sitter helper workflow builds them), so this run has none."
           fi
-      - if: ${{ steps.check.outputs.present == 'true' }}
+      - if: ${{ steps.check.outputs.found == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: treesitter-helper-mac-arm64
           path: build/treesitter/helpers/mac-arm64
           if-no-files-found: error
-      - if: ${{ steps.check.outputs.present == 'true' }}
+      - if: ${{ steps.check.outputs.found == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: treesitter-helper-mac-x64
           path: build/treesitter/helpers/mac-x64
           if-no-files-found: error
+
+  # Release, when main has no Mac helpers for this key: build both anew. A Mac job that fails or gets no runner then
+  # fails the release.
+  mac:
+    name: Mac
+    needs: mac-reuse
+    if: ${{ inputs.fresh && needs.mac-reuse.outputs.found != 'true' }}
+    uses: ./.github/workflows/treesitter-helper-mac.yml
+    with:
+      ref: ${{ inputs.ref }}
+      fresh: true
