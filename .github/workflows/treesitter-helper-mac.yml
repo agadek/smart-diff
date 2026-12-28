@@ -1,0 +1,114 @@
+name: Mac Tree-sitter helper
+
+# engines/05 R22, ADR 0016: the Apple silicon helper, built and started on a macOS runner, and the Intel Mac helper,
+# cross-built in the same job, uploaded as treesitter-helper-mac-arm64 and treesitter-helper-mac-x64.
+#
+# Build doesn't run this job: GitHub sometimes has no macOS runner free and cancels a job it can't place within
+# 15 minutes, which would fail Build's whole run. So this workflow runs on its own for every push to main and every
+# pull request, and saves both Mac helpers in the Mac helper cache, which Build reuses when it holds them
+# (treesitter-helper.yml). A cache hit skips the macOS job, so only a change to the helper, or a cache GitHub
+# evicted, needs a macOS runner. Release calls this workflow with `fresh` and needs it to succeed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit or tag to build; empty for the calling workflow's own.
+        type: string
+        default: ""
+      fresh:
+        description: Build the Mac helpers even when the cache holds them.
+        type: boolean
+        default: false
+
+concurrency:
+  # A call from Release runs in Release's own group; this one only stops an older push or pull request run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'release' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Mac helper cache
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      hit: ${{ steps.lookup.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      # The same expression as the mac-key in treesitter-helper.yml, which restores this cache.
+      - id: key
+        run: echo "key=treesitter-helpers-mac-v1-${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper-mac.yml') }}" >> "$GITHUB_OUTPUT"
+      - id: lookup
+        if: ${{ !inputs.fresh }}
+        uses: actions/cache/restore@v6
+        with:
+          path: build/treesitter/helpers
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
+  helper:
+    name: Tree-sitter helper (mac-arm64)
+    needs: plan
+    if: ${{ needs.plan.outputs.hit != 'true' }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build the helper
+        run: ./gradlew buildTreeSitterHelper -PtreeSitterPlatform=mac-arm64
+
+      - name: Start the helper
+        run: ./gradlew smokeTestTreeSitterHelper
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-mac-arm64
+          path: build/treesitter/helpers/mac-arm64
+          if-no-files-found: error
+
+      # The Intel Mac helper is cross-built here, so a rebuild waits for one macOS runner, not two.
+      - name: Cross-build the mac-x64 helper
+        env:
+          CC: clang -arch x86_64
+        run: ./gradlew buildTreeSitterHelper -PtreeSitterPlatform=mac-x64
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: treesitter-helper-mac-x64
+          path: build/treesitter/helpers/mac-x64
+          if-no-files-found: error
+
+  # Saved from an Ubuntu runner, like the other helper cache, so Build's Ubuntu job can restore it.
+  save:
+    name: Mac helper cache (save)
+    needs: [plan, helper]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: treesitter-helper-mac-*
+          path: build/treesitter/helpers
+      - name: Place the helpers
+        run: |
+          cd build/treesitter/helpers
+          for dir in treesitter-helper-*; do mv "$dir" "${dir#treesitter-helper-}"; done
+          chmod +x */smartdiff-treesitter
+          ls -R
+          test -x mac-arm64/smartdiff-treesitter
+          test -x mac-x64/smartdiff-treesitter
+      - uses: actions/cache/save@v6
+        with:
+          path: build/treesitter/helpers
+          key: ${{ needs.plan.outputs.key }}

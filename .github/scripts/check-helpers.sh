@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Checks the Tree-sitter helpers downloaded into $1 (one folder per platform) before the plugin is built.
+# Checks the Tree-sitter helpers downloaded into $1 (one folder per platform) before Build packages the plugin.
 #
-# Every helper but the two Mac ones must be there. The Mac ones (both built by the mac-arm64 job) may be missing only
-# when that job never got a runner: GitHub cancels a job it can't place on a macOS runner within 15 minutes. A Mac
-# job that started and then failed still fails this check. Writes mac=present or mac=missing to $GITHUB_OUTPUT.
-#
-# Needs GH_TOKEN (actions: read), GITHUB_REPOSITORY, GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT to look up the Mac job.
+# Every Linux and Windows helper must be there. The two Mac helpers come from the Mac helper cache, which the Mac
+# Tree-sitter helper workflow fills on its own (treesitter-helper.yml), so they may be missing; they must then both be
+# missing, never one of them. Writes mac=present or mac=missing to $GITHUB_OUTPUT. Release doesn't use this script: it
+# needs all six.
 set -euo pipefail
 
 dir=$1
@@ -16,24 +15,21 @@ done
 for platform in windows-x64 windows-arm64; do
   [ -f "$dir/$platform/smartdiff-treesitter.exe" ] || missing+=("$platform")
 done
+mac=0
+for platform in mac-arm64 mac-x64; do
+  [ -x "$dir/$platform/smartdiff-treesitter" ] && mac=$((mac + 1))
+done
+if [ "$mac" -eq 1 ]; then
+  missing+=("one of mac-arm64 and mac-x64")
+fi
 if [ ${#missing[@]} -gt 0 ]; then
   echo "::error::Tree-sitter helpers missing: ${missing[*]}"
   exit 1
 fi
 
-if [ -x "$dir/mac-arm64/smartdiff-treesitter" ] && [ -x "$dir/mac-x64/smartdiff-treesitter" ]; then
+if [ "$mac" -eq 2 ]; then
   echo "mac=present" >> "${GITHUB_OUTPUT:-/dev/null}"
-  exit 0
-fi
-
-# The Mac job's conclusion and runner in this attempt of the run. A job that never got a runner has no runner name.
-job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
-  --jq '.jobs[] | select(.name | endswith("Tree-sitter helper (mac-arm64)")) | "\(.conclusion) \(.runner_name // "")"')
-read -r conclusion runner <<< "$job" || true
-if [ "$conclusion" = "cancelled" ] && [ -z "$runner" ]; then
-  echo "::warning::No macOS runner was free, so the Mac Tree-sitter helpers were not built. The plugin zip of this run lacks them and is uploaded as plugin-without-mac-helpers."
+else
+  echo "::warning::This run has no Mac Tree-sitter helpers (the Mac helper cache doesn't hold them yet), so its plugin zip lacks them and is uploaded as plugin-without-mac-helpers."
   echo "mac=missing" >> "${GITHUB_OUTPUT:-/dev/null}"
-  exit 0
 fi
-echo "::error::Mac Tree-sitter helpers missing, and their job ran (conclusion: ${conclusion:-unknown}, runner: ${runner:-none})"
-exit 1
