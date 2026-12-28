@@ -9,7 +9,7 @@ name: Mac Tree-sitter helper
 # grammar sources and compiler flags in gradle/treesitter-helper.gradle.kts, and this workflow). The artifact is
 # uploaded only after the Apple silicon helper was built and started and the Intel one cross-built.
 #
-# Build and Release reuse the artifact of a successful push run on main for the same key
+# Build and Release reuse the artifact of a successful push, scheduled or manual run on main for the same key
 # (.github/scripts/find-mac-helpers.sh; treesitter-helper.yml), so a run whose key main already has needs no macOS
 # runner. Only a change to the helper does, once on its pull request and once on main. Release falls back to calling
 # this workflow with `fresh` when main has no such artifact, and then needs it to succeed.
@@ -39,9 +39,11 @@ permissions:
   contents: read
 
 concurrency:
-  # A call from Release runs in Release's own group; this one only stops an older push, pull request or scheduled run.
+  # A call from Release runs in Release's own group. A push, pull request or manual run stops an older run of its ref;
+  # a scheduled run never does, so it waits behind a push run that is waiting for or using a macOS runner, and then
+  # finds that run's artifact.
   group: ${{ github.workflow }}-${{ github.event_name == 'release' && github.run_id || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   plan:
@@ -77,7 +79,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      # Read-only: only Build's own job and the weekly verifiers save Gradle caches (build.yml), so the repository
+      # Read-only: only Build's build job and the weekly verifiers save Gradle caches (build.yml), so the repository
       # stays under its cache size limit.
       - uses: gradle/actions/setup-gradle@v6
         with:

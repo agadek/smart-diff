@@ -39,7 +39,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Read-only, like every job but Build's build job and the weekly verifiers (build.yml).
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
 
       - name: Check the tag matches the plugin version
         env:

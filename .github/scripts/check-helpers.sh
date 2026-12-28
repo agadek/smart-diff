@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the Tree-sitter helpers downloaded into $1 (one folder per platform) before Build packages the plugin.
 #
-# Every Linux and Windows helper must be there. The two Mac helpers come from a push run on main of the Mac Tree-sitter
+# Every Linux and Windows helper must be there. The two Mac helpers come from a run on main of the Mac Tree-sitter
 # helper workflow, which runs on its own (treesitter-helper.yml), so they may be missing; they must then both be
 # missing, never one of them. Writes mac=present or mac=missing to $GITHUB_OUTPUT. Release doesn't use this script: it
 # needs all six.

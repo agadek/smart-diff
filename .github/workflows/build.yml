@@ -59,7 +59,7 @@ jobs:
           chmod +x */smartdiff-treesitter || true
           ls -R
 
-      # Every Linux and Windows helper must be there. The Mac ones are there only once a push run on main of the Mac
+      # Every Linux and Windows helper must be there. The Mac ones are there only once a run on main of the Mac
       # Tree-sitter helper workflow has built them for this commit's helper sources (treesitter-helper.yml); without
       # them the zip is uploaded as plugin-without-mac-helpers. Release gathers its own six and never uses this zip.
       - name: Check the helpers

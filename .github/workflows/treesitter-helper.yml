@@ -9,7 +9,7 @@ name: Tree-sitter helper
 # helpers that passed the same checks.
 #
 # The two Mac helpers come from treesitter-helper-mac.yml, which runs on its own and keeps them as an artifact of its
-# run. The mac-reuse job here re-publishes the ones that a successful push run on main built and started for the same
+# run. The mac-reuse job here re-publishes the ones that a successful run on main built and started for the same
 # helper sources (.github/scripts/find-mac-helpers.sh), so Build's run has no macOS job and a macOS runner GitHub can't
 # provide never fails it; without them Build goes on without the Mac helpers (.github/scripts/check-helpers.sh).
 # Release passes `fresh`: the Linux and Windows helpers are built anew, the Mac ones are reused from main the same way,
@@ -72,7 +72,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      # Read-only: only Build's own job and the weekly verifiers save Gradle caches (build.yml), so the repository
+      # Read-only: only Build's build job and the weekly verifiers save Gradle caches (build.yml), so the repository
       # stays under its cache size limit.
       - uses: gradle/actions/setup-gradle@v6
         with:
@@ -152,7 +152,7 @@ jobs:
           path: build/treesitter/helpers/windows-arm64
           if-no-files-found: error
 
-  # The Mac helpers that a successful push run on main of the Mac Tree-sitter helper workflow built and started for
+  # The Mac helpers that a successful run on main of the Mac Tree-sitter helper workflow built and started for
   # this key (.github/scripts/find-mac-helpers.sh), re-published as treesitter-helper-mac-arm64 and -mac-x64.
   mac-reuse:
     name: Mac Tree-sitter helpers (from main)
