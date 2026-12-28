@@ -44,6 +44,8 @@ import java.awt.BorderLayout
 class OutlineDiffExtension : DiffExtension() {
 
     override fun onViewerCreated(viewer: FrameDiffTool.DiffViewer, context: DiffContext, request: DiffRequest) {
+        // languages/21 R1, R6: before the viewer's init reads the request's notices, in every viewer.
+        MarkdownReviewNotice.attach(request)
         when (viewer) {
             is TwosideTextDiffViewer -> attachTwoSided(viewer, context, request)
             is ThreesideTextDiffViewer -> attachThreeSided(viewer, context, request)
