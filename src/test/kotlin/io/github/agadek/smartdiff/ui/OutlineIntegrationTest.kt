@@ -53,6 +53,7 @@ import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.markup.HighlighterLayer
+import com.intellij.openapi.editor.markup.HighlighterTargetArea
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.project.Project
@@ -515,6 +516,45 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
 
             outline.setOutlineVisible(false)
             awaitChanges(viewer) { changes -> changes.size == 2 && changes.none { it.isSkipped } }
+        } finally {
+            diffSettings.diffToolsOrder = savedOrder
+        }
+    }
+
+    // outline/41-colors-by-kind-of-change R9, R10; declarations/10-fine-grained-differencing R34
+    fun `test a rewritten body colors only its changed code, line by line`() {
+        val diffSettings = DiffSettings.getSettings()
+        val savedOrder = diffSettings.diffToolsOrder
+        try {
+            diffSettings.diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder
+            val shown = open(history(IS_PREFIX_OLD, IS_PREFIX_NEW, "Lines.kt"))
+            val viewer = shown.viewer as FilteringDiffViewer
+            shown.awaitResult()
+            awaitChanges(viewer) { changes -> changes.any { it is KindDiffChange } }
+            val change = viewer.diffChanges.single() as KindDiffChange
+            assertEquals(ChangeKind.CHANGED, change.kind)
+            assertTrue("the change colors only its words", change.wordsOnly)
+            // The word highlighters as drawn on each side: their text, one per line piece.
+            fun drawn(side: Side): List<String> {
+                val editor = viewer.getEditor(side)
+                val lines = change.getStartLine(side) until change.getEndLine(side)
+                return editor.markupModel.allHighlighters
+                    .filter { it.lineMarkerRenderer == null && it.targetArea == HighlighterTargetArea.EXACT_RANGE && it.startOffset < it.endOffset }
+                    .filter { editor.document.getLineNumber(it.startOffset) in lines }
+                    .sortedBy { it.startOffset }
+                    .map { editor.document.immutableCharSequence.substring(it.startOffset, it.endOffset) }
+            }
+            val old = drawn(Side.LEFT)
+            val new = drawn(Side.RIGHT)
+            val message = "old $old, new $new"
+            assertTrue(message, old.isNotEmpty() && new.isNotEmpty())
+            assertTrue("no piece crosses a line or starts or ends with whitespace: $message",
+                (old + new).none { '\n' in it || it.first().isWhitespace() || it.last().isWhitespace() })
+            assertTrue("the removed line is highlighted: $message", old.any { "startsWith(\"[[" in it } && old.any { "]]\")) return true" in it })
+            assertTrue("the new comment is highlighted: $message", new.any { it.startsWith("// A `+` continuation") })
+            assertTrue("the unchanged comparison is not highlighted on the new side: $message", new.none { "trimmed ==" in it })
+            assertTrue("the unchanged last condition is not highlighted on the old side: $message",
+                old.none { "startsWith(\"[\")" in it })
         } finally {
             diffSettings.diffToolsOrder = savedOrder
         }
@@ -5476,6 +5516,27 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         const val USAGE_NEW = "class Order {\n    int sum() { return 2; }\n    int twice() { return sum() * 2; }\n}\n"
         const val KOTLIN_OLD = "class Greeter {\n    fun hello() = \"hi\"\n}\n"
         const val KOTLIN_NEW = "class Greeter {\n    fun hello() = \"hello\"\n\n    fun bye() {}\n}\n"
+
+        /** A function body rewritten as one expression, as the maintainer reported it (outline/41 R9, declarations/10 R34). */
+        val IS_PREFIX_OLD = """
+            |object Lines {
+            |    private fun isPrefix(line: String): Boolean {
+            |        val trimmed = line.trim()
+            |        if (trimmed == "+") return true
+            |        if (trimmed.startsWith("[[") && trimmed.endsWith("]]")) return true
+            |        return trimmed.startsWith("[") && trimmed.endsWith("]")
+            |    }
+            |}
+            |""".trimMargin()
+        val IS_PREFIX_NEW = """
+            |object Lines {
+            |    private fun isPrefix(line: String): Boolean {
+            |        val trimmed = line.trim()
+            |        // A `+` continuation, or an attribute list or anchor (`[source]`, `[[id]]`).
+            |        return trimmed == "+" || (trimmed.startsWith("[") && trimmed.endsWith("]"))
+            |    }
+            |}
+            |""".trimMargin()
     }
 
     fun `test changes-tree 08 R16 R17 a generated file is compared and its summary line ends with generated`() {
