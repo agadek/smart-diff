@@ -11,6 +11,7 @@ import com.intellij.openapi.project.Project
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.ui.ClearMarks
 import io.github.agadek.smartdiff.ui.ReviewedMark
+import io.github.agadek.smartdiff.ui.RatingPrompt
 import io.github.agadek.smartdiff.ui.ReviewedMarks
 import io.github.agadek.smartdiff.ui.identitySetOf
 import io.github.agadek.smartdiff.ui.nodesOf
@@ -94,6 +95,11 @@ internal object ReviewedTreeMarks {
                 ReviewedMarks.getInstance(project).add(key, marks, state)
             } else {
                 val scope = group.first().review.scope
+                // settings/06 R1: a mark kept only in the review tree counts too.
+                RatingPrompt.reviewed(
+                    project,
+                    RatingPrompt.newlyReviewed(RatingPrompt.LOCAL_KEY_PREFIX + index.localKey, scope.localMarks[index.localKey].orEmpty(), marks, state),
+                )
                 val keys = marks.mapTo(HashSet()) { it.path to it.fingerprint }
                 scope.localMarks.merge(index.localKey, marks) { old, new -> old.filterNot { it.path to it.fingerprint in keys } + new }
                 scope.rebuild()

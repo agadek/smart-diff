@@ -184,6 +184,11 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
                 link(RESET_TIPS) { FirstRunTips.reset() }
                 comment(RESET_TIPS_HELP)
             }
+            // settings/06 R8: the plugin's reviews page, always here.
+            row {
+                link(RatingPrompt.SETTINGS_LINK) { RatingPrompt.rate() }
+                comment(RatingPrompt.SETTINGS_LINK_HELP)
+            }
         }
     }
 

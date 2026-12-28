@@ -428,6 +428,28 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         }
     }
 
+    fun `test settings 06 R8 the rating link opens the reviews page and ends the notification`() {
+        // settings/06-rate-smart-diff R8
+        val configurable = SmartDiffConfigurable()
+        val savedBrowse = RatingPrompt.browse
+        val savedState = RatingPromptState.getInstance().state
+        val browsed = mutableListOf<String>()
+        RatingPrompt.browse = { browsed += it }
+        try {
+            RatingPromptState.getInstance().loadState(RatingPromptState.Stored())
+            val panel = configurable.createComponent()!!
+            val links = UIUtil.findComponentsOfType(panel, ActionLink::class.java).map { it.text }
+            assertEquals("after the reset link", links.indexOf(SmartDiffConfigurable.RESET_TIPS) + 1, links.indexOf(RatingPrompt.SETTINGS_LINK))
+            UIUtil.findComponentsOfType(panel, ActionLink::class.java).single { it.text == RatingPrompt.SETTINGS_LINK }.doClick()
+            assertEquals(listOf(RatingPrompt.REVIEWS_URL), browsed)
+            assertTrue(RatingPromptState.getInstance().done)
+        } finally {
+            RatingPrompt.browse = savedBrowse
+            RatingPromptState.getInstance().loadState(savedState)
+            configurable.disposeUIResources()
+        }
+    }
+
     fun `test outline 41 R1 to R3 the kind checkbox, its contrast and the colors link`() {
         // outline/41-colors-by-kind-of-change R1, R2, R3; settings/01-settings-page R54, R55, R56
         val configurable = AllSettingsPages()

@@ -5,6 +5,7 @@
 ### Added
 
 - A diff of a Markdown file shows a one-line notice above the code about Markdown Review, a plugin by the same author that shows Markdown changes rendered. "View plugin" opens its Marketplace page; "Don't show again" hides the notice for good, and it never shows while Markdown Review is installed.
+- After you have marked 20 changes reviewed on three different days, one notification asks whether you would rate SMART Diff on JetBrains Marketplace, with "Rate", "Later" and "Don't ask again". It asks at most three times, two weeks apart. "Rate SMART Diff on JetBrains Marketplace" on the settings page opens the same page at any time. The counts stay in the IDE's settings and are sent nowhere.
 
 ## [0.7.2] - 2026-12-28
 
