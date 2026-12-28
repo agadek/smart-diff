@@ -12,6 +12,7 @@ import com.intellij.openapi.components.State
 import com.intellij.openapi.components.Storage
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
+import java.security.MessageDigest
 import java.time.LocalDate
 
 /**
@@ -62,21 +63,36 @@ internal object RatingPrompt {
 
     private val state get() = RatingPromptState.getInstance()
 
-    /** Counts [count] changes newly marked reviewed today, and asks when it is time (R1, R2, R6, R7). */
-    fun reviewed(project: Project?, count: Int) {
-        if (count <= 0) return
+    /**
+     * Counts the changes of [keys], each a [changeKey] of a change newly marked reviewed today, and asks when it is time
+     * (R1, R2, R6, R7). A change counts once, however often it is unmarked and marked again.
+     */
+    fun reviewed(project: Project?, keys: Collection<String>) {
+        if (keys.isEmpty()) return
         val application = ApplicationManager.getApplication() ?: return
         if (application.isUnitTestMode && !countInTests) return
         val stored = state
         if (stored.done) return
-        val day = today()
-        stored.record(count, day, CHANGES, DAYS)
-        if (!due(day)) return
-        shownThisSession = true
-        stored.asked(day + LATER_DAYS)
+        stored.record(keys, today(), CHANGES, DAYS)
+        if (!due(today())) return
         application.invokeLater {
-            if (project == null || !project.isDisposed) show(project, notification())
+            if (project != null && project.isDisposed) return@invokeLater
+            // Checked again here, so two queued calls cannot both show it, and a closed project uses up no ask (R7).
+            val day = today()
+            if (!due(day)) return@invokeLater
+            shownThisSession = true
+            state.asked(day + LATER_DAYS)
+            show(project, notification())
         }
+    }
+
+    /**
+     * A change's key as stored for R1: a short hash of its file, path and fingerprint, so the stored state names no file
+     * or declaration (R9).
+     */
+    fun changeKey(fileKey: String, path: String, fingerprint: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest("$fileKey\n$path\n$fingerprint".toByteArray())
+        return digest.take(8).joinToString("") { "%02x".format(it) }
     }
 
     /** Whether the notification may show on [day] (R2, R6, R7). */
@@ -107,8 +123,11 @@ internal object RatingPrompt {
 class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
 
     class Stored {
-        /** Changes marked reviewed, kept once it reaches the threshold (R1). */
-        var reviewedChanges: Int = 0
+        /**
+         * The changes marked reviewed, as hashes of their file, path and fingerprint, comma-separated, at most as many as
+         * the threshold (R1, R9).
+         */
+        var reviewedChangeKeys: String = ""
 
         /** The epoch days with a reviewed change, comma-separated, at most as many as the threshold (R1). */
         var reviewDays: String = ""
@@ -126,7 +145,11 @@ class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
     @Volatile
     private var current = Stored()
 
-    val reviewedChanges: Int get() = current.reviewedChanges
+    /** How many different changes were marked reviewed, up to the threshold (R1). */
+    val reviewedChanges: Int get() = changes.size
+
+    private val changes: Set<String>
+        get() = current.reviewedChangeKeys.split(',').mapNotNullTo(LinkedHashSet()) { it.trim().takeIf(String::isNotEmpty) }
     val askAfterDay: Long get() = current.askAfterDay
     val askedTimes: Int get() = current.asked
 
@@ -137,12 +160,13 @@ class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
         get() = current.done
         set(value) = update { done = value }
 
-    /** Adds [count] reviewed changes on [day], keeping at most [maxChanges] and [maxDays] days (R1). */
+    /** Adds the changes of [keys], marked reviewed on [day], keeping at most [maxChanges] changes and [maxDays] days (R1). */
     @Synchronized
-    fun record(count: Int, day: Long, maxChanges: Int, maxDays: Int) {
+    fun record(keys: Collection<String>, day: Long, maxChanges: Int, maxDays: Int) {
+        val changes = changes
         val days = days
         update {
-            reviewedChanges = (reviewedChanges + count).coerceAtMost(maxChanges)
+            reviewedChangeKeys = (changes + keys).take(maxChanges).joinToString(",")
             if (day !in days && days.size < maxDays) reviewDays = (days + day).joinToString(",")
         }
     }
@@ -163,7 +187,7 @@ class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
     private fun update(change: Stored.() -> Unit) {
         val old = current
         current = Stored().also {
-            it.reviewedChanges = old.reviewedChanges
+            it.reviewedChangeKeys = old.reviewedChangeKeys
             it.reviewDays = old.reviewDays
             it.askAfterDay = old.askAfterDay
             it.asked = old.asked

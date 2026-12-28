@@ -8,7 +8,7 @@ Status: implemented, 2026-12-28
 
 ## Requirements
 
-- **R1** Marking a change reviewed adds one to a count of reviewed changes and records the local calendar day; a change already reviewed, a review-later flag and an unmark add nothing.
+- **R1** Marking a change reviewed adds it to the reviewed changes counted and records the local calendar day; each change counts once, however often it is unmarked and marked again, and a review-later flag and an unmark add nothing.
 - **R2** A reviewed mark that leaves the count at 20 or more, with reviewed changes marked on at least 3 different days, shows one notification titled `Rate SMART Diff`, with the text `If SMART Diff helps your reviews, a rating or a review on JetBrains Marketplace helps other developers find it.` and the actions "Rate", "Later" and "Don't ask again".
 - **R3** The notification never offers anything in return, never asks for a particular rating, and shows the same way whatever the reviewer did before.
 - **R4** "Rate" opens SMART Diff's reviews page, `https://plugins.jetbrains.com/plugin/36327-smart-diff/reviews`, in the browser, and the notification never shows again.

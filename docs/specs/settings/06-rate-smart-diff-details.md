@@ -8,13 +8,13 @@ Status: implemented, 2026-12-28
 
 ### Counting (R1, R9)
 
-`ReviewedMarks.add` is where every reviewed mark is stored, from the outline, the editor's review buttons and keys, and the review trees. With the state `REVIEWED`, it counts the marks whose path and fingerprint were not already reviewed in that file, and passes the count to `RatingPrompt.reviewed(project, count)`. A diff whose content has no file keeps its marks in the outline only and is not counted.
+`ReviewedMarks.add` is where every reviewed mark is stored, from the outline, the editor's review buttons and keys, and the review trees. With the state `REVIEWED`, it takes the marks whose path and fingerprint were not already reviewed in that file and passes their keys to `RatingPrompt.reviewed(project, keys)`. A key, `RatingPrompt.changeKey`, is the first 8 bytes of the SHA-256 of the file key, path and fingerprint, in hex, so the stored state names no file or declaration (R9). The state keeps a set of keys, so a change unmarked, or cleared, and marked again counts once (R1). A diff whose content has no file keeps its marks in the outline only and is not counted.
 
 `RatingPromptState` is an application service saved in `smartdiff.xml` under its own name, `SmartDiffRatingPrompt`, apart from `SmartDiffSettings`, so `resetTips` leaves it alone (R10). It holds:
 
 | Value | Meaning |
 | --- | --- |
-| `reviewedChanges` | The count of R1, kept from 20 on |
+| `reviewedChangeKeys` | The keys of the changes counted for R1, comma-separated, at most 20; the count is their number |
 | `reviewDays` | The local days, as epoch days, comma-separated, on which a change was marked reviewed; at most 3 are kept |
 | `askAfterDay` | The first epoch day on which the notification may show again (R6) |
 | `asked` | How many times it has shown (R7) |
@@ -24,7 +24,7 @@ Nothing else is stored, and nothing is sent (R9).
 
 ### When it shows (R2, R6, R7)
 
-After counting, `RatingPrompt` shows the notification when it is not `done`, `asked` is below 3, the count is at least 20, `reviewDays` holds 3 days, today is at least `askAfterDay`, and it has not shown in this IDE session. Showing it adds one to `asked` and sets `askAfterDay` to today plus 14, so "Later" only expires the notification, and closing it without an answer counts as "Later" (R6). The thresholds:
+After counting, `RatingPrompt` shows the notification when it is not `done`, `asked` is below 3, the count is at least 20, `reviewDays` holds 3 days, today is at least `askAfterDay`, and it has not shown in this IDE session. The notification is shown in an `invokeLater`, which skips a disposed project and checks the conditions again, so two queued calls cannot both show it and a closed project uses up no ask. Showing it adds one to `asked` and sets `askAfterDay` to today plus 14, so "Later" only expires the notification, and closing it without an answer counts as "Later" (R6). The thresholds:
 
 | Value | Reason |
 | --- | --- |
@@ -48,6 +48,8 @@ The day and the browser are replaced through `RatingPrompt.today` and `RatingPro
 | Requirement | Test |
 | --- | --- |
 | R1 | `RatingPromptTest`: a new reviewed mark counts one and records the day; the same mark again, a review-later flag and a second mark of the same change count nothing |
+| R1 | `RatingPromptTest`: mark, unmark and mark again counts one change; clearing the file and marking again counts nothing extra; the stored keys name no file or declaration |
+| R7 | `RatingPromptTest`: a call for a disposed project shows nothing and uses up no ask |
 | R2, R3 | `RatingPromptTest`: 20 changes on 2 days show nothing, a mark on a third day shows the notification with its title, text and three actions |
 | R4, R5 | `RatingPromptTest`: "Rate" opens the reviews page and ends it; "Don't ask again" ends it |
 | R6, R7 | `RatingPromptTest`: after one showing, a mark 13 days later shows nothing, 14 days later it shows again in a new session, at most 3 times, and never twice in one session |

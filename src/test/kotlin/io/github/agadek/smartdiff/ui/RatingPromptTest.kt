@@ -70,6 +70,42 @@ class RatingPromptTest : BasePlatformTestCase() {
         assertEquals("a flagged change then reviewed counts", 3, state.reviewedChanges)
     }
 
+    fun `test settings 06 R1 a change unmarked and marked again counts once`() {
+        // settings/06-rate-smart-diff R1
+        val mark = mark()
+        marks.add("src/A.java", listOf(mark))
+        marks.removePaths("src/A.java", listOf(mark.path))
+        marks.add("src/A.java", listOf(mark))
+        assertEquals("mark, unmark, mark counts one change", 1, state.reviewedChanges)
+
+        marks.clear("src/A.java")
+        marks.add("src/A.java", listOf(mark))
+        assertEquals("clearing and marking again counts nothing extra", 1, state.reviewedChanges)
+        assertFalse("the stored state names no file or declaration", state.state.reviewedChangeKeys.contains("A.java") || state.state.reviewedChangeKeys.contains(mark.path))
+    }
+
+    fun `test settings 06 R7 a closed project uses up no ask`() {
+        // settings/06-rate-smart-diff R7
+        review(18)
+        day += 1
+        review(1)
+        day += 1
+        val other = mark()
+        RatingPrompt.show = { _, _ -> fail("nothing shows for a disposed project") }
+        val disposed = java.lang.reflect.Proxy.newProxyInstance(Project::class.java.classLoader, arrayOf(Project::class.java)) { _, method, _ ->
+            when (method.name) {
+                "isDisposed" -> true
+                "toString" -> "disposed project"
+                "hashCode" -> 0
+                else -> null
+            }
+        } as Project
+        RatingPrompt.reviewed(disposed, listOf(RatingPrompt.changeKey("src/B.java", other.path, other.fingerprint)))
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertEquals("no ask used up", 0, state.askedTimes)
+        assertFalse(RatingPrompt.shownThisSession)
+    }
+
     fun `test settings 06 R2 R3 R4 it asks after 20 changes on 3 days and Rate ends it`() {
         // settings/06-rate-smart-diff R2, R3, R4
         review(10)
