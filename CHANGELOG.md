@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A diff of a Markdown file shows a one-line notice above the code about Markdown Review, a plugin by the same author that shows Markdown changes rendered. "View plugin" opens its Marketplace page; "Don't show again" hides the notice for good, and it never shows while Markdown Review is installed.
+
 ## [0.7.2] - 2026-12-28
 
 ### Changed
