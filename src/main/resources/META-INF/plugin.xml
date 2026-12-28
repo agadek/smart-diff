@@ -124,6 +124,8 @@
         <!-- What a clear removed, with an Undo (outline/54 R16). -->
         <notificationGroup id="SMART Diff" displayType="BALLOON"/>
         <notificationGroup id="SMART Diff Viewed Files" displayType="BALLOON"/>
+        <!-- settings/06 R2: the one rating notification, in its own group so it can be turned off like any other. -->
+        <notificationGroup id="SMART Diff Rating" displayType="BALLOON"/>
         <!-- The outline attaches to the native side-by-side viewer (ADR 0005). -->
         <diff.DiffExtension implementation="io.github.agadek.smartdiff.ui.OutlineDiffExtension"/>
         <!-- Offered beside the native viewer, which stays the default: fades the changes the outline filter hides. -->

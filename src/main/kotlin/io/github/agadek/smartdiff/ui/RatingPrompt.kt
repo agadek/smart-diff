@@ -1,0 +1,178 @@
+package io.github.agadek.smartdiff.ui
+
+import com.intellij.ide.BrowserUtil
+import com.intellij.notification.Notification
+import com.intellij.notification.NotificationAction
+import com.intellij.notification.NotificationGroupManager
+import com.intellij.notification.NotificationType
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.components.PersistentStateComponent
+import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.State
+import com.intellij.openapi.components.Storage
+import com.intellij.openapi.components.service
+import com.intellij.openapi.project.Project
+import java.time.LocalDate
+
+/**
+ * The one notification that asks for a rating on JetBrains Marketplace once SMART Diff is in use (settings/06), and the
+ * settings link to the same page (R8). Everything it counts stays in the IDE's settings (R9).
+ */
+internal object RatingPrompt {
+
+    const val GROUP = "SMART Diff Rating"
+    const val TITLE = "Rate SMART Diff"
+    const val TEXT = "If SMART Diff helps your reviews, a rating or a review on JetBrains Marketplace helps other developers find it."
+    const val RATE = "Rate"
+    const val LATER = "Later"
+    const val NEVER = "Don't ask again"
+    const val SETTINGS_LINK = "Rate SMART Diff on JetBrains Marketplace"
+    const val SETTINGS_LINK_HELP = "Opens the plugin's reviews page in your browser."
+
+    /** SMART Diff's reviews page on JetBrains Marketplace (R4). */
+    const val REVIEWS_URL = "https://plugins.jetbrains.com/plugin/36327-smart-diff/reviews"
+
+    /** Reviewed changes before the first ask (R2). */
+    const val CHANGES = 20
+
+    /** Different days with a reviewed change before the first ask (R2). */
+    const val DAYS = 3
+
+    /** Days after a showing before the next one (R6). */
+    const val LATER_DAYS = 14
+
+    /** Showings in all (R7). */
+    const val MAX_ASKS = 3
+
+    /** Today as an epoch day in the local time zone; replaced by the tests. */
+    internal var today: () -> Long = { LocalDate.now().toEpochDay() }
+
+    /** Opens a link in the browser; replaced by the tests. */
+    internal var browse: (String) -> Unit = { BrowserUtil.browse(it) }
+
+    /** Shows the notification; replaced by the tests. */
+    internal var show: (Project?, Notification) -> Unit = { project, notification -> notification.notify(project) }
+
+    /** Whether unit-test mode counts; only the rating tests turn it on, so no other test shows the notification. */
+    internal var countInTests = false
+
+    /** Whether the notification has shown in this IDE session (R7). */
+    @Volatile
+    internal var shownThisSession = false
+
+    private val state get() = RatingPromptState.getInstance()
+
+    /** Counts [count] changes newly marked reviewed today, and asks when it is time (R1, R2, R6, R7). */
+    fun reviewed(project: Project?, count: Int) {
+        if (count <= 0) return
+        val application = ApplicationManager.getApplication() ?: return
+        if (application.isUnitTestMode && !countInTests) return
+        val stored = state
+        if (stored.done) return
+        val day = today()
+        stored.record(count, day, CHANGES, DAYS)
+        if (!due(day)) return
+        shownThisSession = true
+        stored.asked(day + LATER_DAYS)
+        application.invokeLater {
+            if (project == null || !project.isDisposed) show(project, notification())
+        }
+    }
+
+    /** Whether the notification may show on [day] (R2, R6, R7). */
+    internal fun due(day: Long): Boolean {
+        val stored = state
+        return !stored.done && !shownThisSession && stored.askedTimes < MAX_ASKS &&
+            stored.reviewedChanges >= CHANGES && stored.days.size >= DAYS && day >= stored.askAfterDay
+    }
+
+    /** The notification with its three actions (R2 to R6). */
+    internal fun notification(): Notification =
+        NotificationGroupManager.getInstance().getNotificationGroup(GROUP)
+            .createNotification(TITLE, TEXT, NotificationType.INFORMATION)
+            .addAction(NotificationAction.createSimpleExpiring(RATE) { rate() })
+            .addAction(NotificationAction.createSimpleExpiring(LATER) {})
+            .addAction(NotificationAction.createSimpleExpiring(NEVER) { state.done = true })
+
+    /** Opens the reviews page and asks no more (R4, R8). */
+    fun rate() {
+        state.done = true
+        browse(REVIEWS_URL)
+    }
+}
+
+/** What the rating notification counts and remembers, apart from the settings so "Reset tips" keeps it (settings/06 R9, R10). */
+@Service(Service.Level.APP)
+@State(name = "SmartDiffRatingPrompt", storages = [Storage("smartdiff.xml")])
+class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
+
+    class Stored {
+        /** Changes marked reviewed, kept once it reaches the threshold (R1). */
+        var reviewedChanges: Int = 0
+
+        /** The epoch days with a reviewed change, comma-separated, at most as many as the threshold (R1). */
+        var reviewDays: String = ""
+
+        /** The first epoch day the notification may show again (R6). */
+        var askAfterDay: Long = 0
+
+        /** How many times the notification has shown (R7). */
+        var asked: Int = 0
+
+        /** Whether "Rate", the settings link or "Don't ask again" ended it (R4, R5, R8). */
+        var done: Boolean = false
+    }
+
+    @Volatile
+    private var current = Stored()
+
+    val reviewedChanges: Int get() = current.reviewedChanges
+    val askAfterDay: Long get() = current.askAfterDay
+    val askedTimes: Int get() = current.asked
+
+    val days: Set<Long>
+        get() = current.reviewDays.split(',').mapNotNullTo(LinkedHashSet()) { it.trim().toLongOrNull() }
+
+    var done: Boolean
+        get() = current.done
+        set(value) = update { done = value }
+
+    /** Adds [count] reviewed changes on [day], keeping at most [maxChanges] and [maxDays] days (R1). */
+    @Synchronized
+    fun record(count: Int, day: Long, maxChanges: Int, maxDays: Int) {
+        val days = days
+        update {
+            reviewedChanges = (reviewedChanges + count).coerceAtMost(maxChanges)
+            if (day !in days && days.size < maxDays) reviewDays = (days + day).joinToString(",")
+        }
+    }
+
+    /** Records one showing, after which the next waits until [nextDay] (R6, R7). */
+    @Synchronized
+    fun asked(nextDay: Long) = update {
+        asked += 1
+        askAfterDay = nextDay
+    }
+
+    override fun getState(): Stored = current
+
+    override fun loadState(state: Stored) {
+        current = state
+    }
+
+    private fun update(change: Stored.() -> Unit) {
+        val old = current
+        current = Stored().also {
+            it.reviewedChanges = old.reviewedChanges
+            it.reviewDays = old.reviewDays
+            it.askAfterDay = old.askAfterDay
+            it.asked = old.asked
+            it.done = old.done
+            it.change()
+        }
+    }
+
+    companion object {
+        fun getInstance(): RatingPromptState = service()
+    }
+}

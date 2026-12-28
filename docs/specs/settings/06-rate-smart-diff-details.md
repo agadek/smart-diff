@@ -1,0 +1,56 @@
+# Ask for a rating on JetBrains Marketplace: details
+
+Status: implemented, 2026-12-28
+
+**Feature:** [Ask for a rating on JetBrains Marketplace](06-rate-smart-diff.md)
+
+## Design
+
+### Counting (R1, R9)
+
+`ReviewedMarks.add` is where every reviewed mark is stored, from the outline, the editor's review buttons and keys, and the review trees. With the state `REVIEWED`, it counts the marks whose path and fingerprint were not already reviewed in that file, and passes the count to `RatingPrompt.reviewed(project, count)`. A diff whose content has no file keeps its marks in the outline only and is not counted.
+
+`RatingPromptState` is an application service saved in `smartdiff.xml` under its own name, `SmartDiffRatingPrompt`, apart from `SmartDiffSettings`, so `resetTips` leaves it alone (R10). It holds:
+
+| Value | Meaning |
+| --- | --- |
+| `reviewedChanges` | The count of R1, kept from 20 on |
+| `reviewDays` | The local days, as epoch days, comma-separated, on which a change was marked reviewed; at most 3 are kept |
+| `askAfterDay` | The first epoch day on which the notification may show again (R6) |
+| `asked` | How many times it has shown (R7) |
+| `done` | Whether "Rate", the settings link or "Don't ask again" ended it (R4, R5, R8) |
+
+Nothing else is stored, and nothing is sent (R9).
+
+### When it shows (R2, R6, R7)
+
+After counting, `RatingPrompt` shows the notification when it is not `done`, `asked` is below 3, the count is at least 20, `reviewDays` holds 3 days, today is at least `askAfterDay`, and it has not shown in this IDE session. Showing it adds one to `asked` and sets `askAfterDay` to today plus 14, so "Later" only expires the notification, and closing it without an answer counts as "Later" (R6). The thresholds:
+
+| Value | Reason |
+| --- | --- |
+| 20 changes | A few files' review, so the reviewer has seen the outline and the marks work |
+| 3 days | The plugin is in use, not only tried once |
+| 14 days after "Later" | Rare enough not to nag |
+| 3 times in all | After three answers of "Later" it stops |
+
+The notification is in its own group, `SMART Diff Rating`, a balloon, so it can be turned off in the IDE's notification settings like any other. It is shown on the UI thread, after the mark is stored. The wording does not depend on anything the reviewer did, and nothing is offered in return (R3), as the JetBrains Marketplace content moderation terms ask.
+
+### Links (R4, R8)
+
+"Rate" and the settings link call `BrowserUtil.browse` with the reviews page and set `done`. The link sits in the "More Settings" group of `SmartDiffConfigurable`, after "Reset tips and notices".
+
+### Tests
+
+The day and the browser are replaced through `RatingPrompt.today` and `RatingPrompt.browse`, and the notification through `RatingPrompt.show`, so the tests run without a balloon. Outside these tests, unit-test mode counts nothing, so no other test can show the notification.
+
+## Tests
+
+| Requirement | Test |
+| --- | --- |
+| R1 | `RatingPromptTest`: a new reviewed mark counts one and records the day; the same mark again, a review-later flag and a second mark of the same change count nothing |
+| R2, R3 | `RatingPromptTest`: 20 changes on 2 days show nothing, a mark on a third day shows the notification with its title, text and three actions |
+| R4, R5 | `RatingPromptTest`: "Rate" opens the reviews page and ends it; "Don't ask again" ends it |
+| R6, R7 | `RatingPromptTest`: after one showing, a mark 13 days later shows nothing, 14 days later it shows again in a new session, at most 3 times, and never twice in one session |
+| R8 | `SmartDiffConfigurableTest`: the settings link opens the reviews page and ends the notification |
+| R10 | `RatingPromptTest`: `FirstRunTips.reset()` keeps it done |
+| R2 | Manual check: the balloon shows in the IDE after the stored count and days are set near the thresholds |

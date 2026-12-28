@@ -246,6 +246,10 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         if (marks.isEmpty()) return
         val now = System.currentTimeMillis()
         val all = current.marks.toMutableList()
+        // settings/06 R1: only a change not reviewed yet counts towards the rating notification.
+        val newlyReviewed = if (state != ReviewedMark.REVIEWED) 0 else marks.distinctBy { it.path to it.fingerprint }.count { mark ->
+            all.none { it.fileKey == fileKey && it.path == mark.path && it.fingerprint == mark.fingerprint && it.isReviewed }
+        }
         for (mark in marks) {
             val existing = all.firstOrNull { it.fileKey == fileKey && it.path == mark.path && it.fingerprint == mark.fingerprint }
             val context = existing?.context?.takeIf { MarkContext.isLocal(existing) } ?: mark.context
@@ -260,6 +264,7 @@ class ReviewedMarks(private val project: Project) : PersistentStateComponent<Rev
         }
         replace(all)
         publish(fileKey)
+        RatingPrompt.reviewed(project, newlyReviewed)
     }
 
     /**
