@@ -17,7 +17,7 @@ The latest release is 0.7.2, a patch release published on 2026-12-28 on GitHub a
 | 0.6.0 | 2026-12-15 | Outline interface improvements, review progress and buttons, generated files, code moved or extracted to another file, pull request comments, labels and folding in the code, more rewrite-only rules | [Changelog](../CHANGELOG.md#060---2026-12-15), [manual check](releases/0.6.0-manual-check.md) (pending) |
 | 0.7.0 | 2026-12-25 | Review loop with Space, J and K in the outline and editors, whole pull request progress, colors by kind, a calmer outline, settings presets, merge window conflict stepping, refactoring-only commits in the Git log | [Changelog](../CHANGELOG.md#070---2026-12-25), [manual check](releases/0.7.0-manual-check.md) (pending) |
 | 0.7.1 | 2026-12-27 | Kind and reviewed chips in the diff editors; fixes for opening summarized files from the Git log and for framing a class changed only inside | [Changelog](../CHANGELOG.md#071---2026-12-27) |
-| 0.7.2 | 2026-12-28 | On modified lines the SMART Diff viewer colors only the changed code | [Changelog](../CHANGELOG.md#072---2026-12-28) |
+| 0.7.2 | 2026-12-28 | On modified lines the SMART Diff viewer colors only the changed code; a notice about Markdown Review on Markdown diffs; a one-time request to rate SMART Diff on JetBrains Marketplace | [Changelog](../CHANGELOG.md#072---2026-12-28) |
 
 ## Open
 
