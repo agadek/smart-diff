@@ -4,14 +4,24 @@ name: Mac Tree-sitter helper
 # cross-built in the same job, uploaded as treesitter-helper-mac-arm64 and treesitter-helper-mac-x64.
 #
 # Build doesn't run this job: GitHub sometimes has no macOS runner free and cancels a job it can't place within
-# 15 minutes, which would fail Build's whole run. So this workflow runs on its own for every push to main and every
-# pull request, and saves both Mac helpers in the Mac helper cache, which Build reuses when it holds them
-# (treesitter-helper.yml). A cache hit skips the macOS job, so only a change to the helper, or a cache GitHub
-# evicted, needs a macOS runner. Release calls this workflow with `fresh` and needs it to succeed.
+# 15 minutes, which would fail Build's whole run. So this workflow runs on its own, and keeps both Mac helpers as one
+# artifact, treesitter-helpers-mac-<key>, under a hash of everything that builds them (the helper source, the pinned
+# grammar sources and compiler flags in gradle/treesitter-helper.gradle.kts, and this workflow). The artifact is
+# uploaded only after the Apple silicon helper was built and started and the Intel one cross-built.
+#
+# Build and Release reuse the artifact of a successful push run on main for the same key
+# (.github/scripts/find-mac-helpers.sh; treesitter-helper.yml), so a run whose key main already has needs no macOS
+# runner. Only a change to the helper does, once on its pull request and once on main. Release falls back to calling
+# this workflow with `fresh` when main has no such artifact, and then needs it to succeed.
+#
+# The schedule retries main until it has the artifact for its key, and rebuilds it before it expires (artifacts are
+# kept 90 days); when main has a fresh artifact, a scheduled run ends after its first job.
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 */6 * * *"
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -20,41 +30,44 @@ on:
         type: string
         default: ""
       fresh:
-        description: Build the Mac helpers even when the cache holds them.
+        description: Build the Mac helpers even when main already has them.
         type: boolean
         default: false
 
+permissions:
+  actions: read
+  contents: read
+
 concurrency:
-  # A call from Release runs in Release's own group; this one only stops an older push or pull request run.
+  # A call from Release runs in Release's own group; this one only stops an older push, pull request or scheduled run.
   group: ${{ github.workflow }}-${{ github.event_name == 'release' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:
   plan:
-    name: Mac helper cache
+    name: Mac helpers on main
     runs-on: ubuntu-latest
     outputs:
       key: ${{ steps.key.outputs.key }}
-      hit: ${{ steps.lookup.outputs.cache-hit }}
+      run-id: ${{ steps.find.outputs.run-id }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      # The same expression as the mac-key in treesitter-helper.yml, which restores this cache.
+      # The same expression as the mac-key in treesitter-helper.yml.
       - id: key
-        run: echo "key=treesitter-helpers-mac-v1-${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper-mac.yml') }}" >> "$GITHUB_OUTPUT"
-      - id: lookup
+        run: echo "key=${{ hashFiles('treesitter-helper/**', 'gradle/treesitter-helper.gradle.kts', '.github/workflows/treesitter-helper-mac.yml') }}" >> "$GITHUB_OUTPUT"
+      # Main rebuilds an artifact that expires within 30 days; anything else only needs one that hasn't expired.
+      - id: find
         if: ${{ !inputs.fresh }}
-        uses: actions/cache/restore@v6
-        with:
-          path: build/treesitter/helpers
-          key: ${{ steps.key.outputs.key }}
-          lookup-only: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/find-mac-helpers.sh "${{ steps.key.outputs.key }}" "${{ github.ref == 'refs/heads/main' && '30' || '0' }}"
 
   helper:
     name: Tree-sitter helper (mac-arm64)
     needs: plan
-    if: ${{ needs.plan.outputs.hit != 'true' }}
+    if: ${{ needs.plan.outputs.run-id == '' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -64,7 +77,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # Read-only: only Build's own job and the weekly verifiers save Gradle caches (build.yml), so the repository
+      # stays under its cache size limit.
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
 
       - name: Build the helper
         run: ./gradlew buildTreeSitterHelper -PtreeSitterPlatform=mac-arm64
@@ -90,9 +107,9 @@ jobs:
           path: build/treesitter/helpers/mac-x64
           if-no-files-found: error
 
-  # Saved from an Ubuntu runner, like the other helper cache, so Build's Ubuntu job can restore it.
-  save:
-    name: Mac helper cache (save)
+  # Both helpers as one artifact under the key, for Build and Release to reuse.
+  keep:
+    name: Mac helpers (keep)
     needs: [plan, helper]
     runs-on: ubuntu-latest
     steps:
@@ -108,7 +125,9 @@ jobs:
           ls -R
           test -x mac-arm64/smartdiff-treesitter
           test -x mac-x64/smartdiff-treesitter
-      - uses: actions/cache/save@v6
+      - uses: actions/upload-artifact@v7
         with:
+          name: treesitter-helpers-mac-${{ needs.plan.outputs.key }}
           path: build/treesitter/helpers
-          key: ${{ needs.plan.outputs.key }}
+          if-no-files-found: error
+          retention-days: 90
