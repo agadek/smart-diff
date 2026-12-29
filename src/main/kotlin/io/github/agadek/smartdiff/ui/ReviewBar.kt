@@ -216,6 +216,8 @@ internal class ReviewBar private constructor(
             val pending = ReviewAcrossFiles.take(context, viewer)
             if (bar != null) {
                 bar.render()
+                // Once more after the window put the viewer in place, when the file list can be read (R4).
+                bar.schedule()
                 pending?.let(bar::arrive)
             }
             return bar

@@ -190,7 +190,7 @@ class ReviewBarTest : BasePlatformTestCase() {
         val text = review.window(rendered = false).viewer(0)
         assertNull("an IDE text viewer gets no bar", ReviewBar.of(text))
 
-        val alone = Review("Cart.java", "Order.java", inTree = false).window().viewer(0)
+        val alone = Review("Basket.java", "Invoice.java", inTree = false).window().viewer(0)
         assertFalse("a file of no change set", bar(alone).isVisible)
     }
 
