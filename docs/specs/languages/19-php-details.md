@@ -20,7 +20,7 @@ PHP follows the paid-IDE build pattern of [ADR 0011](../../adr/0011-rust-provide
 
 - The subproject applies `org.jetbrains.intellij.platform.module`, the Kotlin JVM plugin, `jvmToolchain(21)`, `testFramework(TestFrameworkType.Platform)` and JUnit 4, like `go/`.
 - It adds `com.intellij.modules.json` as `bundledPlugin` and `testBundledPlugin`, since the PHP plugin requires it and the test platform does not add it by itself. `com.intellij.modules.xml` is a platform module and needs no entry. S15 needed no other plugin and no test-only stand-in class.
-- As for Go, the root packages it with `pluginModule(runtimeOnly(project(":php")))`, and `:php` adds `compileOnly(project(":"))` for its main source set and `testImplementation(project(":"))` and `testImplementation(testFixtures(project(":")))` for tests, so there is no task cycle.
+- As for Go, the root packages it with `pluginComposedModule(runtimeOnly(project(":php")))`, and `:php` adds `compileOnly(project(":"))` for its main source set and `testImplementation(project(":"))` and `testImplementation(testFixtures(project(":")))` for tests, so there is no task cycle.
 - `./gradlew buildPlugin check` runs `:php:test`; the test task copies `S15 …`, `GOLDEN …` and `PHP VALIDATION …` lines into the build log, and forwards `-Psmartdiff.updateGolden` and `-Psmartdiff.validation.php.corpus`.
 
 ## 3. Plugin Verifier

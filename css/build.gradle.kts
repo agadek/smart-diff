@@ -19,7 +19,7 @@ repositories {
 
 dependencies {
     // Compile against the root plugin's engine API and PSI base; the root packages this module as
-    // pluginModule(runtimeOnly(project(":css"))), as it does :go (languages/18-css-details §2).
+    // pluginComposedModule(runtimeOnly(project(":css"))), as it does :go (languages/18-css-details §2).
     compileOnly(project(":"))
 
     intellijPlatform {

@@ -19,7 +19,7 @@ repositories {
 
 dependencies {
     // Compile against the root plugin's engine API and PSI base; the root packages this module as
-    // pluginModule(runtimeOnly(project(":javascript"))), as it does :rust (languages/16-javascript-typescript-details §2).
+    // pluginComposedModule(runtimeOnly(project(":javascript"))), as it does :rust (languages/16-javascript-typescript-details §2).
     compileOnly(project(":"))
 
     intellijPlatform {

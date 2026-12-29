@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- CSS, SCSS, Less, JavaScript and TypeScript files get their outline again in IntelliJ IDEA 2026.3. The IDE could not load the plugin's CSS and JavaScript support and logged "Cannot create extension" errors when a diff opened. The Rust, Go, PHP and SQL support was packed the same way and is fixed too.
+
 ## [0.7.2] - 2026-12-28
 
 ### Added

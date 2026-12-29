@@ -17,7 +17,7 @@ Status: implemented, 2026-11-15; R19 and R20 2026-11-30
 
 The main build compiles and tests against IntelliJ IDEA Community 2025.1.3, where the Rust plugin cannot be installed. Rust therefore compiles and tests in its own Gradle subproject `rust/`, which targets **IntelliJ IDEA Ultimate 2025.1.3** (build `IU-251.26927.53`) with the pinned Marketplace plugin **`com.jetbrains.rust:251.26927.79`** (option B, [ADR 0011](../../adr/0011-rust-provider-build-target-spike.md)). The main plugin stays on Community.
 
-The root packages the subproject as a plugin module but must not compile against it, or `:rust` cannot compile against the root's engine API and PSI base without a `:root compile -> :rust jar -> :root classes` cycle. So the root adds `pluginModule(runtimeOnly(project(":rust")))`, and `:rust` adds `compileOnly(project(":"))` for its main source set and `testImplementation(project(":"))` for tests. The packaged plugin contains the Rust provider classes once (from `:rust`); the root never sees them on its compile classpath.
+The root packages the subproject as a plugin module but must not compile against it, or `:rust` cannot compile against the root's engine API and PSI base without a `:root compile -> :rust jar -> :root classes` cycle. So the root adds `pluginComposedModule(runtimeOnly(project(":rust")))`, and `:rust` adds `compileOnly(project(":"))` for its main source set and `testImplementation(project(":"))` for tests. The packaged plugin contains the Rust provider classes once (from `:rust`); the root never sees them on its compile classpath.
 
 | Option | How | S8 result (2026-11-13) |
 | --- | --- | --- |
