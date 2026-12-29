@@ -1,3 +1,5 @@
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.ChangelogSectionUrlBuilder
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
@@ -350,11 +352,11 @@ val checkPluginLayout by tasks.registering {
         val classes = mutableSetOf<String>()
         val descriptors = mutableMapOf<String, String>()
         val nested = mutableListOf<String>()
-        java.util.zip.ZipFile(zipFile).use { zip ->
+        ZipFile(zipFile).use { zip ->
             zip.entries().asSequence().forEach { entry ->
                 when {
                     nestedJar.matches(entry.name) -> nested += entry.name
-                    libJar.matches(entry.name) -> java.util.zip.ZipInputStream(zip.getInputStream(entry)).use { jar ->
+                    libJar.matches(entry.name) -> ZipInputStream(zip.getInputStream(entry)).use { jar ->
                         generateSequence { jar.nextEntry }.forEach { inner ->
                             when {
                                 inner.name.endsWith(".class") -> classes += inner.name.removeSuffix(".class").replace('/', '.')
