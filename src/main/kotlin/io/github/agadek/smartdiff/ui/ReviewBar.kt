@@ -24,6 +24,7 @@ import io.github.agadek.smartdiff.ui.changes.ReviewContexts
 import io.github.agadek.smartdiff.ui.changes.ReviewIndex
 import io.github.agadek.smartdiff.ui.changes.ReviewedTreeMarks
 import java.awt.BorderLayout
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.swing.JComponent
 import javax.swing.JPanel
 import javax.swing.Timer
@@ -44,13 +45,26 @@ internal class ReviewBar private constructor(
     private val viewer: FrameDiffTool.DiffViewer,
 ) : JPanel(BorderLayout()) {
 
-    /** The file's place in its change set and its marks, read at each update. */
-    internal class State(val position: Int, val totals: ChangeSetTotals, val index: ReviewIndex, val reviewed: Set<ChangeNode>) {
-        val unreviewed: List<ChangeNode> get() = index.markable.filter { it !in reviewed }
+    /**
+     * The file's place in its change set and its marks, read at each update; the set's totals are computed only when the
+     * text needs them, so "Mark Reviewed and Next" can ask cheaply whether the file has a change to mark (R11).
+     */
+    internal class State(val position: Int, totals: () -> ChangeSetTotals, val index: ReviewIndex, reviewed: Set<ChangeNode>, fileKey: String) {
+        val totals: ChangeSetTotals by lazy(LazyThreadSafetyMode.NONE, totals)
+        val unreviewed: List<ChangeNode> = index.markable.filter { it !in reviewed }
+
+        /** The key the file's marks are stored under. */
+        val markKey: String = index.fileKey ?: fileKey
     }
 
+    @Volatile
     private var disposed = false
-    private var scheduled = false
+
+    /** Whether an update is waiting on the event dispatch thread; set from any thread (R10). */
+    private val scheduled = AtomicBoolean()
+
+    /** The modality of the diff window, taken when the viewer is created in it, for updates and steps run later. */
+    private val modality: ModalityState = ModalityState.defaultModalityState()
 
     /** "Passed N reviewed files" while it is shown (R13). */
     private var passedText: String? = null
@@ -81,7 +95,7 @@ internal class ReviewBar private constructor(
         val (set, position) = sets.find(fileKey, markContext) ?: return null
         val file = set.files[position]
         val index = file.index?.takeUnless { file.generated || it.markable.isEmpty() } ?: return null
-        return State(position, sets.totals(set), index, index.reviewed(sets.marksOf(file)))
+        return State(position, { sets.totals(set) }, index, index.reviewed(sets.marksOf(file)), fileKey)
     }
 
     /** Whether the file has a change that is not reviewed, so "Mark Reviewed and Next" marks it here (R11). */
@@ -91,9 +105,9 @@ internal class ReviewBar private constructor(
     fun markAndNext() {
         val state = state() ?: return
         val files = filesToGo()
-        val todo = state.unreviewed
-        if (todo.isNotEmpty()) ReviewedMarks.getInstance(project).add(state.index.fileKey ?: fileKey, state.index.marksOf(todo))
-        if (files != null) go(files) else render()
+        // The marks' listener updates the bar when it stays.
+        if (state.unreviewed.isNotEmpty()) ReviewedMarks.getInstance(project).add(state.markKey, state.index.marksOf(state.unreviewed))
+        files?.let(::go)
     }
 
     /** "Skip File" and "Next File": the next file, with nothing marked (R7, R8). */
@@ -104,10 +118,11 @@ internal class ReviewBar private constructor(
     /** Takes the reviewed marks of the file's changes off (R9). */
     fun unmark() {
         val state = state() ?: return
-        ReviewedTreeMarks.removeStored(project, state.index.fileKey ?: fileKey, state.index, state.index.markable, ReviewedMark.REVIEWED)
+        ReviewedTreeMarks.removeStored(project, state.markKey, state.index, state.index.markable, ReviewedMark.REVIEWED)
     }
 
-    private fun go(files: DiffWindowFiles.Steps) = ReviewAcrossFiles.go(context, files, ReviewStep.MARK_AND_NEXT, passed = 0, source = viewer)
+    private fun go(files: DiffWindowFiles.Steps, passed: Int = 0) =
+        ReviewAcrossFiles.go(context, files, ReviewStep.MARK_AND_NEXT, passed, source = viewer)
 
     /** The diff window's file list while the setting is on and it has a next file (R4). */
     private fun filesToGo(): DiffWindowFiles.Steps? =
@@ -124,12 +139,8 @@ internal class ReviewBar private constructor(
             ApplicationManager.getApplication().invokeLater({
                 if (disposed) return@invokeLater
                 val files = filesToGo()
-                if (files != null) {
-                    ReviewAcrossFiles.go(context, files, ReviewStep.MARK_AND_NEXT, pending.passed + 1, source = viewer)
-                } else {
-                    showPassed(pending.passed)
-                }
-            }, ModalityState.any())
+                if (files != null) go(files, pending.passed + 1) else showPassed(pending.passed)
+            }, modality)
             return
         }
         showPassed(pending.passed)
@@ -144,18 +155,11 @@ internal class ReviewBar private constructor(
 
     /** Updates the bar once, later, after marks change or a tree records its set (R10). */
     private fun schedule() {
-        if (scheduled || disposed) return
-        scheduled = true
+        if (disposed || !scheduled.compareAndSet(false, true)) return
         ApplicationManager.getApplication().invokeLater({
-            scheduled = false
+            scheduled.set(false)
             render()
-        }, ModalityState.any())
-    }
-
-    override fun addNotify() {
-        super.addNotify()
-        // The file list can be read once the bar is in the window (R4).
-        schedule()
+        }, modality)
     }
 
     /** Shows the bar's text and links for the file's state now, or hides it (R1 to R4, R8). */
@@ -219,7 +223,8 @@ internal class ReviewBar private constructor(
             val pending = ReviewAcrossFiles.take(context, viewer)
             if (bar != null) {
                 bar.render()
-                // Once more after the window put the viewer in place, when the file list can be read (R4).
+                // Once more after the window put the viewer in place, when the file list can be read (R4). This runs
+                // later in the same window, unlike addNotify, which a window that is not shown, as in tests, never calls.
                 bar.schedule()
                 pending?.let(bar::arrive)
             }

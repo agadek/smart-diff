@@ -20,7 +20,7 @@ The bar is attached hidden whatever the file's state, so a summary that arrives 
 
 `ReviewBar.state()` reads, at each update, `ChangeSets.find(fileKey, markContext)` and the file's `ChangeSetFile`. With "Review navigation in the outline" off, no set, a generated file or an index with no markable node, it is null and the bar is hidden (R1). Otherwise it holds the file's position, the set's totals (`ChangeSets.totals`) and the file's reviewed nodes (`ReviewIndex.reviewed` of `ChangeSets.marksOf`).
 
-The text is `ChangeSetTotals.toolbarText`, the toolbar's part of outline/55 R2, then `This view has no outline` or `All changes of this file are reviewed`, joined by ` · `. The links are those of an `EditorNotificationPanel` built again at each update, as the Markdown Review notice of languages/21 is built. "and Next", "Skip File" and "Next File" need `DiffWindowFiles.of(bar)` with `canGo(true)` while `ReviewAcrossFiles.enabled()` (R4); the file list can be read only once the bar is in the window, so `addNotify` updates the bar once more.
+The text is `ChangeSetTotals.toolbarText`, the toolbar's part of outline/55 R2, then `This view has no outline` or `All changes of this file are reviewed`, joined by ` · `. The links are those of an `EditorNotificationPanel` built again at each update, as the Markdown Review notice of languages/21 is built. "and Next", "Skip File" and "Next File" need `DiffWindowFiles.of(bar)` with `canGo(true)` while `ReviewAcrossFiles.enabled()` (R4); the file list can be read only once the bar is in the window, so `attach` schedules one more update, which runs after the window has put the viewer in place.
 
 ### Marking and moving (R5 to R7, R9, R11)
 
@@ -41,7 +41,7 @@ With the bar hidden the step stops, as outline/21 R5 says.
 
 ### Updates (R10)
 
-The bar listens on the project's message bus, connected to the viewer as its disposable, to `ReviewedMarks.CHANGED` and to `ChangeSets.RECORDED`, which `ChangeSets.record` publishes on any thread each time a tree records its set. It listens to `SmartDiffSettings.CHANGED` on the application's bus too. All three schedule one update on the event dispatch thread, so a burst of events builds the bar once. Nothing is compared: the bar reads the tree's index and the stored marks.
+The bar listens on the project's message bus, connected to the viewer as its disposable, to `ReviewedMarks.CHANGED` and to `ChangeSets.RECORDED`, which `ChangeSets.record` publishes on any thread each time a tree records its set. It listens to `SmartDiffSettings.CHANGED` on the application's bus too. All three schedule one update on the event dispatch thread, guarded by an atomic flag because `RECORDED` comes from any thread, so a burst of events builds the bar once. Updates and the step of R12 run in the modality the diff window had when the viewer was created, so they never act behind a modal dialog the window does not belong to. The set's totals are computed only for the text, so the action's update of R11 reads just the file's marks. Nothing is compared: the bar reads the tree's index and the stored marks.
 
 ## Tests
 
@@ -52,6 +52,7 @@ The bar listens on the project's message bus, connected to the viewer as its dis
 | R4, R7 | `ReviewBarTest` `test outline 60 R4 R7 Skip File marks nothing, and the last file only marks`, also with review across files off |
 | R8, R9 | `ReviewBarTest` `test outline 60 R8 R9 a reviewed file offers Next File and Unmark Reviewed` |
 | R11 | `ReviewBarTest` `test outline 60 R11 Mark Reviewed and Next in the viewer marks the file and goes on` |
+| R11 | `ReviewBarTest` `test outline 60 R11 asking whether the file has a change to mark does not total the change set` |
 | R12, R13 | `ReviewBarTest` `test outline 60 R12 R13 a reviewed file with the bar is passed` |
 | R1, R14 | `ReviewBarTest` `test outline 60 R1 R14 no bar with the setting off, in a text viewer, or outside a change set` |
 

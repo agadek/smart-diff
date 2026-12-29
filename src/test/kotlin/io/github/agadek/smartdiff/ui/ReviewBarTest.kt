@@ -197,6 +197,15 @@ class ReviewBarTest : BasePlatformTestCase() {
         assertFalse("a file of no change set", bar(alone).isVisible)
     }
 
+    fun `test outline 60 R11 asking whether the file has a change to mark does not total the change set`() {
+        // outline/60-review-bar R11: the action's update runs on the event dispatch thread at every update.
+        val review = Review("Cart.java", "Order.java")
+        val index = review.rows()[0].review!!.index!!
+        val state = ReviewBar.State(0, { error("the totals are not needed") }, index, emptySet(), index.fileKey!!)
+        assertEquals(index.markable.size, state.unreviewed.size)
+        assertEquals(index.fileKey, state.markKey)
+    }
+
     /** A review tree of [names] and a diff window over the same changes. */
     private inner class Review(vararg names: String, inTree: Boolean = true) {
         val changes = names.map { name ->
