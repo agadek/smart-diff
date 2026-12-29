@@ -24,4 +24,4 @@
 - CI steps: `./gradlew buildPlugin check`, `./gradlew testNewestIde`, `./gradlew verifyPlugin`.
 - Spec first: follow docs/SPEC-GUIDE.md, change the spec before the code, build only what it says.
 - Every requirement has a test named after it (`outline 55 R6`). Spec status says what is true.
-- Platform APIs go through `ApiGuard`; a new unstable one gets a row in docs/PLATFORM-API.md.
+- Unstable platform APIs and optional plugin PSI go through `ApiGuard`, each with a row in docs/PLATFORM-API.md.
