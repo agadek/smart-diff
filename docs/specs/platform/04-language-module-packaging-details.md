@@ -29,4 +29,4 @@ The root build packages each language subproject with `pluginComposedModule(runt
 | Test | Checks |
 | --- | --- |
 | `checkPluginLayout`, run by `check` | R1, R2, R3: fails on the zip that `pluginModule(…)` makes, with a line for each `lib/modules` jar and each provider class |
-| Manual check in IntelliJ IDEA 2026.3.2, in a separate sandbox | R4: the plugin zip from `main` logs the `ClassNotFoundException` for the CSS and JavaScript providers; the zip with this change does not |
+| Manual check in IntelliJ IDEA Ultimate 2025.1.3 and 2026.3.2, each in a separate sandbox | R4: the plugin zip from `main` logs a `ClassNotFoundException` for the CSS and JavaScript providers (and on 2025.1.3 the SQL provider), and they fall back to the generic provider; the zip with this change logs none, and the providers give their own declarations |

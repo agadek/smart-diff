@@ -60,7 +60,7 @@ dependencies {
         // The Rust provider compiles in :rust against the root's main classes and is packaged here; runtimeOnly keeps
         // it off the root compile classpath so :rust can compileOnly-depend on :root without a task cycle (05-rust-details §2).
         // pluginComposedModule puts the language modules' classes into the main plugin jar. pluginModule would put each
-        // into its own jar in lib/modules, which IntelliJ IDEA 2026.3 loads only for content modules: the optional
+        // into its own jar in lib/modules, which the IDE loads only for content modules: the optional
         // descriptors in plugin.xml then fail with ClassNotFoundException (platform/04-language-module-packaging).
         pluginComposedModule(runtimeOnly(project(":rust")))
         // The JavaScript and TypeScript provider, laid out like :rust (ADR 0011 amendment, languages/16-javascript-typescript-details §2).
