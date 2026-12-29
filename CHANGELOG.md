@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- A review with "Mark Reviewed and Next" no longer stops at a file shown in a viewer without an outline, such as a Markdown file rendered by Markdown Review. A bar above that viewer says where you are in the pull request, such as `File 4 of 9 · 23/61 reviewed in all`. "Mark File Reviewed and Next" marks the whole file reviewed, as "Mark as Reviewed" in the tree does, and opens the next file; "Skip File" moves on without marking. The shortcut of "Mark Reviewed and Next" does the same there, and a file already reviewed is passed.
+
 ### Fixed
 
 - CSS, SCSS, Less, JavaScript and TypeScript files get their outline again in IntelliJ IDEA Ultimate, from 2025.1 to 2026.3. The IDE could not load the plugin's CSS and JavaScript support and logged "Cannot create extension" errors when a diff opened. The Rust, Go, PHP and SQL support was packed the same way and is fixed too.

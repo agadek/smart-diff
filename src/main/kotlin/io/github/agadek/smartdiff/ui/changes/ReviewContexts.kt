@@ -1,10 +1,13 @@
 package io.github.agadek.smartdiff.ui.changes
 
 import com.intellij.diff.requests.DiffRequest
+import com.intellij.openapi.editor.Document
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.ContentRevision
 import com.intellij.openapi.vcs.history.VcsRevisionNumber
+import com.intellij.openapi.vfs.VirtualFile
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import io.github.agadek.smartdiff.ui.MarkContext
@@ -20,6 +23,18 @@ internal object ReviewContexts {
         ApiGuard.run(GuardedFeature.REVIEW_TREE_HOOK, fallback = { false }) {
             ReviewTreeAdapter.EP_NAME.extensionsIfPointIsRegistered.any { it.isPullRequestDiff(request) }
         }
+
+    /**
+     * The review of a diff: pull requests, the review of the [change] it shows, or for a diff built from no change, whether
+     * its new side, [newDocument], is the document of [file] (outline/12 R18).
+     */
+    fun ofDiff(project: Project, pullRequest: Boolean, change: Change?, file: VirtualFile?, newDocument: Document?): MarkContext =
+        MarkContext.PULL_REQUEST.takeIf { pullRequest }
+            ?: change?.let { of(project, it) }
+            ?: MarkContext(
+                MarkContext.UNKNOWN_BASE,
+                working = file != null && newDocument != null && FileDocumentManager.getInstance().getCachedDocument(file) === newDocument,
+            )
 
     fun of(project: Project, change: Change): MarkContext {
         val file = (change.afterRevision ?: change.beforeRevision)?.file

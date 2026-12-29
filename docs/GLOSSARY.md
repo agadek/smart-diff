@@ -488,6 +488,11 @@ _Avoid_: outline switch, show outline button
 The structural outline reduced to a thin strip at the right edge of a diff; it keeps its result and comes back when the strip is clicked.
 _Avoid_: collapsed outline, hidden outline
 
+### Review bar
+
+The bar above a viewer that has no structural outline, such as a rendered Markdown view, that shows the change set's progress and marks the whole file reviewed.
+_Avoid_: strip, banner, review notice
+
 ### File list
 
 The files a diff window, an editor-tab diff or a review diff shows one after another, in the order its "Compare Next File" and "Compare Previous File" step through them.
