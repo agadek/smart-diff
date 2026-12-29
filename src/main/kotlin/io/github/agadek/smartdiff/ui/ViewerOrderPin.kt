@@ -5,6 +5,7 @@ import com.intellij.diff.impl.DiffSettingsHolder
 import com.intellij.diff.impl.DiffSettingsHolder.DiffSettings
 import com.intellij.diff.util.DiffPlaces
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.startup.ProjectActivity
@@ -34,11 +35,14 @@ internal object ViewerOrderPin {
 
     private val TOOL = FilteringDiffTool::class.java.canonicalName
 
-    /** Pins every known kind of diff window and every kind with a saved order; a failure changes nothing (R5). */
+    /**
+     * Pins every known kind of diff window and every kind with a saved order. A failure, also a platform build in which
+     * the `impl` settings API changed (a [LinkageError]), changes nothing (R5).
+     */
     fun pinAll() {
         try {
             val places = KNOWN_PLACES.toMutableSet()
-            ApplicationManager.getApplication().getService(DiffSettingsHolder::class.java)?.state?.PLACES_MAP?.keys?.let(places::addAll)
+            places += service<DiffSettingsHolder>().state.PLACES_MAP.keys
             val registered = DiffManagerEx.getInstance().diffTools.map { it.javaClass.canonicalName }
             for (place in places) {
                 val settings = DiffSettings.getSettings(place)
@@ -46,23 +50,40 @@ internal object ViewerOrderPin {
             }
         } catch (e: RuntimeException) {
             LOG.warn("The SMART Diff viewer's place in the viewer order could not be kept (outline/59)", e)
+        } catch (e: LinkageError) {
+            LOG.warn("The SMART Diff viewer's place in the viewer order could not be kept (outline/59)", e)
         }
     }
 
     /**
      * The order to save for a kind of window whose saved order is [saved], with [registered] the class names of every
-     * viewer in registration order; null leaves it as it is: when [saved] lists the SMART Diff viewer (R3), or the
-     * viewer is not registered. The window tries the listed viewers that are registered, then the others in
-     * registration order, as `DiffRequestProcessor.getToolOrderFromSettings` does, so appending the unlisted ones keeps
-     * that order (R2). A listed viewer that is not registered, such as one of a disabled plugin, keeps its place.
+     * viewer in registration order; null leaves it as it is. The window tries the listed viewers that are registered,
+     * then the others in registration order, as `DiffRequestProcessor.getToolOrderFromSettings` does.
+     *
+     * - The SMART Diff viewer unlisted: the unlisted viewers are appended in registration order, which keeps the order
+     *   the window tries them in (R1, R2).
+     * - The SMART Diff viewer listed: a viewer the order leaves out was registered after it was saved, such as one of a
+     *   plugin installed since. It goes just before the first listed viewer registered after it, or last if there is
+     *   none, where it would be tried had the order never been saved; listed viewers do not move (R3, R6).
+     *
+     * A listed viewer that is not registered, such as one of a disabled plugin, keeps its place.
      */
     fun pinned(saved: List<String>, registered: List<String>): List<String>? {
-        if (TOOL in saved || TOOL !in registered) return null
-        return saved + registered.filter { it !in saved }
+        if (TOOL !in registered) return null
+        val missing = registered.filter { it !in saved }
+        if (missing.isEmpty()) return null
+        if (TOOL !in saved) return saved + missing
+        val order = saved.toMutableList()
+        for (tool in missing) {
+            val later = registered.subList(registered.indexOf(tool) + 1, registered.size).toSet()
+            val at = order.indexOfFirst { it in later }
+            if (at == -1) order += tool else order.add(at, tool)
+        }
+        return order
     }
 }
 
-/** Pins the viewer order when a project opens; it changes nothing after the first time (outline/59 R1, R3). */
+/** Pins the viewer order when a project opens (outline/59 R1, R6). */
 internal class ViewerOrderPinStartup : ProjectActivity {
     override suspend fun execute(project: Project) {
         ApplicationManager.getApplication().invokeLater { ViewerOrderPin.pinAll() }

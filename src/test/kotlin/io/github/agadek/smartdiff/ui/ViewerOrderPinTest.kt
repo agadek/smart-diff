@@ -49,11 +49,21 @@ class ViewerOrderPinTest : BasePlatformTestCase() {
         assertEquals(listOf("com.example.Gone", unified, rendered, smartDiff, simple), ViewerOrderPin.pinned(listOf("com.example.Gone", unified), registered))
     }
 
-    fun `test an order that lists the SMART Diff viewer is left alone`() {
+    fun `test an order that lists every viewer is left alone`() {
         // outline/59 R3
-        assertNull(ViewerOrderPin.pinned(listOf(simple, smartDiff), registered))
-        assertNull(ViewerOrderPin.pinned(listOf(smartDiff), registered))
+        assertNull(ViewerOrderPin.pinned(listOf(simple, smartDiff, rendered, unified), registered))
+        assertNull(ViewerOrderPin.pinned(listOf(unified, simple, smartDiff, rendered), registered))
         assertNull(ViewerOrderPin.pinned(emptyList(), listOf(simple, unified)))
+    }
+
+    fun `test a viewer registered after the pin goes where it would be tried unlisted`() {
+        // outline/59 R6: a plugin installed after the pin, registered before the SMART Diff viewer.
+        assertEquals(listOf(rendered, smartDiff, simple, unified), ViewerOrderPin.pinned(listOf(smartDiff, simple, unified), registered))
+        // Listed viewers keep their order; the new one goes before the first listed one registered after it.
+        assertEquals(listOf(rendered, simple, smartDiff, unified), ViewerOrderPin.pinned(listOf(simple, smartDiff, unified), registered))
+        // Registered after every listed viewer: last.
+        val late = "com.example.LateDiffTool"
+        assertEquals(listOf(smartDiff, rendered, simple, unified, late), ViewerOrderPin.pinned(listOf(smartDiff, rendered, simple, unified), registered + late))
     }
 
     fun `test listing the IDE's viewer first after the pin keeps code diffs in the SMART Diff viewer`() {

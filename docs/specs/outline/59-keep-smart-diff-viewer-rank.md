@@ -10,12 +10,14 @@ Status: implemented, 2026-12-29
 
 - **R1** When a project opens, every kind of diff window whose saved viewer order leaves the SMART Diff viewer out gets an order that lists every viewer.
 - **R2** Every file opens in the same viewer before and after R1.
-- **R3** A kind of diff window whose saved order already lists the SMART Diff viewer is not changed, so a viewer the reviewer picked stays where it is.
+- **R3** In a kind of diff window whose saved order already lists the SMART Diff viewer, the listed viewers keep their order, so a viewer the reviewer picked stays where it is among them.
 - **R4** After R1, another plugin that lists the IDE's side-by-side viewer ahead of the viewers it leaves out does not change the viewer code diffs open in.
-- **R5** When the viewer order cannot be read or saved, nothing changes and the diff windows work as before.
+- **R5** When the viewer order cannot be read or saved, nothing changes, no error is shown, and the diff windows work as before.
+- **R6** When a project opens, a viewer added after a kind of diff window's order was saved, such as one of a plugin installed since, is tried in that window where it would be if the order had never been saved: just before the first listed viewer the IDE registered after it.
 
 ## Out of scope
 
+- A viewer added while the IDE runs: R6 places it when the next project opens.
 - Orders that another plugin rewrote before R1 ran: the reviewer picks the SMART Diff viewer once in a code diff, and the IDE keeps that choice.
 - Which viewer a Markdown or other file opens in: the IDE and the plugin that owns that viewer decide.
 
