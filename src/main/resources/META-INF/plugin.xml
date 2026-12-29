@@ -130,6 +130,8 @@
         <diff.DiffExtension implementation="io.github.agadek.smartdiff.ui.OutlineDiffExtension"/>
         <!-- Offered beside the native viewer, which stays the default: fades the changes the outline filter hides. -->
         <diff.DiffTool implementation="io.github.agadek.smartdiff.ui.FilteringDiffTool"/>
+        <!-- outline/59: keeps that viewer's rank in the viewer order when another plugin rewrites it. -->
+        <postStartupActivity implementation="io.github.agadek.smartdiff.ui.ViewerOrderPinStartup"/>
         <!-- The merge window runs no DiffExtension: this tool lets the platform's text merge tool create the viewer and
              attaches the outline beside it (ADR 0007). -->
         <diff.merge.MergeTool order="first" implementation="io.github.agadek.smartdiff.ui.merge.MergeOutlineTool"/>

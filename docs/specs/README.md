@@ -158,6 +158,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [56 First-run tips in one order](outline/56-first-run-tips.md) | implemented, 2026-12-25 |
 | [57 Start a review over, and marks of committed files](outline/57-start-review-over.md) | implemented, 2026-12-25 |
 | [58 Kind of change and reviewed mark in code labels](outline/58-kind-and-reviewed-in-code-labels.md) | implemented, 2026-12-27 |
+| [59 Keep the SMART Diff viewer's rank in the viewer order](outline/59-keep-smart-diff-viewer-rank.md) | implemented, 2026-12-29 |
 
 ## Changes tree
 
