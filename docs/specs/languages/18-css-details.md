@@ -20,7 +20,7 @@ CSS follows the paid-IDE build pattern of [ADR 0011](../../adr/0011-rust-provide
 
 - The subproject applies `org.jetbrains.intellij.platform.module`, the Kotlin JVM plugin, `jvmToolchain(21)`, `testFramework(TestFrameworkType.Platform)` and JUnit 4, like `go/`.
 - It adds `com.intellij.css`, `org.jetbrains.plugins.sass` and `org.jetbrains.plugins.less` as `bundledPlugin` and `testBundledPlugin`; the dialect plugins are needed only by the tests, and on the compile classpath only so the tests can load them.
-- The root packages it with `pluginModule(runtimeOnly(project(":css")))`, and `:css` adds `compileOnly(project(":"))` for its main source set and `testImplementation(project(":"))` and `testImplementation(testFixtures(project(":")))` for tests.
+- The root packages it with `pluginComposedModule(runtimeOnly(project(":css")))`, and `:css` adds `compileOnly(project(":"))` for its main source set and `testImplementation(project(":"))` and `testImplementation(testFixtures(project(":")))` for tests.
 - `./gradlew buildPlugin check` runs `:css:test`; the test task copies `GOLDEN …` lines into the build log and forwards `-Psmartdiff.updateGolden`.
 
 ## 3. Plugin Verifier

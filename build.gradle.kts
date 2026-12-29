@@ -1,3 +1,5 @@
+import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.ChangelogSectionUrlBuilder
 import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
@@ -57,18 +59,21 @@ dependencies {
         bundledModule("intellij.platform.vcs.log.impl")
         // The Rust provider compiles in :rust against the root's main classes and is packaged here; runtimeOnly keeps
         // it off the root compile classpath so :rust can compileOnly-depend on :root without a task cycle (05-rust-details §2).
-        pluginModule(runtimeOnly(project(":rust")))
+        // pluginComposedModule puts the language modules' classes into the main plugin jar. pluginModule would put each
+        // into its own jar in lib/modules, which the IDE loads only for content modules: the optional
+        // descriptors in plugin.xml then fail with ClassNotFoundException (platform/04-language-module-packaging).
+        pluginComposedModule(runtimeOnly(project(":rust")))
         // The JavaScript and TypeScript provider, laid out like :rust (ADR 0011 amendment, languages/16-javascript-typescript-details §2).
-        pluginModule(runtimeOnly(project(":javascript")))
+        pluginComposedModule(runtimeOnly(project(":javascript")))
         // The Go provider is built the same way in :go (languages/17-go-details §2).
-        pluginModule(runtimeOnly(project(":go")))
+        pluginComposedModule(runtimeOnly(project(":go")))
         // The CSS, SCSS and Less provider is built the same way in :css (languages/18-css-details §2).
-        pluginModule(runtimeOnly(project(":css")))
+        pluginComposedModule(runtimeOnly(project(":css")))
         // The PHP provider is built the same way in :php (languages/19-php-details §2).
-        pluginModule(runtimeOnly(project(":php")))
+        pluginComposedModule(runtimeOnly(project(":php")))
         // The SQL provider is built the same way in :sql, on the Database Tools and SQL plugin bundled in IntelliJ IDEA
         // Ultimate (languages/20-sql-details §3).
-        pluginModule(runtimeOnly(project(":sql")))
+        pluginComposedModule(runtimeOnly(project(":sql")))
         // S9 spike and structure-view fallback tests: bundled with IntelliJ IDEA, test-only (languages/06); JSON and
         // Markdown are already on the classpath above.
         testBundledPlugin("com.intellij.properties")
@@ -332,7 +337,56 @@ val checkPlatformApiInventory by tasks.registering(JavaExec::class) {
     args(layout.buildDirectory.dir("reports/pluginVerifier").get().asFile.path, file("docs/PLATFORM-API.md").path)
 }
 
-tasks.named("check") { dependsOn(verifierFamiliesTest) }
+// platform/04 R2, R3: the built plugin zip must load in the IDE as packaged. A plugin without <content> modules gets
+// only the jars directly in lib/ on its class path, so a jar in a lib subfolder, such as lib/modules, is never loaded,
+// and every class that a descriptor names must be in one of those jars.
+val checkPluginLayout by tasks.registering {
+    group = "verification"
+    description = "Fails when the plugin zip has jars the IDE does not load, or a descriptor names a class missing from lib/ (platform/04)."
+    val pluginZip = tasks.named<Zip>("buildPlugin").flatMap { it.archiveFile }
+    inputs.file(pluginZip).withPropertyName("pluginZip")
+    doLast {
+        val zipFile = pluginZip.get().asFile
+        val libJar = Regex("^[^/]+/lib/[^/]+\\.jar$")
+        val nestedJar = Regex("^[^/]+/lib/.+/[^/]+\\.jar$")
+        val classes = mutableSetOf<String>()
+        val descriptors = mutableMapOf<String, String>()
+        val nested = mutableListOf<String>()
+        ZipFile(zipFile).use { zip ->
+            zip.entries().asSequence().forEach { entry ->
+                when {
+                    nestedJar.matches(entry.name) -> nested += entry.name
+                    libJar.matches(entry.name) -> ZipInputStream(zip.getInputStream(entry)).use { jar ->
+                        generateSequence { jar.nextEntry }.forEach { inner ->
+                            when {
+                                inner.name.endsWith(".class") -> classes += inner.name.removeSuffix(".class").replace('/', '.')
+                                inner.name.startsWith("META-INF/") && inner.name.endsWith(".xml") ->
+                                    descriptors[inner.name.removePrefix("META-INF/")] = jar.readBytes().decodeToString()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val pluginXml = checkNotNull(descriptors["plugin.xml"]) { "${zipFile.name}: no lib/*.jar has META-INF/plugin.xml" }
+        val problems = mutableListOf<String>()
+        if ("<content" !in pluginXml) {
+            nested.forEach { problems += "$it is in a lib subfolder, which the IDE loads only for <content> modules" }
+        }
+        val configFiles = Regex("config-file=\"([^\"]+)\"").findAll(pluginXml).map { it.groupValues[1] }.toList()
+        configFiles.filter { it !in descriptors }.forEach { problems += "plugin.xml names $it, which no lib/*.jar has" }
+        val classAttribute = Regex("\\b\\w*(?:[Ii]mplementation|[Cc]lass|instance)\\w*=\"(io\\.github\\.agadek\\.smartdiff\\.[\\w.$]+)\"")
+        (listOf("plugin.xml") + configFiles).mapNotNull { name -> descriptors[name]?.let { name to it } }.forEach { (name, xml) ->
+            classAttribute.findAll(xml).map { it.groupValues[1] }.filter { it !in classes }.forEach {
+                problems += "$name names $it, which no lib/*.jar has"
+            }
+        }
+        check(problems.isEmpty()) { "${zipFile.name}:\n" + problems.joinToString("\n") { "  $it" } }
+        logger.lifecycle("PLUGIN LAYOUT ok: ${configFiles.size} optional descriptors, no jar outside lib/")
+    }
+}
+
+tasks.named("check") { dependsOn(verifierFamiliesTest, checkPluginLayout) }
 
 changelog {
     groups.empty()

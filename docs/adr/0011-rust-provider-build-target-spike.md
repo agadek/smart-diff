@@ -60,3 +60,7 @@ Option B is the build pattern for every language whose plugin is paid, closed so
 - Each subproject adds the bundled plugins the language plugin requires in the test sandbox, and any test-only stand-in it needs, and records them in its language's details file, as §2 of the Rust details does.
 - Each language adds one verifier family for the IDE that bundles its plugin, with its lowest supported release and its latest one, to the default families and the build workflow's matrix: `webstorm` for JavaScript and TypeScript, `goland` for Go.
 - One subproject per language, rather than one shared Ultimate subproject, keeps each language's plugin dependencies out of the others' test sandboxes, so a plugin that fails to load in tests breaks only its own language.
+
+## Amendment, 2026-12-29: compose the modules into the main jar
+
+From IntelliJ Platform Gradle Plugin 2.7.0, `pluginModule(…)` puts each subproject in its own jar in `lib/modules`, which the IDE loads only for content modules, so the optional descriptors named classes the IDE could not find. The root now packages each language subproject with `pluginComposedModule(runtimeOnly(project(":<language>")))`, and `check` reads the built zip to catch a jar the IDE would not load ([platform/04](../specs/platform/04-language-module-packaging.md)).

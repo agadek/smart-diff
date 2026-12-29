@@ -20,7 +20,7 @@ Go follows the paid-IDE build pattern of [ADR 0011](../../adr/0011-rust-provider
 
 - The subproject applies `org.jetbrains.intellij.platform.module`, the Kotlin JVM plugin, `jvmToolchain(21)`, `testFramework(TestFrameworkType.Platform)` and JUnit 4, like `rust/`.
 - It adds `com.intellij.modules.json` as `bundledPlugin` and `testBundledPlugin`, since the Go plugin requires it and the test platform does not add it by itself. S13 needed no other plugin and no test-only stand-in class, unlike Rust.
-- As for Rust, the root packages it with `pluginModule(runtimeOnly(project(":go")))`, and `:go` adds `compileOnly(project(":"))` for its main source set and `testImplementation(project(":"))` and `testImplementation(testFixtures(project(":")))` for tests, so there is no task cycle.
+- As for Rust, the root packages it with `pluginComposedModule(runtimeOnly(project(":go")))`, and `:go` adds `compileOnly(project(":"))` for its main source set and `testImplementation(project(":"))` and `testImplementation(testFixtures(project(":")))` for tests, so there is no task cycle.
 - `./gradlew buildPlugin check` runs `:go:test`; the test task copies `S13 …`, `GOLDEN …` and `GO VALIDATION …` lines into the build log, and forwards `-Psmartdiff.updateGolden` and `-Psmartdiff.validation.go.corpus`.
 
 ## 3. Plugin Verifier

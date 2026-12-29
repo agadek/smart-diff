@@ -19,7 +19,7 @@ repositories {
 
 dependencies {
     // Compile against the root plugin's engine API and PSI base; the root packages this module as
-    // pluginModule(runtimeOnly(project(":go"))) so compileOnly avoids a root-compile <-> :go-jar task cycle
+    // pluginComposedModule(runtimeOnly(project(":go"))) so compileOnly avoids a root-compile <-> :go-jar task cycle
     // while the packaged plugin still contains these classes once (languages/17-go-details §2).
     compileOnly(project(":"))
 

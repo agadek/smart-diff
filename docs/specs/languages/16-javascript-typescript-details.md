@@ -20,7 +20,7 @@ This follows [ADR 0011](../../adr/0011-rust-provider-build-target-spike.md), who
 
 - A Gradle subproject `javascript/`, included in `settings.gradle.kts`, compiles and tests the provider against **IntelliJ IDEA Ultimate 2025.1.3** with the **bundled** `JavaScript` plugin. There is no Marketplace pin, since the plugin ships with Ultimate.
 - The build file is the `rust/` one with the Rust lines replaced: `intellijIdeaUltimate("2025.1.3")`, `bundledPlugin("JavaScript")` and `testBundledPlugin("JavaScript")`, plus any bundled plugin the JavaScript plugin's descriptor requires that the test sandbox does not add by itself. Which ones those are is checked when the subproject is first built and recorded in §7.
-- The root adds `pluginModule(runtimeOnly(project(":javascript")))`; `:javascript` adds `compileOnly(project(":"))`, `testImplementation(project(":"))` and `testImplementation(testFixtures(project(":")))`, as `:rust` does.
+- The root adds `pluginComposedModule(runtimeOnly(project(":javascript")))`; `:javascript` adds `compileOnly(project(":"))`, `testImplementation(project(":"))` and `testImplementation(testFixtures(project(":")))`, as `:rust` does.
 - `./gradlew buildPlugin check` runs `:javascript:test`.
 
 ## 3. Plugin Verifier
