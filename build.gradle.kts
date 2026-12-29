@@ -57,18 +57,21 @@ dependencies {
         bundledModule("intellij.platform.vcs.log.impl")
         // The Rust provider compiles in :rust against the root's main classes and is packaged here; runtimeOnly keeps
         // it off the root compile classpath so :rust can compileOnly-depend on :root without a task cycle (05-rust-details §2).
-        pluginModule(runtimeOnly(project(":rust")))
+        // pluginComposedModule puts the language modules' classes into the main plugin jar. pluginModule would put each
+        // into its own jar in lib/modules, which IntelliJ IDEA 2026.3 loads only for content modules: the optional
+        // descriptors in plugin.xml then fail with ClassNotFoundException (platform/04-language-module-packaging).
+        pluginComposedModule(runtimeOnly(project(":rust")))
         // The JavaScript and TypeScript provider, laid out like :rust (ADR 0011 amendment, languages/16-javascript-typescript-details §2).
-        pluginModule(runtimeOnly(project(":javascript")))
+        pluginComposedModule(runtimeOnly(project(":javascript")))
         // The Go provider is built the same way in :go (languages/17-go-details §2).
-        pluginModule(runtimeOnly(project(":go")))
+        pluginComposedModule(runtimeOnly(project(":go")))
         // The CSS, SCSS and Less provider is built the same way in :css (languages/18-css-details §2).
-        pluginModule(runtimeOnly(project(":css")))
+        pluginComposedModule(runtimeOnly(project(":css")))
         // The PHP provider is built the same way in :php (languages/19-php-details §2).
-        pluginModule(runtimeOnly(project(":php")))
+        pluginComposedModule(runtimeOnly(project(":php")))
         // The SQL provider is built the same way in :sql, on the Database Tools and SQL plugin bundled in IntelliJ IDEA
         // Ultimate (languages/20-sql-details §3).
-        pluginModule(runtimeOnly(project(":sql")))
+        pluginComposedModule(runtimeOnly(project(":sql")))
         // S9 spike and structure-view fallback tests: bundled with IntelliJ IDEA, test-only (languages/06); JSON and
         // Markdown are already on the classpath above.
         testBundledPlugin("com.intellij.properties")
