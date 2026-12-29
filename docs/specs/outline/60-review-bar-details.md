@@ -41,7 +41,7 @@ With the bar hidden the step stops, as outline/21 R5 says.
 
 ### Updates (R10)
 
-The bar listens on the project's message bus, connected to the viewer as its disposable, to `ReviewedMarks.CHANGED` and to `ChangeSets.RECORDED`, which `ChangeSets.record` publishes on any thread each time a tree records its set. Both schedule one update on the event dispatch thread, so a burst of events builds the bar once. Nothing is compared: the bar reads the tree's index and the stored marks.
+The bar listens on the project's message bus, connected to the viewer as its disposable, to `ReviewedMarks.CHANGED` and to `ChangeSets.RECORDED`, which `ChangeSets.record` publishes on any thread each time a tree records its set. It listens to `SmartDiffSettings.CHANGED` on the application's bus too. All three schedule one update on the event dispatch thread, so a burst of events builds the bar once. Nothing is compared: the bar reads the tree's index and the stored marks.
 
 ## Tests
 

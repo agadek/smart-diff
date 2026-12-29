@@ -69,6 +69,9 @@ internal class ReviewBar private constructor(
         val connection = project.messageBus.connect(viewer)
         connection.subscribe(ReviewedMarks.CHANGED, ReviewedMarks.Listener { schedule() })
         connection.subscribe(ChangeSets.RECORDED, ChangeSets.Listener { schedule() })
+        // R1, R4: the review navigation settings show, hide or change the links of an open bar.
+        ApplicationManager.getApplication().messageBus.connect(viewer)
+            .subscribe(SmartDiffSettings.CHANGED, SmartDiffSettings.Listener { schedule() })
     }
 
     /** The file's state, or null while the bar is not shown (R1). */

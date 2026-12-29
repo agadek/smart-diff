@@ -14,6 +14,7 @@ import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.actionSystem.impl.SimpleDataContext
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.openapi.vcs.changes.SimpleContentRevision
@@ -122,10 +123,12 @@ class ReviewBarTest : BasePlatformTestCase() {
         assertEquals(0, review.reviewed(0) + review.reviewed(1))
         assertEquals(listOf(ReviewBar.MARK), links(last))
 
-        settings.reviewAcrossFiles = false
         val first = Review("Cart.java", "Order.java").window()
         val bar = bar(first.viewer(0))
-        bar.render()
+        assertEquals(listOf(ReviewBar.MARK_AND_NEXT, ReviewBar.SKIP), links(bar))
+        // R10: the open bar follows the setting, as the settings page's Apply tells it.
+        settings.reviewAcrossFiles = false
+        ApplicationManager.getApplication().messageBus.syncPublisher(SmartDiffSettings.CHANGED).settingsChanged()
         assertEquals("with review across files off", listOf(ReviewBar.MARK), links(bar))
     }
 

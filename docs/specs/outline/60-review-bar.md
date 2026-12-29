@@ -17,7 +17,7 @@ Status: implemented, 2026-12-29
 - **R7** "Skip File" shows the next file of the file list as outline/21 R3 does and marks nothing.
 - **R8** While every change of the file is reviewed, the text goes on with `All changes of this file are reviewed`, and the bar offers "Next File", while the file list has a next file and the setting of R4 is on, and "Unmark Reviewed".
 - **R9** "Unmark Reviewed" takes off the reviewed marks of the file's changes that the change set counts.
-- **R10** Marking or unmarking a change of the file anywhere, and the tree's summary of the file arriving, update the bar at once.
+- **R10** Marking or unmarking a change of the file anywhere, and the tree's summary of the file arriving, update the bar at once, and so does a change of the settings of R1 and R4.
 - **R11** "Mark Reviewed and Next", pressed while the focus is in a viewer with the bar and the file has a change that is not reviewed, does what the bar's first link does.
 - **R12** A "Mark Reviewed and Next" step from the file before passes a file with the bar whose changes are all reviewed, as outline/21 R4 passes a reviewed file, and stops at one with a change that is not reviewed.
 - **R13** When the step of R12 stops at a file with the bar after passing other files, the bar's text starts with `Passed 1 reviewed file` or `Passed N reviewed files` for 3 s.
