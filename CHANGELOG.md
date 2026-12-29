@@ -5,6 +5,7 @@
 ### Fixed
 
 - CSS, SCSS, Less, JavaScript and TypeScript files get their outline again in IntelliJ IDEA Ultimate, from 2025.1 to 2026.3. The IDE could not load the plugin's CSS and JavaScript support and logged "Cannot create extension" errors when a diff opened. The Rust, Go, PHP and SQL support was packed the same way and is fixed too.
+- Another plugin that changes which viewer its own files open in, such as Markdown Review with its default viewer set to Text, no longer makes code diffs open in the IDE's side-by-side viewer instead of the SMART Diff viewer. SMART Diff now saves each kind of diff window's viewer order in full, without changing what any file opens in. If it already happened to you, pick "Side-by-side viewer (SMART Diff)" once in a code diff.
 
 ## [0.7.2] - 2026-12-28
 
