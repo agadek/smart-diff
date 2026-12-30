@@ -1,6 +1,11 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.ide.DataManager
+import com.intellij.ide.impl.HeadlessDataManager
 import com.intellij.openapi.options.Configurable
+import com.intellij.openapi.options.ConfigurableGroup
+import com.intellij.openapi.options.SearchableConfigurable
+import com.intellij.openapi.options.ex.Settings
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.components.ActionLink
@@ -13,6 +18,8 @@ import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import javax.swing.JComponent
 import javax.swing.JLabel
 import javax.swing.JSpinner
+import org.jetbrains.concurrency.Promise
+import org.jetbrains.concurrency.resolvedPromise
 
 /** The settings page entry for the line comparison (engines/04). */
 class SmartDiffConfigurableTest : BasePlatformTestCase() {
@@ -453,19 +460,16 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
 
     fun `test settings 07 R1 R3 the Markdown Review line shows only while it is installed and enabled`() {
         // settings/07-name-markdown-review R1, R3
-        val savedInstalled = MarkdownReviewNotice.installed
-        val savedDisabled = MarkdownReviewNotice.disabled
+        val savedEnabled = MarkdownReviewNotice.enabled
         try {
-            for ((installed, disabled) in listOf(true to false, true to true, false to false)) {
-                MarkdownReviewNotice.installed = { installed }
-                MarkdownReviewNotice.disabled = { disabled }
+            for (shown in listOf(true, false)) {
+                MarkdownReviewNotice.enabled = { shown }
                 val configurable = SmartDiffConfigurable()
                 try {
                     val panel = configurable.createComponent()!!
-                    val shown = installed && !disabled
                     val labels = UIUtil.findComponentsOfType(panel, JLabel::class.java).map { it.text }
                     val line = labels.indexOf(SmartDiffConfigurable.MARKDOWN_REVIEW_LINE)
-                    assertEquals("installed $installed, disabled $disabled", shown, line >= 0)
+                    assertEquals("enabled $shown", shown, line >= 0)
                     val links = UIUtil.findComponentsOfType(panel, ActionLink::class.java).map { it.text }
                     assertEquals(shown, SmartDiffConfigurable.MARKDOWN_REVIEW_LINK in links)
                     if (shown) assertTrue("before the presets", line < labels.indexOf(SmartDiffConfigurable.START_FROM))
@@ -474,9 +478,49 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
                 }
             }
         } finally {
-            MarkdownReviewNotice.installed = savedInstalled
-            MarkdownReviewNotice.disabled = savedDisabled
+            MarkdownReviewNotice.enabled = savedEnabled
         }
+    }
+
+    fun `test settings 07 R2 the link selects Markdown Review's page in the open Settings dialog`() {
+        // settings/07-name-markdown-review R2
+        val page = object : SearchableConfigurable {
+            override fun getId() = MarkdownReviewNotice.SETTINGS_ID
+            override fun getDisplayName() = "Markdown Review"
+            override fun createComponent(): JComponent? = null
+            override fun isModified() = false
+            override fun apply() {}
+        }
+        val dialog = RecordingSettings(page)
+        (DataManager.getInstance() as HeadlessDataManager).setTestDataProvider(
+            { id -> dialog.takeIf { Settings.KEY.`is`(id) } }, testRootDisposable,
+        )
+        val savedEnabled = MarkdownReviewNotice.enabled
+        MarkdownReviewNotice.enabled = { true }
+        val configurable = SmartDiffConfigurable()
+        try {
+            val panel = configurable.createComponent()!!
+            UIUtil.findComponentsOfType(panel, ActionLink::class.java).single { it.text == SmartDiffConfigurable.MARKDOWN_REVIEW_LINK }.doClick()
+            assertEquals(listOf<Configurable>(page), dialog.selected)
+        } finally {
+            MarkdownReviewNotice.enabled = savedEnabled
+            configurable.disposeUIResources()
+        }
+    }
+
+    /** A Settings dialog that holds one page and records which page is selected. */
+    private class RecordingSettings(page: Configurable) : Settings(listOf(object : ConfigurableGroup {
+        override fun getDisplayName() = "Tools"
+        override fun getConfigurables(): Array<Configurable> = arrayOf(page)
+    })) {
+        val selected = mutableListOf<Configurable>()
+        override fun selectImpl(configurable: Configurable?): Promise<in Any> {
+            configurable?.let(selected::add)
+            return resolvedPromise()
+        }
+        override fun getConfigurableWithInitializedUiComponentImpl(configurable: Configurable, initializeUiComponentIfNotYet: Boolean) = configurable
+        override fun checkModifiedImpl(configurable: Configurable) {}
+        override fun setSearchText(option: String?) {}
     }
 
     fun `test outline 41 R1 to R3 the kind checkbox, its contrast and the colors link`() {

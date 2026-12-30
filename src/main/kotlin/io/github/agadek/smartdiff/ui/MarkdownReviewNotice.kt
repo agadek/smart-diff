@@ -42,6 +42,9 @@ internal object MarkdownReviewNotice : DiffNotificationProvider {
     /** Markdown Review's id in its plugin.xml (R5). */
     const val PLUGIN_ID = "pl.mdreview.markdown-review"
 
+    /** Markdown Review's settings page id in its plugin.xml (settings/07 R2). */
+    const val SETTINGS_ID = "pl.mdreview.settings"
+
     /** Markdown Review's JetBrains Marketplace page (R3). */
     const val MARKETPLACE_URL = "https://plugins.jetbrains.com/plugin/35246-markdown-review"
 
@@ -67,6 +70,9 @@ internal object MarkdownReviewNotice : DiffNotificationProvider {
 
     /** Whether Markdown Review is turned off; asked only once it is installed; replaced by the tests (R10, R13). */
     internal var disabled: () -> Boolean = { PluginManagerCore.isDisabled(PluginId.getId(PLUGIN_ID)) }
+
+    /** Whether Markdown Review is installed and turned on; replaced by the tests (settings/07 R1, R3). */
+    internal var enabled: () -> Boolean = { installed() && !disabled() }
 
     /** Opens the Plugins settings with the plugin of this id selected and ticked on; replaced by the tests (R11). */
     internal var enablePlugin: (String) -> Unit = {
