@@ -26,15 +26,13 @@ class KindColorsTest : BasePlatformTestCase() {
     )
 
     fun `test outline 41 R28 the keys Markdown Review reads keep their names`() {
-        assertEquals(
-            mapOf(
-                ChangeKind.ADDED to "SMARTDIFF_KIND_ADDED",
-                ChangeKind.REMOVED to "SMARTDIFF_KIND_REMOVED",
-                ChangeKind.CHANGED to "SMARTDIFF_KIND_CHANGED",
-                ChangeKind.MOVED to "SMARTDIFF_KIND_MOVED",
-            ),
-            listOf(ChangeKind.ADDED, ChangeKind.REMOVED, ChangeKind.CHANGED, ChangeKind.MOVED).associateWith { KindColors.key(it).externalName },
+        val expected = mapOf(
+            ChangeKind.ADDED to "SMARTDIFF_KIND_ADDED",
+            ChangeKind.REMOVED to "SMARTDIFF_KIND_REMOVED",
+            ChangeKind.CHANGED to "SMARTDIFF_KIND_CHANGED",
+            ChangeKind.MOVED to "SMARTDIFF_KIND_MOVED",
         )
+        assertEquals(expected, expected.keys.associateWith { KindColors.key(it).externalName })
     }
 
     fun `test outline 41 R14 R15 the page lists the keys and previews each`() {
