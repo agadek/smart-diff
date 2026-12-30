@@ -25,6 +25,16 @@ class KindColorsTest : BasePlatformTestCase() {
         ChangeKind.USAGES_RENAMED to 0x39331f,
     )
 
+    fun `test outline 41 R28 the keys Markdown Review reads keep their names`() {
+        val expected = mapOf(
+            ChangeKind.ADDED to "SMARTDIFF_KIND_ADDED",
+            ChangeKind.REMOVED to "SMARTDIFF_KIND_REMOVED",
+            ChangeKind.CHANGED to "SMARTDIFF_KIND_CHANGED",
+            ChangeKind.MOVED to "SMARTDIFF_KIND_MOVED",
+        )
+        assertEquals(expected, expected.keys.associateWith { KindColors.key(it).externalName })
+    }
+
     fun `test outline 41 R14 R15 the page lists the keys and previews each`() {
         // outline/41-colors-by-kind-of-change R14, R15, R27
         val page = SmartDiffColorSettingsPage()
