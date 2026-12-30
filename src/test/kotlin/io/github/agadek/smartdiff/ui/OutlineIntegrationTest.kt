@@ -1449,8 +1449,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         perform("Minimize")
         assertTrue(outline.isMinimised)
         outline.setMinimised(false)
-        val hide = actionsOf(outline.panel.toolbar).last()
-        hide.actionPerformed(TestActionEvent.createTestEvent(hide, SimpleDataContext.getProjectContext(project)))
+        perform(actionsOf(outline.panel.toolbar).last())
         assertFalse(outline.isOutlineVisible)
     }
 

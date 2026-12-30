@@ -23,7 +23,7 @@ The summary component is a `SimpleColoredComponent` wrapped so it wraps lines: i
 
 ### Width (R8)
 
-Row 1 holds at most six buttons (view toggle, two filters, the [label legend](../../GLOSSARY.md#label-legend)'s help button from [outline/20](20-label-legend.md) and the overflow button) and the engine dropdown, narrower than the former single row of seven buttons. `outlineMinimumWidth()` stays the fixed 200 px floor of [outline/09](09-outline-minimum-width-details.md); `OutlinePanel.getMinimumSize()` is the larger of it and the header's computed minimum. Row 1's minimum is its preferred width, so the panel's minimum grows past 200 px when the dropdown and the buttons need it. The wrapping summary has no minimum width of its own.
+Row 1 holds at most five buttons (the view dropdown, Filter, the [label legend](../../GLOSSARY.md#label-legend)'s help button from [outline/20](20-label-legend.md), the overflow button and Hide) and the engine dropdown, narrower than the former single row of seven buttons. `outlineMinimumWidth()` stays the fixed 200 px floor of [outline/09](09-outline-minimum-width-details.md); `OutlinePanel.getMinimumSize()` is the larger of it and the header's computed minimum. Row 1's minimum is its preferred width, so the panel's minimum grows past 200 px when the dropdown and the buttons need it. The wrapping summary has no minimum width of its own.
 
 ## Tests
 
