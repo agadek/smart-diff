@@ -1,6 +1,6 @@
 # Point Markdown diffs to Markdown Review: details
 
-Status: implemented, 2026-12-28
+Status: implemented, 2026-12-30
 
 **Feature:** [Point Markdown diffs to Markdown Review](21-markdown-review-notice.md)
 
@@ -12,7 +12,7 @@ Status: implemented, 2026-12-28
 
 A request is a Markdown file's when it is a `ContentDiffRequest` with a `DocumentContent` whose language id is `Markdown`, or whose file, or the file the request's title names, ends in `.md` or `.markdown`, ignoring case. Everything else gets no provider (R7).
 
-The provider's `createNotification` returns null when the notice is dismissed or the plugin is installed, so a provider already on a request shows nothing after R4 or R5. Otherwise it returns an `EditorNotificationPanel` in the Info style, in the diff window's notification area above the editors, where the platform's own notices, such as "Contents are identical", show.
+The provider's `createNotification` asks which notice is wanted now, if any, so a provider already on a request shows nothing after R4, R5, R12 or R13, and switches to the R10 notice once the plugin is installed and turned off. Otherwise it returns an `EditorNotificationPanel` in the Info style, in the diff window's notification area above the editors, where the platform's own notices, such as "Contents are identical", show.
 
 ### Links (R2 to R4)
 
@@ -20,13 +20,29 @@ The provider's `createNotification` returns null when the notice is dismissed or
 
 "Don't show again" stores `dismissed` in `MarkdownReviewNoticeState`, an application service saved in `smartdiff.xml` under its own name, apart from `SmartDiffSettings`, so `resetTips` does not touch it (R8). It then hides every open notice panel, kept in a weak set while shown (R4).
 
-### Installed check (R5)
+### Which notice (R5, R10, R13)
 
-`PluginManagerCore.isPluginInstalled(PluginId.getId("pl.mdreview.markdown-review"))`, a public API, is true for an installed plugin whether it is enabled or not. It is read each time a viewer builds its notices, so the notice stops at the next diff after the reviewer installs the plugin.
+`MarkdownReviewNotice.Kind` names the two notices: `GET` (R1) and `OFF` (R10). `wanted()` returns:
+
+| Markdown Review | Notice |
+| --- | --- |
+| not installed | `GET`, unless dismissed (R4) |
+| installed and disabled | `OFF`, unless its own choice is dismissed (R12) |
+| installed and enabled | none (R13) |
+
+`PluginManagerCore.isPluginInstalled` is true for an installed plugin whether it is enabled or not, and `PluginManagerCore.isDisabled` tells the two apart; both are public APIs, already used for IdeaVim and the review comments. They are read each time a viewer builds its notices, so the notice changes at the next diff after the reviewer installs, turns off or turns on the plugin.
+
+### Turn it on (R11)
+
+"Turn it on" calls `PluginManagerConfigurableService.showPluginConfigurableAndEnable(null, "pl.mdreview.markdown-review")`, a public platform service. It opens the Plugins settings in a dialog, with Markdown Review selected and ticked on; nothing is applied until the reviewer presses OK, and Cancel leaves the plugin off. Any restart the plugin needs is the IDE's own prompt.
+
+### Two choices (R12)
+
+The two notices have their own panel names, `smartdiff.markdownReview.notice` and `smartdiff.markdownReview.offNotice`, and "Don't show again" hides only the open panels of its own name. `MarkdownReviewNoticeState` stores `dismissed` (R4) and `offDismissed` (R12) side by side.
 
 ### Privacy (R9)
 
-The only stored value is `dismissed`. Nothing is counted, and no request is made; "View plugin" only opens the browser.
+The only stored values are `dismissed` and `offDismissed`. Nothing is counted, and no request is made; "View plugin" only opens the browser.
 
 ## Tests
 
@@ -36,4 +52,9 @@ The only stored value is `dismissed`. Nothing is counted, and no request is made
 | R1, R7 | `MarkdownReviewNoticeTest`: a `.markdown` file gets the provider, a `.java` file and a request with no document content do not |
 | R4, R8 | `MarkdownReviewNoticeTest`: "Don't show again" hides the shown panel, a new Markdown diff shows none, and `FirstRunTips.reset()` keeps it dismissed |
 | R5 | `MarkdownReviewNoticeTest`: with the installed check faked true, a Markdown diff shows no notice |
+| R10, R6 | `MarkdownReviewNoticeTest`: with Markdown Review installed and disabled, a side-by-side and a unified diff of `README.md` show the R10 text and both links |
+| R11 | `MarkdownReviewNoticeTest`: "Turn it on" asks the Plugins settings to show and tick Markdown Review, and changes nothing itself |
+| R12 | `MarkdownReviewNoticeTest`: its "Don't show again" hides the shown panel and stores `offDismissed` only; with R4's choice stored, the R10 notice still shows |
+| R13 | `MarkdownReviewNoticeTest`: with Markdown Review installed and enabled, no notice shows |
 | R3 | Manual check: "View plugin" opens the Marketplace page of Markdown Review |
+| R11 | Manual check: "Turn it on" opens the Plugins dialog with Markdown Review selected and ticked; OK turns it on, Cancel leaves it off |
