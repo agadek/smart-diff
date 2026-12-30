@@ -54,6 +54,12 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
                 }
             }.bottomGap(BottomGap.SMALL)
         }
+        // settings/07 R1 to R3: the plugin that owns Markdown diffs, while it is on.
+        if (MarkdownReviewNotice.enabled()) {
+            row(MARKDOWN_REVIEW_LINE) {
+                link(MARKDOWN_REVIEW_LINK) { event -> openPage(event.source as? Component, MarkdownReviewNotice.SETTINGS_ID) }
+            }.bottomGap(BottomGap.SMALL)
+        }
         // settings/05 R1 to R3: presets set the switches of every page at once.
         val matches = JBLabel().apply { foreground = UIUtil.getContextHelpForeground() }
         val undoShown = AtomicBooleanProperty(false)
@@ -217,6 +223,8 @@ class SmartDiffConfigurable : SmartDiffSettingsPage("SMART Diff") {
 
     companion object {
         const val RESET_TIPS = "Reset tips and notices"
+        const val MARKDOWN_REVIEW_LINE = "Markdown and AsciiDoc diffs:"
+        const val MARKDOWN_REVIEW_LINK = "Markdown Review"
         const val RESET_TIPS_HELP = "Shows the first-run tips and offers again, such as the notice about the SMART Diff viewer and the offer to mark files Viewed."
         /** The name of the list of turned-off features, for tests (platform/02 R1). */
         const val TURNED_OFF_NAME = "smartdiff.settings.turnedOff"

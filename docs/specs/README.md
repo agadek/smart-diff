@@ -193,6 +193,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [04 Settings pages](settings/04-settings-pages.md) | implemented, 2026-12-22 |
 | [05 Calmer settings](settings/05-calmer-settings.md) | implemented, 2026-12-24 |
 | [06 Ask for a rating on JetBrains Marketplace](settings/06-rate-smart-diff.md) | implemented, 2026-12-30 |
+| [07 Name Markdown Review on the settings page](settings/07-name-markdown-review.md) | implemented, 2026-12-30 |
 
 ## Platform
 
