@@ -11,6 +11,7 @@ import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import javax.swing.JComponent
+import javax.swing.JLabel
 import javax.swing.JSpinner
 
 /** The settings page entry for the line comparison (engines/04). */
@@ -447,6 +448,34 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             RatingPrompt.browse = savedBrowse
             RatingPromptState.getInstance().loadState(savedState)
             configurable.disposeUIResources()
+        }
+    }
+
+    fun `test settings 07 R1 R3 the Markdown Review line shows only while it is installed and enabled`() {
+        // settings/07-name-markdown-review R1, R3
+        val savedInstalled = MarkdownReviewNotice.installed
+        val savedDisabled = MarkdownReviewNotice.disabled
+        try {
+            for ((installed, disabled) in listOf(true to false, true to true, false to false)) {
+                MarkdownReviewNotice.installed = { installed }
+                MarkdownReviewNotice.disabled = { disabled }
+                val configurable = SmartDiffConfigurable()
+                try {
+                    val panel = configurable.createComponent()!!
+                    val shown = installed && !disabled
+                    val labels = UIUtil.findComponentsOfType(panel, JLabel::class.java).map { it.text }
+                    val line = labels.indexOf(SmartDiffConfigurable.MARKDOWN_REVIEW_LINE)
+                    assertEquals("installed $installed, disabled $disabled", shown, line >= 0)
+                    val links = UIUtil.findComponentsOfType(panel, ActionLink::class.java).map { it.text }
+                    assertEquals(shown, SmartDiffConfigurable.MARKDOWN_REVIEW_LINK in links)
+                    if (shown) assertTrue("before the presets", line < labels.indexOf(SmartDiffConfigurable.START_FROM))
+                } finally {
+                    configurable.disposeUIResources()
+                }
+            }
+        } finally {
+            MarkdownReviewNotice.installed = savedInstalled
+            MarkdownReviewNotice.disabled = savedDisabled
         }
     }
 
