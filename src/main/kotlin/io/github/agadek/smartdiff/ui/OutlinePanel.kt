@@ -553,7 +553,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             MORE,
             listOf(
                 copySummaryAction, foldAction, Separator.getInstance(), refresh, settingsAction, colorsAction, showKeyHintsAction, Separator.getInstance(),
-                minimiseAction, hideAction,
+                minimiseAction,
             ),
         ).apply {
             templatePresentation.icon = AllIcons.Actions.More
@@ -561,7 +561,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         }
         toolbar = ActionManager.getInstance().createActionToolbar(
             "SmartDiffOutline",
-            DefaultActionGroup(viewAction, filter, legendAction, overflowAction),
+            // outline/15 R2, outline/02 R7: Hide last, where a tool window's header has it.
+            DefaultActionGroup(viewAction, filter, legendAction, overflowAction, hideAction),
             true,
         )
         toolbar.targetComponent = this
