@@ -20,6 +20,7 @@ import com.intellij.ui.EditorNotificationPanel
 import java.util.Collections
 import java.util.WeakHashMap
 import javax.swing.JComponent
+import kotlin.reflect.KMutableProperty1
 
 /**
  * The notice above a Markdown file's diff that names Markdown Review, a plugin by the same author that shows the change
@@ -38,15 +39,28 @@ internal object MarkdownReviewNotice : DiffNotificationProvider {
     const val OFF_TEXT = "Markdown Review is installed but turned off, so this change shows as text."
     const val TURN_ON = "Turn it on"
 
-    /** The two notices: pointing to the plugin (R1) and saying it is turned off (R10). */
-    enum class Kind(val panelName: String) { GET(NAME), OFF(OFF_NAME) }
-
     /** Markdown Review's id in its plugin.xml (R5). */
     const val PLUGIN_ID = "pl.mdreview.markdown-review"
 
     /** Markdown Review's JetBrains Marketplace page (R3). */
     const val MARKETPLACE_URL = "https://plugins.jetbrains.com/plugin/35246-markdown-review"
 
+    /** The two notices, each with its own text, link and stored "Don't show again" choice (R1 to R4, R10 to R12). */
+    enum class Kind(
+        val panelName: String,
+        val text: String,
+        val link: String,
+        val act: () -> Unit,
+        private val choice: KMutableProperty1<MarkdownReviewNoticeState.Stored, Boolean>,
+    ) {
+        GET(NAME, TEXT, VIEW, { browse(MARKETPLACE_URL) }, MarkdownReviewNoticeState.Stored::dismissed),
+        OFF(OFF_NAME, OFF_TEXT, TURN_ON, { turnOn() }, MarkdownReviewNoticeState.Stored::offDismissed);
+
+        /** Whether "Don't show again" was clicked on this notice. */
+        var dismissed: Boolean
+            get() = choice.get(MarkdownReviewNoticeState.getInstance().state)
+            set(value) = choice.set(MarkdownReviewNoticeState.getInstance().state, value)
+    }
 
     /** Whether Markdown Review is installed, enabled or not; replaced by the tests (R5). */
     internal var installed: () -> Boolean = { PluginManagerCore.isPluginInstalled(PluginId.getId(PLUGIN_ID)) }
@@ -54,9 +68,9 @@ internal object MarkdownReviewNotice : DiffNotificationProvider {
     /** Whether Markdown Review is turned off; asked only once it is installed; replaced by the tests (R10, R13). */
     internal var disabled: () -> Boolean = { PluginManagerCore.isDisabled(PluginId.getId(PLUGIN_ID)) }
 
-    /** Opens the Plugins settings with Markdown Review selected and ticked on; replaced by the tests (R11). */
-    internal var turnOn: () -> Unit = {
-        PluginManagerConfigurableService.getInstance().showPluginConfigurableAndEnable(null, PLUGIN_ID)
+    /** Opens the Plugins settings with the plugin of this id selected and ticked on; replaced by the tests (R11). */
+    internal var enablePlugin: (String) -> Unit = {
+        PluginManagerConfigurableService.getInstance().showPluginConfigurableAndEnable(null, it)
     }
 
     /** Opens a link in the browser; replaced by the tests (R3). */
@@ -74,42 +88,43 @@ internal object MarkdownReviewNotice : DiffNotificationProvider {
 
     /** The notice to show now, if any, from the plugin's state and the stored choices (R4, R5, R10, R12, R13). */
     fun wanted(): Kind? {
-        val state = MarkdownReviewNoticeState.getInstance()
-        return when {
-            !installed() -> Kind.GET.takeUnless { state.dismissed }
-            disabled() -> Kind.OFF.takeUnless { state.offDismissed }
-            else -> null
+        val kind = when {
+            !installed() -> Kind.GET
+            disabled() -> Kind.OFF
+            else -> return null
         }
+        return kind.takeUnless { it.dismissed }
     }
 
     override fun createNotification(viewer: FrameDiffTool.DiffViewer?): JComponent? {
         val kind = wanted() ?: return null
         val panel = EditorNotificationPanel(EditorNotificationPanel.Status.Info)
         panel.name = kind.panelName
-        when (kind) {
-            Kind.GET -> {
-                panel.text = TEXT
-                panel.createActionLabel(VIEW) { browse(MARKETPLACE_URL) }
-            }
-            Kind.OFF -> {
-                panel.text = OFF_TEXT
-                panel.createActionLabel(TURN_ON) { turnOn() }
-            }
-        }
+        panel.text = kind.text
+        panel.createActionLabel(kind.link) { kind.act() }
         panel.createActionLabel(DISMISS) { dismiss(kind) }
         shown += panel
         return panel
     }
 
+    /**
+     * Opens the Plugins settings with Markdown Review ticked on (R11). It does nothing when the plugin is no longer
+     * installed, as when it was uninstalled while the notice was open: the platform service throws for an unknown id.
+     */
+    fun turnOn() {
+        if (!installed()) return
+        try {
+            enablePlugin(PLUGIN_ID)
+        } catch (_: IllegalArgumentException) {
+            // Uninstalled between the check and the call.
+        }
+    }
+
     /** Stores the choice for [kind] and hides every shown notice of that kind (R4, R12). */
     fun dismiss(kind: Kind) {
-        val state = MarkdownReviewNoticeState.getInstance()
-        when (kind) {
-            Kind.GET -> state.dismissed = true
-            Kind.OFF -> state.offDismissed = true
-        }
+        kind.dismissed = true
         val panels = shown.filter { it.name == kind.panelName }
-        shown.removeAll(panels.toSet())
+        shown -= panels
         for (panel in panels) {
             panel.isVisible = false
             panel.parent?.let { parent ->
@@ -147,18 +162,6 @@ class MarkdownReviewNoticeState : PersistentStateComponent<MarkdownReviewNoticeS
     }
 
     private var current = Stored()
-
-    var dismissed: Boolean
-        get() = current.dismissed
-        set(value) {
-            current.dismissed = value
-        }
-
-    var offDismissed: Boolean
-        get() = current.offDismissed
-        set(value) {
-            current.offDismissed = value
-        }
 
     override fun getState(): Stored = current
 

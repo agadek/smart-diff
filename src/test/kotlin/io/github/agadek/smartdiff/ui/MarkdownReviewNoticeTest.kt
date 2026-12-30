@@ -19,31 +19,34 @@ import com.intellij.ui.EditorNotificationPanel
 import com.intellij.ui.HyperlinkLabel
 import com.intellij.util.ui.UIUtil
 import java.awt.Component
+import kotlin.reflect.KMutableProperty0
 
 /** The notice that points Markdown diffs to Markdown Review (languages/21). */
 class MarkdownReviewNoticeTest : BasePlatformTestCase() {
 
     private val created = mutableListOf<Pair<DiffRequest, FrameDiffTool.DiffViewer>>()
-    private val state get() = MarkdownReviewNoticeState.getInstance()
-    private var savedInstalled: (() -> Boolean)? = null
-    private var savedBrowse: ((String) -> Unit)? = null
-    private var savedDisabled: (() -> Boolean)? = null
-    private var savedTurnOn: (() -> Unit)? = null
+    private val restores = mutableListOf<() -> Unit>()
     private val browsed = mutableListOf<String>()
-    private var turnOns = 0
+    private val enabled = mutableListOf<String>()
+
+    /** Sets a test hook of the notice and records how to put it back. */
+    private fun <T> stub(property: KMutableProperty0<T>, value: T) {
+        val saved = property.get()
+        restores += { property.set(saved) }
+        property.set(value)
+    }
+
+    private fun resetChoices() {
+        MarkdownReviewNotice.Kind.entries.forEach { it.dismissed = false }
+    }
 
     override fun setUp() {
         super.setUp()
-        savedInstalled = MarkdownReviewNotice.installed
-        savedBrowse = MarkdownReviewNotice.browse
-        MarkdownReviewNotice.installed = { false }
-        savedDisabled = MarkdownReviewNotice.disabled
-        savedTurnOn = MarkdownReviewNotice.turnOn
-        MarkdownReviewNotice.browse = { browsed += it }
-        MarkdownReviewNotice.disabled = { false }
-        MarkdownReviewNotice.turnOn = { turnOns++ }
-        state.dismissed = false
-        state.offDismissed = false
+        stub(MarkdownReviewNotice::installed) { false }
+        stub(MarkdownReviewNotice::disabled) { false }
+        stub(MarkdownReviewNotice::browse) { browsed += it }
+        stub(MarkdownReviewNotice::enablePlugin) { enabled += it }
+        resetChoices()
         val extension = object : DiffExtension() {
             override fun onViewerCreated(viewer: FrameDiffTool.DiffViewer, context: DiffContext, request: DiffRequest) {
                 created += request to viewer
@@ -54,12 +57,8 @@ class MarkdownReviewNoticeTest : BasePlatformTestCase() {
 
     override fun tearDown() {
         try {
-            savedInstalled?.let { MarkdownReviewNotice.installed = it }
-            savedBrowse?.let { MarkdownReviewNotice.browse = it }
-            savedDisabled?.let { MarkdownReviewNotice.disabled = it }
-            savedTurnOn?.let { MarkdownReviewNotice.turnOn = it }
-            state.dismissed = false
-            state.offDismissed = false
+            restores.asReversed().forEach { it() }
+            resetChoices()
         } catch (e: Throwable) {
             addSuppressedException(e)
         } finally {
@@ -114,7 +113,7 @@ class MarkdownReviewNoticeTest : BasePlatformTestCase() {
         val viewer = openAny(history("README.md"))
         val notice = awaitNotice(viewer)
         links(notice).first { it.text == MarkdownReviewNotice.DISMISS }.doClick()
-        assertTrue("R4: dismissed", state.dismissed)
+        assertTrue("R4: dismissed", MarkdownReviewNotice.Kind.GET.dismissed)
         assertFalse("R4: the open notice goes away", notice.isVisible)
 
         val next = openAny(history("Other.md"))
@@ -122,20 +121,17 @@ class MarkdownReviewNoticeTest : BasePlatformTestCase() {
         assertTrue("R4: a new diff shows none", notices(next).none { it.isVisible })
 
         FirstRunTips.reset()
-        assertTrue("R8: resetting the tips keeps it dismissed", state.dismissed)
+        assertTrue("R8: resetting the tips keeps it dismissed", MarkdownReviewNotice.Kind.GET.dismissed)
         assertNull(MarkdownReviewNotice.wanted())
     }
 
     fun `test languages 21 R5 no notice while Markdown Review is installed`() {
         // languages/21-markdown-review-notice R5
         MarkdownReviewNotice.installed = { true }
-        for (off in listOf(false, true)) {
-            MarkdownReviewNotice.disabled = { off }
-            val viewer = openAny(history(if (off) "Off.md" else "On.md"))
-            PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-            assertTrue("disabled = $off", notices(viewer).isEmpty())
-            assertNotSame(MarkdownReviewNotice.Kind.GET, MarkdownReviewNotice.wanted())
-        }
+        val viewer = openAny(history("README.md"))
+        PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
+        assertTrue(notices(viewer).isEmpty())
+        assertFalse(MarkdownReviewNotice.wanted() == MarkdownReviewNotice.Kind.GET)
     }
 
     fun `test languages 21 R10 R6 R11 a Markdown diff says when Markdown Review is turned off`() {
@@ -147,7 +143,7 @@ class MarkdownReviewNoticeTest : BasePlatformTestCase() {
         assertEquals("R10", listOf(MarkdownReviewNotice.TURN_ON, MarkdownReviewNotice.DISMISS), links(notice).map { it.text })
 
         links(notice).first { it.text == MarkdownReviewNotice.TURN_ON }.doClick()
-        assertEquals("R11: the Plugins settings open once", 1, turnOns)
+        assertEquals("R11: the Plugins settings open on Markdown Review", listOf(MarkdownReviewNotice.PLUGIN_ID), enabled)
         assertEquals("R11: nothing is dismissed", MarkdownReviewNotice.Kind.OFF, MarkdownReviewNotice.wanted())
         assertTrue("R11: the notice stays", notice.isVisible)
 
@@ -167,12 +163,12 @@ class MarkdownReviewNoticeTest : BasePlatformTestCase() {
         // languages/21-markdown-review-notice R12
         MarkdownReviewNotice.installed = { true }
         MarkdownReviewNotice.disabled = { true }
-        state.dismissed = true
+        MarkdownReviewNotice.Kind.GET.dismissed = true
         val notice = awaitNotice(openAny(history("README.md")), MarkdownReviewNotice.OFF_NAME)
         assertEquals("R12: R4's choice does not hide it", MarkdownReviewNotice.OFF_TEXT, notice.text)
 
         links(notice).first { it.text == MarkdownReviewNotice.DISMISS }.doClick()
-        assertTrue("R12: dismissed", state.offDismissed)
+        assertTrue("R12: dismissed", MarkdownReviewNotice.Kind.OFF.dismissed)
         assertFalse("R12: the open notice goes away", notice.isVisible)
         assertNull(MarkdownReviewNotice.wanted())
 
@@ -180,7 +176,7 @@ class MarkdownReviewNoticeTest : BasePlatformTestCase() {
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
         assertTrue("R12: a new diff shows none", notices(next, MarkdownReviewNotice.OFF_NAME).none { it.isVisible })
 
-        state.dismissed = false
+        MarkdownReviewNotice.Kind.GET.dismissed = false
         MarkdownReviewNotice.installed = { false }
         assertEquals("R12: it does not hide the R1 notice", MarkdownReviewNotice.Kind.GET, MarkdownReviewNotice.wanted())
     }
@@ -191,9 +187,19 @@ class MarkdownReviewNoticeTest : BasePlatformTestCase() {
         MarkdownReviewNotice.disabled = { false }
         val viewer = openAny(history("README.md"))
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-        assertTrue(notices(viewer).isEmpty())
         assertTrue(notices(viewer, MarkdownReviewNotice.OFF_NAME).isEmpty())
         assertNull(MarkdownReviewNotice.createNotification(viewer))
+    }
+
+    fun `test languages 21 R11 turn it on does nothing once Markdown Review is uninstalled`() {
+        // languages/21-markdown-review-notice R11
+        MarkdownReviewNotice.installed = { false }
+        MarkdownReviewNotice.turnOn()
+        assertEquals("not installed: the Plugins settings are not asked", emptyList<String>(), enabled)
+
+        MarkdownReviewNotice.installed = { true }
+        MarkdownReviewNotice.enablePlugin = { throw IllegalArgumentException("Plugin $it not found") }
+        MarkdownReviewNotice.turnOn()
     }
 
     private fun history(fileName: String) = SimpleDiffRequest(

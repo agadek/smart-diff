@@ -34,11 +34,11 @@ The provider's `createNotification` asks which notice is wanted now, if any, so 
 
 ### Turn it on (R11)
 
-"Turn it on" calls `PluginManagerConfigurableService.showPluginConfigurableAndEnable(null, "pl.mdreview.markdown-review")`, a public platform service. It opens the Plugins settings in a dialog, with Markdown Review selected and ticked on; nothing is applied until the reviewer presses OK, and Cancel leaves the plugin off. Any restart the plugin needs is the IDE's own prompt.
+"Turn it on" calls `PluginManagerConfigurableService.showPluginConfigurableAndEnable(null, "pl.mdreview.markdown-review")`, a public platform service. It opens the Plugins settings in a dialog, with Markdown Review selected and ticked on; nothing is applied until the reviewer presses OK, and Cancel leaves the plugin off. Any restart the plugin needs is the IDE's own prompt. The service throws for an id it does not know, so `turnOn` first checks that the plugin is still installed and catches that error for an uninstall in between.
 
 ### Two choices (R12)
 
-The two notices have their own panel names, `smartdiff.markdownReview.notice` and `smartdiff.markdownReview.offNotice`, and "Don't show again" hides only the open panels of its own name. `MarkdownReviewNoticeState` stores `dismissed` (R4) and `offDismissed` (R12) side by side.
+Each `Kind` carries its panel name (`smartdiff.markdownReview.notice` or `smartdiff.markdownReview.offNotice`), text, link and stored choice, and "Don't show again" hides only the open panels of its own name. `MarkdownReviewNoticeState` stores `dismissed` (R4) and `offDismissed` (R12) side by side.
 
 ### Privacy (R9)
 
@@ -54,6 +54,7 @@ The only stored values are `dismissed` and `offDismissed`. Nothing is counted, a
 | R5 | `MarkdownReviewNoticeTest`: with the installed check faked true, a Markdown diff shows no notice |
 | R10, R6 | `MarkdownReviewNoticeTest`: with Markdown Review installed and disabled, a side-by-side and a unified diff of `README.md` show the R10 text and both links |
 | R11 | `MarkdownReviewNoticeTest`: "Turn it on" asks the Plugins settings to show and tick Markdown Review, and changes nothing itself |
+| R11 | `MarkdownReviewNoticeTest`: once Markdown Review is uninstalled, "Turn it on" does not ask the Plugins settings, and an unknown-plugin error from them is not raised |
 | R12 | `MarkdownReviewNoticeTest`: its "Don't show again" hides the shown panel and stores `offDismissed` only; with R4's choice stored, the R10 notice still shows |
 | R13 | `MarkdownReviewNoticeTest`: with Markdown Review installed and enabled, no notice shows |
 | R3 | Manual check: "View plugin" opens the Marketplace page of Markdown Review |

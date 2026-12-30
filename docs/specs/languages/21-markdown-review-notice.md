@@ -20,7 +20,7 @@ Status: implemented, 2026-12-30
 - **R8** "Reset tips and notices" ([outline/56](../outline/56-first-run-tips.md) R8) brings neither notice back.
 - **R9** The notices read and store nothing but their own "Don't show again" choices, and send nothing anywhere.
 - **R10** While Markdown Review is installed but disabled, a diff of a Markdown file (as in R1) shows instead a notice with the text `Markdown Review is installed but turned off, so this change shows as text.` and two links: "Turn it on" and "Don't show again".
-- **R11** "Turn it on" opens the Plugins settings with Markdown Review selected and ticked on; the plugin is turned on only when the reviewer confirms the dialog, and the notice turns nothing on by itself.
+- **R11** "Turn it on" opens the Plugins settings with Markdown Review selected and ticked on; the plugin is turned on only when the reviewer confirms the dialog, and the notice turns nothing on by itself. If Markdown Review is no longer installed, as when it was uninstalled while the notice was open, the link does nothing.
 - **R12** The "Don't show again" of R10 takes that notice away from every open diff, and no diff shows it again. It is stored apart from the choice of R4: neither hides the other notice.
 - **R13** No notice of this feature shows while Markdown Review is installed and enabled.
 
