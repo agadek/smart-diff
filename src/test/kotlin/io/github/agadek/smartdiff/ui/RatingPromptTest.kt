@@ -192,6 +192,29 @@ class RatingPromptTest : BasePlatformTestCase() {
         assertEquals("R7: 3 times in all", 3, shown.size)
     }
 
+    fun `test settings 06 R6 a showing saved before the 30-day wait still waits 30 days`() {
+        // settings/06-rate-smart-diff R6: a state saved by 0.7.2 set askAfterDay to the showing plus 14.
+        reachThreshold()
+        val legacy = RatingPromptState.Stored().apply {
+            changeKeys = LinkedHashSet(state.state.changeKeys)
+            reviewDays = LinkedHashSet(state.state.reviewDays)
+            asked = 1
+            askAfterDay = day + 14
+        }
+        state.loadState(legacy)
+        properties.unsetValue(RatingPrompt.SHARED_LAST_ASKED_KEY)
+        assertEquals(day + 30, state.askAfterDay)
+        newSession(day + 29)
+        review(1)
+        assertEquals("not before 30 days after the old showing", 1, shown.size)
+        newSession(day + 1)
+        review(1)
+        assertEquals(2, shown.size)
+
+        state.loadState(com.intellij.util.xmlb.XmlSerializer.deserialize(com.intellij.util.xmlb.XmlSerializer.serialize(state.state), RatingPromptState.Stored::class.java))
+        assertEquals("a state saved by this version is not moved again", day + 30, state.askAfterDay)
+    }
+
     fun `test settings 06 R11 it waits 30 days after a rating request from either plugin`() {
         // settings/06-rate-smart-diff R11
         properties.setValue(RatingPrompt.SHARED_LAST_ASKED_KEY, (day - 27).toString())

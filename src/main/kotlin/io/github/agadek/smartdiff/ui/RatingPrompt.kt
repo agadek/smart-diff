@@ -171,6 +171,9 @@ class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
 
         /** Whether "Rate", the settings link or "Don't ask again" ended it (R4, R5, R8). */
         var done: Boolean = false
+
+        /** The days [askAfterDay] was set after a showing with; 0 in a state saved before this field, when it was 14 (R6). */
+        var laterDays: Int = 0
     }
 
     /** Read and changed only under this object's lock. */
@@ -197,15 +200,22 @@ class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
     fun asked(nextDay: Long) = synchronized(this) {
         current.asked += 1
         current.askAfterDay = nextDay
+        current.laterDays = RatingPrompt.LATER_DAYS
     }
 
     override fun getState(): Stored = synchronized(this) { current }
 
     override fun loadState(state: Stored) = synchronized(this) {
+        // A showing saved before "Later" waited 30 days still waits 30 days from that showing (R6).
+        if (state.asked > 0 && state.laterDays == 0) state.askAfterDay += RatingPrompt.LATER_DAYS - LEGACY_LATER_DAYS
+        state.laterDays = RatingPrompt.LATER_DAYS
         current = state
     }
 
     companion object {
+        /** The days "Later" waited in a state saved before [Stored.laterDays] (R6). */
+        private const val LEGACY_LATER_DAYS = 14
+
         fun getInstance(): RatingPromptState = service()
     }
 }

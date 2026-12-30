@@ -19,6 +19,7 @@ Status: implemented, 2026-12-30
 | `askAfterDay` | The first epoch day on which the notification may show again (R6) |
 | `asked` | How many times it has shown (R7) |
 | `done` | Whether "Rate", the settings link or "Don't ask again" ended it (R4, R5, R8) |
+| `laterDays` | The wait `askAfterDay` was set with; a state saved before it existed waited 14 days, so loading it moves `askAfterDay` 16 days later (R6) |
 
 The state is changed in place under one lock. Nothing else is stored, and nothing is sent (R9).
 
@@ -60,6 +61,7 @@ The day and the browser are replaced through `RatingPrompt.today` and `RatingPro
 | R2, R3 | `RatingPromptTest`: 20 changes on 2 days show nothing, a mark on a third day shows the notification with its title, text and three actions |
 | R4, R5 | `RatingPromptTest`: "Rate" opens the reviews page and ends it; "Don't ask again" ends it |
 | R6, R7 | `RatingPromptTest`: after one showing, a mark 29 days later shows nothing, 30 days later it shows again in a new session, at most 3 times, and never twice in one session |
+| R6 | `RatingPromptTest`: a state saved by 0.7.2, with `askAfterDay` 14 days after its showing, waits 30 days from that showing, and is moved only once |
 | R11 | `RatingPromptTest`: a request from the other plugin 29 days ago holds it back without using up an ask, 30 days lets it show and record the day, and a newer request from the other plugin holds back the next one |
 | R8 | `SmartDiffConfigurableTest`: the settings link opens the reviews page and ends the notification |
 | R10 | `RatingPromptTest`: `FirstRunTips.reset()` keeps it done |
