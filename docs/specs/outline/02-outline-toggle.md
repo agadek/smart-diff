@@ -1,6 +1,6 @@
 # Outline toggle
 
-Status: implemented, 2026-11-05
+Status: implemented, 2026-11-05; R7 amended 2026-12-30
 
 **Description:** The [outline toggle](../../GLOSSARY.md#outline-toggle), a Structural Outline button in every diff toolbar, shows or hides the [structural outline](../../GLOSSARY.md#structural-outline). The panel's header has its own Hide and Minimize buttons, the toggle has a default keyboard shortcut, and the outline can wait as a thin strip at the right edge.
 
@@ -14,7 +14,7 @@ Status: implemented, 2026-11-05
 - **R4** The toggle starts on when "Show structural outline automatically" is on, and off otherwise.
 - **R5** The choice applies to the current diff window and to the next files it shows.
 - **R6** Other diff windows keep their own choice.
-- **R7** The outline panel's header has a Hide button with the platform's Hide icon that turns the outline toggle off for this diff window, as R2 to R6.
+- **R7** The outline panel's header shows a Hide button with the platform's Hide icon, last on its first row, that turns the outline toggle off for this diff window, as R2 to R6.
 - **R8** The outline panel's header has a Minimize button that replaces the panel with a thin strip at the right edge of the diff.
 - **R9** The strip shows the outline's [summary line](../../GLOSSARY.md#summary-line), or the fallback title and reason, as its tooltip and accessible name, and says that the outline is minimized before a result exists.
 - **R10** Clicking the strip restores the panel at its previous width.

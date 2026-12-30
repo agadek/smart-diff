@@ -10,6 +10,7 @@
 
 ### Changed
 
+- The outline's Hide button is back at the right end of its header, as in the IDE's tool windows, instead of in the More menu.
 - In the Changes tree and the review trees, a Markdown file's summary says that it counts heading sections, such as `2 sections changed · 1 added`, so it reads apart from Markdown Review's count of changed blocks.
 - The request to rate SMART Diff waits 30 days after a request to rate SMART Diff or Markdown Review, so someone who uses both is asked at most once a month. "Later" now waits 30 days instead of 14.
 

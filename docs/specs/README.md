@@ -103,7 +103,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | Feature | Status |
 | --- | --- |
 | [01 Structural outline](outline/01-structural-outline.md) | implemented, 2026-11-05 |
-| [02 Outline toggle](outline/02-outline-toggle.md) | implemented, 2026-11-05 |
+| [02 Outline toggle](outline/02-outline-toggle.md) | implemented, 2026-11-05; R7 amended 2026-12-30 |
 | [03 Change type filter](outline/03-change-type-filter.md) | implemented, 2026-10-22 |
 | [04 SMART Diff viewer](outline/04-smart-diff-viewer.md) | implemented, 2026-10-22 |
 | [05 Analysis fallback states](outline/05-analysis-fallback.md) | implemented, 2026-11-04 |
@@ -116,7 +116,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [12 Reviewed marks](outline/12-reviewed-marks.md) | implemented, 2026-11-16; amended with the check mark, implemented 2026-12-22; marks per review, implemented 2026-12-24 |
 | [13 Moved-code markers](outline/13-moved-code-markers.md) | implemented, 2026-11-16 |
 | [14 Expand to declaration](outline/14-expand-to-declaration.md) | implemented, 2026-11-16 |
-| [15 Compact outline header](outline/15-compact-outline-header.md) | implemented, 2026-11-30 |
+| [15 Compact outline header](outline/15-compact-outline-header.md) | implemented, 2026-11-30; R2 and R6 amended 2026-12-30 |
 | [16 Review navigation](outline/16-review-navigation.md) | implemented, 2026-11-30 |
 | [17 Quieter outline rows](outline/17-quieter-outline-rows.md) | implemented, 2026-11-30 |
 | [18 Find in the outline](outline/18-find-in-outline.md) | implemented, 2026-11-30 |

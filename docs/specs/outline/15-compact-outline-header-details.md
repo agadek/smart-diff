@@ -1,6 +1,6 @@
 # Compact outline header: details
 
-Status: implemented, 2026-11-30; amended 2026-12-24
+Status: implemented, 2026-11-30; amended 2026-12-24; R2 and R6 amended 2026-12-30
 
 **Feature:** [Compact outline header](15-compact-outline-header.md)
 
@@ -11,7 +11,8 @@ Status: implemented, 2026-11-30; amended 2026-12-24
 `OutlinePanel` builds one `BorderLayout` header with a toolbar `SmartDiffOutline`. The classic header and the setting that brought it back were removed with [a roomier outline](53-roomier-outline-details.md).
 
 - **Row 1:** a `BorderLayout` with, in the east, `engines` and the toolbar `SmartDiffOutline` holding `viewAction`, `filter`, `kindsAction` and an overflow group. The west stays empty; the file name is not added, since the diff's own title already shows it.
-- **Overflow group (R6, R7):** a `DefaultActionGroup` with `isPopup = true`, icon `AllIcons.Actions.More`, text "More", holding `refresh`, `settingsAction`, a separator, `minimiseAction` and `hideAction`, the same action instances, so their `update` logic and shortcuts are unchanged. The platform's popup shows a shortcut next to an action that has one in the keymap; Hide has none of its own, and the outline toggle's shortcut is not on it, so none is added by hand.
+- **Overflow group (R6, R7):** a `DefaultActionGroup` with `isPopup = true`, icon `AllIcons.Actions.More`, text "More", holding `refresh`, `settingsAction`, a separator and `minimiseAction`, the same action instances, so their `update` logic and shortcuts are unchanged. The platform's popup shows a shortcut next to an action that has one in the keymap.
+- **Hide button (R2):** `hideAction`, with `AllIcons.General.HideToolWindow`, is the toolbar's last action, after the overflow group, where a tool window's header has its Hide button. It is not in the overflow group.
 - **Row 2:** the summary component, then `usageNote`.
 
 The summary component is a `SimpleColoredComponent` wrapped so it wraps lines: it is a `JBLabel` in HTML mode (`<html>` with one `<span>` per part, coloured) with `setAllowAutoWrapping(true)`, so a long summary takes a second line instead of an ellipsis (R3). `setAllowAutoWrapping` alone does not give an HTML label the height of its wrapped lines, so the component computes its preferred height for the panel's width, and the panel asks again when its width changes. Each part's `<span>` has `white-space:nowrap`, so a line breaks only at a separator and the text keeps its normal spaces (R12). Its accessible name is the plain summary text.
@@ -28,7 +29,7 @@ Row 1 holds at most six buttons (view toggle, two filters, the [label legend](..
 
 | Requirement | Check |
 | --- | --- |
-| R2, R6, R7 | `OutlineIntegrationTest` `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu` and `test outline 15 R2 R6 R7 the overflow menu's actions work`: the compact toolbar lists the view toggle, both filters and the overflow group; the overflow group lists Refresh, Settings, Minimize and Hide |
+| R2, R6, R7 | `OutlineIntegrationTest` `test outline 15 R2 R6 R7 the compact header's buttons and overflow menu` and `test outline 15 R2 R6 R7 the overflow menu's actions work`: the compact toolbar lists the view toggle, both filters and the overflow group; the Hide button is last; the overflow group lists Refresh, Settings and Minimize, without Hide |
 | R3 | `OutlineIntegrationTest` `test outline 15 R3 the summary wraps instead of being cut off`: at the minimum width, the summary component's preferred height grows and its text has no ellipsis |
 | R4, R5 | `OutlineModelTest` `test outline 15 R4 R5 summary parts keep the text and carry their colours`: the joined parts equal `summary`; `changed`, `added`, `removed` parts carry their tag, the rest none; `OutlineIntegrationTest` `test outline 15 R4 R5 the compact summary has the rows' colours` |
 | R8 | `OutlineIntegrationTest` `test outline 15 R8 row 1 fits the minimum width`: in the refactorings view, with the engine dropdown shown and, once outline/20 is built, its help button present |

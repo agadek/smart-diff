@@ -1415,8 +1415,9 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         // outline/15-compact-outline-header R2, R6, R7; outline/10-outline-settings-button R10
         val panel = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult().panel
         val buttons = actionsOf(panel.toolbar)
-        assertEquals(listOf("Outline View", "SMART Diff Filter", "What the Labels Mean", "More"), buttons.map { it.templatePresentation.text })
-        assertSame(panel.overflowAction, buttons.last())
+        assertEquals(listOf("Outline View", "SMART Diff Filter", "What the Labels Mean", "More", "Hide"), buttons.map { it.templatePresentation.text })
+        assertSame("Hide is last, as in a tool window (outline/02 R7)", panel.hideAction, buttons.last())
+        assertSame(panel.overflowAction, buttons[buttons.size - 2])
         assertTrue("the overflow opens as a menu", panel.overflowAction.isPopup)
         assertEquals(AllIcons.Actions.More, panel.overflowAction.templatePresentation.icon)
 
@@ -1425,7 +1426,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         assertEquals(
             // outline/35 R4 adds Show Key Hints after the settings button, outline/41 R18 Change Colors… right after it,
             // outline/52 R8 the folding choice before the separator.
-            listOf("Copy Structural Summary", OutlinePanel.FOLD_QUIET_DECLARATIONS, null, "Refresh", "SMART Diff Settings", "Change Colors…", "Show Key Hints", null, "Minimize", "Hide"),
+            listOf("Copy Structural Summary", OutlinePanel.FOLD_QUIET_DECLARATIONS, null, "Refresh", "SMART Diff Settings", "Change Colors…", "Show Key Hints", null, "Minimize"),
             overflow.map { it.templatePresentation.text.takeIf { _ -> it !is Separator } },
         )
         assertTrue(overflow[2] is Separator)
@@ -1448,7 +1449,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         perform("Minimize")
         assertTrue(outline.isMinimised)
         outline.setMinimised(false)
-        perform("Hide")
+        val hide = actionsOf(outline.panel.toolbar).last()
+        hide.actionPerformed(TestActionEvent.createTestEvent(hide, SimpleDataContext.getProjectContext(project)))
         assertFalse(outline.isOutlineVisible)
     }
 
@@ -1544,7 +1546,7 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         val toolbar = panel.toolbar as ActionToolbarImpl
         UIUtil.markAsShowing(panel, true)
         PlatformTestUtil.waitForFuture(toolbar.updateActionsAsync())
-        assertEquals("view dropdown, filter, the help button of outline/20 and the overflow (outline/32 R7)", 4, toolbar.components.count { it.isVisible })
+        assertEquals("view dropdown, filter, the help button of outline/20, the overflow (outline/32 R7) and Hide", 5, toolbar.components.count { it.isVisible })
 
         assertTrue(panel.minimumSize.width >= outlineMinimumWidth())
         panel.setSize(panel.minimumSize.width, 600)
