@@ -17,7 +17,6 @@ import com.intellij.openapi.editor.event.CaretEvent
 import com.intellij.openapi.editor.event.CaretListener
 import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
-import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.keymap.Keymap
 import com.intellij.openapi.keymap.KeymapManagerListener
 import com.intellij.openapi.progress.ProcessCanceledException
@@ -225,9 +224,7 @@ class OutlineController internal constructor(
      * The review this diff belongs to: pull requests, the review of the change it shows, or for a diff built from no
      * change, whether its new side is the file's own document (outline/12 R18).
      */
-    internal val markContext: MarkContext = MarkContext.PULL_REQUEST.takeIf { pullRequest }
-        ?: change?.let { ReviewContexts.of(project, it) }
-        ?: MarkContext(MarkContext.UNKNOWN_BASE, working = file != null && FileDocumentManager.getInstance().getCachedDocument(file) === newDocument)
+    internal val markContext: MarkContext = ReviewContexts.ofDiff(project, pullRequest, change, file, newDocument)
 
     /** Whether this diff was counted among the first-run diffs (outline/56 R1). */
     private var countedFirstRun = false

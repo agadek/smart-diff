@@ -112,19 +112,27 @@ internal object ReviewedTreeMarks {
             val paths = group.flatMap { t -> t.nodes.mapNotNull { index.paths[it] } }.toSet()
             val key = index.fileKey
             if (key != null) {
-                // outline/12 R18: a mark of another review goes only when this tree shows its text.
-                val shown = group.flatMap { it.nodes }.mapNotNullTo(HashSet()) { node ->
-                    val path = index.paths[node]
-                    val fingerprint = index.fingerprints[node]
-                    if (path != null && fingerprint != null) path to fingerprint else null
-                }
-                ReviewedMarks.getInstance(project).removePaths(key, paths, state, index.context, shown)
+                removeStored(project, key, index, group.flatMap { it.nodes }, state)
             } else {
                 val scope = group.first().review.scope
                 scope.localMarks.computeIfPresent(index.localKey) { _, old -> old.filterNot { it.path in paths && it.state == state } }
                 scope.rebuild()
             }
         }
+    }
+
+    /**
+     * Removes the marks in [state] of [nodes] of the file of [index], stored under [key]; a mark of another review goes only
+     * when [index] has its text (outline/12 R18). The review bar unmarks its file this way too (outline/60 R9).
+     */
+    fun removeStored(project: Project, key: String, index: ReviewIndex, nodes: Collection<ChangeNode>, state: String) {
+        val paths = nodes.mapNotNullTo(HashSet()) { index.paths[it] }
+        val shown = nodes.mapNotNullTo(HashSet()) { node ->
+            val path = index.paths[node]
+            val fingerprint = index.fingerprints[node]
+            if (path != null && fingerprint != null) path to fingerprint else null
+        }
+        ReviewedMarks.getInstance(project).removePaths(key, paths, state, index.context, shown)
     }
 
     /**

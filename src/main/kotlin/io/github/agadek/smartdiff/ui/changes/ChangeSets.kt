@@ -3,6 +3,7 @@ package io.github.agadek.smartdiff.ui.changes
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
+import com.intellij.util.messages.Topic
 import io.github.agadek.smartdiff.ui.MarkContext
 import io.github.agadek.smartdiff.ui.ReviewedMark
 import org.jetbrains.annotations.TestOnly
@@ -123,10 +124,10 @@ class ChangeSets(private val project: Project) {
 
     private class Recorded(val set: ChangeSet, val stamp: Long)
 
-    /** Records [set] for [owner], such as a review tree, in place of the one it had. */
-    @Synchronized
+    /** Records [set] for [owner], such as a review tree, in place of the one it had, and tells [RECORDED]'s listeners. */
     fun record(owner: Any, set: ChangeSet) {
-        sets[owner] = Recorded(set, ++stamp)
+        synchronized(this) { sets[owner] = Recorded(set, ++stamp) }
+        if (!project.isDisposed) project.messageBus.syncPublisher(RECORDED).recorded()
     }
 
     @Synchronized
@@ -165,7 +166,14 @@ class ChangeSets(private val project: Project) {
         sets.clear()
     }
 
+    /** Told on any thread when a tree records its set, such as when a file's summary arrives (outline/60 R10). */
+    fun interface Listener {
+        fun recorded()
+    }
+
     companion object {
+        val RECORDED: Topic<Listener> = Topic(Listener::class.java, Topic.BroadcastDirection.NONE)
+
         fun getInstance(project: Project): ChangeSets = project.service()
 
         /**

@@ -52,9 +52,13 @@ class OutlineDiffExtension : DiffExtension() {
             is OnesideTextDiffViewer -> attachOneSided(viewer, context, request)
             is UnifiedDiffViewer -> attachUnified(viewer, context, request)
         }
-        // A file without an outline, or with the outline hidden, stops a review step from the file before (outline/21 R5).
+        // A file without an outline gets the review bar, which passes or stops a review step from the file before
+        // (outline/60 R1, R12); one with the outline hidden stops it (outline/21 R5).
         val outline = OutlineController.of(viewer)
-        if (outline == null || !outline.isOutlineVisible) ReviewAcrossFiles.take(context, viewer)
+        when {
+            outline == null -> ReviewBar.attach(viewer, context, request, context.project)
+            !outline.isOutlineVisible -> ReviewAcrossFiles.take(context, viewer)
+        }
     }
 
     /**
