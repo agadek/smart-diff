@@ -38,8 +38,6 @@ internal object MarkdownReviewNotice : DiffNotificationProvider {
     /** Markdown Review's JetBrains Marketplace page (R3). */
     const val MARKETPLACE_URL = "https://plugins.jetbrains.com/plugin/35246-markdown-review"
 
-    private const val MARKDOWN_LANGUAGE = "Markdown"
-    private val EXTENSIONS = listOf(".md", ".markdown")
 
     /** Whether Markdown Review is installed, enabled or not; replaced by the tests (R5). */
     internal var installed: () -> Boolean = { PluginManagerCore.isPluginInstalled(PluginId.getId(PLUGIN_ID)) }
@@ -92,14 +90,11 @@ internal object MarkdownReviewNotice : DiffNotificationProvider {
     fun isMarkdown(request: DiffRequest): Boolean {
         val contents = (request as? ContentDiffRequest)?.contents?.filterIsInstance<DocumentContent>().orEmpty()
         if (contents.isEmpty()) return false
-        if (contents.any { content -> isMarkdownName(content.highlightFile?.name) || content.languageId(request) == MARKDOWN_LANGUAGE }) {
+        if (contents.any { content -> MarkdownFiles.hasMarkdownExtension(content.highlightFile?.name) || content.languageId(request) == MarkdownFiles.MARKDOWN }) {
             return true
         }
-        return contents.all { it.highlightFile == null } && isMarkdownName(request.fileName())
+        return contents.all { it.highlightFile == null } && MarkdownFiles.hasMarkdownExtension(request.fileName())
     }
-
-    private fun isMarkdownName(name: String?): Boolean =
-        name != null && EXTENSIONS.any { name.endsWith(it, ignoreCase = true) }
 }
 
 /** The one choice the Markdown Review notice stores, apart from the settings so "Reset tips" keeps it (languages/21 R8, R9). */

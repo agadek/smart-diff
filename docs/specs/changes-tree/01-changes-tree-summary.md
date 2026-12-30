@@ -1,6 +1,6 @@
 # Changes tree summary
 
-Status: implemented, 2026-10-22; R2 amended and R15 to R18 implemented 2026-12-22; R15 to R18 amended with `+N minor` and the progress icon, implemented 2026-12-24
+Status: implemented, 2026-10-22; R2 amended and R15 to R18 implemented 2026-12-22; R15 to R18 amended with `+N minor` and the progress icon, implemented 2026-12-24; R19 implemented 2026-12-30
 
 **Description:** Each changed file in the [Changes tree](../../GLOSSARY.md#changes-tree) shows its [summary line](../../GLOSSARY.md#summary-line) after its name.
 
@@ -26,6 +26,7 @@ Status: implemented, 2026-10-22; R2 amended and R15 to R18 implemented 2026-12-2
 - **R16** When a file row's summary has more than 4 counts, its minor counts are shown as one grey `+N minor`, N being their sum.
 - **R17** The tooltip of a file row with `+N minor` lists the whole summary, after any tooltip the row has, such as a generated file's reason.
 - **R18** The other parts of the summary, such as `2 hidden` or a reason, keep their text and follow the counts as before, except the review progress ([changes-tree/09](09-review-progress.md) R1, R2 and R22), and `changed since review` has its color (outline/51 R7); Copy Structural Summary and the outline's summary line are unchanged.
+- **R19** In the row of a Markdown file ([languages/14](../languages/14-markdown.md)), the first count with a change label names what it counts when that label is `changed`, `added`, `removed`, `moved` or `renamed`: `2 sections changed · 1 added`, `1 section moved`; a first count with another label, such as `1 rename candidate`, keeps its text; the tooltip says the same, and Copy Structural Summary and the outline's summary line are unchanged.
 
 ## Out of scope
 
