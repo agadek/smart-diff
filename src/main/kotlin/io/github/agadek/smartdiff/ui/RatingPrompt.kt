@@ -97,7 +97,7 @@ internal object RatingPrompt {
             if (!due(day)) return@invokeLater
             shownThisSession = true
             state.asked(day + LATER_DAYS)
-            PropertiesComponent.getInstance().setValue(SHARED_LAST_ASKED_KEY, day.toString())
+            recordSharedRequest(day)
             show(project, notification())
         }
     }
@@ -130,10 +130,18 @@ internal object RatingPrompt {
             stored.reviewedChanges >= CHANGES && stored.days >= DAYS && day >= stored.askAfterDay && sharedGapPassed(day)
     }
 
-    /** Whether [SHARED_GAP_DAYS] have passed since the last rating request from either plugin, or there was none (R11). */
+    /**
+     * Whether [SHARED_GAP_DAYS] have passed since the last rating request from either plugin, or there was none (R11). A day
+     * after [day], left by a clock that was set back, counts as none.
+     */
     private fun sharedGapPassed(day: Long): Boolean {
         val last = PropertiesComponent.getInstance().getValue(SHARED_LAST_ASKED_KEY)?.toLongOrNull() ?: return true
-        return day - last >= SHARED_GAP_DAYS
+        return last > day || day - last >= SHARED_GAP_DAYS
+    }
+
+    /** Records a rating request on [day] for both plugins (R11). */
+    private fun recordSharedRequest(day: Long) {
+        PropertiesComponent.getInstance().setValue(SHARED_LAST_ASKED_KEY, day.toString())
     }
 
     /** The notification with its three actions (R2 to R6). */

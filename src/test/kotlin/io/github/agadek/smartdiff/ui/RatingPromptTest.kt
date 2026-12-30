@@ -234,6 +234,17 @@ class RatingPromptTest : BasePlatformTestCase() {
         newSession(day + 20)
         review(1)
         assertEquals(2, shown.size)
+
+        properties.setValue(RatingPrompt.SHARED_LAST_ASKED_KEY, (day + 100).toString())
+        newSession(day + 30)
+        review(1)
+        assertEquals("a day after today, left by a clock set back, counts as none", 3, shown.size)
+    }
+
+    fun `test settings 06 R11 the settings link records no request`() {
+        // settings/06-rate-smart-diff R8, R11
+        RatingPrompt.rate()
+        assertNull(properties.getValue(RatingPrompt.SHARED_LAST_ASKED_KEY))
     }
 
     private fun reachThreshold() {

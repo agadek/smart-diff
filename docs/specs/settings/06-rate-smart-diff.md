@@ -18,7 +18,7 @@ Status: implemented, 2026-12-30
 - **R8** The main settings page has a link "Rate SMART Diff on JetBrains Marketplace" in its "More Settings" group, which opens the reviews page of R4 and ends the notification as "Rate" does.
 - **R9** The count, the days and the answers are stored only in the IDE's own settings, and the plugin sends none of them anywhere.
 - **R10** "Reset tips and notices" ([outline/56](../outline/56-first-run-tips.md) R8) does not bring the notification back.
-- **R11** The notification does not show within 30 days after a rating request from SMART Diff or Markdown Review. Showing it records the day in the IDE's application settings under `agadek.plugins.lastRatingRequestDay`, which Markdown Review reads and writes the same way. A request that waits for this uses up no ask, and the settings link of R8 records nothing.
+- **R11** The notification does not show within 30 days after a rating request from SMART Diff or Markdown Review. Showing it records the day in the IDE's application settings under `agadek.plugins.lastRatingRequestDay`, which Markdown Review reads and writes the same way. A recorded day after today, as after the clock was set back, counts as no request. A request that waits for this uses up no ask, and the settings link of R8 records nothing.
 
 ## Out of scope
 

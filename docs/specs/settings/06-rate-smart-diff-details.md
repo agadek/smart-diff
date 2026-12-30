@@ -39,7 +39,7 @@ The notification is in its own group, `SMART Diff Rating`, a balloon, so it can 
 
 ### Shared with Markdown Review (R11)
 
-The shared last request day is the local epoch day, as a decimal string, in the application-level `PropertiesComponent` under `agadek.plugins.lastRatingRequestDay`. Markdown Review uses the same key, so neither plugin needs the other installed or loaded, and a plugin installed alone reads only its own writes. Only a showing writes it; "Rate", "Don't ask again" and the settings link do not, and each plugin's own answers end only its own requests.
+The shared last request day is the local epoch day, as a decimal string, in the application-level `PropertiesComponent` under `agadek.plugins.lastRatingRequestDay`. Markdown Review uses the same key, so neither plugin needs the other installed or loaded, and a plugin installed alone reads only its own writes. A stored day after today, left by a clock that was set back, counts as no request, so it cannot hold the notification back for longer than 30 days. Only a showing writes it; "Rate", "Don't ask again" and the settings link do not, and each plugin's own answers end only its own requests.
 
 ### Links (R4, R8)
 
@@ -62,7 +62,8 @@ The day and the browser are replaced through `RatingPrompt.today` and `RatingPro
 | R4, R5 | `RatingPromptTest`: "Rate" opens the reviews page and ends it; "Don't ask again" ends it |
 | R6, R7 | `RatingPromptTest`: after one showing, a mark 29 days later shows nothing, 30 days later it shows again in a new session, at most 3 times, and never twice in one session |
 | R6 | `RatingPromptTest`: a state saved by 0.7.2, with `askAfterDay` 14 days after its showing, waits 30 days from that showing, and is moved only once |
-| R11 | `RatingPromptTest`: a request from the other plugin 29 days ago holds it back without using up an ask, 30 days lets it show and record the day, and a newer request from the other plugin holds back the next one |
+| R11 | `RatingPromptTest`: a request from the other plugin 29 days ago holds it back without using up an ask, 30 days lets it show and record the day, a newer request from the other plugin holds back the next one, and a day after today counts as none |
+| R8, R11 | `RatingPromptTest`: the settings link records no request |
 | R8 | `SmartDiffConfigurableTest`: the settings link opens the reviews page and ends the notification |
 | R10 | `RatingPromptTest`: `FirstRunTips.reset()` keeps it done |
 | R2 | Manual check: the balloon shows in the IDE after the stored count and days are set near the thresholds |
