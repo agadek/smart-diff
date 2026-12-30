@@ -1,6 +1,7 @@
 package io.github.agadek.smartdiff.ui
 
 import com.intellij.ide.BrowserUtil
+import com.intellij.ide.util.PropertiesComponent
 import com.intellij.notification.Notification
 import com.intellij.notification.NotificationAction
 import com.intellij.notification.NotificationGroupManager
@@ -17,7 +18,8 @@ import java.time.LocalDate
 
 /**
  * The one notification that asks for a rating on JetBrains Marketplace once SMART Diff is in use (settings/06), and the
- * settings link to the same page (R8). Everything it counts stays in the IDE's settings (R9).
+ * settings link to the same page (R8). Everything it counts stays in the IDE's settings (R9). It shares one "last asked"
+ * day with Markdown Review, so the two plugins together ask at most once in [SHARED_GAP_DAYS] days (R11).
  */
 internal object RatingPrompt {
 
@@ -43,7 +45,16 @@ internal object RatingPrompt {
     const val DAYS = 3
 
     /** Days after a showing before the next one (R6). */
-    const val LATER_DAYS = 14
+    const val LATER_DAYS = 30
+
+    /** Days after a rating request from SMART Diff or Markdown Review before either asks again (R11). */
+    const val SHARED_GAP_DAYS = 30
+
+    /**
+     * The application property, read and written by SMART Diff and Markdown Review alike, that holds the local epoch day
+     * of the last rating request from either (R11). Neither plugin depends on the other: each finds it by this name.
+     */
+    const val SHARED_LAST_ASKED_KEY = "agadek.plugins.lastRatingRequestDay"
 
     /** Showings in all (R7). */
     const val MAX_ASKS = 3
@@ -86,6 +97,7 @@ internal object RatingPrompt {
             if (!due(day)) return@invokeLater
             shownThisSession = true
             state.asked(day + LATER_DAYS)
+            recordSharedRequest(day)
             show(project, notification())
         }
     }
@@ -111,11 +123,25 @@ internal object RatingPrompt {
             .distinct()
     }
 
-    /** Whether the notification may show on [day] (R2, R6, R7). */
+    /** Whether the notification may show on [day] (R2, R6, R7, R11). */
     internal fun due(day: Long): Boolean {
         val stored = state
         return !stored.done && !shownThisSession && stored.askedTimes < MAX_ASKS &&
-            stored.reviewedChanges >= CHANGES && stored.days >= DAYS && day >= stored.askAfterDay
+            stored.reviewedChanges >= CHANGES && stored.days >= DAYS && day >= stored.askAfterDay && sharedGapPassed(day)
+    }
+
+    /**
+     * Whether [SHARED_GAP_DAYS] have passed since the last rating request from either plugin, or there was none (R11). A day
+     * after [day], left by a clock that was set back, counts as none.
+     */
+    private fun sharedGapPassed(day: Long): Boolean {
+        val last = PropertiesComponent.getInstance().getValue(SHARED_LAST_ASKED_KEY)?.toLongOrNull() ?: return true
+        return last > day || day - last >= SHARED_GAP_DAYS
+    }
+
+    /** Records a rating request on [day] for both plugins (R11). */
+    private fun recordSharedRequest(day: Long) {
+        PropertiesComponent.getInstance().setValue(SHARED_LAST_ASKED_KEY, day.toString())
     }
 
     /** The notification with its three actions (R2 to R6). */
@@ -153,6 +179,9 @@ class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
 
         /** Whether "Rate", the settings link or "Don't ask again" ended it (R4, R5, R8). */
         var done: Boolean = false
+
+        /** The days [askAfterDay] was set after a showing with; 0 in a state saved before this field, when it was 14 (R6). */
+        var laterDays: Int = 0
     }
 
     /** Read and changed only under this object's lock. */
@@ -179,15 +208,22 @@ class RatingPromptState : PersistentStateComponent<RatingPromptState.Stored> {
     fun asked(nextDay: Long) = synchronized(this) {
         current.asked += 1
         current.askAfterDay = nextDay
+        current.laterDays = RatingPrompt.LATER_DAYS
     }
 
     override fun getState(): Stored = synchronized(this) { current }
 
     override fun loadState(state: Stored) = synchronized(this) {
+        // A showing saved before "Later" waited 30 days still waits 30 days from that showing (R6).
+        if (state.asked > 0 && state.laterDays == 0) state.askAfterDay += RatingPrompt.LATER_DAYS - LEGACY_LATER_DAYS
+        state.laterDays = RatingPrompt.LATER_DAYS
         current = state
     }
 
     companion object {
+        /** The days "Later" waited in a state saved before [Stored.laterDays] (R6). */
+        private const val LEGACY_LATER_DAYS = 14
+
         fun getInstance(): RatingPromptState = service()
     }
 }

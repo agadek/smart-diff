@@ -1,6 +1,6 @@
 # Ask for a rating on JetBrains Marketplace: details
 
-Status: implemented, 2026-12-28
+Status: implemented, 2026-12-30
 
 **Feature:** [Ask for a rating on JetBrains Marketplace](06-rate-smart-diff.md)
 
@@ -19,21 +19,27 @@ Status: implemented, 2026-12-28
 | `askAfterDay` | The first epoch day on which the notification may show again (R6) |
 | `asked` | How many times it has shown (R7) |
 | `done` | Whether "Rate", the settings link or "Don't ask again" ended it (R4, R5, R8) |
+| `laterDays` | The wait `askAfterDay` was set with; a state saved before it existed waited 14 days, so loading it moves `askAfterDay` 16 days later (R6) |
 
 The state is changed in place under one lock. Nothing else is stored, and nothing is sent (R9).
 
-### When it shows (R2, R6, R7)
+### When it shows (R2, R6, R7, R11)
 
-After counting, `RatingPrompt` shows the notification when it is not `done`, `asked` is below 3, the count is at least 20, `reviewDays` holds 3 days, today is at least `askAfterDay`, and it has not shown in this IDE session. The notification is shown in an `invokeLater`, which skips a disposed project and checks the conditions again, so two queued calls cannot both show it and a closed project uses up no ask. Showing it adds one to `asked` and sets `askAfterDay` to today plus 14, so "Later" only expires the notification, and closing it without an answer counts as "Later" (R6). The thresholds:
+After counting, `RatingPrompt` shows the notification when it is not `done`, `asked` is below 3, the count is at least 20, `reviewDays` holds 3 days, today is at least `askAfterDay`, at least 30 days have passed since the shared last request day, and it has not shown in this IDE session. The notification is shown in an `invokeLater`, which skips a disposed project and checks the conditions again, so two queued calls cannot both show it and a closed project uses up no ask. Showing it adds one to `asked`, sets `askAfterDay` to today plus 30 and writes today to the shared last request day, so "Later" only expires the notification, and closing it without an answer counts as "Later" (R6). The thresholds:
 
 | Value | Reason |
 | --- | --- |
 | 20 changes | A few files' review, so the reviewer has seen the outline and the marks work |
 | 3 days | The plugin is in use, not only tried once |
-| 14 days after "Later" | Rare enough not to nag |
+| 30 days after "Later" | Rare enough not to nag, and the same as the shared gap, which a shorter wait could never get past |
+| 30 days after either plugin asked | SMART Diff and Markdown Review are often used together, and two requests in a week look pushy |
 | 3 times in all | After three answers of "Later" it stops |
 
 The notification is in its own group, `SMART Diff Rating`, a balloon, so it can be turned off in the IDE's notification settings like any other. It is shown on the UI thread, after the mark is stored. The wording does not depend on anything the reviewer did, and nothing is offered in return (R3), as the JetBrains Marketplace content moderation terms ask.
+
+### Shared with Markdown Review (R11)
+
+The shared last request day is the local epoch day, as a decimal string, in the application-level `PropertiesComponent` under `agadek.plugins.lastRatingRequestDay`. Markdown Review uses the same key, so neither plugin needs the other installed or loaded, and a plugin installed alone reads only its own writes. A stored day after today, left by a clock that was set back, counts as no request, so it cannot hold the notification back for longer than 30 days. Only a showing writes it; "Rate", "Don't ask again" and the settings link do not, and each plugin's own answers end only its own requests.
 
 ### Links (R4, R8)
 
@@ -54,7 +60,10 @@ The day and the browser are replaced through `RatingPrompt.today` and `RatingPro
 | R9 | `RatingPromptTest`: the state survives saving and loading |
 | R2, R3 | `RatingPromptTest`: 20 changes on 2 days show nothing, a mark on a third day shows the notification with its title, text and three actions |
 | R4, R5 | `RatingPromptTest`: "Rate" opens the reviews page and ends it; "Don't ask again" ends it |
-| R6, R7 | `RatingPromptTest`: after one showing, a mark 13 days later shows nothing, 14 days later it shows again in a new session, at most 3 times, and never twice in one session |
+| R6, R7 | `RatingPromptTest`: after one showing, a mark 29 days later shows nothing, 30 days later it shows again in a new session, at most 3 times, and never twice in one session |
+| R6 | `RatingPromptTest`: a state saved by 0.7.2, with `askAfterDay` 14 days after its showing, waits 30 days from that showing, and is moved only once |
+| R11 | `RatingPromptTest`: a request from the other plugin 29 days ago holds it back without using up an ask, 30 days lets it show and record the day, a newer request from the other plugin holds back the next one, and a day after today counts as none |
+| R8, R11 | `RatingPromptTest`: the settings link records no request |
 | R8 | `SmartDiffConfigurableTest`: the settings link opens the reviews page and ends the notification |
 | R10 | `RatingPromptTest`: `FirstRunTips.reset()` keeps it done |
 | R2 | Manual check: the balloon shows in the IDE after the stored count and days are set near the thresholds |

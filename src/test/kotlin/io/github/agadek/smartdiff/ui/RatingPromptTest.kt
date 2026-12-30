@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.ide.util.PropertiesComponent
 import com.intellij.notification.Notification
 import com.intellij.openapi.project.Project
 import com.intellij.testFramework.PlatformTestUtil
@@ -18,11 +19,15 @@ class RatingPromptTest : BasePlatformTestCase() {
     private val shown = mutableListOf<Notification>()
     private val browsed = mutableListOf<String>()
     private var next = 0
+    private val properties get() = PropertiesComponent.getInstance()
+    private var savedShared: String? = null
 
     override fun setUp() {
         super.setUp()
         saved = state.state
         state.loadState(RatingPromptState.Stored())
+        savedShared = properties.getValue(RatingPrompt.SHARED_LAST_ASKED_KEY)
+        properties.unsetValue(RatingPrompt.SHARED_LAST_ASKED_KEY)
         marks.loadState(ReviewedMarksState())
         savedToday = RatingPrompt.today
         savedBrowse = RatingPrompt.browse
@@ -42,6 +47,7 @@ class RatingPromptTest : BasePlatformTestCase() {
             savedBrowse?.let { RatingPrompt.browse = it }
             savedShow?.let { RatingPrompt.show = it }
             saved?.let(state::loadState)
+            properties.setValue(RatingPrompt.SHARED_LAST_ASKED_KEY, savedShared)
             marks.loadState(ReviewedMarksState())
         } catch (e: Throwable) {
             addSuppressedException(e)
@@ -164,26 +170,81 @@ class RatingPromptTest : BasePlatformTestCase() {
         assertEquals("R5", 1, shown.size)
     }
 
-    fun `test settings 06 R6 R7 later asks again after 14 days, once a session, 3 times in all`() {
+    fun `test settings 06 R6 R7 later asks again after 30 days, once a session, 3 times in all`() {
         // settings/06-rate-smart-diff R6, R7
         reachThreshold()
         assertEquals(1, shown.size)
         review(1)
         assertEquals("R7: once a session", 1, shown.size)
 
-        newSession(day + 13)
+        newSession(day + 29)
         review(1)
-        assertEquals("R6: not before 14 days", 1, shown.size)
+        assertEquals("R6: not before 30 days", 1, shown.size)
         newSession(day + 1)
         review(1)
-        assertEquals("R6: 14 days later", 2, shown.size)
+        assertEquals("R6: 30 days later", 2, shown.size)
 
-        newSession(day + 14)
+        newSession(day + 30)
         review(1)
         assertEquals(3, shown.size)
-        newSession(day + 14)
+        newSession(day + 30)
         review(1)
         assertEquals("R7: 3 times in all", 3, shown.size)
+    }
+
+    fun `test settings 06 R6 a showing saved before the 30-day wait still waits 30 days`() {
+        // settings/06-rate-smart-diff R6: a state saved by 0.7.2 set askAfterDay to the showing plus 14.
+        reachThreshold()
+        val legacy = RatingPromptState.Stored().apply {
+            changeKeys = LinkedHashSet(state.state.changeKeys)
+            reviewDays = LinkedHashSet(state.state.reviewDays)
+            asked = 1
+            askAfterDay = day + 14
+        }
+        state.loadState(legacy)
+        properties.unsetValue(RatingPrompt.SHARED_LAST_ASKED_KEY)
+        assertEquals(day + 30, state.askAfterDay)
+        newSession(day + 29)
+        review(1)
+        assertEquals("not before 30 days after the old showing", 1, shown.size)
+        newSession(day + 1)
+        review(1)
+        assertEquals(2, shown.size)
+
+        state.loadState(com.intellij.util.xmlb.XmlSerializer.deserialize(com.intellij.util.xmlb.XmlSerializer.serialize(state.state), RatingPromptState.Stored::class.java))
+        assertEquals("a state saved by this version is not moved again", day + 30, state.askAfterDay)
+    }
+
+    fun `test settings 06 R11 it waits 30 days after a rating request from either plugin`() {
+        // settings/06-rate-smart-diff R11
+        properties.setValue(RatingPrompt.SHARED_LAST_ASKED_KEY, (day - 27).toString())
+        reachThreshold()
+        assertTrue("Markdown Review asked 29 days ago", shown.isEmpty())
+        assertEquals("a request that waits uses up no ask", 0, state.askedTimes)
+
+        day += 1
+        review(1)
+        assertEquals("30 days after the other plugin's request", 1, shown.size)
+        assertEquals("records the request for Markdown Review", day.toString(), properties.getValue(RatingPrompt.SHARED_LAST_ASKED_KEY))
+
+        properties.setValue(RatingPrompt.SHARED_LAST_ASKED_KEY, (day + 20).toString())
+        newSession(day + 30)
+        review(1)
+        assertEquals("Markdown Review asked 10 days ago, after SMART Diff's own wait", 1, shown.size)
+        newSession(day + 20)
+        review(1)
+        assertEquals(2, shown.size)
+
+        properties.setValue(RatingPrompt.SHARED_LAST_ASKED_KEY, (day + 100).toString())
+        newSession(day + 30)
+        review(1)
+        assertEquals("a day after today, left by a clock set back, counts as none", 3, shown.size)
+    }
+
+    fun `test settings 06 R11 the settings link records no request`() {
+        // settings/06-rate-smart-diff R8, R11
+        RatingPrompt.rate()
+        assertNull(properties.getValue(RatingPrompt.SHARED_LAST_ASKED_KEY))
     }
 
     private fun reachThreshold() {
