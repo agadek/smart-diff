@@ -89,4 +89,22 @@ class TreeSummaryTextTest {
             TreeSummaryText.tooltip("2 changed · 1/4 reviewed · 1 to review later · 1 changed since review", null),
         )
     }
+
+    @Test
+    fun `test changes-tree 01 R19 a Markdown file first labelled count names sections`() {
+        // changes-tree/01-changes-tree-summary R19
+        assertEquals(
+            listOf(SummaryPart("2 sections changed", Tag.CHANGED), SummaryPart("1 added", Tag.ADDED)),
+            TreeSummaryText.parts("2 changed · 1 added", sections = true),
+        )
+        assertEquals(listOf(SummaryPart("1 section moved", Tag.MOVED)), TreeSummaryText.parts("1 moved", sections = true))
+        assertEquals(
+            "changed since review keeps its text; the first labelled count names sections",
+            listOf(SummaryPart("1 changed since review", role = SummaryRole.CHANGED_SINCE_REVIEW), SummaryPart("3 sections added", Tag.ADDED)),
+            TreeSummaryText.parts("3 added · 1 changed since review", sections = true),
+        )
+        assertEquals(listOf(SummaryPart("not analyzed: too large")), TreeSummaryText.parts("not analyzed: too large", sections = true))
+        assertEquals("other files keep their counts", listOf(SummaryPart("2 changed", Tag.CHANGED)), TreeSummaryText.parts("2 changed"))
+        assertEquals("1 section changed · 1 added · 1/2 reviewed", TreeSummaryText.tooltip("1 changed · 1 added · 1/2 reviewed", null, sections = true))
+    }
 }

@@ -100,6 +100,15 @@ class ChangesSummaryTest : BasePlatformTestCase() {
         assertTrue(ChangesViewModifier.KEY.getExtensions(project).any { it is ChangesSummaryModifier })
     }
 
+    fun `test changes-tree 01 R19 a Markdown file row counts sections`() {
+        // changes-tree/01-changes-tree-summary R19
+        fun change(path: String) = Change(null, SimpleContentRevision("", VcsUtil.getFilePath(path, false), "2"))
+        assertTrue(TreeSummaryText.countsSections(change("/repo/README.md")))
+        assertTrue(TreeSummaryText.countsSections(change("/repo/docs/Guide.MARKDOWN")))
+        assertFalse(TreeSummaryText.countsSections(change("/repo/src/Cart.kt")))
+        assertFalse(TreeSummaryText.countsSections(change("/repo/notes.txt")))
+    }
+
     fun `test a changed file shows its summary once it is computed`() {
         // changes-tree/03-coverage-and-scale R8
         val change = modified("Cart.java", OLD_CART, NEW_CART)

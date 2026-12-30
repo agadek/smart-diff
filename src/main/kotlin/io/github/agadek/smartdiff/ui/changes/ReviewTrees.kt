@@ -110,7 +110,7 @@ sealed interface ReviewSummaryNode : ReviewFileNode {
     /** Draws [original] followed by the summary. */
     fun renderRow(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
-        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress, selected)
+        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress, selected, TreeSummaryText.countsSections(change))
     }
 }
 

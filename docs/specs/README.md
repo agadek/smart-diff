@@ -165,7 +165,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 
 | Feature | Status |
 | --- | --- |
-| [01 Changes tree summary](changes-tree/01-changes-tree-summary.md) | implemented, 2026-10-22; R15 to R18 implemented 2026-12-22, amended with `+N minor`, implemented 2026-12-24 |
+| [01 Changes tree summary](changes-tree/01-changes-tree-summary.md) | implemented, 2026-10-22; R15 to R18 implemented 2026-12-22, amended with `+N minor`, implemented 2026-12-24; R19 implemented 2026-12-30 |
 | [02 Declarations in the Changes tree](changes-tree/02-changes-tree-declarations.md) | implemented, 2026-11-01; R23 implemented 2026-12-22; off by default since 2026-12-24 |
 | [03 Coverage and scale](changes-tree/03-coverage-and-scale.md) | implemented, 2026-11-04 |
 | [04 Hide and filter](changes-tree/04-hide-and-filter.md) | implemented, 2026-11-06; R23 to R25 implemented 2026-12-24 |
