@@ -107,6 +107,22 @@ class ChangesSummaryTest : BasePlatformTestCase() {
         assertTrue(TreeSummaryText.countsSections(change("/repo/docs/Guide.MARKDOWN")))
         assertFalse(TreeSummaryText.countsSections(change("/repo/src/Cart.kt")))
         assertFalse(TreeSummaryText.countsSections(change("/repo/notes.txt")))
+        assertFalse("a name without an extension is looked up by name only", TreeSummaryText.countsSections(change("/repo/Makefile")))
+    }
+
+    fun `test changes-tree 01 R19 a Markdown row and its tooltip both count sections`() {
+        // changes-tree/01-changes-tree-summary R19
+        val readme = Change(null, SimpleContentRevision("", VcsUtil.getFilePath("/repo/README.md", false), "2"))
+        val cart = Change(null, SimpleContentRevision("", VcsUtil.getFilePath("/repo/Cart.kt", false), "2"))
+        val summary = "1 changed · 1 added · 1/2 reviewed"
+        fun changesRow(change: Change) =
+            SummaryChangeNode(project, ChangesBrowserNode.createChange(project, change) as ChangesBrowserChangeNode, summary)
+        assertEquals("1 section changed · 1 added · 1/2 reviewed", changesRow(readme).tooltip)
+        assertEquals(summary, changesRow(cart).tooltip)
+        val reviewRow = ReviewSummaryNode(ChangesBrowserNode.createChange(project, readme), readme, summary)
+        assertTrue(reviewRow.sections)
+        assertEquals("1 section changed · 1 added · 1/2 reviewed", (reviewRow.node as ChangesBrowserChangeNode).tooltip)
+        assertFalse(ReviewSummaryNode(ChangesBrowserNode.createRoot(), cart, summary).sections)
     }
 
     fun `test a changed file shows its summary once it is computed`() {

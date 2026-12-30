@@ -193,13 +193,16 @@ class SummaryChangeNode internal constructor(
     val fileSummary: FileSummary? = null,
 ) : ChangesBrowserChangeNode(project, original.userObject, null), ReviewFileNode {
 
+    /** Whether the summary counts sections, for a Markdown file (changes-tree/01 R19). */
+    private val sections: Boolean = TreeSummaryText.countsSections(original.userObject)
+
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
-        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress, selected, TreeSummaryText.countsSections(original.userObject))
+        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress, selected, sections)
     }
 
     /** The platform's tooltip of a change row, or the summary's when it has one (changes-tree/08 R13). */
-    override fun getTooltip(): String? = TreeSummaryText.tooltip(summary, summaryTooltip)?.takeIf { summary.isNotEmpty() } ?: super.getTooltip()
+    override fun getTooltip(): String? = TreeSummaryText.tooltip(summary, summaryTooltip, sections)?.takeIf { summary.isNotEmpty() } ?: super.getTooltip()
 
     override fun shouldExpandByDefault(): Boolean = false
 }

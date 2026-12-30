@@ -103,6 +103,8 @@ sealed interface ReviewSummaryNode : ReviewFileNode {
     val summaryTooltip: String?
     /** The unfiltered summary used by Copy Structural Summary (changes-tree/10 R10). */
     val fileSummary: FileSummary?
+    /** Whether the summary counts sections, for a Markdown file (changes-tree/01 R19). */
+    val sections: Boolean
 
     /** This row as a tree node; both implementations are one. */
     val node: ChangesBrowserNode<*> get() = this as ChangesBrowserNode<*>
@@ -110,7 +112,7 @@ sealed interface ReviewSummaryNode : ReviewFileNode {
     /** Draws [original] followed by the summary. */
     fun renderRow(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) {
         original.render(renderer, selected, expanded, hasFocus)
-        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress, selected, TreeSummaryText.countsSections(change))
+        if (summary.isNotEmpty()) TreeSummaryText.render(renderer, FontUtil.spaceAndThinSpace(), summary, summaryTooltip, review?.progress, selected, sections)
     }
 }
 
@@ -137,12 +139,14 @@ class ReviewSummaryChangeNode internal constructor(
     override val fileSummary: FileSummary?,
 ) : ChangesBrowserChangeNode(null, original.userObject, null), ReviewSummaryNode {
 
+    override val sections: Boolean = TreeSummaryText.countsSections(change)
+
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) =
         renderRow(renderer, selected, expanded, hasFocus)
 
     /** The platform's tooltip of a change row, or the summary's when it has one (changes-tree/08 R13). */
     override fun getTooltip(): String? =
-        TreeSummaryText.tooltip(summary, summaryTooltip)?.takeIf { summary.isNotEmpty() } ?: original.tooltip
+        TreeSummaryText.tooltip(summary, summaryTooltip, sections)?.takeIf { summary.isNotEmpty() } ?: original.tooltip
 
     override fun getTextPresentation(): String = original.textPresentation
 
@@ -168,6 +172,8 @@ class ReviewSummaryObjectNode internal constructor(
     override val review: FileReview?,
     override val fileSummary: FileSummary?,
 ) : ChangesBrowserNode<Any>(original.userObject), ReviewSummaryNode {
+
+    override val sections: Boolean = TreeSummaryText.countsSections(change)
 
     override fun render(renderer: ChangesBrowserNodeRenderer, selected: Boolean, expanded: Boolean, hasFocus: Boolean) =
         renderRow(renderer, selected, expanded, hasFocus)

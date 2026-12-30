@@ -103,6 +103,12 @@ class TreeSummaryTextTest {
             listOf(SummaryPart("1 changed since review", role = SummaryRole.CHANGED_SINCE_REVIEW), SummaryPart("3 sections added", Tag.ADDED)),
             TreeSummaryText.parts("3 added · 1 changed since review", sections = true),
         )
+        assertEquals(
+            "a label that is no verb keeps its text",
+            listOf(SummaryPart("1 rename candidate", Tag.RENAME_CANDIDATE), SummaryPart("2 uncertain", Tag.UNCERTAIN)),
+            TreeSummaryText.parts("1 rename candidate · 2 uncertain", sections = true),
+        )
+        assertEquals(listOf(SummaryPart("1 section renamed", Tag.RENAMED)), TreeSummaryText.parts("1 renamed", sections = true))
         assertEquals(listOf(SummaryPart("not analyzed: too large")), TreeSummaryText.parts("not analyzed: too large", sections = true))
         assertEquals("other files keep their counts", listOf(SummaryPart("2 changed", Tag.CHANGED)), TreeSummaryText.parts("2 changed"))
         assertEquals("1 section changed · 1 added · 1/2 reviewed", TreeSummaryText.tooltip("1 changed · 1 added · 1/2 reviewed", null, sections = true))
