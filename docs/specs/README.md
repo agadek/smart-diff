@@ -160,6 +160,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [58 Kind of change and reviewed mark in code labels](outline/58-kind-and-reviewed-in-code-labels.md) | implemented, 2026-12-27 |
 | [59 Keep the SMART Diff viewer's rank in the viewer order](outline/59-keep-smart-diff-viewer-rank.md) | implemented, 2026-12-29 |
 | [60 Review bar for files without an outline](outline/60-review-bar.md) | implemented, 2026-12-29 |
+| [61 Mostly different changes without word highlights](outline/61-mostly-different-changes.md) | implemented, 2026-12-31 |
 
 ## Changes tree
 

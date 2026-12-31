@@ -13,6 +13,7 @@ import com.intellij.diff.util.DiffUserDataKeysEx
 import com.intellij.diff.util.DiffUtil
 import com.intellij.diff.util.Side
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.event.CaretEvent
 import com.intellij.openapi.editor.event.CaretListener
@@ -24,6 +25,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.IconLoader
 import com.intellij.util.ui.JBUI
 import java.util.IdentityHashMap
+import java.util.concurrent.ConcurrentHashMap
 import javax.swing.Icon
 import javax.swing.JComponent
 
@@ -153,8 +155,31 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     /** The side the caret last moved in; null until it moves, when the current side counts (outline/44 R2). */
     private var caretSide: Side? = null
 
+    /**
+     * The mostly different changes whose words the reader asked to see (outline/61 R5, R6). Read by the comparison on a
+     * pooled thread; changed on the event dispatch thread.
+     */
+    private val shownWords: MutableSet<MostlyDifferentKey> = ConcurrentHashMap.newKeySet()
+
+    /** The mostly different changes of the last comparison, for their chips (outline/61 R4). */
+    @Volatile
+    private var mostlyDifferent: List<MostlyDifferentKey> = emptyList()
+
+    /** The chips of the mostly different changes (outline/61 R4, R5); created in [onInit]. */
+    private var mostlyDifferentChips: MostlyDifferentChips? = null
+
+    /** Shows or hides the words of the mostly different change [key] and compares again (outline/61 R5). */
+    internal fun toggleWords(key: MostlyDifferentKey) {
+        if (!shownWords.remove(key)) shownWords += key
+        rediff()
+    }
+
+    /** The chips in place, for tests. */
+    internal val mostlyDifferentChipsShown get() = mostlyDifferentChips?.shownChips.orEmpty()
+
     override fun onInit() {
         super.onInit()
+        mostlyDifferentChips = MostlyDifferentChips(listOf(editor1 to Side.LEFT, editor2 to Side.RIGHT), ::toggleWords)
         // outline/46 R9: the count keeps a margin from the window's right edge, as the outline's header does.
         statusPanel.border = JBUI.Borders.empty(0, 2, 0, STATUS_RIGHT_MARGIN)
         for ((editor, side) in listOf(editor1 to Side.LEFT, editor2 to Side.RIGHT)) {
@@ -170,6 +195,8 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     }
 
     override fun onDispose() {
+        mostlyDifferentChips?.dispose()
+        mostlyDifferentChips = null
         Disposer.dispose(arrowsDisposable)
         changeUis.clear()
         super.onDispose()
@@ -258,10 +285,17 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
 
     override fun apply(changes: List<SimpleDiffChange>?, isContentsEqual: Boolean): Runnable {
         val lines = hiddenLines
-        val runs = changedRuns.takeIf { highlightsByWord() } ?: ChangedRuns.NONE
+        val byWord = highlightsByWord()
+        val runs = changedRuns.takeIf { byWord } ?: ChangedRuns.NONE
         val kinds = kindLines
         val contrast = wordHighlightContrast
-        if (changes == null || (lines.isEmpty && runs.isEmpty && kinds.isEmpty)) return afterApply(super.apply(changes, isContentsEqual))
+        // outline/61 R9, R10: mostly different changes are found whenever the viewer highlights words, outline or not.
+        val texts = if (changes != null && byWord) documentTexts() else null
+        val mostly = mutableListOf<MostlyDifferentKey>()
+        if (changes == null || (lines.isEmpty && runs.isEmpty && kinds.isEmpty && texts == null)) {
+            mostlyDifferent = emptyList()
+            return afterApply(super.apply(changes, isContentsEqual))
+        }
         val filtered = changes.map { change ->
             val oldStart = change.getStartLine(Side.LEFT)
             val oldEnd = change.getEndLine(Side.LEFT)
@@ -271,8 +305,14 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
             // declarations/10 R11 to R14: the same lines and offsets, so index, next and previous change, the gutter
             // actions and fading are as before; only the word highlights come from the runs. A fragment the runs cannot
             // map, for example after the document changed, keeps the native one.
-            val fragment = runs.fragment(change.fragment) ?: change.fragment
+            var fragment = runs.fragment(change.fragment) ?: change.fragment
             val skipped = change.isSkipped || hidden
+            // outline/61 R1 to R3, R8: a mostly different change that is not faded shows no words unless asked to.
+            if (!skipped && texts != null && MostlyDifferent.test(fragment, texts.first, texts.second)) {
+                val key = MostlyDifferentKey(oldStart, oldEnd, newStart, newEnd)
+                mostly += key
+                if (key !in shownWords) fragment = LineFragmentImpl(fragment, null)
+            }
             // outline/41 R9, R20, R22: a change of a kind keeps its lines, index and actions and is drawn in the kind's
             // colors, unless it is faded.
             val kind = if (skipped) null else kinds.kindOf(oldStart, oldEnd, newStart, newEnd)
@@ -284,13 +324,21 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
                 else -> SimpleDiffChange(change.index, fragment, change.isExcluded, skipped)
             }
         }
+        mostlyDifferent = mostly
         return afterApply(super.apply(filtered, isContentsEqual))
     }
 
-    /** [applied], then the arrows found again on the new changes (outline/44 R2). */
+    /** Both documents' text now, for the measure of outline/61 R1. */
+    private fun documentTexts(): Pair<CharSequence, CharSequence> = ReadAction.compute<Pair<CharSequence, CharSequence>, RuntimeException> {
+        editor1.document.immutableCharSequence to editor2.document.immutableCharSequence
+    }
+
+    /** [applied], then the arrows found again on the new changes (outline/44 R2) and the chips placed (outline/61 R4). */
     private fun afterApply(applied: Runnable): Runnable = Runnable {
         applied.run()
         findArrowChangesAgain()
+        val keys = mostlyDifferent
+        mostlyDifferentChips?.show(keys) { it in shownWords }
     }
 
     /** [fragment] with an empty, non-null list of inner fragments, so the platform draws no words of its own (R10). */
