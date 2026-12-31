@@ -16,6 +16,7 @@ import com.intellij.diff.requests.DiffRequest
 import com.intellij.diff.requests.SimpleDiffRequest
 import com.intellij.diff.tools.util.side.ThreesideTextDiffViewer
 import com.intellij.diff.util.ThreeSide
+import com.intellij.icons.AllIcons
 import com.intellij.ide.highlighter.JavaFileType
 import com.intellij.openapi.actionSystem.ActionGroup
 import com.intellij.openapi.actionSystem.ActionManager
@@ -614,16 +615,38 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
     }
 
     fun `test outline 10 R3 the merge outline has the settings button`() {
-        // outline/10-outline-settings-button R3
+        // outline/10-outline-settings-button R3; merge/08-merge-outline-header R19 puts Hide after it
         val threeSided = open().awaitShown()
         val actions = toolbarActions(threeSided.panel).map { it.templatePresentation.text }
-        assertEquals("settings should be last: $actions", "SMART Diff Settings", actions.last())
+        assertEquals("settings should be last before Hide: $actions", listOf("SMART Diff Settings", "Hide"), actions.takeLast(2))
 
         val (viewer, mergeWindow) = openMergeWindow()
         try {
             val mergeActions = toolbarActions(mergeWindow.panel).map { it.templatePresentation.text }
-            assertEquals("settings should be last: $mergeActions", "SMART Diff Settings", mergeActions.last())
+            assertEquals("settings should be last before Hide: $mergeActions", listOf("SMART Diff Settings", "Hide"), mergeActions.takeLast(2))
             assertFalse("no refresh in merge window: $mergeActions", mergeActions.contains("Refresh"))
+        } finally {
+            Disposer.dispose(viewer)
+        }
+    }
+
+    fun `test merge 08 R19 the Hide button ends the toolbar and hides the outline`() {
+        // merge/08-merge-outline-header R19; outline/02-outline-toggle R7
+        val threeSided = open().awaitShown()
+        val hide = toolbarActions(threeSided.panel).last()
+        assertSame(threeSided.panel.hideAction, hide)
+        assertEquals(AllIcons.General.HideToolWindow, hide.templatePresentation.icon)
+        hide.actionPerformed(TestActionEvent.createTestEvent(hide))
+        assertFalse("Hide turns the three-sided diff's outline off", threeSided.isOutlineVisible)
+        assertNull("the outline leaves the window", threeSided.panel.parent)
+
+        val (viewer, mergeWindow) = openMergeWindow()
+        try {
+            val mergeHide = toolbarActions(mergeWindow.panel).last()
+            assertSame(mergeWindow.panel.hideAction, mergeHide)
+            mergeHide.actionPerformed(TestActionEvent.createTestEvent(mergeHide))
+            assertFalse("Hide turns the merge window's outline off", mergeWindow.isOutlineVisible)
+            assertNull("the outline leaves the merge window", mergeWindow.panel.parent)
         } finally {
             Disposer.dispose(viewer)
         }
