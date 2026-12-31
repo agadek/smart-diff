@@ -3,14 +3,13 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.diff.fragments.DiffFragment
 import com.intellij.diff.fragments.LineFragment
 import com.intellij.diff.util.Side
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.editor.Editor
-import com.intellij.openapi.editor.EditorCustomElementRenderer
 import com.intellij.openapi.editor.Inlay
+import com.intellij.openapi.editor.InlayProperties
 import com.intellij.openapi.editor.event.EditorMouseEvent
 import com.intellij.openapi.editor.event.EditorMouseListener
-import com.intellij.openapi.editor.markup.TextAttributes
-import java.awt.Graphics
-import java.awt.Rectangle
+import java.awt.Point
 
 /**
  * Whether a change of the SMART Diff viewer is mostly different: its code differs almost everywhere, so its word
@@ -31,40 +30,31 @@ internal object MostlyDifferent {
      */
     fun test(fragment: LineFragment, oldText: CharSequence, newText: CharSequence): Boolean {
         val inner = fragment.innerFragments ?: return false
-        if (fragment.startLine1 >= fragment.endLine1 || fragment.startLine2 >= fragment.endLine2) return false
+        val oldLines = fragment.endLine1 - fragment.startLine1
+        val newLines = fragment.endLine2 - fragment.startLine2
+        // Most changes have one or two lines: they are decided without reading the text.
+        if (oldLines <= 0 || newLines <= 0 || maxOf(oldLines, newLines) < MIN_LINES) return false
         if (fragment.endOffset1 > oldText.length || fragment.endOffset2 > newText.length) return false
-        val old = Side.LEFT.measure(fragment, oldText, inner)
-        val new = Side.RIGHT.measure(fragment, newText, inner)
-        if (maxOf(old.lines, new.lines) < MIN_LINES) return false
-        return old.share >= MIN_SHARE && new.share >= MIN_SHARE
+        if (maxOf(Side.LEFT.codeLines(fragment, oldText), Side.RIGHT.codeLines(fragment, newText)) < MIN_LINES) return false
+        return Side.LEFT.share(fragment, oldText, inner) >= MIN_SHARE && Side.RIGHT.share(fragment, newText, inner) >= MIN_SHARE
     }
 
-    private class Measure(val lines: Int, val share: Double)
+    /** The lines of [fragment] on this side that hold a character that is not whitespace. */
+    private fun Side.codeLines(fragment: LineFragment, text: CharSequence): Int =
+        text.subSequence(getStartOffset(fragment), getEndOffset(fragment)).lines().count { it.isNotBlank() }
 
-    private fun Side.measure(fragment: LineFragment, text: CharSequence, inner: List<DiffFragment>): Measure {
+    /**
+     * The share of [fragment]'s characters on this side that are not whitespace and lie inside [inner], whose ranges are
+     * relative to the fragment's start and do not overlap; 0 for a side without such characters.
+     */
+    private fun Side.share(fragment: LineFragment, text: CharSequence, inner: List<DiffFragment>): Double {
         val start = getStartOffset(fragment)
         val end = getEndOffset(fragment)
-        val covered = BooleanArray(end - start)
-        for (part in inner) {
-            for (i in getStartOffset(part) until minOf(getEndOffset(part), covered.size)) covered[i] = true
-        }
-        var lines = 0
-        var lineHasCode = false
-        var total = 0
-        var changed = 0
-        for (i in start until end) {
-            val c = text[i]
-            if (c == '\n') {
-                if (lineHasCode) lines++
-                lineHasCode = false
-            } else if (!c.isWhitespace()) {
-                lineHasCode = true
-                total++
-                if (covered[i - start]) changed++
-            }
-        }
-        if (lineHasCode) lines++
-        return Measure(lines, if (total == 0) 0.0 else changed.toDouble() / total)
+        fun code(from: Int, to: Int) = (from until to).count { !text[it].isWhitespace() }
+        val total = code(start, end)
+        if (total == 0) return 0.0
+        val changed = inner.sumOf { code(start + getStartOffset(it), minOf(start + getEndOffset(it), end)) }
+        return changed.toDouble() / total
     }
 }
 
@@ -73,70 +63,38 @@ internal object MostlyDifferent {
  */
 data class MostlyDifferentKey(val oldStart: Int, val oldEnd: Int, val newStart: Int, val newEnd: Int)
 
-/** Draws a mostly different change's chip after its first line (outline/61 R4, R5). */
-internal class MostlyDifferentRenderer(val key: MostlyDifferentKey, val wordsShown: Boolean) : EditorCustomElementRenderer {
-
-    val text: String get() = text(wordsShown)
-
-    override fun calcWidthInPixels(inlay: Inlay<*>): Int = CodeLabelRenderer.width(inlay.editor, text)
-
-    override fun paint(inlay: Inlay<*>, g: Graphics, targetRegion: Rectangle, textAttributes: TextAttributes) =
-        CodeLabelRenderer.draw(inlay.editor, g, text, targetRegion.x + CodeLabelRenderer.gap(inlay.editor), targetRegion.y, CodeLabelKind.CHANGED)
-
-    companion object {
-        /** The chip's text for a change whose words are [shown] or not. */
-        fun text(shown: Boolean): String = if (shown) HIDE else SHOW
-
-        const val SHOW = "mostly different · show words"
-        const val HIDE = "mostly different · hide words"
-    }
-}
-
 /**
- * Draws a mostly different change's chip on a line of its own above its first line, [indent] pixels in, when it does
- * not fit after that line (outline/61 R12).
- */
-internal class MostlyDifferentBlockRenderer(val key: MostlyDifferentKey, val wordsShown: Boolean, val indent: Int) : EditorCustomElementRenderer {
-
-    val text: String get() = MostlyDifferentRenderer.text(wordsShown)
-
-    override fun calcWidthInPixels(inlay: Inlay<*>): Int = indent + CodeLabelRenderer.chipWidth(inlay.editor, text)
-
-    override fun paint(inlay: Inlay<*>, g: Graphics, targetRegion: Rectangle, textAttributes: TextAttributes) =
-        CodeLabelRenderer.draw(inlay.editor, g, text, targetRegion.x + indent, targetRegion.y, CodeLabelKind.CHANGED)
-}
-
-/**
- * The chips of the mostly different changes in both editors of a SMART Diff viewer (outline/61 R4, R5). A press on a
- * chip calls [onClick] with its change's key.
+ * The chips of the mostly different changes in both editors of a SMART Diff viewer (outline/61 R4, R5, R12, R13), drawn as
+ * code labels are. A press on a chip calls [onClick] with its change's key.
  */
 internal class MostlyDifferentChips(
     private val editors: List<Pair<Editor, Side>>,
     private val onClick: (MostlyDifferentKey) -> Unit,
-) {
-    private val inlays = mutableListOf<Inlay<*>>()
+) : Disposable {
+
+    /** Each chip in place and its change. */
+    private val chips = LinkedHashMap<Inlay<*>, MostlyDifferentKey>()
 
     /** The width of [Editor]'s visible area, which decides where a chip goes (R12); replaced in tests. */
     internal var visibleWidth: (Editor) -> Int = { it.scrollingModel.visibleArea.width }
 
-    private val clickListener = object : EditorMouseListener {
-        override fun mousePressed(e: EditorMouseEvent) {
-            if (click(e.inlay)) e.consume()
-        }
-    }
-
     init {
-        editors.forEach { (editor, _) -> editor.addEditorMouseListener(clickListener) }
+        val listener = object : EditorMouseListener {
+            override fun mousePressed(e: EditorMouseEvent) {
+                if (click(e.inlay, e.mouseEvent.point)) e.consume()
+            }
+        }
+        editors.forEach { (editor, _) -> editor.addEditorMouseListener(listener, this) }
     }
 
-    /** Toggles the words of the change whose chip [inlay] is; false when it is not one of these chips. */
-    internal fun click(inlay: Inlay<*>?): Boolean {
-        if (inlay == null || inlay !in inlays) return false
-        val key = when (val renderer = inlay.renderer) {
-            is MostlyDifferentRenderer -> renderer.key
-            is MostlyDifferentBlockRenderer -> renderer.key
-            else -> return false
-        }
+    /**
+     * Toggles the words of the change whose chip [inlay] is, when [point] is on the chip rather than in the gap before
+     * it (outline/43 R5); null [point] counts as on the chip. False when it is not one of these chips or the point is in
+     * the gap.
+     */
+    internal fun click(inlay: Inlay<*>?, point: Point? = null): Boolean {
+        val key = inlay?.let(chips::get) ?: return false
+        if (point != null && !CodeLabels.onChip(inlay, point)) return false
         onClick(key)
         return true
     }
@@ -154,31 +112,48 @@ internal class MostlyDifferentChips(
                 if (line >= document.lineCount) continue
                 val lineStart = document.getLineStartOffset(line)
                 val lineEnd = document.getLineEndOffset(line)
-                val words = shown(key)
-                // R12: a chip past the visible width goes above the line, as a code label does (outline/24 R15).
-                val inlay = if (CodeLabels.fits(width, editor.offsetToXY(lineEnd).x, CodeLabelRenderer.width(editor, MostlyDifferentRenderer.text(words)))) {
-                    editor.inlayModel.addAfterLineEndElement(lineEnd, true, MostlyDifferentRenderer(key, words))
+                val target = CodeLabelTarget(null, null, text(shown(key)), kind = CodeLabelKind.CHANGED)
+                // R12, R13: after the line's text and any code label on it, or above the line when that runs past the
+                // visible width, as a code label does (outline/24 R15).
+                val lineEndX = CodeLabels.lineEndX(editor, line) { it in chips }
+                val inlay = if (CodeLabels.fits(width, lineEndX, CodeLabelRenderer.width(editor, target.text))) {
+                    editor.inlayModel.addAfterLineEndElement(lineEnd, InlayProperties().relatesToPrecedingText(true).priority(AFTER_LABELS), CodeLabelRenderer(target.text, target))
                 } else {
                     val code = (lineStart until lineEnd).firstOrNull { !text[it].isWhitespace() } ?: lineStart
                     val indent = editor.offsetToXY(code).x - editor.offsetToXY(lineStart).x
-                    editor.inlayModel.addBlockElement(lineStart, false, true, 0, MostlyDifferentBlockRenderer(key, words, indent))
+                    editor.inlayModel.addBlockElement(lineStart, false, true, AFTER_LABELS, CodeLabelBlockRenderer(target.text, indent, target))
                 }
-                inlay?.let(inlays::add)
+                inlay?.let { chips[it] = key }
             }
         }
     }
 
     /** The chips in place, for tests. */
-    internal val shownChips: List<Inlay<*>> get() = inlays.filter { it.isValid }
+    internal val shownChips: List<Inlay<*>> get() = chips.keys.filter { it.isValid }
+
+    /** The text of the chip [inlay] draws, for tests. */
+    internal fun textOf(inlay: Inlay<*>): String? = when (val renderer = inlay.renderer) {
+        is CodeLabelRenderer -> renderer.text
+        is CodeLabelBlockRenderer -> renderer.text
+        else -> null
+    }
 
     private fun remove() {
-        val removed = inlays.toList()
-        inlays.clear()
+        val removed = chips.keys.toList()
+        chips.clear()
         removed.forEach { it.dispose() }
     }
 
-    fun dispose() {
-        editors.forEach { (editor, _) -> if (!editor.isDisposed) editor.removeEditorMouseListener(clickListener) }
-        remove()
+    override fun dispose() = remove()
+
+    companion object {
+        const val SHOW = "mostly different · show words"
+        const val HIDE = "mostly different · hide words"
+
+        /** The chip's text for a change whose words are [shown] or not (R4, R5). */
+        fun text(shown: Boolean): String = if (shown) HIDE else SHOW
+
+        /** Below a code label's default priority, so a chip after a line comes after the line's code label (R13). */
+        private const val AFTER_LABELS = -1
     }
 }

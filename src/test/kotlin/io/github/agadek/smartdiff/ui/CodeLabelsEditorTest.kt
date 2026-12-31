@@ -114,10 +114,10 @@ class CodeLabelsEditorTest : BasePlatformTestCase() {
         val y = bounds.y + bounds.height / 2
         val before = shown.outline.panel.selectedItem()
 
-        assertFalse("the gap is not on the chip", labels.onChip(chip, java.awt.Point(chipStart - 1, y)))
+        assertFalse("the gap is not on the chip", CodeLabels.onChip(chip, java.awt.Point(chipStart - 1, y)))
         assertFalse("a press in the gap leaves the selection", labels.click(chip, java.awt.Point(bounds.x + 1, y)))
         assertSame(before, shown.outline.panel.selectedItem())
-        assertTrue("the chip itself is", labels.onChip(chip, java.awt.Point(chipStart, y)))
+        assertTrue("the chip itself is", CodeLabels.onChip(chip, java.awt.Point(chipStart, y)))
         assertTrue(labels.click(chip, java.awt.Point(chipStart + 2, y)))
     }
 

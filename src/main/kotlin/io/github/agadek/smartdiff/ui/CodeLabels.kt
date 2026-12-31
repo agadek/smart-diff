@@ -291,17 +291,6 @@ internal class CodeLabels(
         return true
     }
 
-    /** Whether [point] is on the chip [inlay] draws, past the gap an after-line-end label leaves before it (outline/43 R4, R5). */
-    internal fun onChip(inlay: Inlay<*>, point: Point): Boolean {
-        val bounds = inlay.bounds ?: return true
-        val start = when (val renderer = inlay.renderer) {
-            is CodeLabelRenderer -> bounds.x + CodeLabelRenderer.gap(inlay.editor)
-            is CodeLabelBlockRenderer -> bounds.x + renderer.indent
-            else -> bounds.x
-        }
-        return point.x >= start
-    }
-
     /** The target of the chip [inlay] draws, or null when it is not one of these labels. */
     internal fun targetOf(inlay: Inlay<*>?): CodeLabelTarget? {
         if (inlay == null || inlay !in inlays) return null
@@ -394,7 +383,7 @@ internal class CodeLabels(
             if (!lines.add(line)) continue
             val lineEnd = document.getLineEndOffset(line)
             // R15: a label that would run past the visible width goes on a line of its own above the header line.
-            if (fits(width, editor.offsetToXY(lineEnd).x, CodeLabelRenderer.width(editor, label, target.reviewed))) {
+            if (fits(width, lineEndX(editor, line) { it in inlays }, CodeLabelRenderer.width(editor, label, target.reviewed))) {
                 editor.inlayModel.addAfterLineEndElement(lineEnd, true, CodeLabelRenderer(label, target))?.let(inlays::add)
             } else {
                 val lineStart = document.getLineStartOffset(line)
@@ -414,6 +403,26 @@ internal class CodeLabels(
          * area is [visibleWidth] wide (R15). An editor not laid out yet, with no width, keeps every label after its line.
          */
         fun fits(visibleWidth: Int, lineEndX: Int, labelWidth: Int): Boolean = visibleWidth <= 0 || lineEndX + labelWidth <= visibleWidth
+
+        /**
+         * Where a chip placed after [line]'s text starts: after the text and after every other inlay already at the
+         * line's end, those [own] accepts left out, so a code label and a mostly different chip on one line both count in
+         * the fit check (R15; outline/61 R13).
+         */
+        fun lineEndX(editor: Editor, line: Int, own: (Inlay<*>) -> Boolean): Int =
+            editor.offsetToXY(editor.document.getLineEndOffset(line)).x +
+                editor.inlayModel.getAfterLineEndElementsForLogicalLine(line).filterNot(own).sumOf { it.widthInPixels }
+
+        /** Whether [point] is on the chip [inlay] draws, past the gap an after-line-end label leaves before it (outline/43 R4, R5). */
+        internal fun onChip(inlay: Inlay<*>, point: Point): Boolean {
+            val bounds = inlay.bounds ?: return true
+            val start = when (val renderer = inlay.renderer) {
+                is CodeLabelRenderer -> bounds.x + CodeLabelRenderer.gap(inlay.editor)
+                is CodeLabelBlockRenderer -> bounds.x + renderer.indent
+                else -> bounds.x
+            }
+            return point.x >= start
+        }
 
         /**
          * The code labels of the declaration rows among [items], children included, in the order the rows are listed

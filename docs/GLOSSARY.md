@@ -450,7 +450,7 @@ _Avoid_: change color, change category
 
 ### Mostly different change
 
-A change of the SMART Diff viewer whose code differs on almost every line on both sides, drawn as one filled block without word highlights ([outline/61](specs/outline/61-mostly-different-changes.md)).
+A change of the SMART Diff viewer whose word highlights cover most of its code on both sides, drawn as one filled block without them ([outline/61](specs/outline/61-mostly-different-changes.md)).
 _Avoid_: rewritten change, rewrite (a rewrite-only declaration is something else)
 
 ### Word highlight contrast

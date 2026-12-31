@@ -7,15 +7,19 @@ import com.intellij.diff.FrameDiffTool
 import com.intellij.diff.impl.DiffSettingsHolder.DiffSettings
 import com.intellij.diff.requests.DiffRequest
 import com.intellij.diff.requests.SimpleDiffRequest
+import com.intellij.diff.tools.fragmented.UnifiedDiffTool
+import com.intellij.diff.tools.fragmented.UnifiedDiffViewer
 import com.intellij.diff.tools.simple.SimpleDiffChange
 import com.intellij.diff.tools.simple.SimpleDiffTool
 import com.intellij.diff.tools.simple.SimpleDiffViewer
 import com.intellij.diff.tools.util.base.HighlightPolicy
 import com.intellij.diff.util.Side
+import com.intellij.openapi.editor.Inlay
 import com.intellij.openapi.util.Disposer
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import java.awt.Point
 
 /** The SMART Diff viewer's mostly different changes (outline/61). */
 class MostlyDifferentViewerTest : BasePlatformTestCase() {
@@ -74,15 +78,15 @@ class MostlyDifferentViewerTest : BasePlatformTestCase() {
         val chips = viewer.mostlyDifferentChipsShown
         assertEquals(2, chips.size)
         assertEquals(setOf(viewer.editor1, viewer.editor2), chips.map { it.editor }.toSet())
-        assertTrue(chips.all { (it.renderer as MostlyDifferentRenderer).text == MostlyDifferentRenderer.SHOW })
+        assertTrue(chips.all { chipText(viewer, it) == MostlyDifferentChips.SHOW })
         assertEquals(viewer.editor2.document.getLineEndOffset(2), chips.single { it.editor === viewer.editor2 }.offset)
 
         // R5: a click shows the words and changes both chips' text.
-        val key = (chips.first().renderer as MostlyDifferentRenderer).key
-        viewer.toggleWords(key)
+        assertTrue(viewer.mostlyDifferentChipsForTest!!.click(chips.first()))
         awaitChanges(viewer) { !words(change(viewer, 2)).isNullOrEmpty() }
         PlatformTestUtil.dispatchAllEventsInIdeEventQueue()
-        assertTrue(viewer.mostlyDifferentChipsShown.size == 2 && viewer.mostlyDifferentChipsShown.all { (it.renderer as MostlyDifferentRenderer).text == MostlyDifferentRenderer.HIDE })
+        assertTrue(viewer.mostlyDifferentChipsShown.size == 2 && viewer.mostlyDifferentChipsShown.all { chipText(viewer, it) == MostlyDifferentChips.HIDE })
+        val key = viewer.shownWordsForTest.single()
 
         // R6: comparing again with the same lines keeps the words shown.
         val before = change(viewer, 2)
@@ -109,17 +113,67 @@ class MostlyDifferentViewerTest : BasePlatformTestCase() {
         val viewer = openSmartDiff(TEXT_OLD, TEXT_NEW, "notes.txt")
         awaitChanges(viewer) { it.isNotEmpty() }
         PlatformTestUtil.waitWithEventsDispatching("no chips", { viewer.mostlyDifferentChipsShown.size == 2 }, 10)
-        assertTrue(viewer.mostlyDifferentChipsShown.all { it.renderer is MostlyDifferentRenderer })
+        assertTrue(viewer.mostlyDifferentChipsShown.all { it.renderer is CodeLabelRenderer })
         viewer.mostlyDifferentChipsForTest!!.visibleWidth = { 1 }
         val before = viewer.mostlyDifferentChipsShown.toSet()
         viewer.rediff()
         PlatformTestUtil.waitWithEventsDispatching("the chips were not placed again", { viewer.mostlyDifferentChipsShown.size == 2 && viewer.mostlyDifferentChipsShown.none { it in before } }, 10)
         val chips = viewer.mostlyDifferentChipsShown
-        assertTrue(chips.all { it.renderer is MostlyDifferentBlockRenderer })
+        assertTrue(chips.all { it.renderer is CodeLabelBlockRenderer })
         assertEquals(viewer.editor2.document.getLineStartOffset(1), chips.single { it.editor === viewer.editor2 }.offset)
         // A click on a chip above the line works as on one after it.
         assertTrue(viewer.mostlyDifferentChipsForTest!!.click(chips.first()))
         awaitChanges(viewer) { changes -> !words(changes.single()).isNullOrEmpty() }
+    }
+
+    // outline/61-mostly-different-changes R5
+    fun `test a press in the gap before the chip does nothing`() {
+        val viewer = openSmartDiff(TEXT_OLD, TEXT_NEW, "notes.txt")
+        PlatformTestUtil.waitWithEventsDispatching("no chips", { viewer.mostlyDifferentChipsShown.size == 2 }, 10)
+        val chip = viewer.mostlyDifferentChipsShown.single { it.editor === viewer.editor2 }
+        val bounds = chip.bounds!!
+        val chipStart = bounds.x + CodeLabelRenderer.gap(viewer.editor2)
+        val chips = viewer.mostlyDifferentChipsForTest!!
+        assertFalse("the gap is not on the chip", chips.click(chip, Point(chipStart - 1, bounds.y)))
+        assertTrue(viewer.shownWordsForTest.isEmpty())
+        assertTrue("the chip itself is", chips.click(chip, Point(chipStart, bounds.y)))
+        awaitChanges(viewer) { changes -> !words(changes.single()).isNullOrEmpty() }
+    }
+
+    // outline/61-mostly-different-changes R6
+    fun `test shown words are forgotten once the change is gone`() {
+        val viewer = openSmartDiff(TEXT_OLD, TEXT_NEW, "notes.txt")
+        PlatformTestUtil.waitWithEventsDispatching("no chips", { viewer.mostlyDifferentChipsShown.size == 2 }, 10)
+        val gone = MostlyDifferentKey(40, 43, 40, 43)
+        viewer.toggleWords(gone)
+        PlatformTestUtil.waitWithEventsDispatching("the key of a change that is not there was kept", { gone !in viewer.shownWordsForTest }, 10)
+    }
+
+    // outline/61-mostly-different-changes R13
+    fun `test the chip comes after a code label on its line and counts it`() {
+        val viewer = openSmartDiff(TEXT_OLD, TEXT_NEW, "notes.txt")
+        PlatformTestUtil.waitWithEventsDispatching("no chips", { viewer.mostlyDifferentChipsShown.size == 2 }, 10)
+        val editor = viewer.editor2
+        val lineEnd = editor.document.getLineEndOffset(1)
+        // A code label added after the chip still comes first, closer to the text.
+        val label = editor.inlayModel.addAfterLineEndElement(lineEnd, true, CodeLabelRenderer("changed"))!!
+        try {
+            val order = editor.inlayModel.getAfterLineEndElementsForLogicalLine(1)
+            assertSame(label, order.first())
+            assertTrue(order.last() in viewer.mostlyDifferentChipsShown)
+            // The fit check counts the label: wide enough for the chip alone, but not for both, the chip goes above.
+            val chip = viewer.mostlyDifferentChipsShown.single { it.editor === editor }
+            val alone = editor.offsetToXY(lineEnd).x + chip.widthInPixels
+            viewer.mostlyDifferentChipsForTest!!.visibleWidth = { alone + 1 }
+            val before = viewer.mostlyDifferentChipsShown.toSet()
+            viewer.rediff()
+            PlatformTestUtil.waitWithEventsDispatching("the chips were not placed again", { viewer.mostlyDifferentChipsShown.size == 2 && viewer.mostlyDifferentChipsShown.none { it in before } }, 10)
+            assertTrue(viewer.mostlyDifferentChipsShown.single { it.editor === editor }.renderer is CodeLabelBlockRenderer)
+            // A code label's own fit check counts the chip the same way.
+            assertEquals(editor.offsetToXY(lineEnd).x + label.widthInPixels, CodeLabels.lineEndX(editor, 1) { false })
+        } finally {
+            label.dispose()
+        }
     }
 
     // outline/61-mostly-different-changes R8
@@ -157,6 +211,17 @@ class MostlyDifferentViewerTest : BasePlatformTestCase() {
         PlatformTestUtil.waitWithEventsDispatching("no changes", { viewer.diffChanges.isNotEmpty() }, 10)
         assertFalse(viewer.diffChanges.single().fragment.innerFragments.isNullOrEmpty())
     }
+
+    // outline/61-mostly-different-changes R11
+    fun `test the unified viewer keeps its word highlights`() {
+        DiffSettings.getSettings().diffToolsOrder = listOf(UnifiedDiffTool::class.java.canonicalName) + savedOrder
+        val viewer = open(request(TEXT_OLD, TEXT_NEW, "notes.txt"))
+        viewer as UnifiedDiffViewer
+        PlatformTestUtil.waitWithEventsDispatching("no changes", { !viewer.diffChanges.isNullOrEmpty() }, 10)
+        assertFalse(viewer.diffChanges!!.single().lineFragment.innerFragments.isNullOrEmpty())
+    }
+
+    private fun chipText(viewer: FilteringDiffViewer, chip: Inlay<*>) = viewer.mostlyDifferentChipsForTest!!.textOf(chip)
 
     private fun openSmartDiff(old: String, new: String, fileName: String): FilteringDiffViewer {
         DiffSettings.getSettings().diffToolsOrder = listOf(FilteringDiffTool::class.java.canonicalName) + savedOrder

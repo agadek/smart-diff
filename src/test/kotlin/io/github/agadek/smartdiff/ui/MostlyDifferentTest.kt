@@ -84,6 +84,17 @@ class MostlyDifferentTest {
     }
 
     @Test
+    fun `R1 a change of fewer than 3 lines on both sides is decided without reading the text`() {
+        val unreadable = object : CharSequence {
+            override val length = 1000
+            override fun get(index: Int): Char = throw AssertionError("the text was read")
+            override fun subSequence(startIndex: Int, endIndex: Int): CharSequence = throw AssertionError("the text was read")
+        }
+        val twoLines = LineFragmentImpl(0, 2, 0, 2, 0, 20, 0, 20, listOf(DiffFragmentImpl(0, 20, 0, 20)))
+        assertFalse(MostlyDifferent.test(twoLines, unreadable, unreadable))
+    }
+
+    @Test
     fun `R1 a change that does not fit the texts is not mostly different`() {
         assertFalse(MostlyDifferent.test(change(old, new, names(old, new)), old.take(5), new))
     }

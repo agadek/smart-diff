@@ -135,7 +135,7 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     internal fun forLocalChanges(): Boolean =
         DiffUtil.isUserDataFlagSet(DiffUserDataKeysEx.LAST_REVISION_WITH_LOCAL, context) && !isEditable(Side.LEFT) && isEditable(Side.RIGHT)
 
-    /** Disposed with the viewer; holds the listeners of the calmer divider (outline/44). */
+    /** Disposed with the viewer; holds the listeners of the calmer divider (outline/44) and the chips of outline/61. */
     private val arrowsDisposable = Disposer.newDisposable("SMART Diff apply arrows")
 
     /** The UI of each change shown, to show or hide its apply arrows (outline/44 R2). */
@@ -161,10 +161,6 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
      */
     private val shownWords: MutableSet<MostlyDifferentKey> = ConcurrentHashMap.newKeySet()
 
-    /** The mostly different changes of the last comparison, for their chips (outline/61 R4). */
-    @Volatile
-    private var mostlyDifferent: List<MostlyDifferentKey> = emptyList()
-
     /** The chips of the mostly different changes (outline/61 R4, R5); created in [onInit]. */
     private var mostlyDifferentChips: MostlyDifferentChips? = null
 
@@ -177,15 +173,19 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     /** The chips in place, for tests. */
     internal val mostlyDifferentChipsShown get() = mostlyDifferentChips?.shownChips.orEmpty()
 
-    /** The chips, for tests that replace their visible width. */
+    /** The chips, for tests that replace their visible width or read a chip's text. */
     internal val mostlyDifferentChipsForTest get() = mostlyDifferentChips
+
+    /** The changes whose words are shown, for tests (outline/61 R6). */
+    internal val shownWordsForTest: Set<MostlyDifferentKey> get() = shownWords
 
     override fun onInit() {
         super.onInit()
-        mostlyDifferentChips = MostlyDifferentChips(listOf(editor1 to Side.LEFT, editor2 to Side.RIGHT), ::toggleWords)
+        val editors = listOf(editor1 to Side.LEFT, editor2 to Side.RIGHT)
+        mostlyDifferentChips = MostlyDifferentChips(editors, ::toggleWords).also { Disposer.register(arrowsDisposable, it) }
         // outline/46 R9: the count keeps a margin from the window's right edge, as the outline's header does.
         statusPanel.border = JBUI.Borders.empty(0, 2, 0, STATUS_RIGHT_MARGIN)
-        for ((editor, side) in listOf(editor1 to Side.LEFT, editor2 to Side.RIGHT)) {
+        for ((editor, side) in editors) {
             editor.addEditorMouseMotionListener(object : EditorMouseMotionListener {
                 override fun mouseMoved(e: EditorMouseEvent) = pointerMoved(editor, side, e)
             }, arrowsDisposable)
@@ -198,7 +198,6 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     }
 
     override fun onDispose() {
-        mostlyDifferentChips?.dispose()
         mostlyDifferentChips = null
         Disposer.dispose(arrowsDisposable)
         changeUis.clear()
@@ -296,8 +295,8 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         val texts = if (changes != null && byWord) documentTexts() else null
         val mostly = mutableListOf<MostlyDifferentKey>()
         if (changes == null || (lines.isEmpty && runs.isEmpty && kinds.isEmpty && texts == null)) {
-            mostlyDifferent = emptyList()
-            return afterApply(super.apply(changes, isContentsEqual))
+            shownWords.clear()
+            return afterApply(super.apply(changes, isContentsEqual), emptyList())
         }
         val filtered = changes.map { change ->
             val oldStart = change.getStartLine(Side.LEFT)
@@ -327,8 +326,9 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
                 else -> SimpleDiffChange(change.index, fragment, change.isExcluded, skipped)
             }
         }
-        mostlyDifferent = mostly
-        return afterApply(super.apply(filtered, isContentsEqual))
+        // R6: a change that is gone forgets its shown words, so one that comes back at the same lines shows none.
+        shownWords.retainAll(mostly.toSet())
+        return afterApply(super.apply(filtered, isContentsEqual), mostly)
     }
 
     /** Both documents' text now, for the measure of outline/61 R1. */
@@ -336,12 +336,14 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         editor1.document.immutableCharSequence to editor2.document.immutableCharSequence
     }
 
-    /** [applied], then the arrows found again on the new changes (outline/44 R2) and the chips placed (outline/61 R4). */
-    private fun afterApply(applied: Runnable): Runnable = Runnable {
+    /**
+     * [applied], then the arrows found again on the new changes (outline/44 R2) and the chips of the [mostly] different
+     * changes among them placed (outline/61 R4).
+     */
+    private fun afterApply(applied: Runnable, mostly: List<MostlyDifferentKey>): Runnable = Runnable {
         applied.run()
         findArrowChangesAgain()
-        val keys = mostlyDifferent
-        mostlyDifferentChips?.show(keys) { it in shownWords }
+        mostlyDifferentChips?.show(mostly) { it in shownWords }
     }
 
     /** [fragment] with an empty, non-null list of inner fragments, so the platform draws no words of its own (R10). */
