@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui
 
 import com.intellij.diff.fragments.DiffFragment
 import com.intellij.diff.fragments.DiffFragmentImpl
+import com.intellij.diff.fragments.LineFragment
 import com.intellij.diff.fragments.LineFragmentImpl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,17 +17,16 @@ class JoinedWordsTest {
     private fun change(old: String, new: String, inner: List<DiffFragment>) =
         LineFragmentImpl(0, 1, 0, 1, 0, old.length, 0, new.length, inner)
 
-    /** The highlight of [oldWord] in [old] and [newWord] in [new], from their [n]th occurrence. */
-    private fun word(old: String, oldWord: String, new: String, newWord: String, n: Int = 0): DiffFragment {
-        fun at(text: String, w: String): Int {
-            var i = -1
-            repeat(n + 1) { i = text.indexOf(w, i + 1) }
-            return i
-        }
-        val o = at(old, oldWord)
-        val w = at(new, newWord)
-        return DiffFragmentImpl(o, o + oldWord.length, w, w + newWord.length)
+    /** The highlight of the first [oldWord] in [old] and the first [newWord] in [new]. */
+    private fun word(old: String, oldWord: String, new: String, newWord: String): DiffFragment {
+        val o = old.indexOf(oldWord)
+        val n = new.indexOf(newWord)
+        return DiffFragmentImpl(o, o + oldWord.length, n, n + newWord.length)
     }
+
+    /** The old and new text each inner fragment of [joined] highlights. */
+    private fun texts(joined: LineFragment, old: String, new: String): List<Pair<String, String>> =
+        joined.innerFragments!!.map { old.substring(it.startOffset1, it.endOffset1) to new.substring(it.startOffset2, it.endOffset2) }
 
     @Test
     fun `R1 gaps that join`() {
@@ -36,6 +36,7 @@ class JoinedWordsTest {
         assertTrue("a one-letter name", JoinedWords.joinable("i"))
         assertTrue("nothing", JoinedWords.joinable(""))
         assertTrue("only spaces", JoinedWords.joinable("   "))
+        assertTrue("a no-break space counts as whitespace", JoinedWords.joinable("\u00A0in\u00A0"))
     }
 
     @Test
@@ -45,24 +46,24 @@ class JoinedWordsTest {
         assertFalse("a word and punctuation", JoinedWords.joinable("x."))
         assertFalse("two short words", JoinedWords.joinable("a b"))
         assertFalse("a line break", JoinedWords.joinable(",\n"))
+        assertFalse("a long unchanged stretch", JoinedWords.joinable(" " + "x".repeat(10_000) + " "))
+        assertFalse("a punctuation character and a letter", JoinedWords.joinable(".x"))
     }
 
     @Test
     fun `R1 R2 highlights split by a comma join into one on both sides`() {
         val old = "f(alpha, beta)"
         val new = "f(gamma, delta)"
-        val joined = JoinedWords.join(change(old, new, listOf(word(old, "alpha", new, "gamma"), word(old, "beta", new, "delta"))), old, new)!!
-        assertEquals(1, joined.size)
-        assertEquals("alpha, beta", old.substring(joined[0].startOffset1, joined[0].endOffset1))
-        assertEquals("gamma, delta", new.substring(joined[0].startOffset2, joined[0].endOffset2))
+        val joined = JoinedWords.join(change(old, new, listOf(word(old, "alpha", new, "gamma"), word(old, "beta", new, "delta"))), old, new)
+        assertEquals(listOf("alpha, beta" to "gamma, delta"), texts(joined, old, new))
     }
 
     @Test
     fun `R1 a gap that joins on one side only keeps both highlights`() {
         val old = "alpha, beta"
         val new = "gamma value delta"
-        val inner = listOf(word(old, "alpha", new, "gamma"), word(old, "beta", new, "delta"))
-        assertSame(inner, JoinedWords.join(change(old, new, inner), old, new))
+        val fragment = change(old, new, listOf(word(old, "alpha", new, "gamma"), word(old, "beta", new, "delta")))
+        assertSame(fragment, JoinedWords.join(fragment, old, new))
     }
 
     @Test
@@ -74,10 +75,8 @@ class JoinedWordsTest {
             DiffFragmentImpl(10, 16, 8, 10), // "value)" / "v]"
             DiffFragmentImpl(19, 23, 13, 15), // "(key" / "[k"
         )
-        val joined = JoinedWords.join(change(old, new, inner), old, new)!!
-        assertEquals(1, joined.size)
-        assertEquals("(key, value) = (key", old.substring(joined[0].startOffset1, joined[0].endOffset1))
-        assertEquals("[k, v] = [k", new.substring(joined[0].startOffset2, joined[0].endOffset2))
+        val joined = JoinedWords.join(change(old, new, inner), old, new)
+        assertEquals(listOf("(key, value) = (key" to "[k, v] = [k"), texts(joined, old, new))
     }
 
     @Test
@@ -85,15 +84,15 @@ class JoinedWordsTest {
         val old = "a | b"
         val new = "x | (b"
         // `a` to `x`, and `(` inserted before `b`: on the old side the insertion is a point after the space.
-        val inner = listOf(DiffFragmentImpl(0, 1, 0, 1), DiffFragmentImpl(4, 4, 4, 5))
-        assertSame(inner, JoinedWords.join(change(old, new, inner), old, new))
+        val fragment = change(old, new, listOf(DiffFragmentImpl(0, 1, 0, 1), DiffFragmentImpl(4, 4, 4, 5)))
+        assertSame(fragment, JoinedWords.join(fragment, old, new))
     }
 
     @Test
-    fun `a change that does not fit the texts keeps its highlights`() {
+    fun `R1 a change that does not fit the texts keeps its highlights`() {
         val old = "f(alpha, beta)"
         val new = "f(gamma, delta)"
-        val inner = listOf(word(old, "alpha", new, "gamma"), word(old, "beta", new, "delta"))
-        assertSame(inner, JoinedWords.join(change(old, new, inner), old.take(3), new))
+        val fragment = change(old, new, listOf(word(old, "alpha", new, "gamma"), word(old, "beta", new, "delta")))
+        assertSame(fragment, JoinedWords.join(fragment, old.take(3), new))
     }
 }

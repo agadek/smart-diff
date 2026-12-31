@@ -14,7 +14,7 @@ Status: implemented, 2026-12-31
 - **R4** R1 to R3 apply to the [changed runs](../../GLOSSARY.md#changed-run) and to the native word highlights alike, whether or not the outline is on or shows a result.
 - **R5** A change is [mostly different](../../GLOSSARY.md#mostly-different-change) ([outline/61](61-mostly-different-changes.md) R1) by its word highlights before they are joined.
 - **R6** A joined change keeps its lines, its order in next and previous change and its gutter actions.
-- **R7** With the viewer's highlighting set to anything other than words or characters, nothing is joined.
+- **R7** With the viewer's highlighting set to anything other than words, nothing is joined: by characters, a short gap lies inside a word.
 - **R8** The native side-by-side viewer, the unified viewer and the highlights of a selected outline row ([declarations/10](../declarations/10-fine-grained-differencing.md) R17) are as before this feature.
 
 ## Out of scope

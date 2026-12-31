@@ -3,6 +3,8 @@ package io.github.agadek.smartdiff.ui
 import com.intellij.diff.fragments.DiffFragment
 import com.intellij.diff.fragments.DiffFragmentImpl
 import com.intellij.diff.fragments.LineFragment
+import com.intellij.diff.fragments.LineFragmentImpl
+import io.github.agadek.smartdiff.engine.api.CodeCharacters
 
 /**
  * Joins the word highlights of a change that only a single character or a short word separates (outline/62 R1 to R3).
@@ -13,47 +15,64 @@ internal object JoinedWords {
     const val MAX_WORD = 3
 
     /**
-     * [fragment]'s inner fragments, relative to its start offsets, with those that only a joinable gap separates on both
-     * sides joined; the same list when nothing joins or the fragment does not fit [oldText] and [newText].
+     * [fragment] with those of its inner fragments that only a joinable gap separates on both sides joined; the same
+     * fragment when nothing joins or it does not fit [oldText] and [newText].
      */
-    fun join(fragment: LineFragment, oldText: CharSequence, newText: CharSequence): List<DiffFragment>? {
-        val inner = fragment.innerFragments ?: return null
-        if (inner.size < 2 || fragment.endOffset1 > oldText.length || fragment.endOffset2 > newText.length) return inner
-        val sorted = inner.sortedWith(compareBy<DiffFragment>({ it.startOffset1 }, { it.startOffset2 }))
+    fun join(fragment: LineFragment, oldText: CharSequence, newText: CharSequence): LineFragment {
+        val inner = fragment.innerFragments ?: return fragment
+        if (inner.size < 2 || fragment.endOffset1 > oldText.length || fragment.endOffset2 > newText.length) return fragment
+        // Both sources come sorted on both sides: the platform's inner fragments and the changed runs (ChangedRuns).
         val joined = mutableListOf<DiffFragment>()
-        var open = sorted.first()
-        for (next in sorted.drop(1)) {
-            val oldGap = gap(oldText, fragment.startOffset1, open.endOffset1, next.startOffset1)
-            val newGap = gap(newText, fragment.startOffset2, open.endOffset2, next.startOffset2)
-            open = if (open.hasText() && next.hasText() && oldGap != null && newGap != null && joinable(oldGap) && joinable(newGap)) {
-                DiffFragmentImpl(open.startOffset1, maxOf(open.endOffset1, next.endOffset1), open.startOffset2, maxOf(open.endOffset2, next.endOffset2))
+        var open = inner[0]
+        for (i in 1 until inner.size) {
+            val next = inner[i]
+            open = if (joins(fragment, open, next, oldText, newText)) {
+                DiffFragmentImpl(open.startOffset1, next.endOffset1, open.startOffset2, next.endOffset2)
             } else {
                 joined += open
                 next
             }
         }
         joined += open
-        return if (joined.size == inner.size) inner else joined
+        return if (joined.size == inner.size) fragment else LineFragmentImpl(fragment, joined)
     }
 
-    /** The text between relative offsets [from] and [to] of a change starting at [start], or null when they do not fit. */
-    private fun gap(text: CharSequence, start: Int, from: Int, to: Int): CharSequence? =
-        if (from > to || start + to > text.length) null else text.subSequence(start + from, start + to)
+    /** Whether [open] and [next], inner fragments of [fragment], join over the gaps between them (R1). */
+    private fun joins(fragment: LineFragment, open: DiffFragment, next: DiffFragment, oldText: CharSequence, newText: CharSequence): Boolean =
+        open.hasText() && next.hasText() &&
+            joinable(gap(oldText, fragment.startOffset1, open.endOffset1, next.startOffset1)) &&
+            joinable(gap(newText, fragment.startOffset2, open.endOffset2, next.startOffset2))
+
+    /** The text between relative offsets [from] and [to] of a change starting at [start]. */
+    private fun gap(text: CharSequence, start: Int, from: Int, to: Int): CharSequence = text.subSequence(start + from, start + to)
 
     /**
      * Whether [gap] lets the highlights on either side of it join: no line break and, apart from whitespace, nothing, one
-     * character that is not a letter, a digit or `_`, or one word of at most [MAX_WORD] of them (R1).
+     * character that is not a word character, or one word of at most [MAX_WORD] of them (R1). Whitespace and word
+     * characters are those of the changed runs (declarations/10 R27).
      */
     internal fun joinable(gap: CharSequence): Boolean {
-        if ('\n' in gap) return false
-        val code = gap.filterNot { it.isWhitespace() }
-        if (code.isEmpty()) return true
-        // A word must be one piece: whitespace inside it, as in `a b`, makes two tokens.
-        if (gap.trim().length != code.length) return false
-        return if (code.all(::isWordChar)) code.length <= MAX_WORD else code.length == 1
+        var length = 0
+        var wordOnly = true
+        var ended = false
+        var i = 0
+        while (i < gap.length) {
+            val c = Character.codePointAt(gap, i)
+            i += Character.charCount(c)
+            if (c == '\n'.code || c == '\r'.code) return false
+            if (CodeCharacters.isSpace(c)) {
+                ended = length > 0
+                continue
+            }
+            // A second piece after whitespace, as in `a b`, makes two tokens.
+            if (ended) return false
+            length++
+            if (!CodeCharacters.isWordCharacter(c)) wordOnly = false
+            // A long gap is decided as soon as it is too long for either form, without reading the rest.
+            if (length > MAX_WORD || (!wordOnly && length > 1)) return false
+        }
+        return length == 0 || if (wordOnly) length <= MAX_WORD else length == 1
     }
-
-    private fun isWordChar(c: Char) = c.isLetterOrDigit() || c == '_'
 
     /**
      * Whether this highlight covers text on both sides: an insertion or deletion is a point on one side, which may lie
