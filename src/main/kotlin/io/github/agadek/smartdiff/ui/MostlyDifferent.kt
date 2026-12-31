@@ -76,7 +76,7 @@ data class MostlyDifferentKey(val oldStart: Int, val oldEnd: Int, val newStart: 
 /** Draws a mostly different change's chip after its first line (outline/61 R4, R5). */
 internal class MostlyDifferentRenderer(val key: MostlyDifferentKey, val wordsShown: Boolean) : EditorCustomElementRenderer {
 
-    val text: String get() = if (wordsShown) HIDE else SHOW
+    val text: String get() = text(wordsShown)
 
     override fun calcWidthInPixels(inlay: Inlay<*>): Int = CodeLabelRenderer.width(inlay.editor, text)
 
@@ -84,9 +84,26 @@ internal class MostlyDifferentRenderer(val key: MostlyDifferentKey, val wordsSho
         CodeLabelRenderer.draw(inlay.editor, g, text, targetRegion.x + CodeLabelRenderer.gap(inlay.editor), targetRegion.y, CodeLabelKind.CHANGED)
 
     companion object {
+        /** The chip's text for a change whose words are [shown] or not. */
+        fun text(shown: Boolean): String = if (shown) HIDE else SHOW
+
         const val SHOW = "mostly different · show words"
         const val HIDE = "mostly different · hide words"
     }
+}
+
+/**
+ * Draws a mostly different change's chip on a line of its own above its first line, [indent] pixels in, when it does
+ * not fit after that line (outline/61 R12).
+ */
+internal class MostlyDifferentBlockRenderer(val key: MostlyDifferentKey, val wordsShown: Boolean, val indent: Int) : EditorCustomElementRenderer {
+
+    val text: String get() = MostlyDifferentRenderer.text(wordsShown)
+
+    override fun calcWidthInPixels(inlay: Inlay<*>): Int = indent + CodeLabelRenderer.chipWidth(inlay.editor, text)
+
+    override fun paint(inlay: Inlay<*>, g: Graphics, targetRegion: Rectangle, textAttributes: TextAttributes) =
+        CodeLabelRenderer.draw(inlay.editor, g, text, targetRegion.x + indent, targetRegion.y, CodeLabelKind.CHANGED)
 }
 
 /**
@@ -98,6 +115,9 @@ internal class MostlyDifferentChips(
     private val onClick: (MostlyDifferentKey) -> Unit,
 ) {
     private val inlays = mutableListOf<Inlay<*>>()
+
+    /** The width of [Editor]'s visible area, which decides where a chip goes (R12); replaced in tests. */
+    internal var visibleWidth: (Editor) -> Int = { it.scrollingModel.visibleArea.width }
 
     private val clickListener = object : EditorMouseListener {
         override fun mousePressed(e: EditorMouseEvent) {
@@ -112,8 +132,12 @@ internal class MostlyDifferentChips(
     /** Toggles the words of the change whose chip [inlay] is; false when it is not one of these chips. */
     internal fun click(inlay: Inlay<*>?): Boolean {
         if (inlay == null || inlay !in inlays) return false
-        val renderer = inlay.renderer as? MostlyDifferentRenderer ?: return false
-        onClick(renderer.key)
+        val key = when (val renderer = inlay.renderer) {
+            is MostlyDifferentRenderer -> renderer.key
+            is MostlyDifferentBlockRenderer -> renderer.key
+            else -> return false
+        }
+        onClick(key)
         return true
     }
 
@@ -123,11 +147,23 @@ internal class MostlyDifferentChips(
         for ((editor, side) in editors) {
             if (editor.isDisposed) continue
             val document = editor.document
+            val text = document.immutableCharSequence
+            val width = visibleWidth(editor)
             for (key in keys) {
                 val line = if (side == Side.LEFT) key.oldStart else key.newStart
                 if (line >= document.lineCount) continue
-                editor.inlayModel.addAfterLineEndElement(document.getLineEndOffset(line), true, MostlyDifferentRenderer(key, shown(key)))
-                    ?.let(inlays::add)
+                val lineStart = document.getLineStartOffset(line)
+                val lineEnd = document.getLineEndOffset(line)
+                val words = shown(key)
+                // R12: a chip past the visible width goes above the line, as a code label does (outline/24 R15).
+                val inlay = if (CodeLabels.fits(width, editor.offsetToXY(lineEnd).x, CodeLabelRenderer.width(editor, MostlyDifferentRenderer.text(words)))) {
+                    editor.inlayModel.addAfterLineEndElement(lineEnd, true, MostlyDifferentRenderer(key, words))
+                } else {
+                    val code = (lineStart until lineEnd).firstOrNull { !text[it].isWhitespace() } ?: lineStart
+                    val indent = editor.offsetToXY(code).x - editor.offsetToXY(lineStart).x
+                    editor.inlayModel.addBlockElement(lineStart, false, true, 0, MostlyDifferentBlockRenderer(key, words, indent))
+                }
+                inlay?.let(inlays::add)
             }
         }
     }

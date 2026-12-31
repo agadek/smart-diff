@@ -28,11 +28,13 @@ Thresholds and their reasons:
 - 3 lines: a one- or two-line change that is all different, such as a renamed call, is short enough to read with its words, and its highlight is often the whole point.
 - 60%: in the clipboard example that prompted this, about two thirds of the code differs on the less changed side; the share of a real edit inside mostly equal code, even a heavy one, stays well under half. Both sides must pass, so code added around unchanged code (high on one side, low on the other) keeps its words.
 
-### The chip (R4 to R6)
+### The chip (R4 to R6, R12)
 
 `MostlyDifferentChips` owns one after-line-end inlay per mostly different change and side, at the end of the change's first line, drawn with `CodeLabelRenderer.draw` in the `CHANGED` tint so it looks like the code labels of outline/43. `FilteringDiffViewer` replaces the chips on the event dispatch thread after each `apply`, from the list of mostly different changes that `apply` collected.
 
 A press on a chip toggles its change's key in `FilteringDiffViewer.shownWords` and compares again (R5). The key is the change's start and end line on both sides, so a comparison that gives the same lines keeps the choice and an edit that moves them forgets it (R6). The set is concurrent, since `apply` reads it on the comparison's thread.
+
+A chip that does not fit after its line in the editor's visible width (`CodeLabels.fits`, as code labels decide outline/24 R15) is a block inlay above the line instead, indented to the line's first character that is not whitespace (R12). The chips are placed again at each comparison, not when the window is resized, since a click on a chip compares again anyway.
 
 The chips are removed when the viewer is disposed.
 
@@ -43,4 +45,4 @@ If the document changed under the comparison, a fragment out of bounds is never 
 ## Tests
 
 - `MostlyDifferentTest`: R1 (each condition on its own: both sides, 3 lines, 60% on each side, blank lines and whitespace left out, no inner fragments, out of bounds).
-- `MostlyDifferentViewerTest`: R2 and R3 (a rewritten method in the SMART Diff viewer has no words and a line fill, with the outline's kinds and without the outline), R4 and R5 (the chip's text on both sides, a click shows the words and changes the text, a second click hides them), R6 (an unrelated comparison keeps the shown words), R7 (lines and order unchanged), R8 (a faded change keeps no chip), R10 (by lines, no chip), R11 (the native viewer keeps its words).
+- `MostlyDifferentViewerTest`: R2 and R3 (a rewritten method in the SMART Diff viewer has no words and a line fill, with the outline's kinds and without the outline), R4 and R5 (the chip's text on both sides, a click shows the words and changes the text, a second click hides them), R12 (a narrow editor puts the chips above the line), R6 (an unrelated comparison keeps the shown words), R7 (lines and order unchanged), R8 (a faded change keeps no chip), R10 (by lines, no chip), R11 (the native viewer keeps its words).

@@ -177,6 +177,9 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     /** The chips in place, for tests. */
     internal val mostlyDifferentChipsShown get() = mostlyDifferentChips?.shownChips.orEmpty()
 
+    /** The chips, for tests that replace their visible width. */
+    internal val mostlyDifferentChipsForTest get() = mostlyDifferentChips
+
     override fun onInit() {
         super.onInit()
         mostlyDifferentChips = MostlyDifferentChips(listOf(editor1 to Side.LEFT, editor2 to Side.RIGHT), ::toggleWords)

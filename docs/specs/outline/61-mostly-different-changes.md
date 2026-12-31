@@ -19,6 +19,7 @@ Status: implemented, 2026-12-31
 - **R9** R1 to R8 apply whether or not the outline is on or shows a result.
 - **R10** With the viewer's highlighting set to anything other than words or characters, no change is mostly different.
 - **R11** The native side-by-side viewer and the unified viewer show every change as before this feature.
+- **R12** A chip that would run past the editor's visible width when a comparison places it goes on a line of its own above the change's first line, indented as that line's code.
 
 ## Out of scope
 

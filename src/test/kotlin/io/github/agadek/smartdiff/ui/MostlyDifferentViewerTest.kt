@@ -104,6 +104,24 @@ class MostlyDifferentViewerTest : BasePlatformTestCase() {
         assertEquals(2, viewer.mostlyDifferentChipsShown.size)
     }
 
+    // outline/61-mostly-different-changes R12
+    fun `test a chip that does not fit goes above the line`() {
+        val viewer = openSmartDiff(TEXT_OLD, TEXT_NEW, "notes.txt")
+        awaitChanges(viewer) { it.isNotEmpty() }
+        PlatformTestUtil.waitWithEventsDispatching("no chips", { viewer.mostlyDifferentChipsShown.size == 2 }, 10)
+        assertTrue(viewer.mostlyDifferentChipsShown.all { it.renderer is MostlyDifferentRenderer })
+        viewer.mostlyDifferentChipsForTest!!.visibleWidth = { 1 }
+        val before = viewer.mostlyDifferentChipsShown.toSet()
+        viewer.rediff()
+        PlatformTestUtil.waitWithEventsDispatching("the chips were not placed again", { viewer.mostlyDifferentChipsShown.size == 2 && viewer.mostlyDifferentChipsShown.none { it in before } }, 10)
+        val chips = viewer.mostlyDifferentChipsShown
+        assertTrue(chips.all { it.renderer is MostlyDifferentBlockRenderer })
+        assertEquals(viewer.editor2.document.getLineStartOffset(1), chips.single { it.editor === viewer.editor2 }.offset)
+        // A click on a chip above the line works as on one after it.
+        assertTrue(viewer.mostlyDifferentChipsForTest!!.click(chips.first()))
+        awaitChanges(viewer) { changes -> !words(changes.single()).isNullOrEmpty() }
+    }
+
     // outline/61-mostly-different-changes R8
     fun `test a faded change is never mostly different`() {
         val viewer = openSmartDiff(JAVA_OLD, JAVA_NEW, "C.java")
