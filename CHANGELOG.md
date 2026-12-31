@@ -5,6 +5,7 @@
 ### Added
 
 - In the SMART Diff viewer, word highlights that only one character or a short word such as `in` or `if` separates are joined into one, so `for item in items` to `for entry in entries` shows as one highlight instead of two.
+- When the SMART Diff viewer compares two pieces of code that are not versions of one file, such as a selection with the clipboard, and each side holds one function, the outline pairs them whatever their names, and its summary line starts with what they share, such as `same parameters · code changed`.
 - In the SMART Diff viewer, a change whose code differs almost everywhere, such as a function written again or pasted from the clipboard, is drawn as one block without word highlights, so the screen is no longer covered in highlighted fragments. A `mostly different · show words` chip on its first line shows the word highlights when clicked.
 - With Markdown Review installed and turned on, Settings | Tools | SMART Diff starts with `Markdown and AsciiDoc diffs: Markdown Review`, and the link opens Markdown Review's settings page.
 - When Markdown Review is installed but turned off, a Markdown diff says so in one line above the code: `Markdown Review is installed but turned off, so this change shows as text.` "Turn it on" opens the Plugins settings with Markdown Review selected and ticked, to confirm with OK; "Don't show again" hides only this notice.

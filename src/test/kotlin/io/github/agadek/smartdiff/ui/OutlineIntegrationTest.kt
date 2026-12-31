@@ -4031,7 +4031,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             ComparisonResult(EngineId("smartdiff.test.counting"), "1", Status.ANALYZED, changes = listOf(documented))
         })
         maskEngines(engine)
-        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        // A version control change, so the summary is not a snippet comparison's (outline/63 R5).
+        val outline = open(changeHistory(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
         val calls = engine.calls
         assertEquals("method documented()  changed", rows(outline).single())
 

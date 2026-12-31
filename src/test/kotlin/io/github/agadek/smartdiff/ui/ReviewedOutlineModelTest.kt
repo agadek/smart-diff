@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.testFramework.ApplicationRule
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
 import io.github.agadek.smartdiff.engine.api.Candidate
@@ -25,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.ClassRule
 import org.junit.Test
 import java.util.EnumSet
 
@@ -331,5 +333,12 @@ class ReviewedOutlineModelTest {
         assertEquals(listOf("class Container", "method a()"), shown.map { it.title })
         assertTrue(OutlineModel.hiddenCount(result, emptySet(), later = identitySetOf(a), onlyLater = true) > 0)
         assertEquals(0, OutlineModel.hiddenCount(result, emptySet(), later = identitySetOf(a), onlyLater = false))
+    }
+
+    companion object {
+        /** appendItem reads the color scheme, which needs the IDE application whatever ran before (outline/41 R9). */
+        @ClassRule
+        @JvmField
+        val application = ApplicationRule()
     }
 }

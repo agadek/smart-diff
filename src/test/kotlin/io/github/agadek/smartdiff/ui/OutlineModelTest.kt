@@ -1,5 +1,6 @@
 package io.github.agadek.smartdiff.ui
 
+import com.intellij.testFramework.ApplicationRule
 import com.intellij.ui.SimpleColoredComponent
 import com.intellij.ui.SimpleTextAttributes
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
@@ -27,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.ClassRule
 import org.junit.Test
 
 /** The outline rows and summary built from engine-neutral results (technical specification §10), without the IDE. */
@@ -1252,4 +1254,11 @@ class OutlineModelTest {
         }
         rows.forEach { visit(it, 0) }
     }.trimEnd()
+
+    companion object {
+        /** appendItem reads the color scheme, which needs the IDE application whatever ran before (outline/41 R9). */
+        @ClassRule
+        @JvmField
+        val application = ApplicationRule()
+    }
 }

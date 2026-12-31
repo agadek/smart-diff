@@ -128,6 +128,8 @@ class OutlineController internal constructor(
     private val change: Change? = null,
     /** Whether this is the diff of a pull or merge request, which carries no change (outline/12 R18). */
     pullRequest: Boolean = false,
+    /** Whether the two sides are snippets rather than versions of one file (outline/63 R1). */
+    private val snippets: Boolean = false,
 ) : Disposable, OutlineToggleTarget {
 
     val panel = OutlinePanel(this)
@@ -836,6 +838,7 @@ class OutlineController internal constructor(
             confidence = settings.confidence,
             useStructureViewFallback = settings.useStructureViewFallback,
             detectCodeMoves = settings.detectCodeMoves,
+            snippets = snippets,
         )
         val job = Job(engine, oldDocument.modificationStamp, newDocument.modificationStamp, request.limits.timeoutMillis)
         running = job
@@ -1506,7 +1509,9 @@ class OutlineController internal constructor(
         show(
             OutlineState.Shown(
                 result,
-                OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, shownOnly, reviewed.changed) +
+                // outline/63 R3: a snippet comparison's lone pair first says what it keeps.
+                (if (snippets) OutlineModel.snippetParts(result) else emptyList()) +
+                    OutlineModel.summaryParts(result, hidden, request.oldText, request.newText, whitespacePolicy, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, shownOnly, reviewed.changed) +
                     listOfNotNull(generatedPart(request, settings)),
                 items,
                 OutlineModel.hiddenCount(result, hidden, markCommentOnly, reviewedNodes, hideReviewed, rewriteOnly, laterNodes, onlyLater, shownOnly),

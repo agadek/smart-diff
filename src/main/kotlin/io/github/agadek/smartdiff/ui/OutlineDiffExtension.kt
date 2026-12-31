@@ -107,12 +107,16 @@ class OutlineDiffExtension : DiffExtension() {
         // The new side's file, or the old side's when the new side has none; the reference pass needs it for R3.
         val file = new.highlightFile ?: old.highlightFile
         val reveal = takeReveal(request, project, file, fileName)
+        val change = request.change()
+        val pullRequest = ReviewContexts.isPullRequest(request)
         val controller = OutlineController(
             project, viewer, context, splitter, languageId, fileName, file,
             old.document, new.document, viewer.editor1, viewer.editor2, reveal,
             lineComparison = true,
-            change = request.change(),
-            pullRequest = ReviewContexts.isPullRequest(request),
+            change = change,
+            pullRequest = pullRequest,
+            // outline/63 R1: two pieces of code that are not versions of one file, such as a selection and the clipboard.
+            snippets = change == null && !pullRequest,
         )
         Disposer.register(viewer, controller)
         controller.start()

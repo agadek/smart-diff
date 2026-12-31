@@ -56,6 +56,8 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
         equivalenceRules: List<EquivalenceRuleImpl> = emptyList(),
         /** Whether code moved inside and between matched declarations is found (relationships/08 R1). */
         detectCodeMoves: Boolean = true,
+        /** Whether the only top-level declarations of the two sides pair whatever their names (outline/63 R2). */
+        snippets: Boolean = false,
     ): ComparisonResult {
         val largest = maxOf(old.all.size, new.all.size)
         if (largest > maxDeclarations) {
@@ -64,7 +66,7 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
         unparsable(old, "old")?.let { return result(Status.FAILED, reason = it) }
         unparsable(new, "new")?.let { return result(Status.FAILED, reason = it) }
 
-        val matching = DeclarationMatcher.match(old, new, confidence, languageId, cancellation)
+        val matching = DeclarationMatcher.match(old, new, confidence, languageId, cancellation, snippets)
         val tree = Tree(old, new, matching, cancellation, equivalenceRules)
         tree.detectLinks()
         if (detectCodeMoves) tree.detectCodeMoves()
