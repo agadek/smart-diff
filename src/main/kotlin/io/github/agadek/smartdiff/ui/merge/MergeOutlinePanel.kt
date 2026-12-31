@@ -115,6 +115,11 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
     private var updatingEngines = false
     private var restoring = false
 
+    /** Turns the outline toggle off for this window (merge/08 R19, outline/02 R7). */
+    internal val hideAction = object : DumbAwareAction("Hide", "Hide the outline from this window", AllIcons.General.HideToolWindow) {
+        override fun actionPerformed(e: AnActionEvent) = controller.setOutlineVisible(false)
+    }
+
     init {
         name = "smartdiff.merge.outline"
 
@@ -163,6 +168,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
         val toolbarActions = DefaultActionGroup(layout, filter, legend).apply {
             if (controller.showsRefresh) add(refresh)
             add(settingsAction)
+            add(hideAction)
         }
         val toolbar = ActionManager.getInstance()
             .createActionToolbar("SmartDiffMergeOutline", toolbarActions, true)

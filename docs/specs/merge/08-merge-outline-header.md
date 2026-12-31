@@ -1,6 +1,6 @@
 # Merge outline header and filter
 
-Status: implemented, 2026-12-25; R18 implemented 2026-12-25
+Status: implemented, 2026-12-25; R18 implemented 2026-12-25; R19 implemented 2026-12-31
 
 **Description:** Gives the [merge outline](02-merge-outline.md) the two-sided outline's header: a filter of its own that starts empty, a `N hidden · Show all` link, notes folded into a link, the label legend, and side names said once in the group headings instead of on every row. The selection frame becomes blue, so orange is left for conflicts.
 
@@ -26,6 +26,7 @@ Status: implemented, 2026-12-25; R18 implemented 2026-12-25
 - **R16** In the container tree, rows keep the side names of [merge/02](02-merge-outline.md) R4.
 - **R17** The frame around the selected declaration, in the merge window, three-sided diffs and the two-sided diff, is blue in every bundled color scheme.
 - **R18** When the summary line does not fit beside the header's buttons, it moves below them and uses the whole width, so no part of it, such as the `only` of `1 in feature/tax only`, is cut off.
+- **R19** The merge outline's toolbar ends with the Hide button of [outline/02](../outline/02-outline-toggle.md) R7, after the settings button, with the platform's Hide icon; it turns the [outline toggle](../../GLOSSARY.md#outline-toggle) off for this window, in the merge window and in three-sided diffs.
 
 ## Out of scope
 
