@@ -315,6 +315,11 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
                 mostly += key
                 if (key !in shownWords) fragment = LineFragmentImpl(fragment, null)
             }
+            // outline/62 R1 to R5: after the test above, the words left are joined over small gaps.
+            if (texts != null) {
+                val joined = JoinedWords.join(fragment, texts.first, texts.second)
+                if (joined !== fragment.innerFragments) fragment = LineFragmentImpl(fragment, joined)
+            }
             // outline/41 R9, R20, R22: a change of a kind keeps its lines, index and actions and is drawn in the kind's
             // colors, unless it is faded.
             val kind = if (skipped) null else kinds.kindOf(oldStart, oldEnd, newStart, newEnd)

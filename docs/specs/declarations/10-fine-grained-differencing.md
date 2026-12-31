@@ -53,7 +53,7 @@ The SMART Diff viewer and the outline's selection highlight a declaration's *hig
 - Matching syntax-tree nodes inside a declaration, as GumTree does, and showing an expression as moved.
 - Code moved inside or between declarations, which [moves inside declarations](../../ROADMAP.md#moves-inside-declarations) covers.
 - The unified viewer, [three-sided diffs](../../GLOSSARY.md#three-sided-diff), the merge window and the [line comparison](../../GLOSSARY.md#line-comparison).
-- Joining highlighted runs that only one punctuation token separates; it is decided with the numbers of R32.
+- Joining highlighted runs that only one punctuation token separates, which the SMART Diff viewer does for every word highlight ([outline/62](../outline/62-joined-word-highlights.md)).
 - Leaving rewrites out of the changed runs when an [equivalence rule](../../GLOSSARY.md#equivalence-rule) names them; a rewritten literal stays a changed run.
 - Shipping Difftastic or GumTree with the plugin.
 - The validation of R21 and R22 for the Tree-sitter languages, whose changed runs the [Tree-sitter corpus validation](../../VALIDATION.md) reviews instead.

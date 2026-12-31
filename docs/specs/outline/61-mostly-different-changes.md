@@ -24,7 +24,7 @@ Status: implemented, 2026-12-31
 
 ## Out of scope
 
-- Joining word highlights that only a bracket, comma or short keyword separates.
+- Joining word highlights that only a bracket, comma or short keyword separates ([outline/62](62-joined-word-highlights.md)).
 - Joining neighbouring mostly different changes that one unchanged line, such as a closing brace, separates.
 - A one-line summary of a comparison of two snippets, such as the clipboard against a selection.
 - A setting to turn the feature off: each change has its own chip.

@@ -161,6 +161,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [59 Keep the SMART Diff viewer's rank in the viewer order](outline/59-keep-smart-diff-viewer-rank.md) | implemented, 2026-12-29 |
 | [60 Review bar for files without an outline](outline/60-review-bar.md) | implemented, 2026-12-29 |
 | [61 Mostly different changes without word highlights](outline/61-mostly-different-changes.md) | implemented, 2026-12-31 |
+| [62 Joined word highlights](outline/62-joined-word-highlights.md) | implemented, 2026-12-31 |
 
 ## Changes tree
 
