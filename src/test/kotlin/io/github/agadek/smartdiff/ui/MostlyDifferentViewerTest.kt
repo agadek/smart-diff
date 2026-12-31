@@ -97,6 +97,7 @@ class MostlyDifferentViewerTest : BasePlatformTestCase() {
 
     // outline/61-mostly-different-changes R1, R3, R9
     fun `test a rewritten text without an outline has no word highlights`() {
+        SmartDiffSettings.getInstance().compareLinesWithoutEngine = false
         val viewer = openSmartDiff(TEXT_OLD, TEXT_NEW, "notes.txt")
         assertNull("plain text without an engine gets no outline", OutlineController.of(viewer))
         awaitChanges(viewer) { changes -> changes.isNotEmpty() && words(changes.single()) == null }
