@@ -139,7 +139,7 @@ internal object ChangesDiff {
             val before = change.beforeRevision
             val after = change.afterRevision
             val file = after?.file ?: before?.file ?: return false
-            val producer = ChangeContentDiffProducer(project, file, before, after)
+            val producer = ChangeContentDiffProducer(project, file, change)
             DiffManager.getInstance().showDiff(project, SimpleDiffRequestChain.fromProducer(producer), DiffDialogHints.DEFAULT)
             true
         } catch (e: Exception) {
@@ -155,9 +155,10 @@ internal object ChangesDiff {
     private class ChangeContentDiffProducer(
         private val project: Project,
         private val file: FilePath,
-        private val before: ContentRevision?,
-        private val after: ContentRevision?,
+        private val change: Change,
     ) : DiffRequestProducer {
+        private val before: ContentRevision? = change.beforeRevision
+        private val after: ContentRevision? = change.afterRevision
 
         override fun getName(): String = file.path
 
@@ -174,7 +175,10 @@ internal object ChangesDiff {
                     newContent,
                     revisionTitle(before),
                     revisionTitle(after),
-                )
+                ).also { request ->
+                    // The change marks a version control diff, as the platform's own request carries it (outline/63 R5).
+                    CrossFileMoveService.changeKey()?.let { request.putUserData(it, change) }
+                }
             } catch (e: ProcessCanceledException) {
                 throw e
             } catch (e: Exception) {

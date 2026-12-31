@@ -126,9 +126,17 @@ object DeclarationMatcher {
      * Matches with [confidence] classifying the scored pairs. The policy never changes which pairs are found: the
      * rename floor stays at [RENAME_THRESHOLD], and the policy only tells a high pair from a medium or a low one
      * (relationships/02 R9, R13, R25). [languageId] allows language-specific kind-change handling (e.g. Python CLASS<->FUNCTION
-     * as a kind change, languages/04-python R18).
+     * as a kind change, languages/04-python R18). With [snippets], the only top-level declarations of the two sides pair as
+     * a rename candidate when nothing else paired them (outline/63 R2).
      */
-    fun match(old: DeclarationTree, new: DeclarationTree, confidence: ConfidencePolicy, languageId: String?, cancellation: Cancellation): Matching {
+    fun match(
+        old: DeclarationTree,
+        new: DeclarationTree,
+        confidence: ConfidencePolicy,
+        languageId: String?,
+        cancellation: Cancellation,
+        snippets: Boolean = false,
+    ): Matching {
         val oldSide = Side(old)
         val newSide = Side(new)
         // Old declaration -> its counterpart and the rule that matched it; newMatched holds the counterparts.
@@ -323,6 +331,17 @@ object DeclarationMatcher {
             pairs[o] = n to MatchRule.RENAME_CANDIDATE
             renameScores[o] = CALL_SITE_SCORE
             newMatched += n
+        }
+        // outline/63 R2: in a snippet comparison, the only top-level declarations of the two sides, of one kind, are a
+        // rename candidate at the rename floor whatever their content.
+        if (snippets) {
+            val o = old.topLevel.singleOrNull()
+            val n = new.topLevel.singleOrNull()
+            if (o != null && n != null && o.kind == n.kind && o !in pairs && n !in newMatched && o !in uncertainOld && n !in uncertainNew) {
+                pairs[o] = n to MatchRule.RENAME_CANDIDATE
+                renameScores[o] = LONE_SCORE
+                newMatched += n
+            }
         }
         lowTies.removeAll { it.old in pairs || it.new in newMatched }
 
@@ -954,6 +973,9 @@ object DeclarationMatcher {
      * reference pass, which groups only high renames, leaves it alone.
      */
     internal const val CALL_SITE_SCORE = RENAME_THRESHOLD
+
+    /** The score of the lone pair of a snippet comparison (outline/63 R2): the rename floor, which the default policy calls medium. */
+    internal const val LONE_SCORE = RENAME_THRESHOLD
 
     /** Groups with more possible pairs than this are not compared, to keep matching fast. */
     private const val MAX_SIMILARITY_PAIRS = 10_000L

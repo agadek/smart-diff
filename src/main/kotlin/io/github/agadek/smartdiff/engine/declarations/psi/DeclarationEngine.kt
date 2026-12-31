@@ -57,6 +57,7 @@ class DeclarationEngine(private val project: Project?) : ComparisonEngine {
         val result = DeclarationAnalysis(id, version).compare(
             old, new, request.limits.maxDeclarations, cancellation, request.confidence, request.languageId, provider.equivalenceRules,
             detectCodeMoves = request.detectCodeMoves,
+            snippets = request.snippets,
         )
         return provider.analysisNote?.let { result.copy(analysisNote = it) } ?: result
     }

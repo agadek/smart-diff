@@ -27,6 +27,11 @@ data class ComparisonRequest(
      * (relationships/08 R1). Other engines ignore it.
      */
     val detectCodeMoves: Boolean = true,
+    /**
+     * Whether the two texts are snippets rather than versions of one file, such as a selection against the clipboard: the
+     * declaration engine then pairs the only top-level declaration of each side (outline/63 R2). Other engines ignore it.
+     */
+    val snippets: Boolean = false,
 )
 
 /** Analysis limits (technical specification §9.3). */

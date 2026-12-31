@@ -40,7 +40,7 @@ class TreeSitterEngine internal constructor(
         return try {
             val (oldTree, newTree) = trees(language, request, cancellation)
             DeclarationAnalysis(id, version)
-                .compare(oldTree, newTree, request.limits.maxDeclarations, cancellation, request.confidence, request.languageId)
+                .compare(oldTree, newTree, request.limits.maxDeclarations, cancellation, request.confidence, request.languageId, snippets = request.snippets)
                 .copy(analysisNote = AnalysisNote.TREE_SITTER)
         } catch (e: CancellationException) {
             throw e

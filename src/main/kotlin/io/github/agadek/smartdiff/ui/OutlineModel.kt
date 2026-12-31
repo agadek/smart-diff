@@ -257,6 +257,10 @@ class OutlineItem(
 object OutlineModel {
 
     internal const val SUMMARY_SEPARATOR = " · "
+    private const val SNIPPET_SAME_PARAMETERS = "same parameters"
+    private const val SNIPPET_PARAMETERS_CHANGED = "parameters changed"
+    private const val SNIPPET_SAME_CODE = "same code"
+    private const val SNIPPET_CODE_CHANGED = "code changed"
     private const val FILE_REGION_TITLE = "File region"
 
     /** The title of the file region row when its change is import-only (outline/25 R29). */
@@ -381,6 +385,28 @@ object OutlineModel {
     ): String = summaryText(
         summaryParts(result, hidden, oldText, newText, whitespacePolicy, markCommentOnly, reviewed, hideReviewed, rewriteOnly, later, onlyLater, unresolved),
     )
+
+    /**
+     * What the only top-level declarations of a snippet comparison keep when they are matched and have parameter lists:
+     * `same parameters` or `parameters changed`, then `same code`, `formatting only` or `code changed`; empty for any
+     * other result (outline/63 R3, R4).
+     */
+    fun snippetParts(result: ComparisonResult): List<SummaryPart> {
+        val node = result.changes.singleOrNull()?.takeIf { it.presence == Presence.MATCHED } ?: return emptyList()
+        if ((node.subject as? Subject.Declaration)?.signature == null) return emptyList()
+        val parameters = when {
+            !node.signatureChanged -> SNIPPET_SAME_PARAMETERS
+            node.oldSignature != null -> SNIPPET_PARAMETERS_CHANGED
+            else -> return emptyList()
+        }
+        val code = when (node.content) {
+            Content.UNCHANGED -> SNIPPET_SAME_CODE
+            Content.FORMATTING_ONLY -> Tag.FORMATTING_ONLY.text
+            Content.CHANGED -> SNIPPET_CODE_CHANGED
+            Content.UNANALYZED -> null
+        }
+        return listOfNotNull(parameters, code).map(::SummaryPart)
+    }
 
     /** The summary line of [parts] (outline/15 R4). */
     fun summaryText(parts: List<SummaryPart>): String = parts.joinToString(SUMMARY_SEPARATOR) { it.text }
