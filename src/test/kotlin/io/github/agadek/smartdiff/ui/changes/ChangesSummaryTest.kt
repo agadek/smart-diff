@@ -247,6 +247,8 @@ class ChangesSummaryTest : BasePlatformTestCase() {
         val contents = (request as SimpleDiffRequest).contents.map { it as DocumentContent }
         assertEquals(listOf(OLD_CART, NEW_CART), contents.map { it.document.text })
         assertTrue("the title names the file", request.title.orEmpty().contains("Cart.java"))
+        // outline/63-snippet-comparisons R5: the request carries its change, so it is not a snippet comparison.
+        assertSame(change, request.getUserData(CrossFileMoveService.changeKey()!!))
     }
 
     fun `test the fallback loads revision content off the EDT`() {

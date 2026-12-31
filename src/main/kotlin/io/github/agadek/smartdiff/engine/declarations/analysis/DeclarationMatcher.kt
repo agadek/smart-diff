@@ -337,12 +337,10 @@ object DeclarationMatcher {
         if (snippets) {
             val o = old.topLevel.singleOrNull()
             val n = new.topLevel.singleOrNull()
-            if (o != null && n != null && o.kind == n.kind && o !in uncertainOld && n !in uncertainNew) {
-                if (o !in pairs && n !in newMatched) {
-                    pairs[o] = n to MatchRule.RENAME_CANDIDATE
-                    renameScores[o] = LONE_SCORE
-                    newMatched += n
-                }
+            if (o != null && n != null && o.kind == n.kind && o !in pairs && n !in newMatched && o !in uncertainOld && n !in uncertainNew) {
+                pairs[o] = n to MatchRule.RENAME_CANDIDATE
+                renameScores[o] = LONE_SCORE
+                newMatched += n
             }
         }
         lowTies.removeAll { it.old in pairs || it.new in newMatched }

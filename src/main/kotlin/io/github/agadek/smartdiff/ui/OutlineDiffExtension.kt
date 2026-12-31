@@ -115,8 +115,8 @@ class OutlineDiffExtension : DiffExtension() {
             lineComparison = true,
             change = change,
             pullRequest = pullRequest,
-            // outline/63 R1: two pieces of code that are not versions of one file, such as a selection and the clipboard.
-            snippets = change == null && !pullRequest,
+            // outline/63 R1, R5: two pieces of code that are not versions of one file, such as a selection and the clipboard.
+            snippets = SnippetComparison.of(old, new, change, pullRequest),
         )
         Disposer.register(viewer, controller)
         controller.start()
