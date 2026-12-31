@@ -1,6 +1,8 @@
 package io.github.agadek.smartdiff.engine.declarations.analysis
 
 import io.github.agadek.smartdiff.engine.api.Cancellation
+import io.github.agadek.smartdiff.engine.api.CodeCharacters.isSpace
+import io.github.agadek.smartdiff.engine.api.CodeCharacters.isWordCharacter
 import io.github.agadek.smartdiff.engine.api.RangePair
 import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.engine.api.TokenDiff
@@ -190,12 +192,6 @@ internal object HighlightedRuns {
         }
         return words
     }
-
-    /** Unicode whitespace, no-break spaces included (R27). */
-    private fun isSpace(codePoint: Int): Boolean = Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)
-
-    private fun isWordCharacter(codePoint: Int): Boolean = codePoint == '_'.code || Character.isLetterOrDigit(codePoint) ||
-        Character.getType(codePoint).let { it == Character.NON_SPACING_MARK.toInt() || it == Character.COMBINING_SPACING_MARK.toInt() }
 
     /**
      * [run] without whitespace at the edges of each side (R30). A side of only whitespace stays. With [indentation], an

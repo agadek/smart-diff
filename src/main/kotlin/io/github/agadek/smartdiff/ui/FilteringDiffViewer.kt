@@ -291,8 +291,10 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
         val runs = changedRuns.takeIf { byWord } ?: ChangedRuns.NONE
         val kinds = kindLines
         val contrast = wordHighlightContrast
-        // outline/61 R9, R10: mostly different changes are found whenever the viewer highlights words, outline or not.
+        // outline/61 R9, R10 and outline/62 R4, R7: the texts find mostly different changes whenever the viewer highlights
+        // words or characters, and join highlights when it highlights words, outline or not.
         val texts = if (changes != null && byWord) documentTexts() else null
+        val joinWords = textSettings.highlightPolicy == HighlightPolicy.BY_WORD
         val mostly = mutableListOf<MostlyDifferentKey>()
         if (changes == null || (lines.isEmpty && runs.isEmpty && kinds.isEmpty && texts == null)) {
             shownWords.clear()
@@ -315,6 +317,8 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
                 mostly += key
                 if (key !in shownWords) fragment = LineFragmentImpl(fragment, null)
             }
+            // outline/62 R1 to R5, R7: after the test above, the words left are joined over small gaps, by words only.
+            if (texts != null && joinWords) fragment = JoinedWords.join(fragment, texts.first, texts.second)
             // outline/41 R9, R20, R22: a change of a kind keeps its lines, index and actions and is drawn in the kind's
             // colors, unless it is faded.
             val kind = if (skipped) null else kinds.kindOf(oldStart, oldEnd, newStart, newEnd)
