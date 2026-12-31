@@ -448,6 +448,11 @@ _Avoid_: hide filter, outline filter
 The kind whose color a change of the SMART Diff viewer is drawn in: added, removed or changed, which need reading, or one of the minor kinds moved, comment-only, rewrite-only, formatting-only and usages renamed ([outline/41](specs/outline/41-colors-by-kind-of-change.md)).
 _Avoid_: change color, change category
 
+### Mostly different change
+
+A change of the SMART Diff viewer whose word highlights cover most of its code on both sides, drawn as one filled block without them ([outline/61](specs/outline/61-mostly-different-changes.md)).
+_Avoid_: rewritten change, rewrite (a rewrite-only declaration is something else)
+
 ### Word highlight contrast
 
 The number of OKLCH lightness points by which every change kind's word highlights stand out from its line color in the SMART Diff viewer ([outline/41](specs/outline/41-colors-by-kind-of-change.md)).

@@ -4,6 +4,7 @@
 
 ### Added
 
+- In the SMART Diff viewer, a change whose code differs almost everywhere, such as a function written again or pasted from the clipboard, is drawn as one block without word highlights, so the screen is no longer covered in highlighted fragments. A `mostly different · show words` chip on its first line shows the word highlights when clicked.
 - With Markdown Review installed and turned on, Settings | Tools | SMART Diff starts with `Markdown and AsciiDoc diffs: Markdown Review`, and the link opens Markdown Review's settings page.
 - When Markdown Review is installed but turned off, a Markdown diff says so in one line above the code: `Markdown Review is installed but turned off, so this change shows as text.` "Turn it on" opens the Plugins settings with Markdown Review selected and ticked, to confirm with OK; "Don't show again" hides only this notice.
 - A review with "Mark Reviewed and Next" no longer stops at a file shown in a viewer without an outline, such as a Markdown file rendered by Markdown Review. A bar above that viewer says where you are in the pull request, such as `File 4 of 9 · 23/61 reviewed in all`. "Mark File Reviewed and Next" marks the whole file reviewed, as "Mark as Reviewed" in the tree does, and opens the next file; "Skip File" moves on without marking. The shortcut of "Mark Reviewed and Next" does the same there, and a file already reviewed is passed.
