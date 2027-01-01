@@ -143,7 +143,7 @@ class OverviewServiceTest : BasePlatformTestCase() {
         assertTrue("R4: behaviour changes start expanded", panel.tree.isExpanded(TreePath(group.path)))
         val order = group.child(1)
         val file = (order.userObject as OverviewPanel.FileEntry).file
-        assertEquals("R19: a file row with its counts", "Order.java" to "2 changed", file.name to file.counts)
+        assertEquals("R19: a file row with its counts", "Order.java" to "1 changed · 1 added", file.name to file.counts)
         assertFalse("R4: file rows start collapsed", panel.tree.isExpanded(TreePath(order.path)))
         assertEquals("Commit", panel.tabName())
         assertEquals(overview.overview!!.progress, panel.progress.text)
