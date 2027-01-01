@@ -1,6 +1,6 @@
 # A SMART Diff submenu in the trees' context menus
 
-Status: implemented, 2026-12-22; R2 amended 2026-12-25; R2 amended 2027-01-01 to add Show Overview, accepted and not built yet
+Status: implemented, 2026-12-22; R2 amended 2026-12-25; R2 amended 2027-01-01 to add Show Overview
 
 **Description:** In the context menus of Local Changes, the Commit tool window, the Git log and the pull and merge request trees, SMART Diff keeps Mark as Reviewed and Unmark Reviewed at the top level and puts its other actions in one "SMART Diff" submenu. Its View Options entries get a "SMART Diff" header.
 

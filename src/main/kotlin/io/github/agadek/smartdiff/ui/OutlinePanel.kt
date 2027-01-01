@@ -1731,7 +1731,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             var labels = rowLabels(item, quiet = true)
             val query = findQuery()
             var drawn = RowShortener.Row(SignatureTitles.shown(item), labels.map { it.text })
-            appendRow(this, item, drawn, labels, query)
+            appendRow(this, item, drawn, labels, query, drawn.title)
             var full = drawn
             var noteCut = false
             val note = labels.firstOrNull { it.isNote }
@@ -1742,16 +1742,16 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                 drawn = RowShortener.Row(full.title, labels.map { it.text })
                 full = drawn
                 clear()
-                appendRow(this, item, drawn, labels, query)
+                appendRow(this, item, drawn, labels, query, full.title)
             }
             if (available > 0 && firstLineWidth() > available) {
                 drawn = RowShortener.shorten(full.title, full.labels) { shorter ->
                     clear()
-                    appendRow(this, item, shorter, labels, query)
+                    appendRow(this, item, shorter, labels, query, full.title)
                     firstLineWidth() <= available
                 }
                 clear()
-                appendRow(this, item, drawn, labels, query)
+                appendRow(this, item, drawn, labels, query, full.title)
             }
             val hasText = drawn != full || noteCut || item.kind == ItemKind.RELATIONSHIP
             // The second line is not in the drawn text, so a row that has one is read out in full.
@@ -2100,9 +2100,16 @@ internal fun structureViewTooltip(result: ComparisonResult): String? =
  * Draws an outline item's title, then its change labels in the IDE's diff colors and its note in grey; the text alone
  * carries the meaning (§10). The outline and the Changes tree (§9.4) draw their rows with it.
  */
-internal fun appendItem(component: SimpleColoredComponent, item: OutlineItem, quiet: Boolean = false, query: OutlineFind.Query? = null) {
+internal fun appendItem(
+    component: SimpleColoredComponent,
+    item: OutlineItem,
+    quiet: Boolean = false,
+    query: OutlineFind.Query? = null,
+    /** A title in place of the row's own, such as the overview's `OrderService.total(Order)` (changes-tree/17 R3). */
+    title: String = SignatureTitles.shown(item),
+) {
     val labels = rowLabels(item, quiet)
-    appendRow(component, item, RowShortener.Row(SignatureTitles.shown(item), labels.map { it.text }), labels, query)
+    appendRow(component, item, RowShortener.Row(title, labels.map { it.text }), labels, query, full = title)
 }
 
 /** What a reviewed row means, in its accessible name, its full text and the label legend (outline/12 R4). */
@@ -2185,9 +2192,11 @@ private fun appendRow(
     row: RowShortener.Row,
     labels: List<RowLabel>,
     query: OutlineFind.Query?,
+    /** The row's whole title, which [row] may show shortened. */
+    full: String,
 ) {
-    fun append(full: String, drawn: String, wanted: SimpleTextAttributes, prefix: String = "") =
-        component.appendMatched(full, drawn, readableOn(component, wanted), query, prefix)
+    fun append(text: String, drawn: String, wanted: SimpleTextAttributes, prefix: String = "") =
+        component.appendMatched(text, drawn, readableOn(component, wanted), query, prefix)
     val titleAttributes = when {
         item.reviewed -> SimpleTextAttributes.GRAYED_ATTRIBUTES
         item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
@@ -2195,7 +2204,7 @@ private fun appendRow(
     }
     // outline/12 R4: a reviewed row starts with a check mark instead of ending with a `reviewed` label.
     if (item.reviewed) component.append("$REVIEWED_MARK ", readableOn(component, SimpleTextAttributes.GRAYED_ATTRIBUTES))
-    append(SignatureTitles.shown(item), row.title, titleAttributes)
+    append(full, row.title, titleAttributes)
     if (row.labels.isEmpty()) return
     component.append("  ")
     row.labels.forEachIndexed { i, text ->

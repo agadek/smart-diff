@@ -59,7 +59,7 @@ Comment on a change ([outline/27](specs/outline/27-comment-on-a-change.md)) and 
 
 ### Overview by change type across files
 
-A view of a whole pull request or commit grouped by kind, each row opening its file's diff at the declaration. Accepted as [changes-tree/17](specs/changes-tree/17-change-set-overview.md): it opens in a `SMART Diff Overview` tool window.
+A view of a whole pull request or commit grouped by kind, each row opening its file's diff at the declaration. Implemented as [changes-tree/17](specs/changes-tree/17-change-set-overview.md), in a `SMART Diff Overview` tool window; it ships in the next release.
 
 ### Fold changes outside declarations
 

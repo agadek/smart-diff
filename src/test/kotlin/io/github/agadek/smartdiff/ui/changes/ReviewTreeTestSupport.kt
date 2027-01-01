@@ -74,8 +74,8 @@ internal open class TestAdapter : ReviewTreeAdapter {
 
     override fun changeOf(tree: ChangesTree, node: ChangesBrowserNode<*>): Change? = node.userObject as? Change
 
-    override fun open(tree: ChangesTree, node: ReviewSummaryNode, path: io.github.agadek.smartdiff.ui.OutlinePath): Boolean {
-        opened += node.change to path
+    override fun open(tree: ChangesTree, node: ChangesBrowserNode<*>, change: Change, path: io.github.agadek.smartdiff.ui.OutlinePath): Boolean {
+        opened += change to path
         return true
     }
 }

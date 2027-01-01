@@ -3,6 +3,8 @@ package io.github.agadek.smartdiff.ui.changes
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.vcs.changes.Change
+import com.intellij.openapi.vcs.changes.ChangesUtil
 import com.intellij.util.messages.Topic
 import io.github.agadek.smartdiff.ui.MarkContext
 import io.github.agadek.smartdiff.ui.ReviewedMark
@@ -20,7 +22,17 @@ class ChangeSetFile internal constructor(
     internal val scope: ChangesSummaryService.SummaryScope?,
     val generated: Boolean,
     val pending: Boolean = false,
+    /** The file's summary as the tree shows it, cross-file notes included, or null while it has none (changes-tree/17 R17). */
+    val summary: FileSummary? = null,
+    /** The file's change, to open its diff from the overview (changes-tree/17 R5). */
+    val change: Change? = null,
 ) {
+    /** The file's name, as the overview shows it (changes-tree/17 R3, R8). */
+    val name: String get() = change?.let { ChangesUtil.getFilePath(it).name }.orEmpty()
+
+    /** The file's path, which tells apart files of the same name (changes-tree/17 R7). */
+    val path: String get() = change?.let { ChangesUtil.getFilePath(it).path }.orEmpty()
+
     /** Whether the file has no change that can be marked, so it needs no look (changes-tree/16 R2, R6). */
     val nothingToMark: Boolean get() = !pending && (generated || index == null || index.markable.isEmpty())
 }
@@ -127,12 +139,13 @@ class ChangeSets(private val project: Project) {
     /** Records [set] for [owner], such as a review tree, in place of the one it had, and tells [RECORDED]'s listeners. */
     fun record(owner: Any, set: ChangeSet) {
         synchronized(this) { sets[owner] = Recorded(set, ++stamp) }
-        if (!project.isDisposed) project.messageBus.syncPublisher(RECORDED).recorded()
+        if (!project.isDisposed) project.messageBus.syncPublisher(RECORDED).recorded(owner)
     }
 
-    @Synchronized
-    fun forget(owner: Any) {
-        sets.remove(owner)
+    /** Forgets the set of [owner] and tells [RECORDED]'s listeners why (changes-tree/17 R15). */
+    fun forget(owner: Any, reason: Forgotten = Forgotten.CLOSED) {
+        synchronized(this) { sets.remove(owner) }
+        if (!project.isDisposed) project.messageBus.syncPublisher(RECORDED).forgotten(owner, reason)
     }
 
     /** The set recorded for [owner], if any. */
@@ -168,8 +181,14 @@ class ChangeSets(private val project: Project) {
 
     /** Told on any thread when a tree records its set, such as when a file's summary arrives (outline/60 R10). */
     fun interface Listener {
-        fun recorded()
+        fun recorded(owner: Any)
+
+        /** Told when [owner]'s set is forgotten, for [reason] (changes-tree/17 R15). */
+        fun forgotten(owner: Any, reason: Forgotten) {}
     }
+
+    /** Why a tree's set was forgotten: the tree was closed, or both summary settings were turned off (changes-tree/17 R15). */
+    enum class Forgotten { CLOSED, SUMMARIES_OFF }
 
     companion object {
         val RECORDED: Topic<Listener> = Topic(Listener::class.java, Topic.BroadcastDirection.NONE)
@@ -186,13 +205,17 @@ class ChangeSets(private val project: Project) {
             pending: List<Boolean>,
             scope: ChangesSummaryService.SummaryScope,
             capped: Boolean,
+            changes: List<Change?> = emptyList(),
         ): ChangeSet =
             ChangeSet(
                 kind,
                 summaries.mapIndexed { at, summary ->
                     val generated = summary?.text?.let(NextUnreviewedFileAction::isGenerated) == true
                     // An analyzed generated file has an index too; it is left out of the counts as Next Unreviewed File passes it.
-                    ChangeSetFile(summary?.review?.takeUnless { generated }, scope, generated, pending = summary == null && pending[at])
+                    ChangeSetFile(
+                        summary?.review?.takeUnless { generated }, scope, generated, pending = summary == null && pending[at],
+                        summary = summary, change = changes.getOrNull(at),
+                    )
                 },
                 capped,
             )

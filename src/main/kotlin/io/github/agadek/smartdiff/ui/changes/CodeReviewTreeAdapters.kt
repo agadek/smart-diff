@@ -52,7 +52,8 @@ abstract class CodeReviewTreeAdapter(
 
     override fun viewedFiles(tree: ChangesTree): ViewedFiles? = CodeReviewViewedFiles.of(tree, viewedPlace)
 
-    override fun open(tree: ChangesTree, node: ReviewSummaryNode, path: OutlinePath): Boolean = openThroughTree(tree, node, path)
+    override fun open(tree: ChangesTree, node: ChangesBrowserNode<*>, change: Change, path: OutlinePath): Boolean =
+        openThroughTree(tree, node, change, path)
 
     companion object {
         private const val FACTORY_CLASS = "com.intellij.collaboration.ui.codereview.changes.CodeReviewChangeListComponentFactory"
