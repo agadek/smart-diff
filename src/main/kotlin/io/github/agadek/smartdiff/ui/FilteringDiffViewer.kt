@@ -13,7 +13,6 @@ import com.intellij.diff.util.DiffUserDataKeysEx
 import com.intellij.diff.util.DiffUtil
 import com.intellij.diff.util.Side
 import com.intellij.openapi.application.ApplicationManager
-import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.editor.event.CaretEvent
 import com.intellij.openapi.editor.event.CaretListener
@@ -21,6 +20,7 @@ import com.intellij.openapi.editor.event.EditorMouseEvent
 import com.intellij.openapi.editor.event.EditorMouseEventArea
 import com.intellij.openapi.editor.event.EditorMouseMotionListener
 import com.intellij.openapi.keymap.KeymapUtil
+import com.intellij.openapi.util.Computable
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.IconLoader
 import com.intellij.util.ui.JBUI
@@ -336,9 +336,10 @@ class FilteringDiffViewer(context: DiffContext, request: DiffRequest) : SimpleDi
     }
 
     /** Both documents' text now, for the measure of outline/61 R1. */
-    private fun documentTexts(): Pair<CharSequence, CharSequence> = ReadAction.compute<Pair<CharSequence, CharSequence>, RuntimeException> {
-        editor1.document.immutableCharSequence to editor2.document.immutableCharSequence
-    }
+    private fun documentTexts(): Pair<CharSequence, CharSequence> =
+        ApplicationManager.getApplication().runReadAction(Computable {
+            editor1.document.immutableCharSequence to editor2.document.immutableCharSequence
+        })
 
     /**
      * [applied], then the arrows found again on the new changes (outline/44 R2) and the chips of the [mostly] different
