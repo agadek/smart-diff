@@ -47,8 +47,6 @@ class MoveCandidate(
     val owner: String? = null,
     /** The supertypes of [owner]'s row: both sides' for a removed candidate, the new side's for an added one. */
     val ownerSupertypes: List<String> = emptyList(),
-    /** The names, on either side, of every type row of this candidate's file, for relationships/14 R14. */
-    val fileTypes: Set<String> = emptySet(),
 )
 
 /** One file of a change set: its name, how a note names it, and the change it shows (an opaque handle for the UI). */
@@ -135,21 +133,32 @@ object CrossFileMoves {
     /** A matched pair: the removed declaration's file and index, the added one's, and whether it is a pull up or a push down. */
     data class Pair(val removedFile: Int, val removedIndex: Int, val addedFile: Int, val addedIndex: Int, val kind: MoveKind = MoveKind.MOVE)
 
+    /** A file's removed and added declarations, and the names of its type rows for relationships/14 R14. */
+    class FileCandidates(val candidates: List<MoveCandidate>, val types: Set<String>)
+
     /**
      * The removed and added declarations among [items], in row order, with their tokens read from [oldText] and
      * [newText]. Only declaration rows of the container tree count; groups are passed through.
      */
-    fun candidates(items: List<OutlineItem>, oldText: CharSequence, newText: CharSequence): List<MoveCandidate> {
+    fun candidates(items: List<OutlineItem>, oldText: CharSequence, newText: CharSequence): List<MoveCandidate> =
+        scan(items, oldText, newText).candidates
+
+    /**
+     * [candidates], and in the same walk the names of every class, interface, trait, object, enum and record row, on
+     * either side: what a file gives relationships/14 R14, whether or not it has candidates.
+     */
+    fun scan(items: List<OutlineItem>, oldText: CharSequence, newText: CharSequence): FileCandidates {
         val found = mutableListOf<MoveCandidate>()
-        val fileTypes = typeNames(items)
+        val types = HashSet<String>()
         fun visit(level: List<OutlineItem>, above: List<OutlineItem>, parent: Int) {
             for (item in level) {
                 val path = above + item
                 var childParent = parent
                 val node = item.node
                 val subject = node?.subject as? Subject.Declaration
+                typeOf(item)?.let { types += it.names }
                 if (item.kind == ItemKind.CHANGE && node != null && subject != null && node.presence == Presence.MATCHED) {
-                    source(node, subject, oldText, OutlinePath.of(path), parent, ownerOf(true, above), fileTypes)?.let { found += it }
+                    source(node, subject, oldText, OutlinePath.of(path), parent, above)?.let { found += it }
                 } else if (item.kind == ItemKind.CHANGE && node != null && subject != null) {
                     val removed = node.presence == Presence.REMOVED
                     val range = when (node.presence) {
@@ -163,8 +172,8 @@ object CrossFileMoves {
                         val start = range.start.coerceIn(0, end)
                         val body = node.body?.takeIf { !removed && subject.kind in TARGET_KINDS && it.end <= text.length && it.start in 0..it.end }
                         val order = orderedTokens(text.subSequence(start, end))
-                        @Suppress("DEPRECATION")
                         val owner = ownerOf(removed, above)
+                        @Suppress("DEPRECATION")
                         found += MoveCandidate(
                             removed, subject, range, OutlinePath.of(path), order.copyOf().also { it.sort() }, parent,
                             sequence = body?.let { ordered(text, it).keys },
@@ -172,7 +181,6 @@ object CrossFileMoves {
                             order = order,
                             owner = owner?.name,
                             ownerSupertypes = owner?.supertypes.orEmpty(),
-                            fileTypes = fileTypes,
                         )
                         childParent = found.lastIndex
                     }
@@ -181,7 +189,7 @@ object CrossFileMoves {
             }
         }
         visit(items, emptyList(), -1)
-        return found
+        return FileCandidates(found, types)
     }
 
     /** The kinds of a type row whose supertypes a pull up or a push down compares (relationships/14, Candidates). */
@@ -190,26 +198,17 @@ object CrossFileMoves {
         DeclarationKind.OBJECT, DeclarationKind.ENUM, DeclarationKind.RECORD,
     )
 
-    /** The declaration subject of a type row, or null when [item] is not one. */
-    private fun typeSubject(item: OutlineItem): Subject.Declaration? =
-        (item.node?.subject as? Subject.Declaration)?.takeIf { item.kind == ItemKind.CHANGE && it.kind in TYPE_KINDS }
+    /** A type row: its node, and its names on the old and new side, which differ for a renamed class. */
+    private class TypeRow(val node: ChangeNode, val name: String, val oldName: String) {
+        val names: List<String> get() = listOf(name, oldName)
+    }
 
-    /** The names of a type row on its old and new side: a renamed class has both. */
+    /** [item] as a type row, or null when it is not one. */
     @Suppress("DEPRECATION")
-    private fun namesOf(item: OutlineItem, subject: Subject.Declaration): List<String> =
-        listOfNotNull(subject.name, (item.node?.renamedFrom as? Subject.Declaration)?.name)
-
-    /** The names of every type row among [items], on either side (relationships/14 R14). */
-    private fun typeNames(items: List<OutlineItem>): Set<String> {
-        val names = HashSet<String>()
-        fun visit(level: List<OutlineItem>) {
-            for (item in level) {
-                typeSubject(item)?.let { names += namesOf(item, it) }
-                visit(item.children)
-            }
-        }
-        visit(items)
-        return names
+    private fun typeOf(item: OutlineItem): TypeRow? {
+        val node = item.node ?: return null
+        val subject = (node.subject as? Subject.Declaration)?.takeIf { item.kind == ItemKind.CHANGE && it.kind in TYPE_KINDS } ?: return null
+        return TypeRow(node, subject.name, (node.renamedFrom as? Subject.Declaration)?.name ?: subject.name)
     }
 
     /** A candidate's owner: its type row's name on the candidate's side, and that row's supertypes. */
@@ -220,19 +219,13 @@ object CrossFileMoves {
      * side, with its supertypes, both sides' for a removed candidate and the new side's for an added one. Null when
      * there is no such row or its supertypes are not recorded, so the candidate only ever moves (relationships/14 R10).
      */
-    @Suppress("DEPRECATION")
     private fun ownerOf(removed: Boolean, above: List<OutlineItem>): Owner? {
-        val row = above.lastOrNull { typeSubject(it) != null } ?: return null
-        val node = row.node!!
-        val subject = node.subject as Subject.Declaration
-        val supertypes = if (removed) {
-            if (node.oldSupertypes == null && node.newSupertypes == null) null
-            else (node.oldSupertypes.orEmpty() + node.newSupertypes.orEmpty()).distinct()
-        } else {
-            node.newSupertypes
-        } ?: return null
-        val name = if (removed) (node.renamedFrom as? Subject.Declaration)?.name ?: subject.name else subject.name
-        return Owner(name, supertypes)
+        val row = above.asReversed().firstNotNullOfOrNull(::typeOf) ?: return null
+        val old = row.node.oldSupertypes
+        val new = row.node.newSupertypes
+        if (!removed) return new?.let { Owner(row.name, it) }
+        if (old == null && new == null) return null
+        return Owner(row.oldName, (old.orEmpty() + new.orEmpty()).distinct())
     }
 
     /** The kinds an extraction target across files can have (relationships/10 R3). */
@@ -269,8 +262,7 @@ object CrossFileMoves {
         oldText: CharSequence,
         path: OutlinePath,
         parent: Int,
-        owner: Owner?,
-        fileTypes: Set<String>,
+        above: List<OutlineItem>,
     ): MoveCandidate? {
         if (subject.kind !in SOURCE_KINDS || node.content != Content.CHANGED) return null
         val range = node.oldRange ?: return null
@@ -281,10 +273,11 @@ object CrossFileMoves {
         val removed = BooleanArray(tokens.keys.size) { i -> runs.any { tokens.starts[i] >= it.start && tokens.ends[i] <= it.end } }
         if (removed.none { it }) return null
         keepOnlyLongRuns(removed)
+        val owner = ownerOf(true, above)
         return MoveCandidate(
             true, subject, range, path, IntArray(0), parent,
             changed = true, sequence = tokens.keys, starts = tokens.starts, ends = tokens.ends, removedTokens = removed,
-            owner = owner?.name, ownerSupertypes = owner?.supertypes.orEmpty(), fileTypes = fileTypes,
+            owner = owner?.name, ownerSupertypes = owner?.supertypes.orEmpty(),
         )
     }
 
@@ -341,6 +334,16 @@ object CrossFileMoves {
         else -> "with $edits edits "
     }
 
+    /**
+     * Whether a row's [links] hold a move and every move among them is unchanged, so an end with several links, such as
+     * a method pulled up from two subclasses, reads as moved only when no copy was edited (relationships/11 R1,
+     * relationships/14 R8).
+     */
+    fun unchangedMove(links: List<CrossFileLink>): Boolean {
+        val moves = links.filter { it.kind == CrossFileKind.MOVE }
+        return moves.isNotEmpty() && moves.all { it.edits == 0 }
+    }
+
     /** The share of tokens [a] and [b] have in common, as 2 × shared ÷ (|a| + |b|). */
     fun shared(a: IntArray, b: IntArray): Double {
         if (a.isEmpty() && b.isEmpty()) return 1.0
@@ -362,28 +365,27 @@ object CrossFileMoves {
      * Shallow declarations are paired first, so a declaration inside a paired container is never paired itself (R9).
      * A pair into a supertype of its class is a pull up and one into a subclass a push down (relationships/14 R2, R3),
      * and a subject removed from several subclasses of the class it is added to, or added to several subclasses of the
-     * class it is removed from, gives one pair per copy (R4 to R6).
+     * class it is removed from, gives one pair per copy (R4 to R6). [types] holds each file's [FileCandidates.types], in the order of
+     * [files], for R14; without them a pair is never a pull up or a push down.
      */
-    fun match(files: List<List<MoveCandidate>?>): List<Pair> {
+    fun match(files: List<List<MoveCandidate>?>, types: List<Set<String>> = emptyList()): List<Pair> {
         class Ref(val file: Int, val index: Int, val candidate: MoveCandidate)
         val all = files.flatMapIndexed { file, list -> list.orEmpty().mapIndexed { index, it -> Ref(file, index, it) } }
         val removed = all.filter { it.candidate.removed && !it.candidate.changed }.groupBy { it.candidate.subject }
         val added = all.filter { !it.candidate.removed }.groupBy { it.candidate.subject }
-        // relationships/14 R14: a type name that rows of two or more files have does not say which class it is.
+        // relationships/14 R14: a type name that rows of two or more files have does not say which class it is, and a
+        // name no file has a row of is not known at all.
         val typeFiles = HashMap<String, Int>()
-        files.forEach { list -> list?.firstOrNull()?.fileTypes?.forEach { typeFiles.merge(it, 1, Int::plus) } }
-        fun sure(name: String) = (typeFiles[name] ?: 0) < 2
-        fun pullsUp(old: MoveCandidate, new: MoveCandidate): Boolean {
-            val target = new.owner ?: return false
-            return old.owner != null && target in old.ownerSupertypes && sure(target)
-        }
-        fun pushesDown(old: MoveCandidate, new: MoveCandidate): Boolean {
-            val source = old.owner ?: return false
-            return new.owner != null && source in new.ownerSupertypes && sure(source)
+        types.forEach { names -> names.forEach { typeFiles.merge(it, 1, Int::plus) } }
+        fun sure(name: String) = typeFiles[name] == 1
+        // R2 with (removed, added), R3 with (added, removed): the first's class names the second's class as a supertype.
+        fun extends(sub: MoveCandidate, sup: MoveCandidate): Boolean {
+            val name = sup.owner ?: return false
+            return sub.owner != null && name in sub.ownerSupertypes && sure(name)
         }
         fun kind(old: MoveCandidate, new: MoveCandidate): MoveKind = when {
-            pullsUp(old, new) -> MoveKind.PULL_UP
-            pushesDown(old, new) -> MoveKind.PUSH_DOWN
+            extends(old, new) -> MoveKind.PULL_UP
+            extends(new, old) -> MoveKind.PUSH_DOWN
             else -> MoveKind.MOVE
         }
         val paired = HashSet<Long>()
@@ -406,33 +408,25 @@ object CrossFileMoves {
         val options = removed.mapNotNull { (subject, olds) ->
             val news = added[subject] ?: return@mapNotNull null
             if (olds.size != 1 && news.size != 1) return@mapNotNull null
-            if (olds.size == 1 && news.size == 1 && olds.single().file == news.single().file) return@mapNotNull null
             Option(olds, news, olds.minOf(::depth) + news.minOf(::depth))
         }.sortedWith(compareBy({ it.depth }, { it.olds.first().file }, { it.olds.first().index }))
         val pairs = mutableListOf<Pair>()
         for (option in options) {
             if (option.olds.any(::ancestorPaired) || option.news.any(::ancestorPaired)) continue
-            val found = if (option.olds.size == 1 && option.news.size == 1) {
-                val old = option.olds.single()
-                val new = option.news.single()
-                if (!fits(old, new)) continue
-                listOf(Pair(old.file, old.index, new.file, new.index, kind(old.candidate, new.candidate)))
-            } else if (option.news.size == 1) {
-                // relationships/14 R4, R6: every copy must be pulled up into the same class, or none is linked.
-                val new = option.news.single()
-                if (!option.olds.all { fits(it, new) && pullsUp(it.candidate, new.candidate) }) continue
-                option.olds.map { Pair(it.file, it.index, new.file, new.index, MoveKind.PULL_UP) }
-            } else {
-                // relationships/14 R5, R6: every copy must be pushed down from the same class, or none is linked.
-                val old = option.olds.single()
-                if (!option.news.all { fits(old, it) && pushesDown(old.candidate, it.candidate) }) continue
-                option.news.map { Pair(old.file, old.index, it.file, it.index, MoveKind.PUSH_DOWN) }
+            // relationships/14 R4 to R6: several copies must all be pulled up into one class, or all pushed down from
+            // one, or none is linked; a single pair may be of any kind.
+            val required = when {
+                option.olds.size > 1 -> MoveKind.PULL_UP
+                option.news.size > 1 -> MoveKind.PUSH_DOWN
+                else -> null
             }
-            for (pair in found) {
-                paired += (pair.removedFile.toLong() shl 32) or pair.removedIndex.toLong()
-                paired += (pair.addedFile.toLong() shl 32) or pair.addedIndex.toLong()
+            val found = option.olds.flatMap { old -> option.news.map { new -> old to new } }
+            if (!found.all { (old, new) -> fits(old, new) && (required == null || kind(old.candidate, new.candidate) == required) }) continue
+            for ((old, new) in found) {
+                paired += key(old)
+                paired += key(new)
+                pairs += Pair(old.file, old.index, new.file, new.index, required ?: kind(old.candidate, new.candidate))
             }
-            pairs += found
         }
         return pairs.sortedWith(compareBy({ it.removedFile }, { it.removedIndex }, { it.addedFile }, { it.addedIndex }))
     }
@@ -594,9 +588,10 @@ object CrossFileMoves {
     fun links(
         files: List<CrossFileFile>,
         candidates: List<List<MoveCandidate>?>,
+        types: List<Set<String>> = emptyList(),
         cancellation: Cancellation = Cancellation.NONE,
     ): List<Map<End, List<CrossFileLink>>> {
-        val pairs = match(candidates)
+        val pairs = match(candidates, types)
         val extractions = matchExtractions(candidates, pairs, cancellation)
         return files.indices.map { linksOf(it, files, candidates, pairs, extractions, cancellation) }
     }

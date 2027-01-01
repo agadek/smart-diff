@@ -897,13 +897,14 @@ class ChangesSummaryService(private val project: Project) : com.intellij.openapi
             null
         }
         // relationships/09 R2: the removed and added declarations another file's moves are matched against.
-        val candidates = if (analyzed) CrossFileMoves.candidates(items, oldText, newText) else emptyList()
+        val scanned = if (analyzed) CrossFileMoves.scan(items, oldText, newText) else null
         val summary = FileSummary(
             text, items,
             retryable = (result.status == Status.FAILED && isTimedOut(result)) || passTimedOut,
             tooltip = generated?.label,
             review = review,
-            candidates = candidates,
+            candidates = scanned?.candidates.orEmpty(),
+            types = scanned?.types.orEmpty(),
             analyzed = analyzed && generated == null,
             relationships = if (analyzed) result.relationships else emptyList(),
             usagesDeferred = usagesDeferred,
@@ -1064,6 +1065,8 @@ class FileSummary(
     val review: ReviewIndex? = null,
     /** The file's removed and added declarations, for cross-file moves (relationships/09 R2); empty when not analyzed. */
     val candidates: List<MoveCandidate> = emptyList(),
+    /** The names of the file's type rows on either side, for pull up and push down (relationships/14 R14); empty when not analyzed. */
+    val types: Set<String> = emptySet(),
     /** Whether the engine analyzed the file, fully or in part; false for a reason, a failure or `generated` (changes-tree/11 R18). */
     val analyzed: Boolean = false,
     /** The analyzed result's relationships, unfiltered, for Copy and Insert Refactorings (changes-tree/11 R6, R16). */
@@ -1073,7 +1076,7 @@ class FileSummary(
 ) {
     /** A copy with [items] in place of the rows, such as the rows with cross-file move notes (relationships/09 R13). */
     fun withItems(items: List<OutlineItem>): FileSummary =
-        FileSummary(text, items, retryable, tooltip, review, candidates, analyzed, relationships, usagesDeferred)
+        FileSummary(text, items, retryable, tooltip, review, candidates, types, analyzed, relationships, usagesDeferred)
 }
 
 /**

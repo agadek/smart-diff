@@ -10,7 +10,6 @@ import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 import io.github.agadek.smartdiff.engine.declarations.model.EquivalenceRuleImpl
 import io.github.agadek.smartdiff.engine.declarations.psi.DeclarationInfo
 import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
-import io.github.agadek.smartdiff.engine.declarations.psi.Supertypes
 import io.github.agadek.smartdiff.engine.declarations.psi.Signatures
 import org.jetbrains.kotlin.idea.KotlinLanguage
 import org.jetbrains.kotlin.psi.KtAnnotation
@@ -34,6 +33,7 @@ import org.jetbrains.kotlin.psi.KtSecondaryConstructor
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtTypeReference
+import org.jetbrains.kotlin.psi.KtUserType
 
 /**
  * Kotlin declarations (technical specification §6.5). Uses PSI only, no analysis API, so it works in K1 and K2 mode.
@@ -114,7 +114,7 @@ class KotlinDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.KOTLIN
 
     /** relationships/14 R1: the simple names of the supertype list's types, without constructor calls or delegates. */
     private fun supertypes(declaration: KtClassOrObject): List<String> =
-        Supertypes.of(declaration.superTypeListEntries.mapNotNull { it.typeReference?.text })
+        declaration.superTypeListEntries.mapNotNull { (it.typeReference?.typeElement as? KtUserType)?.referencedName }
 
     private fun kind(ktClass: KtClass): DeclarationKind = when {
         ktClass.isAnnotation() -> DeclarationKind.ANNOTATION_TYPE

@@ -84,8 +84,12 @@ class CrossFileMoveService(private val project: Project) : Disposable {
      * The links of the diff's own file, matched with [own], its declarations as the outline found them, against the
      * summaries of the other files of [set]. A file whose summary is not known yet takes no part until it arrives (R22).
      */
-    fun linksOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope): Map<CrossFileMoves.End, List<CrossFileLink>> =
-        matchedOf(set, own, scope).links
+    fun linksOf(
+        set: ChangeSet,
+        own: List<MoveCandidate>,
+        scope: ChangesSummaryService.SummaryScope,
+        ownTypes: Set<String> = emptySet(),
+    ): Map<CrossFileMoves.End, List<CrossFileLink>> = matchedOf(set, own, scope, ownTypes).links
 
     /** The links of the diff's own file and the "Compare Moved Code" chain of its whole change set (relationships/12 R1). */
     class Matched(
@@ -97,11 +101,15 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         val movesUnknown: Boolean = false,
     )
 
-    /** [linksOf], and the chain of every move and extraction of [set] (relationships/12 R1, R9, R10). */
-    fun matchedOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope): Matched {
+    /**
+     * [linksOf], and the chain of every move and extraction of [set] (relationships/12 R1, R9, R10). [ownTypes] are the
+     * type names of the diff's own file (relationships/14 R14).
+     */
+    fun matchedOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope, ownTypes: Set<String> = emptySet()): Matched {
         val summaries = ChangesSummaryService.getInstance(project).summaries(set.changes, scope)
         val candidates = summaries.mapIndexed { index, summary -> if (index == set.own) own else summary?.candidates }
-        val pairs = CrossFileMoves.match(candidates)
+        val types = summaries.mapIndexed { index, summary -> if (index == set.own) ownTypes else summary?.types.orEmpty() }
+        val pairs = CrossFileMoves.match(candidates, types)
         // relationships/10 R2: extractions are found in the same change set as moves.
         val cancellation = Cancellation { com.intellij.openapi.progress.ProgressManager.checkCanceled() }
         val extractions = CrossFileMoves.matchExtractions(candidates, pairs, cancellation = cancellation)
@@ -174,7 +182,9 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         ): kotlin.Pair<List<FileSummary?>, List<Map<CrossFileMoves.End, List<CrossFileLink>>>?> {
             if (!enabled() || summaries.count { it != null && it.candidates.isNotEmpty() } < 2) return summaries to null
             val files = files(changes, project.basePath)
-            val links = CrossFileMoves.links(files, summaries.map { it?.candidates }) { com.intellij.openapi.progress.ProgressManager.checkCanceled() }
+            val links = CrossFileMoves.links(files, summaries.map { it?.candidates }, summaries.map { it?.types.orEmpty() }) {
+                com.intellij.openapi.progress.ProgressManager.checkCanceled()
+            }
             return summaries.mapIndexed { index, summary ->
                 if (summary == null || links[index].isEmpty()) summary else summary.withItems(CrossFileMoves.annotate(summary.items, links[index]))
             } to links

@@ -101,6 +101,10 @@ class KindLinesTest {
         assertEquals(ChangeKind.REMOVED, kinds(row("int a()", "1; }", Tag.REMOVED, links = listOf(link(2)))).kindOf(1, 2, 1, 1))
         assertEquals(ChangeKind.REMOVED, kinds(row("int a()", "1; }", Tag.REMOVED, links = listOf(link(null)))).kindOf(1, 2, 1, 1))
         assertEquals(ChangeKind.REMOVED, kinds(row("int a()", "1; }", Tag.REMOVED, links = listOf(link(0, CrossFileKind.EXTRACT)))).kindOf(1, 2, 1, 1))
+        // relationships/14 R8: an end with several moves, such as a push down into two classes, is moved only when no
+        // copy was edited, not by its first link alone.
+        assertEquals(ChangeKind.MOVED, kinds(row("int a()", "1; }", Tag.REMOVED, links = listOf(link(0), link(0)))).kindOf(1, 2, 1, 1))
+        assertEquals(ChangeKind.REMOVED, kinds(row("int a()", "1; }", Tag.REMOVED, links = listOf(link(0), link(2)))).kindOf(1, 2, 1, 1))
     }
 
     @Test

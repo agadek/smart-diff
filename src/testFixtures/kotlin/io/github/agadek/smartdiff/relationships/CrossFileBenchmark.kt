@@ -287,7 +287,8 @@ object CrossFileBenchmark {
         require(paths.isNotEmpty()) { "case ${directory.path} has no files" }
         val problems = mutableListOf<String>()
         var millis = 0L
-        val candidates = paths.map { path ->
+        val types = MutableList(paths.size) { emptySet<String>() }
+        val candidates = paths.mapIndexed { index, path ->
             val old = File(oldRoot, path).takeIf { it.isFile }?.readText()?.replace("\r\n", "\n").orEmpty()
             val new = File(newRoot, path).takeIf { it.isFile }?.readText()?.replace("\r\n", "\n").orEmpty()
             val request = ComparisonRequest(old, new, languageIdFor(path), File(path).name, detectCodeMoves = false)
@@ -296,18 +297,20 @@ object CrossFileBenchmark {
                 onPooledThread { compareSafely(engine, request, Cancellation.NONE) }
             } catch (e: Exception) {
                 problems += "case threw in ${label.id} $path: ${e.message}"
-                return@map null
+                return@mapIndexed null
             }
             val elapsed = (System.nanoTime() - started) / 1_000_000
             millis += elapsed
             if (elapsed > TIME_LIMIT_MILLIS) problems += "file over the $TIME_LIMIT_MILLIS ms limit: ${label.id} $path"
             val analyzed = result.status == Status.ANALYZED || result.status == Status.PARTIAL
-            if (!analyzed) return@map null
+            if (!analyzed) return@mapIndexed null
             NothingHidden.violation(old, new, result)?.let { problems += "nothing-hidden violation in ${label.id} $path: $it" }
-            CrossFileMoves.candidates(OutlineModel.build(result, old, new, formattingInline = false), old, new)
+            val scanned = CrossFileMoves.scan(OutlineModel.build(result, old, new, formattingInline = false), old, new)
+            types[index] = scanned.types
+            scanned.candidates
         }
         val files = paths.map { CrossFileFile(File(it).name, it) }
-        val pairs = CrossFileMoves.match(candidates)
+        val pairs = CrossFileMoves.match(candidates, types)
         val extractions = CrossFileMoves.matchExtractions(candidates, pairs)
         val links = CrossFileMoves.chainLinks(files, candidates, pairs, extractions).map { link ->
             // relationships/14: a pull up or push down is a move of that kind too.

@@ -193,6 +193,19 @@ class OverviewModelTest : BasePlatformTestCase() {
         assertEquals("edits, or uncounted ones, make it a behaviour change", listOf("save", "load"), overview.names(OverviewGroup.BEHAVIOUR))
     }
 
+    fun `test changes-tree 17 R9 a method pulled up from two classes is moved only when neither copy was edited`() {
+        // changes-tree/17-change-set-overview R9; relationships/14 R8: every link of the row counts, not the first.
+        val overview = build(
+            file(
+                "B.java",
+                row("find", Tag.ADDED, links = listOf(link(removed = false, edits = 0), link(removed = false, edits = 0))),
+                row("save", Tag.ADDED, links = listOf(link(removed = false, edits = 0), link(removed = false, edits = 2))),
+            ),
+        )
+        assertEquals(listOf("find"), overview.names(OverviewGroup.MOVES))
+        assertEquals("one edited copy is a behaviour change", listOf("save"), overview.names(OverviewGroup.BEHAVIOUR))
+    }
+
     fun `test changes-tree 17 R11 every labelled row is listed, but not containers, code moves or relationships`() {
         // changes-tree/17-change-set-overview R11
         val codeMove = OutlineItem(ItemKind.CODE_MOVE, "moved lines", listOf(Tag.MOVED))

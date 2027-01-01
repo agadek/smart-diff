@@ -6,7 +6,6 @@ import io.github.agadek.smartdiff.engine.api.Confidence
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
 import io.github.agadek.smartdiff.engine.api.RelationshipKind
 import io.github.agadek.smartdiff.engine.api.Status
-import io.github.agadek.smartdiff.ui.CrossFileKind
 import io.github.agadek.smartdiff.ui.CrossFileLink
 import io.github.agadek.smartdiff.ui.CrossFileMoves
 import io.github.agadek.smartdiff.ui.ItemKind
@@ -148,7 +147,7 @@ object RefactoringOnly {
             labels += verdict.labels
             for (end in verdict.crossFileEnds) {
                 val found = links?.getOrNull(index)?.get(end).orEmpty()
-                if (found.none { it.kind == CrossFileKind.MOVE && it.edits == 0 }) return null
+                if (!CrossFileMoves.unchangedMove(found)) return null
                 labels += RefactoringLabel.MOVED
             }
         }

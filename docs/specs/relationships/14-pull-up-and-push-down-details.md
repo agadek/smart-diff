@@ -26,7 +26,7 @@ Pull up and push down are kinds of the cross-file moves of [relationships/09](09
 2. Else `PUSH_DOWN` when the added candidate's `ownerSupertypes` holds the removed candidate's `owner` (R3).
 3. Else `MOVE`.
 
-A name is compared as written, case included. An owner is named by its name on its candidate's side: the old name for a removed candidate, the new name for an added one, so a class renamed in the same change is compared by the name its row shows on that side. When type rows of two or more files of the change set have the compared name, on either side, the kind stays `MOVE`: the name does not say which class the supertype is, and [ADR 0003](../../adr/0003-conservative-classification.md) leaves an unsure pair at the weaker kind (R14). `CrossFileMoves.match` collects the type names of every file once for this check.
+A name is compared as written, case included. An owner is named by its name on its candidate's side: the old name for a removed candidate, the new name for an added one, so a class renamed in the same change is compared by the name its row shows on that side. When type rows of two or more files of the change set have the compared name, on either side, the kind stays `MOVE`: the name does not say which class the supertype is, and [ADR 0003](../../adr/0003-conservative-classification.md) leaves an unsure pair at the weaker kind (R14). `CrossFileMoves.scan` collects the type names of each analyzed file in the same walk as its candidates, whether or not it has any, and `CrossFileMoves.match` counts them across the change set for this check.
 
 ### Several copies (R4 to R6)
 

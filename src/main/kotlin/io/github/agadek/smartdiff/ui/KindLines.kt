@@ -201,10 +201,7 @@ class KindLines private constructor(
             if (item.oldRange == null && item.newRange == null) return null
             val tags = item.tags
             if (Tag.UNANALYZED in tags) return UNKNOWN
-            val move = item.crossFileMove
-            if (tags.isNotEmpty() && tags.all { it == Tag.ADDED || it == Tag.REMOVED } &&
-                move != null && move.kind == CrossFileKind.MOVE && move.edits == 0
-            ) {
+            if (tags.isNotEmpty() && tags.all { it == Tag.ADDED || it == Tag.REMOVED } && CrossFileMoves.unchangedMove(item.crossFileLinks)) {
                 return ChangeKind.MOVED.rank.toByte()
             }
             if (tags.isNotEmpty() && tags.all { it in QUIET_TAGS }) {

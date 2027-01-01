@@ -225,6 +225,11 @@ class RefactoringOnlyTest {
         assertNull("a move whose edits were not counted", RefactoringOnly.of(verdicts, links(edits = null), emptySet()))
         assertNull("an extraction", RefactoringOnly.of(verdicts, links(edits = 0, kind = CrossFileKind.EXTRACT), emptySet()))
         assertNull("no link, as with the cross-file setting off", RefactoringOnly.of(verdicts, null, emptySet()))
+        val oneEdited = listOf(
+            mapOf(removedEnd to listOf(link(true, 1, 0, CrossFileKind.MOVE), link(true, 1, 2, CrossFileKind.MOVE))),
+            mapOf(addedEnd to listOf(link(false, 0, 0, CrossFileKind.MOVE))),
+        )
+        assertNull("an end with two moves, one of them edited", RefactoringOnly.of(verdicts, oneEdited, emptySet()))
     }
 
     @Test
