@@ -184,4 +184,15 @@ class OverviewModelTest : BasePlatformTestCase() {
         assertEquals("1 of 2 files · 1 of 2 changes reviewed", overview.progress)
         assertEquals(listOf(true, false, false), overview.groups[0].second.map { it.item.reviewed })
     }
+
+    fun `test changes-tree 17 R7 a row flagged for later is drawn again`() {
+        // changes-tree/17-change-set-overview R7
+        val total = row("total", Tag.CHANGED)
+        val index = ReviewIndex("k", "local", setOf(total.node!!), mapOf(total.node!! to "total"), mapOf(total.node!! to "f1"))
+        val a = ChangeSetFile(index, null, generated = false, summary = FileSummary("1 changed", listOf(total), review = index, analyzed = true), change = change("A.java"))
+        val before = build(a) { emptyList() }
+        val later = build(a) { listOf(ReviewedMark("k", "total", "f1", state = ReviewedMark.LATER)) }
+        assertTrue(later.groups[0].second.single().item.later)
+        assertFalse("the review later label changes what the view draws", before.key == later.key)
+    }
 }

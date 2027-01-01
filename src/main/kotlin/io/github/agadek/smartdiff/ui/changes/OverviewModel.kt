@@ -10,6 +10,7 @@ import io.github.agadek.smartdiff.ui.OutlinePath
 import io.github.agadek.smartdiff.ui.ReviewedMark
 import io.github.agadek.smartdiff.ui.SummaryOrder
 import io.github.agadek.smartdiff.ui.Tag
+import io.github.agadek.smartdiff.ui.rowLabelTexts
 
 /** A group of the overview, in the order it is shown (changes-tree/17 R2). */
 enum class OverviewGroup(val title: String) {
@@ -23,8 +24,8 @@ enum class OverviewGroup(val title: String) {
  * named [name] (R3), with its outline [item], reviewed flag included.
  */
 class OverviewRow(val file: Int, val filePath: String, val fileName: String, val name: String, val item: OutlineItem, val path: OutlinePath) {
-    /** What the view draws and opens for this row, to tell whether a new build changed it (R7). */
-    internal val key: String get() = listOf(file, filePath, name, path, item.reviewed, item.tags, item.note).joinToString("\u0000")
+    /** What the view draws and opens for this row, every label `appendItem` draws included, to tell whether a new build changed it (R7). */
+    internal val key: String get() = (listOf(file, filePath, name, path, item.reviewed) + rowLabelTexts(item, quiet = false)).joinToString("\u0000")
 }
 
 /** A file of the set without a summary, at [path], by [name] with its [reason] (R8). */
