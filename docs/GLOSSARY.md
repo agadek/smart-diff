@@ -433,6 +433,11 @@ _Avoid_: risky change, real change
 A change that is not a behaviour change, so it can be skimmed: extracted, inlined, moved, renamed, usages renamed, formatting-only, comment-only or rewrite-only.
 _Avoid_: quiet change, noise
 
+### Overview
+
+One list of a whole change set's changes, grouped into behaviour changes, moves and renames, and other minor changes, in the `SMART Diff Overview` tool window.
+_Avoid_: dashboard, change set view
+
 ### Change type
 
 A label the user can hide with the change type filter: changed, added, removed, moved or formatting-only, and in the structural outline also comment-only when that option is on.
