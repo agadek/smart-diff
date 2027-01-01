@@ -84,7 +84,7 @@ class CrossFileFile(val name: String, val path: String, val change: Any? = null)
 enum class CrossFileKind(val noun: String? = null) {
     MOVE, EXTRACT, EXTRACTED_CLASS("class"), EXTRACTED_SUPERCLASS("superclass"), EXTRACTED_INTERFACE("interface");
 
-    val isGroup: Boolean get() = noun != null
+    val isExtractedType: Boolean get() = noun != null
 }
 
 /** One source of an extracted group: a type row of [file], named in notes by [name] (relationships/15 R6). */
@@ -92,8 +92,8 @@ class GroupSource(val file: Int, val type: CrossFileType) {
     val name: String get() = type.subject.name
 }
 
-/** The old code of one member an extracted group took from the source in [file] (relationships/15 R11 to R13). */
-class GroupMember(val file: Int, val range: TextRange)
+/** The old code of one member an extracted group took from [source] in [file] (relationships/15 R11 to R13). */
+class GroupMember(val file: Int, val source: CrossFileType, val range: TextRange)
 
 /** What a group's link knows of the whole group: its sources in file order and its members in the popup's order. */
 class GroupLinks(val sources: List<GroupSource>, val members: List<GroupMember>)
@@ -152,7 +152,7 @@ class CrossFileLink(
      */
     fun choices(): List<CrossFileLink> {
         val sources = group?.sources.orEmpty()
-        if (removed || !kind.isGroup || sources.size < 2) return listOf(this)
+        if (removed || !kind.isExtractedType || sources.size < 2) return listOf(this)
         return sources.map { source ->
             CrossFileLink(
                 false, own, ownFile, CrossFileMoves.typeCandidate(source.type), source.file, files,
@@ -229,11 +229,7 @@ object CrossFileMoves {
                 val node = item.node
                 val subject = node?.subject as? Subject.Declaration
                 val type = typeOf(item)
-                var childOwner = ownerType
-                if (type != null) {
-                    types += type.toCrossFileType(OutlinePath.of(path))
-                    childOwner = types.lastIndex
-                }
+                val before = found.size
                 if (item.kind == ItemKind.CHANGE && node != null && subject != null && node.presence == Presence.MATCHED) {
                     source(node, subject, oldText, OutlinePath.of(path), parent, above)?.let { found += it }
                 } else if (item.kind == ItemKind.CHANGE && node != null && subject != null) {
@@ -261,8 +257,14 @@ object CrossFileMoves {
                             ownerType = if (owner != null) ownerType else -1,
                         )
                         childParent = found.lastIndex
-                        if (type != null) types[types.lastIndex] = type.toCrossFileType(OutlinePath.of(path), found.lastIndex)
                     }
+                }
+                var childOwner = ownerType
+                if (type != null) {
+                    // An added type that is a candidate keeps its index, for relationships/15 R4.
+                    val candidate = if (found.size > before && !found.last().changed) found.lastIndex else -1
+                    types += type.toCrossFileType(OutlinePath.of(path), candidate)
+                    childOwner = types.lastIndex
                 }
                 visit(item.children, path, childParent, childOwner)
             }
@@ -522,6 +524,14 @@ object CrossFileMoves {
         return pairs.sortedWith(compareBy({ it.removedFile }, { it.removedIndex }, { it.addedFile }, { it.addedIndex }))
     }
 
+    /** The ends of [pairs], to tell an end of a pair or a declaration inside one (relationships/10 R7, relationships/15 R4). */
+    private class PairEnds(private val files: List<List<MoveCandidate>?>, pairs: List<Pair>) {
+        private val ends = pairs.flatMapTo(HashSet()) { listOf(it.removedFile to it.removedIndex, it.addedFile to it.addedIndex) }
+
+        fun inPair(file: Int, index: Int): Boolean =
+            generateSequence(index.takeIf { it >= 0 }) { files[file]!![it].parent.takeIf { p -> p >= 0 } }.any { (file to it) in ends }
+    }
+
     /** A cross-file extraction: the source's file and index, the target's, and the old-side range of the extracted code. */
     data class Extraction(val sourceFile: Int, val sourceIndex: Int, val targetFile: Int, val targetIndex: Int, val origin: TextRange)
 
@@ -539,21 +549,8 @@ object CrossFileMoves {
         cancellation: Cancellation = Cancellation.NONE,
         maxWork: Long = MAX_EXTRACTION_WORK,
     ): List<Extraction> {
-        val moved = HashSet<Long>()
-        fun key(file: Int, index: Int) = (file.toLong() shl 32) or index.toLong()
-        for (pair in pairs) {
-            moved += key(pair.removedFile, pair.removedIndex)
-            moved += key(pair.addedFile, pair.addedIndex)
-        }
         // R7: an end of a cross-file move, or a declaration inside one, is not a target.
-        fun inMove(file: Int, index: Int): Boolean {
-            var at = index
-            while (at >= 0) {
-                if (key(file, at) in moved) return true
-                at = files[file]!![at].parent
-            }
-            return false
-        }
+        val moved = PairEnds(files, pairs)
         class Source(val file: Int, val index: Int, val candidate: MoveCandidate, val removedKeys: Set<Int>)
         val sources = files.flatMapIndexed { file, list ->
             list.orEmpty().mapIndexedNotNull { index, it ->
@@ -571,7 +568,7 @@ object CrossFileMoves {
                 list.orEmpty().forEachIndexed { index, target ->
                     val body = target.sequence
                     if (target.removed || body == null || body.size < CrossFileTiling.MIN_TOKENS) return@forEachIndexed
-                    if (target.extractedInFile || inMove(file, index)) return@forEachIndexed
+                    if (target.extractedInFile || moved.inPair(file, index)) return@forEachIndexed
                     var best: kotlin.Pair<Source, CrossFileTiling.Tiling>? = null
                     var tie = false
                     for (source in sources) {
@@ -648,10 +645,11 @@ object CrossFileMoves {
         }
         // relationships/15 R5, R7: one link on the target's row and one on each source's, after the members' links.
         for (group in groups) {
+            if (group.targetFile != file && group.sources.none { it.file == file }) continue
             val target = candidates[group.targetFile]!![group.targetIndex]
             val sources = group.sources.map { GroupSource(it.file, types[it.file][it.index]) }
             val targetType = types[group.targetFile].first { it.candidate == group.targetIndex }
-            val view = GroupLinks(sources, groupMembers(group, candidates, sources, targetType))
+            val view = GroupLinks(sources, groupMembers(group, candidates, sources, targetType, types))
             val first = sources.first()
             if (group.targetFile == file) {
                 add(CrossFileLink(false, target, file, typeCandidate(first.type), first.file, files, nameOf(first.file, files), group.kind, group = view))
@@ -666,9 +664,6 @@ object CrossFileMoves {
     }
 
     // --- relationships/15: extracted groups ----------------------------------------------------------------------
-
-    /** The links Go to chooses from on a row with [links]: a group target's one per source (relationships/15 R10). */
-    fun goToChoices(links: List<CrossFileLink>): List<CrossFileLink> = links.flatMap { it.choices() }
 
     /** A type row of a change set: its file and its index in that file's [CrossFileType] list. */
     data class TypeRef(val file: Int, val index: Int)
@@ -707,41 +702,37 @@ object CrossFileMoves {
         pairs: List<Pair>,
     ): List<Group> {
         if (types.isEmpty()) return emptyList()
-        fun key(file: Int, index: Int) = (file.toLong() shl 32) or index.toLong()
-        val ends = HashSet<Long>()
-        for (pair in pairs) {
-            ends += key(pair.removedFile, pair.removedIndex)
-            ends += key(pair.addedFile, pair.addedIndex)
-        }
         // R4: an end of a pair, or a declaration inside one, is never a group.
-        fun inPair(file: Int, index: Int): Boolean =
-            generateSequence(index.takeIf { it >= 0 }) { candidates[file]!![it].parent.takeIf { p -> p >= 0 } }.any { key(file, it) in ends }
+        val paired = PairEnds(candidates, pairs)
         val order = compareBy<TypeRef> { files[it.file].path }
         fun ownerOf(file: Int, index: Int): TypeRef? = candidates[file]!![index].ownerType.takeIf { it >= 0 }?.let { TypeRef(file, it) }
         fun type(ref: TypeRef) = types[ref.file][ref.index]
+        // R16: a pair counts only when its removed end's owner records supertypes and may be a source, so every member
+        // of a group has its source.
+        fun eligible(pair: Pair, kinds: Set<DeclarationKind>, stillThere: Boolean): Boolean {
+            val source = ownerOf(pair.removedFile, pair.removedIndex)?.let(::type) ?: return false
+            return source.oldSupertypes != null && source.subject.kind in kinds && (!stillThere || source.presence == Presence.MATCHED)
+        }
+        fun membersOf(found: List<Pair>) = found.sortedWith(
+            compareBy<Pair>({ candidates[it.addedFile]!![it.addedIndex].range.start }, { files[it.removedFile].path }),
+        )
+        fun sourcesOf(found: List<Pair>) = found.mapNotNull { ownerOf(it.removedFile, it.removedIndex) }.distinct().sortedWith(order)
+        val received = pairs.groupBy { ownerOf(it.addedFile, it.addedIndex) }
         val groups = mutableListOf<Group>()
         types.forEachIndexed { file, list ->
             list.forEachIndexed { index, target ->
                 if (target.presence != Presence.ADDED || target.candidate < 0 || target.newSupertypes == null) return@forEachIndexed
-                if (inPair(file, target.candidate)) return@forEachIndexed
-                val received = pairs.filter { it.addedFile == file && ownerOf(it.addedFile, it.addedIndex) == TypeRef(file, index) }
-                fun membersOf(found: List<Pair>) = found.sortedWith(
-                    compareBy<Pair>({ candidates[it.addedFile]!![it.addedIndex].range.start }, { files[it.removedFile].path }),
-                )
-                fun sourcesOf(found: List<Pair>) = found.mapNotNull { ownerOf(it.removedFile, it.removedIndex) }.distinct().sortedWith(order)
-                val pullUps = received.filter { it.kind == MoveKind.PULL_UP }
-                val moves = received.filter { it.kind == MoveKind.MOVE && ownerOf(it.removedFile, it.removedIndex)?.let(::type)?.presence == Presence.MATCHED }
+                if (paired.inPair(file, target.candidate)) return@forEachIndexed
+                val into = received[TypeRef(file, index)].orEmpty()
+                val pullUps = into.filter { it.kind == MoveKind.PULL_UP && eligible(it, CLASS_KINDS, stillThere = false) }
+                val moves = into.filter { it.kind == MoveKind.MOVE && eligible(it, TYPE_KINDS, stillThere = true) }
                 when {
                     // R1: an added interface or trait that receives pull ups makes no group.
-                    target.subject.kind == DeclarationKind.CLASS && pullUps.isNotEmpty() -> {
-                        val sources = sourcesOf(pullUps).filter { type(it).subject.kind in CLASS_KINDS && type(it).oldSupertypes != null }
-                        if (sources.isNotEmpty()) groups += Group(CrossFileKind.EXTRACTED_SUPERCLASS, file, target.candidate, sources, membersOf(pullUps))
-                    }
-                    // R2: one moved member into a new class stays a plain move.
-                    target.subject.kind in CLASS_KINDS && moves.size >= 2 -> {
-                        val sources = sourcesOf(moves).filter { type(it).oldSupertypes != null }
-                        if (sources.isNotEmpty()) groups += Group(CrossFileKind.EXTRACTED_CLASS, file, target.candidate, sources, membersOf(moves))
-                    }
+                    target.subject.kind == DeclarationKind.CLASS && pullUps.isNotEmpty() ->
+                        groups += Group(CrossFileKind.EXTRACTED_SUPERCLASS, file, target.candidate, sourcesOf(pullUps), membersOf(pullUps))
+                    // R2: two members, not two pairs; one moved member into a new class stays a plain move.
+                    target.subject.kind in CLASS_KINDS && moves.map { it.addedIndex }.distinct().size >= 2 ->
+                        groups += Group(CrossFileKind.EXTRACTED_CLASS, file, target.candidate, sourcesOf(moves), membersOf(moves))
                     target.subject.kind in INTERFACE_KINDS && target.newMethods.isNotEmpty() -> {
                         val sources = interfaceSources(file, target, types).sortedWith(order)
                         if (sources.isNotEmpty()) groups += Group(CrossFileKind.EXTRACTED_INTERFACE, file, target.candidate, sources, emptyList())
@@ -752,13 +743,16 @@ object CrossFileMoves {
         return groups
     }
 
+    /** Whether [a] and [b] are the same method: of the same name and signature (relationships/15 R3). */
+    private fun sameMethod(a: TypeMember, b: TypeMember) = a.subject.name == b.subject.name && a.subject.signature == b.subject.signature
+
     /**
      * R3: the matched classes, objects, enums and records of other files that name [target] as a supertype on the new
-     * side only and have each method it declares, by name and signature, on both sides.
+     * side only and have each method it declares, by name and signature, on both sides. As relationships/14 R14, a name
+     * that type rows of two or more files declare does not say which type it is, so it has no sources.
      */
     private fun interfaceSources(file: Int, target: CrossFileType, types: List<List<CrossFileType>>): List<TypeRef> {
-        fun Subject.Declaration.key() = name to signature
-        val declared = target.newMethods.map { it.subject.key() }
+        if (types.count { target.subject.name in namesOf(it) } > 1) return emptyList()
         return types.flatMapIndexed { other, list ->
             if (other == file) return@flatMapIndexed emptyList()
             list.mapIndexedNotNull { index, type ->
@@ -766,9 +760,8 @@ object CrossFileMoves {
                 val new = type.newSupertypes ?: return@mapIndexedNotNull null
                 if (type.presence != Presence.MATCHED || type.subject.kind !in IMPLEMENTER_KINDS) return@mapIndexedNotNull null
                 if (target.subject.name !in new || target.subject.name in old) return@mapIndexedNotNull null
-                val had = type.oldMethods.map { it.subject.key() }.toSet()
-                val has = type.newMethods.map { it.subject.key() }.toSet()
-                if (declared.all { it in had && it in has }) TypeRef(other, index) else null
+                val has = target.newMethods.all { declared -> type.oldMethods.any { sameMethod(it, declared) } && type.newMethods.any { sameMethod(it, declared) } }
+                if (has) TypeRef(other, index) else null
             }
         }
     }
@@ -777,15 +770,17 @@ object CrossFileMoves {
      * The old code a group's popup stacks, from the sources' files (relationships/15 R11, R12): each member pair's removed
      * end in the group's member order, or for an interface, the methods of each source that it declares, in its order.
      */
-    private fun groupMembers(group: Group, candidates: List<List<MoveCandidate>?>, sources: List<GroupSource>, target: CrossFileType): List<GroupMember> {
+    private fun groupMembers(group: Group, candidates: List<List<MoveCandidate>?>, sources: List<GroupSource>, target: CrossFileType, types: List<List<CrossFileType>>): List<GroupMember> {
         if (group.kind != CrossFileKind.EXTRACTED_INTERFACE) {
-            return group.members.map { GroupMember(it.removedFile, candidates[it.removedFile]!![it.removedIndex].range) }
+            return group.members.map { pair ->
+                val removed = candidates[pair.removedFile]!![pair.removedIndex]
+                GroupMember(pair.removedFile, types[pair.removedFile][removed.ownerType], removed.range)
+            }
         }
         // The interface's methods, in its order, as each source had them on the old side.
         return sources.flatMap { source ->
             target.newMethods.mapNotNull { declared ->
-                source.type.oldMethods.firstOrNull { it.subject.name == declared.subject.name && it.subject.signature == declared.subject.signature }
-                    ?.let { GroupMember(source.file, it.range) }
+                source.type.oldMethods.firstOrNull { sameMethod(it, declared) }?.let { GroupMember(source.file, source.type, it.range) }
             }
         }
     }
@@ -825,10 +820,37 @@ object CrossFileMoves {
         types: List<List<CrossFileType>> = emptyList(),
         cancellation: Cancellation = Cancellation.NONE,
     ): List<Map<End, List<CrossFileLink>>> {
+        val matches = matchAll(files, candidates, types, cancellation)
+        return files.indices.map { matches.linksOf(it, cancellation) }
+    }
+
+    /** Everything one change set's matching finds: its pairs, extractions and groups (relationships/09, 10, 14, 15). */
+    class Matches(
+        val files: List<CrossFileFile>,
+        val candidates: List<List<MoveCandidate>?>,
+        val types: List<List<CrossFileType>>,
+        val pairs: List<Pair>,
+        val extractions: List<Extraction>,
+        val groups: List<Group>,
+    ) {
+        /** The links of [file], as [CrossFileMoves.linksOf] gives them. */
+        fun linksOf(file: Int, cancellation: Cancellation = Cancellation.NONE): Map<End, List<CrossFileLink>> =
+            linksOf(file, files, candidates, pairs, extractions, cancellation, groups, types)
+
+        /** The "Compare Moved Code" chain of the set (relationships/12 R1). */
+        fun chainLinks(): List<CrossFileLink> = chainLinks(files, candidates, pairs, extractions)
+    }
+
+    /** Matches the pairs, then the extractions and groups that follow from them, of one change set. */
+    fun matchAll(
+        files: List<CrossFileFile>,
+        candidates: List<List<MoveCandidate>?>,
+        types: List<List<CrossFileType>>,
+        cancellation: Cancellation = Cancellation.NONE,
+    ): Matches {
         val pairs = match(candidates, types)
         val extractions = matchExtractions(candidates, pairs, cancellation)
-        val groups = matchGroups(files, candidates, types, pairs)
-        return files.indices.map { linksOf(it, files, candidates, pairs, extractions, cancellation, groups, types) }
+        return Matches(files, candidates, types, pairs, extractions, matchGroups(files, candidates, types, pairs))
     }
 
     /** The file's name, or its path when another file of the set has the same name (R12). */

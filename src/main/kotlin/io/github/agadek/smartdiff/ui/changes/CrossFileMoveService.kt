@@ -110,17 +110,10 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         val summaries = ChangesSummaryService.getInstance(project).summaries(set.changes, scope)
         val candidates = summaries.mapIndexed { index, summary -> if (index == set.own) own else summary?.candidates }
         val types = summaries.mapIndexed { index, summary -> if (index == set.own) ownTypes else summary?.types.orEmpty() }
-        val pairs = CrossFileMoves.match(candidates, types)
-        // relationships/10 R2: extractions are found in the same change set as moves.
+        // relationships/10 R2, relationships/15: extractions and groups are found in the same change set as moves.
         val cancellation = Cancellation { com.intellij.openapi.progress.ProgressManager.checkCanceled() }
-        val extractions = CrossFileMoves.matchExtractions(candidates, pairs, cancellation = cancellation)
-        // relationships/15: groups are found from the same pairs.
-        val groups = CrossFileMoves.matchGroups(set.files, candidates, types, pairs)
-        return Matched(
-            CrossFileMoves.linksOf(set.own, set.files, candidates, pairs, extractions, cancellation, groups, types),
-            CrossFileMoves.chainLinks(set.files, candidates, pairs, extractions),
-            set.own,
-        )
+        val matches = CrossFileMoves.matchAll(set.files, candidates, types, cancellation)
+        return Matched(matches.linksOf(set.own, cancellation), matches.chainLinks(), set.own)
     }
 
     /**
@@ -183,7 +176,7 @@ class CrossFileMoveService(private val project: Project) : Disposable {
             changes: List<Change>,
             summaries: List<FileSummary?>,
         ): kotlin.Pair<List<FileSummary?>, List<Map<CrossFileMoves.End, List<CrossFileLink>>>?> {
-            if (!enabled() || summaries.count { it != null && it.candidates.isNotEmpty() } < 2) return summaries to null
+            if (!enabled() || !mayLink(summaries)) return summaries to null
             val files = files(changes, project.basePath)
             val links = CrossFileMoves.links(files, summaries.map { it?.candidates }, summaries.map { it?.types.orEmpty() }) {
                 com.intellij.openapi.progress.ProgressManager.checkCanceled()
@@ -191,6 +184,16 @@ class CrossFileMoveService(private val project: Project) : Disposable {
             return summaries.mapIndexed { index, summary ->
                 if (summary == null || links[index].isEmpty()) summary else summary.withItems(CrossFileMoves.annotate(summary.items, links[index]))
             } to links
+        }
+
+        /**
+         * Whether [summaries] can link anything: two files with candidates, or one with candidates and another with type
+         * rows, such as a class that only gains `implements Named` for an extracted interface (relationships/15 R15).
+         */
+        internal fun mayLink(summaries: List<FileSummary?>): Boolean {
+            val candidates = summaries.count { it != null && it.candidates.isNotEmpty() }
+            val types = summaries.count { it != null && (it.candidates.isNotEmpty() || it.types.isNotEmpty()) }
+            return candidates >= 1 && types >= 2
         }
 
         /** The index of [change] in [changes], or of the change of the file at [filePath]; -1 when it is not there. */
@@ -211,20 +214,15 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         private fun filePath(change: Change): FilePath? = (change.afterRevision ?: change.beforeRevision)?.file
 
         /** The text of the side of [change] where the declaration of [link]'s other end is, or null when it cannot be read. */
-        fun otherText(link: CrossFileLink): String? {
-            val change = link.files[link.otherFile].change as? Change ?: return null
+        fun otherText(link: CrossFileLink): String? =
             // The other end is removed when this end is added, so its text is the other file's old side.
-            return content(if (link.removed) change.afterRevision else change.beforeRevision)
-        }
+            fileText(link.files, link.otherFile, old = !link.removed)
 
         /**
          * The text of the side of one end of [link] where its declaration is: the old side of the removed end and the new
          * side of the added one, of its own declaration when [own] is true (relationships/12 R13); null when it cannot be read.
          */
-        fun sideText(link: CrossFileLink, own: Boolean): String? {
-            val change = link.files[link.fileOf(own)].change as? Change ?: return null
-            return content(if (link.isRemovedEnd(own)) change.beforeRevision else change.afterRevision)
-        }
+        fun sideText(link: CrossFileLink, own: Boolean): String? = fileText(link.files, link.fileOf(own), link.isRemovedEnd(own))
 
         /** The old or new text of [file] of [files], for a group's popup (relationships/15 R11); null when it cannot be read. */
         fun fileText(files: List<CrossFileFile>, file: Int, old: Boolean): String? {

@@ -254,13 +254,13 @@ class CrossFileGroupsTest {
         val set = superclass()
         val target = set.row(2, "UserBase").crossFileLinks
         assertEquals(OutlinePanel.GO_TO_ORIGINAL_DECLARATION, OutlinePanel.goToText(target))
-        val choices = CrossFileMoves.goToChoices(target)
+        val choices = target.flatMap { it.choices() }
         assertEquals(listOf("UserAudit in UserAudit.java", "UserService in UserService.java"), choices.map { it.label })
         assertEquals(listOf(1, 0), choices.map { it.otherFile })
         assertEquals("class UserAudit", choices.first().other.path.steps.last().title)
         val source = set.row(0, "UserService").crossFileLinks
         assertEquals(OutlinePanel.GO_TO_EXTRACTED_DECLARATION, OutlinePanel.goToText(source))
-        assertEquals(source, CrossFileMoves.goToChoices(source))
+        assertEquals(source, source.flatMap { it.choices() })
         assertEquals(2, source.single().otherFile)
     }
 
@@ -314,6 +314,82 @@ class CrossFileGroupsTest {
         )
         assertEquals(2, set.pairs.size)
         assertTrue(set.groups.isEmpty())
+    }
+
+    @Test
+    fun `test relationships 15 R16 a move from a type without supertypes does not count toward an extracted class`() {
+        val set = set(
+            // Legacy records no supertypes on the old side, so it is no source, though it owns its removed member.
+            "Legacy.java" to file(type("Legacy", Presence.MATCHED, method("format", Presence.REMOVED), supertypes = emptyList(), oldSupertypes = null)),
+            "OrderService.java" to file(type("OrderService", Presence.MATCHED, method("label", Presence.REMOVED))),
+            "OrderFormatter.java" to file(type("OrderFormatter", Presence.ADDED, method("format", Presence.ADDED), method("label", Presence.ADDED))),
+        )
+        assertEquals(2, set.pairs.size)
+        assertTrue("only one eligible member", set.groups.isEmpty())
+    }
+
+    @Test
+    fun `test relationships 15 R11 every file a group's members come from is read for the popup`() {
+        val set = superclass()
+        val link = set.row(2, "UserBase").crossFileLinks.single()
+        assertEquals(listOf(1 to true, 0 to true, 2 to false), CompareWithOriginal.groupTexts(link))
+        assertEquals(listOf(0 to true, 2 to false), CompareWithOriginal.groupTexts(set.row(0, "UserService").crossFileLinks.single()))
+    }
+
+    @Test
+    fun `test relationships 15 R3 an interface name that two files declare makes no group`() {
+        val base = extractedInterface()
+        val twin = "other/Named.java" to file(type("Named", Presence.ADDED, Decl(DeclarationKind.METHOD, "activeNames", Presence.ADDED, "String activeNames();"), kind = DeclarationKind.INTERFACE))
+        val set = set(*(base.paths.zip(base.fixtures) + twin).toTypedArray())
+        assertTrue(set.groups.isEmpty())
+    }
+
+    @Test
+    fun `test relationships 15 R1 R11 a member pulled up from a trait is no member of the group`() {
+        val set = set(
+            "UserService.java" to file(type("UserService", Presence.MATCHED, method("activeNames", Presence.REMOVED), supertypes = listOf("UserBase"), oldSupertypes = emptyList())),
+            "Named.java" to file(type("Named", Presence.MATCHED, method("initials", Presence.REMOVED), kind = DeclarationKind.TRAIT, supertypes = listOf("UserBase"), oldSupertypes = emptyList())),
+            "UserBase.java" to file(type("UserBase", Presence.ADDED, method("activeNames", Presence.ADDED), method("initials", Presence.ADDED))),
+        )
+        assertEquals(2, set.pairs.count { it.kind == MoveKind.PULL_UP })
+        val group = set.groups.single()
+        assertEquals(1, group.members.size)
+        val link = set.row(2, "UserBase").crossFileLinks.single()
+        assertEquals("extracted superclass from UserService", link.note)
+        assertEquals(body("activeNames"), sides(set, link).oldCode)
+    }
+
+    @Test
+    fun `test relationships 15 R2 one member moved as two pairs counts once`() {
+        val set = extractedClass(listOf("format", "label"))
+        val one = set.pairs.first()
+        // Two pairs that share their added end are one member, so they make no extracted class.
+        val twice = listOf(one, one.copy(removedIndex = set.pairs.last().removedIndex))
+        assertTrue(CrossFileMoves.matchGroups(set.files, set.candidates, set.types, twice).isEmpty())
+        assertEquals(1, CrossFileMoves.matchGroups(set.files, set.candidates, set.types, set.pairs).size)
+    }
+
+    @Test
+    fun `test relationships 15 R15 the trees match a change set whose implementers have no candidates`() {
+        val set = extractedInterface()
+        assertTrue(set.candidates.take(2).all { it.isEmpty() })
+        val summaries = set.scanned.map { io.github.agadek.smartdiff.ui.changes.FileSummary("", emptyList(), candidates = it.candidates, types = it.types) }
+        assertTrue(io.github.agadek.smartdiff.ui.changes.CrossFileMoveService.mayLink(summaries))
+        assertTrue("one file alone links nothing", !io.github.agadek.smartdiff.ui.changes.CrossFileMoveService.mayLink(summaries.takeLast(1)))
+    }
+
+    @Test
+    fun `test relationships 15 R13 a source's popup takes only its own members when two sources share a file`() {
+        val set = set(
+            "Users.kt" to file(
+                type("UserService", Presence.MATCHED, method("activeNames", Presence.REMOVED), supertypes = listOf("UserBase"), oldSupertypes = emptyList()),
+                type("UserAudit", Presence.MATCHED, method("initials", Presence.REMOVED), supertypes = listOf("UserBase"), oldSupertypes = emptyList()),
+            ),
+            "UserBase.kt" to file(type("UserBase", Presence.ADDED, method("activeNames", Presence.ADDED), method("initials", Presence.ADDED))),
+        )
+        assertEquals(2, set.groups.single().sources.size)
+        assertEquals(body("activeNames"), sides(set, set.row(0, "UserService").crossFileLinks.single()).oldCode)
+        assertEquals(body("initials"), sides(set, set.row(0, "UserAudit").crossFileLinks.single()).oldCode)
     }
 
     @Test

@@ -237,7 +237,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     ) {
         override fun actionPerformed(e: AnActionEvent) {
             // relationships/15 R10: a group's target lists its sources to choose from.
-            chooseCrossFileLink(e, CrossFileMoves.goToChoices(selectedItem()?.crossFileLinks.orEmpty())) { controller.goToCrossFileMove(it) }
+            chooseCrossFileLink(e, selectedItem()?.crossFileLinks.orEmpty().flatMap { it.choices() }) { controller.goToCrossFileMove(it) }
         }
         override fun update(e: AnActionEvent) {
             val links = selectedItem()?.crossFileLinks.orEmpty()
