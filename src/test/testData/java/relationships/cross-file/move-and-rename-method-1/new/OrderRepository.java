@@ -1,0 +1,11 @@
+class OrderRepository {
+    String region() { return "region"; }
+
+    List<Order> ordersOf(List<Order> orders, String customer) {
+        List<Order> found = new ArrayList<>();
+        for (Order order : orders) {
+            if (order.customer().equals(customer)) found.add(order);
+        }
+        return found;
+    }
+}

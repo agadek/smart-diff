@@ -1,0 +1,11 @@
+case: move-class-3
+corpus: java
+category: move-class
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "UserService.java", path: "", kind: CLASS, name: "UserBadge" }
+      new: { file: "accounts/directory/UserBadge.java", path: "", kind: CLASS, name: "UserBadge" }
+  groups: []
+notes: "The second class of UserService.java moves to a file in another package."

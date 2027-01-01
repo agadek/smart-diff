@@ -1,0 +1,11 @@
+case: push-down-method-2
+corpus: scala3
+category: push-down-method
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE, PUSH_DOWN]
+      old: { file: "InvoiceBase.scala", path: "class InvoiceBase", kind: FUNCTION, name: "countOverdue" }
+      new: { file: "InvoiceService.scala", path: "class InvoiceService", kind: FUNCTION, name: "countOverdue" }
+  groups: []
+notes: "countOverdue moves from InvoiceBase down into its subclass InvoiceService."

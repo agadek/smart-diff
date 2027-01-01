@@ -1,0 +1,18 @@
+case: extract-class-3
+corpus: java
+category: extract-class
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "UserService.java", path: "class UserService", kind: METHOD, name: "activeNames" }
+      new: { file: "UserBadge.java", path: "class UserBadge", kind: METHOD, name: "activeNames" }
+    - kinds: [MOVE]
+      old: { file: "UserService.java", path: "class UserService", kind: METHOD, name: "initials" }
+      new: { file: "UserBadge.java", path: "class UserBadge", kind: METHOD, name: "initials" }
+  groups:
+    - kind: EXTRACTED_CLASS
+      new: { file: "UserBadge.java", path: "", kind: CLASS, name: "UserBadge" }
+      old:
+        - { file: "UserService.java", path: "", kind: CLASS, name: "UserService" }
+notes: "A new class UserBadge takes activeNames and initials from UserService."

@@ -1,0 +1,11 @@
+case: move-and-rename-method-1
+corpus: java
+category: move-and-rename-method
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "OrderService.java", path: "class OrderService", kind: METHOD, name: "findByCustomer" }
+      new: { file: "OrderRepository.java", path: "class OrderRepository", kind: METHOD, name: "ordersOf" }
+  groups: []
+notes: "FindByCustomer moves to an existing class, OrderRepository, and is renamed ordersOf."

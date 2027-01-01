@@ -1,0 +1,13 @@
+case: extract-interface-3
+corpus: java
+category: extract-interface
+split: held-out
+expected:
+  links: []
+  groups:
+    - kind: EXTRACTED_INTERFACE
+      new: { file: "UserNames.java", path: "", kind: INTERFACE, name: "UserNames" }
+      old:
+        - { file: "UserService.java", path: "", kind: CLASS, name: "UserService" }
+        - { file: "UserAudit.java", path: "", kind: CLASS, name: "UserAudit" }
+notes: "A new interface UserNames declares what UserService and UserAudit already have; no code moves."

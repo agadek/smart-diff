@@ -1,0 +1,19 @@
+case: extract-superclass-2
+corpus: kotlin
+category: extract-superclass
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "InvoiceService.kt", path: "class InvoiceService", kind: FUNCTION, name: "countOverdue" }
+      new: { file: "InvoiceBase.kt", path: "class InvoiceBase", kind: FUNCTION, name: "countOverdue" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "InvoiceLedger.kt", path: "class InvoiceLedger", kind: FUNCTION, name: "countOverdue" }
+      new: { file: "InvoiceBase.kt", path: "class InvoiceBase", kind: FUNCTION, name: "countOverdue" }
+  groups:
+    - kind: EXTRACTED_SUPERCLASS
+      new: { file: "InvoiceBase.kt", path: "", kind: CLASS, name: "InvoiceBase" }
+      old:
+        - { file: "InvoiceService.kt", path: "", kind: CLASS, name: "InvoiceService" }
+        - { file: "InvoiceLedger.kt", path: "", kind: CLASS, name: "InvoiceLedger" }
+notes: "A new superclass InvoiceBase takes countOverdue from InvoiceService and InvoiceLedger."

@@ -1,0 +1,11 @@
+case: move-method-1
+corpus: scala3
+category: move-method
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "OrderService.scala", path: "class OrderService", kind: FUNCTION, name: "findByCustomer" }
+      new: { file: "OrderRepository.scala", path: "class OrderRepository", kind: FUNCTION, name: "findByCustomer" }
+  groups: []
+notes: "FindByCustomer moves to an existing class, OrderRepository."

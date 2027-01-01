@@ -1,0 +1,11 @@
+case: pull-up-method-1
+corpus: java
+category: pull-up-method
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "OrderService.java", path: "class OrderService", kind: METHOD, name: "findByCustomer" }
+      new: { file: "OrderBase.java", path: "class OrderBase", kind: METHOD, name: "findByCustomer" }
+  groups: []
+notes: "findByCustomer moves from OrderService up into its superclass OrderBase."

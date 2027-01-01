@@ -1,0 +1,11 @@
+case: move-and-rename-method-2
+corpus: scala3
+category: move-and-rename-method
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "InvoiceService.scala", path: "class InvoiceService", kind: FUNCTION, name: "countOverdue" }
+      new: { file: "InvoiceReports.scala", path: "class InvoiceReports", kind: FUNCTION, name: "overdueCount" }
+  groups: []
+notes: "CountOverdue moves to a new class, InvoiceReports, and is renamed overdueCount."

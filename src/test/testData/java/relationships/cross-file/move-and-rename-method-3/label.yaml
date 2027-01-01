@@ -1,0 +1,11 @@
+case: move-and-rename-method-3
+corpus: java
+category: move-and-rename-method
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "UserService.java", path: "class UserService", kind: METHOD, name: "activeNames" }
+      new: { file: "accounts/directory/UserDirectory.java", path: "class UserDirectory", kind: METHOD, name: "namesOfActive" }
+  groups: []
+notes: "ActiveNames moves to an existing class, UserDirectory, and is renamed namesOfActive."

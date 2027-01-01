@@ -1,0 +1,18 @@
+case: extract-class-1
+corpus: java
+category: extract-class
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "OrderService.java", path: "class OrderService", kind: METHOD, name: "findByCustomer" }
+      new: { file: "OrderFormatter.java", path: "class OrderFormatter", kind: METHOD, name: "findByCustomer" }
+    - kinds: [MOVE]
+      old: { file: "OrderService.java", path: "class OrderService", kind: METHOD, name: "totalOf" }
+      new: { file: "OrderFormatter.java", path: "class OrderFormatter", kind: METHOD, name: "totalOf" }
+  groups:
+    - kind: EXTRACTED_CLASS
+      new: { file: "OrderFormatter.java", path: "", kind: CLASS, name: "OrderFormatter" }
+      old:
+        - { file: "OrderService.java", path: "", kind: CLASS, name: "OrderService" }
+notes: "A new class OrderFormatter takes findByCustomer and totalOf from OrderService."

@@ -1,0 +1,18 @@
+case: extract-class-2
+corpus: kotlin
+category: extract-class
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "InvoiceService.kt", path: "class InvoiceService", kind: FUNCTION, name: "countOverdue" }
+      new: { file: "billing/reports/InvoiceText.kt", path: "class InvoiceText", kind: FUNCTION, name: "countOverdue" }
+    - kinds: [MOVE]
+      old: { file: "InvoiceService.kt", path: "class InvoiceService", kind: FUNCTION, name: "describe" }
+      new: { file: "billing/reports/InvoiceText.kt", path: "class InvoiceText", kind: FUNCTION, name: "describe" }
+  groups:
+    - kind: EXTRACTED_CLASS
+      new: { file: "billing/reports/InvoiceText.kt", path: "", kind: CLASS, name: "InvoiceText" }
+      old:
+        - { file: "InvoiceService.kt", path: "", kind: CLASS, name: "InvoiceService" }
+notes: "A new class InvoiceText takes countOverdue and describe from InvoiceService."

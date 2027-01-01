@@ -1,0 +1,25 @@
+case: extract-superclass-3
+corpus: java
+category: extract-superclass
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserService.java", path: "class UserService", kind: METHOD, name: "activeNames" }
+      new: { file: "UserBase.java", path: "class UserBase", kind: METHOD, name: "activeNames" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserService.java", path: "class UserService", kind: METHOD, name: "initials" }
+      new: { file: "UserBase.java", path: "class UserBase", kind: METHOD, name: "initials" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserAudit.java", path: "class UserAudit", kind: METHOD, name: "activeNames" }
+      new: { file: "UserBase.java", path: "class UserBase", kind: METHOD, name: "activeNames" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserAudit.java", path: "class UserAudit", kind: METHOD, name: "initials" }
+      new: { file: "UserBase.java", path: "class UserBase", kind: METHOD, name: "initials" }
+  groups:
+    - kind: EXTRACTED_SUPERCLASS
+      new: { file: "UserBase.java", path: "", kind: CLASS, name: "UserBase" }
+      old:
+        - { file: "UserService.java", path: "", kind: CLASS, name: "UserService" }
+        - { file: "UserAudit.java", path: "", kind: CLASS, name: "UserAudit" }
+notes: "A new superclass UserBase takes activeNames and initials from UserService and UserAudit."

@@ -1,0 +1,11 @@
+case: move-method-3
+corpus: scala3
+category: move-method
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "UserService.scala", path: "class UserService", kind: FUNCTION, name: "activeNames" }
+      new: { file: "accounts/directory/UserDirectory.scala", path: "class UserDirectory", kind: FUNCTION, name: "activeNames" }
+  groups: []
+notes: "ActiveNames moves to an existing class, UserDirectory."

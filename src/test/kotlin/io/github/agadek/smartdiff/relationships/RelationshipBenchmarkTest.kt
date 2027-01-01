@@ -1447,6 +1447,8 @@ notes: "Built inside the test."
             .filter { file ->
                 file.isFile && file.name == "label.yaml" &&
                     !file.path.replace(File.separatorChar, '/').contains("/commits/") &&
+                    // relationships/13: the cross-file cases run in CrossFileBenchmarkTest.
+                    !file.path.replace(File.separatorChar, '/').contains("/relationships/cross-file/") &&
                     !file.path.replace(File.separatorChar, '/').contains("/rust/relationships/") &&
                     !file.path.replace(File.separatorChar, '/').contains("/go/relationships/") &&
                     !file.path.replace(File.separatorChar, '/').contains("/php/relationships/") &&

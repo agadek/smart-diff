@@ -1,0 +1,15 @@
+case: extract-superclass-1
+corpus: java
+category: extract-superclass
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "OrderService.java", path: "class OrderService", kind: METHOD, name: "findByCustomer" }
+      new: { file: "OrderBase.java", path: "class OrderBase", kind: METHOD, name: "findByCustomer" }
+  groups:
+    - kind: EXTRACTED_SUPERCLASS
+      new: { file: "OrderBase.java", path: "", kind: CLASS, name: "OrderBase" }
+      old:
+        - { file: "OrderService.java", path: "", kind: CLASS, name: "OrderService" }
+notes: "A new superclass OrderBase takes findByCustomer from OrderService."

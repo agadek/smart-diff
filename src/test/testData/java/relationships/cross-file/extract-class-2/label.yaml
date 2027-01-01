@@ -1,0 +1,18 @@
+case: extract-class-2
+corpus: java
+category: extract-class
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "InvoiceService.java", path: "class InvoiceService", kind: METHOD, name: "countOverdue" }
+      new: { file: "billing/reports/InvoiceText.java", path: "class InvoiceText", kind: METHOD, name: "countOverdue" }
+    - kinds: [MOVE]
+      old: { file: "InvoiceService.java", path: "class InvoiceService", kind: METHOD, name: "describe" }
+      new: { file: "billing/reports/InvoiceText.java", path: "class InvoiceText", kind: METHOD, name: "describe" }
+  groups:
+    - kind: EXTRACTED_CLASS
+      new: { file: "billing/reports/InvoiceText.java", path: "", kind: CLASS, name: "InvoiceText" }
+      old:
+        - { file: "InvoiceService.java", path: "", kind: CLASS, name: "InvoiceService" }
+notes: "A new class InvoiceText takes countOverdue and describe from InvoiceService."

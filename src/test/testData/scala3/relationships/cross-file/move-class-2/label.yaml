@@ -1,0 +1,11 @@
+case: move-class-2
+corpus: scala3
+category: move-class
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "InvoiceService.scala", path: "class InvoiceService", kind: CLASS, name: "InvoiceText" }
+      new: { file: "InvoiceText.scala", path: "", kind: CLASS, name: "InvoiceText" }
+  groups: []
+notes: "A nested class of InvoiceService moves to the top level of its own file."

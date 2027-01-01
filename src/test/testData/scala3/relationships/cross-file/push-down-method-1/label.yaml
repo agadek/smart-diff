@@ -1,0 +1,11 @@
+case: push-down-method-1
+corpus: scala3
+category: push-down-method
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE, PUSH_DOWN]
+      old: { file: "OrderBase.scala", path: "class OrderBase", kind: FUNCTION, name: "findByCustomer" }
+      new: { file: "OrderService.scala", path: "class OrderService", kind: FUNCTION, name: "findByCustomer" }
+  groups: []
+notes: "findByCustomer moves from OrderBase down into its subclass OrderService."

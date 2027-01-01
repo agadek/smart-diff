@@ -1,0 +1,11 @@
+case: extract-and-move-method-3
+corpus: kotlin
+category: extract-and-move-method
+split: held-out
+expected:
+  links:
+    - kinds: [EXTRACT]
+      old: { file: "UserService.kt", path: "class UserService", kind: FUNCTION, name: "summary" }
+      new: { file: "accounts/directory/UserDirectory.kt", path: "class UserDirectory", kind: FUNCTION, name: "activeNames" }
+  groups: []
+notes: "The code of summary goes into a new activeNames of UserDirectory, which summary now calls."

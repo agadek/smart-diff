@@ -40,7 +40,7 @@ Status: implemented, 2026-12-04; R26 added 2026-12-24
 - Code extracted into another file, which is [relationships/10](10-extractions-across-files.md).
 - A declaration renamed or changed in kind while it moved to another file.
 - The merge window and three-sided diffs.
-- Cross-file cases in the [relationship benchmark](01-relationship-benchmark.md).
+- Cross-file cases in the [relationship benchmark](01-relationship-benchmark.md); the [cross-file benchmark](13-cross-file-benchmark.md) measures them.
 
 ## References
 

@@ -1,0 +1,11 @@
+case: move-and-rename-method-2
+corpus: kotlin
+category: move-and-rename-method
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "InvoiceService.kt", path: "class InvoiceService", kind: FUNCTION, name: "countOverdue" }
+      new: { file: "InvoiceReports.kt", path: "class InvoiceReports", kind: FUNCTION, name: "overdueCount" }
+  groups: []
+notes: "CountOverdue moves to a new class, InvoiceReports, and is renamed overdueCount."

@@ -1,0 +1,8 @@
+case: same-name-elsewhere-2
+corpus: scala2
+category: same-name-elsewhere
+split: held-out
+expected:
+  links: []
+  groups: []
+notes: "activeNames is removed from UserService and copied into two new classes: no one of them is the move."

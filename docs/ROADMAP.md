@@ -51,7 +51,7 @@ Moves of whole declarations ([relationships/09](specs/relationships/09-moves-acr
 
 - **Group many-to-one moves:** methods pulled up into a new superclass read as one `extracted superclass` relationship, and members moved into a new class as one `extracted class`, with Compare with Original showing the source snippets stacked.
 - **Pull up and push down:** the PSI providers can tell a move into a superclass or subclass from a plain move; the Tree-sitter languages show `moved`.
-- **Benchmark first:** cross-file cases in the [relationship benchmark](specs/relationships/01-relationship-benchmark.md) from RefactoringMiner's list (move class, move and rename, extract and move, pull up and push down, extract superclass and interface), under the `no-new-wrong-pairs` gate.
+- **Benchmark first:** done as the [cross-file benchmark](specs/relationships/13-cross-file-benchmark.md): cases from RefactoringMiner's list (move class, move and rename, extract and move, pull up and push down, extract superclass and interface) under the `no-new-wrong-pairs` gate, with today's baseline in [VALIDATION.md](VALIDATION.md).
 
 ### Pull request comments
 

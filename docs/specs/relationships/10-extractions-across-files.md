@@ -33,7 +33,7 @@ Status: implemented, 2026-12-08
 - Several targets read as one `extracted class` or `extracted superclass` relationship.
 - Inlining across files.
 - The merge window and three-sided diffs.
-- Cross-file cases in the [relationship benchmark](01-relationship-benchmark.md).
+- Cross-file cases in the [relationship benchmark](01-relationship-benchmark.md); the [cross-file benchmark](13-cross-file-benchmark.md) measures them.
 
 ## References
 

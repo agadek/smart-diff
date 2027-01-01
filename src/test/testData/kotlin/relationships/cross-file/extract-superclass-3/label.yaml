@@ -1,0 +1,25 @@
+case: extract-superclass-3
+corpus: kotlin
+category: extract-superclass
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserService.kt", path: "class UserService", kind: FUNCTION, name: "activeNames" }
+      new: { file: "UserBase.kt", path: "class UserBase", kind: FUNCTION, name: "activeNames" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserService.kt", path: "class UserService", kind: FUNCTION, name: "initials" }
+      new: { file: "UserBase.kt", path: "class UserBase", kind: FUNCTION, name: "initials" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserAudit.kt", path: "class UserAudit", kind: FUNCTION, name: "activeNames" }
+      new: { file: "UserBase.kt", path: "class UserBase", kind: FUNCTION, name: "activeNames" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserAudit.kt", path: "class UserAudit", kind: FUNCTION, name: "initials" }
+      new: { file: "UserBase.kt", path: "class UserBase", kind: FUNCTION, name: "initials" }
+  groups:
+    - kind: EXTRACTED_SUPERCLASS
+      new: { file: "UserBase.kt", path: "", kind: CLASS, name: "UserBase" }
+      old:
+        - { file: "UserService.kt", path: "", kind: CLASS, name: "UserService" }
+        - { file: "UserAudit.kt", path: "", kind: CLASS, name: "UserAudit" }
+notes: "A new superclass UserBase takes activeNames and initials from UserService and UserAudit."

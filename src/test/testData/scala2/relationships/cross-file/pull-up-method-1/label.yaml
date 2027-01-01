@@ -1,0 +1,11 @@
+case: pull-up-method-1
+corpus: scala2
+category: pull-up-method
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "OrderService.scala", path: "class OrderService", kind: FUNCTION, name: "findByCustomer" }
+      new: { file: "OrderBase.scala", path: "class OrderBase", kind: FUNCTION, name: "findByCustomer" }
+  groups: []
+notes: "findByCustomer moves from OrderService up into its superclass OrderBase."

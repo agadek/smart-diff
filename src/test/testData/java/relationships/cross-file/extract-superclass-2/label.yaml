@@ -1,0 +1,19 @@
+case: extract-superclass-2
+corpus: java
+category: extract-superclass
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "InvoiceService.java", path: "class InvoiceService", kind: METHOD, name: "countOverdue" }
+      new: { file: "InvoiceBase.java", path: "class InvoiceBase", kind: METHOD, name: "countOverdue" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "InvoiceLedger.java", path: "class InvoiceLedger", kind: METHOD, name: "countOverdue" }
+      new: { file: "InvoiceBase.java", path: "class InvoiceBase", kind: METHOD, name: "countOverdue" }
+  groups:
+    - kind: EXTRACTED_SUPERCLASS
+      new: { file: "InvoiceBase.java", path: "", kind: CLASS, name: "InvoiceBase" }
+      old:
+        - { file: "InvoiceService.java", path: "", kind: CLASS, name: "InvoiceService" }
+        - { file: "InvoiceLedger.java", path: "", kind: CLASS, name: "InvoiceLedger" }
+notes: "A new superclass InvoiceBase takes countOverdue from InvoiceService and InvoiceLedger."
