@@ -97,7 +97,7 @@ object RefactoringOnly {
         fun quiet(level: List<OutlineItem>): Boolean {
             for (item in level) {
                 // R10: a file region change counts only when outline/25 says it is import-only; any other keeps the commit unmarked.
-                if (item.kind == ItemKind.FILE_REGION && item.node?.importOnlyBlocks?.isNotEmpty() == true) {
+                if (OutlineModel.isImportsRow(item)) {
                     labels += RefactoringLabel.IMPORTS
                     continue
                 }

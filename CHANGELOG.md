@@ -5,7 +5,7 @@
 ### Added
 
 - In Java, Kotlin and Scala, a method moved across files into a superclass of its class now says `pulled up unchanged to UserBase.java`, and one moved into a subclass says `pushed down`. A method pulled up from two subclasses into their superclass, or pushed down into two, is linked once for each subclass: the new method lists both, and "Go to Moved Declaration" and "Compare with Original" let you pick which one.
-- "Show Overview" in the SMART Diff submenu of the Changes tree, the Git log and pull and merge requests lists every change of all files in one `SMART Diff Overview` tool window, grouped into behaviour changes, moves and renames, and other minor changes, with the review progress of the whole set. Double-click or Enter opens a change's diff at its declaration, and the list follows the tree as summaries and reviewed marks arrive. The tool window opens on the right, so it does not hide the Git log.
+- "Show Overview" in the SMART Diff submenu of the Changes tree, the Git log and pull and merge requests lists every change of all files in one `SMART Diff Overview` tool window, grouped into behaviour changes, moves and renames, other minor changes, and docs and imports, with the review progress of the whole set. Each group lists its files with their counts, such as `OrderService.java 2 changed · 1 added`, and expanding a file lists its changes by short name. Double-click or Enter opens a change's diff at its declaration, or a file's at its first change, and the list follows the tree as summaries and reviewed marks arrive. The tool window opens on the right, so it does not hide the Git log.
 
 ## [0.8.0] - 2027-01-01
 

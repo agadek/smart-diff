@@ -27,7 +27,7 @@ class ChangeSetFile internal constructor(
     /** The file's change, to open its diff from the overview (changes-tree/17 R5). */
     val change: Change? = null,
 ) {
-    /** The file's name, as the overview shows it (changes-tree/17 R3, R8). */
+    /** The file's name, as the overview shows it (changes-tree/17 R8, R19). */
     val name: String get() = change?.let { ChangesUtil.getFilePath(it).name }.orEmpty()
 
     /** The file's path, which tells apart files of the same name (changes-tree/17 R7). */

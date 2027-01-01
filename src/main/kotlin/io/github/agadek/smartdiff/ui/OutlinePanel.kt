@@ -2105,7 +2105,7 @@ internal fun appendItem(
     item: OutlineItem,
     quiet: Boolean = false,
     query: OutlineFind.Query? = null,
-    /** A title in place of the row's own, such as the overview's `OrderService.total(Order)` (changes-tree/17 R3). */
+    /** A title in place of the row's own, such as the overview's `SettingsState.treeSignature` (changes-tree/17 R20). */
     title: String = SignatureTitles.shown(item),
 ) {
     val labels = rowLabels(item, quiet)
@@ -2203,7 +2203,7 @@ private fun appendRow(
         else -> SimpleTextAttributes.REGULAR_ATTRIBUTES
     }
     // outline/12 R4: a reviewed row starts with a check mark instead of ending with a `reviewed` label.
-    if (item.reviewed) component.append("$REVIEWED_MARK ", readableOn(component, SimpleTextAttributes.GRAYED_ATTRIBUTES))
+    if (item.reviewed) appendReviewedMark(component)
     append(full, row.title, titleAttributes)
     if (row.labels.isEmpty()) return
     component.append("  ")
@@ -2219,6 +2219,11 @@ private fun appendRow(
             }
         }
     }
+}
+
+/** A reviewed row's start: a grey check mark, readable on the row's background, in place of a `reviewed` label (outline/12 R4). */
+internal fun appendReviewedMark(component: SimpleColoredComponent) {
+    component.append("$REVIEWED_MARK ", readableOn(component, SimpleTextAttributes.GRAYED_ATTRIBUTES))
 }
 
 /** What a row's second line starts with (outline/53 R8). */

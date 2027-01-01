@@ -306,6 +306,10 @@ object OutlineModel {
     internal fun fileRegionTitle(region: ChangeNode): String =
         if (region.importOnlyBlocks.isNotEmpty()) IMPORTS_TITLE else FILE_REGION_TITLE
 
+    /** Whether [item] is the file region row of an import-only change (outline/25 R17, R29). */
+    internal fun isImportsRow(item: OutlineItem): Boolean =
+        item.kind == ItemKind.FILE_REGION && item.node?.importOnlyBlocks?.isNotEmpty() == true
+
     /**
      * The outline's top-level rows: the file region, the reported changes in the result's order, then the Uncertain and
      * Unanalyzed groups. Only reported nodes and their containers are shown, and a container shown only because of its
