@@ -156,6 +156,20 @@ class OverviewServiceTest : BasePlatformTestCase() {
         assertFalse(panel.tree.isExpanded(TreePath(again.path)))
     }
 
+    fun `test changes-tree 17 R5 a row opens the file it was built from while a newer set is pending`() {
+        // changes-tree/17-change-set-overview R5
+        val shown = show("Cart.java", "Order.java")
+        overview.show(shown.tree)
+        settle()
+        val row = behaviour()[2]
+        assertEquals("Order.java", row.fileName)
+
+        val sets = ChangeSets.getInstance(project)
+        sets.record(shown.tree, ChangeSet("commit", sets.of(shown.tree)!!.files.reversed()))
+        assertTrue(overview.open(row))
+        assertEquals("the shown row's file opens, not the pending set's", shown.changes[1], shown.adapter.opened.single().first)
+    }
+
     fun `test changes-tree 17 R4 the minor group starts collapsed`() {
         // changes-tree/17-change-set-overview R4
         val file = ChangeSetFile(

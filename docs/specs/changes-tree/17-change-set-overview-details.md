@@ -34,7 +34,7 @@ Reviewed rows use `ReviewIndex.reviewed(marksOf(file))` against the row's `node`
 
 `OverviewPanel` is a `Tree` with a `ColoredTreeCellRenderer` that draws a row through the same `appendItem` the tree's `DeclarationNode` uses, then the file name in grey. Groups are plain rows with a grey count; `Other minor changes` starts collapsed (R4). `TreeSpeedSearch` searches the row names (R16). `No structural changes` is a grey first row, above `Not summarized`, so both can show (R13). The tool window's single content has the set's kind with a capital as its display name, the tab text beside the tool window's name, such as `Pull request` (R14).
 
-Enter and double-click call the owner's opener with the file and the row's `OutlinePath` (R5): the Changes tree opens through `ChangesDiff.show` with the set's changes and the declaration context, like `DeclarationNodeAction`; a review tree finds its current `ReviewSummaryNode` for the file's change and calls `ReviewTreeAdapter.open` under `ApiGuard` with `GuardedFeature.REVIEW_TREE_HOOK`, like its `DeclarationOpener`. No new guarded API is needed.
+Enter and double-click call the owner's opener with the file and the row's `OutlinePath` (R5), resolving the row against the set the shown rows were built from, so a newer set still being built cannot open another file: the Changes tree opens through `ChangesDiff.show` with the set's changes and the declaration context, like `DeclarationNodeAction`; a review tree finds its current `ReviewSummaryNode` for the file's change and calls `ReviewTreeAdapter.open` under `ApiGuard` with `GuardedFeature.REVIEW_TREE_HOOK`, like its `DeclarationOpener`. No new guarded API is needed.
 
 ### Following the tree (R7, R14, R15)
 
@@ -58,7 +58,7 @@ Enter and double-click call the owner's opener with the file and the row's `Outl
 | --- | --- |
 | R2, R3, R9, R10, R11, R12 | `OverviewModelTest`: a fixture set of three files with each group, a moved and changed row, a cross-file move with 0 edits, with 2 edits and with uncounted edits, an extraction, a rename candidate's name, a container-only class, an import row, an unanalyzed range, a code move row and a hidden change type |
 | R4, R13 | `OverviewServiceTest`: groups expanded and collapsed, `N in F files`; `OverviewModelTest`: a set with no changes, one with only pending files and one with only binary files |
-| R5 | `OverviewServiceTest`: Enter on a row calls the opener with the file and the path |
+| R5 | `OverviewServiceTest`: Enter on a row calls the opener with the file and the path; a row opens the file it was built from while a newer set is pending |
 | R6 | `OverviewModelTest`: the first line and a reviewed row |
 | R7, R14, R15 | `OverviewServiceTest`: a recorded set updates the rows and keeps selection, an event for another owner changes nothing, another owner replaces them, a closed owner shows the closed text, and summaries turned off show the off text and come back when turned on |
 | R8 | `OverviewModelTest`: generated, binary and pending files |

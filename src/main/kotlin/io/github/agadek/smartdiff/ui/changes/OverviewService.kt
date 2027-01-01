@@ -51,6 +51,10 @@ class OverviewService(private val project: Project) : Disposable {
     internal var message: String? = null
         private set
 
+    /** The owner and the set the shown rows were built from, which a row's file index points into (R5). EDT only. */
+    private var shownOwner: WeakReference<Any>? = null
+    private var shownSet: ChangeSet? = null
+
     /** The shown set's kind, such as `pull request`, for the tab (R14). EDT only. */
     internal var kind: String = ""
         private set
@@ -104,6 +108,8 @@ class OverviewService(private val project: Project) : Disposable {
         onEdt {
             if (owner !== owner()) return@onEdt
             built = set
+            shownOwner = WeakReference(owner)
+            shownSet = set
             this.overview = overview
             message = null
             kind = set.kind
@@ -113,6 +119,8 @@ class OverviewService(private val project: Project) : Disposable {
 
     private fun clear(reason: ChangeSets.Forgotten) {
         built = null
+        shownOwner = null
+        shownSet = null
         overview = null
         message = if (reason == ChangeSets.Forgotten.CLOSED) CLOSED else SUMMARIES_OFF
         view?.invoke()
@@ -124,11 +132,12 @@ class OverviewService(private val project: Project) : Disposable {
 
     /**
      * Opens the diff of [row]'s file with its declaration selected, as a declaration row of the tree does (R5): through the
-     * platform's Changes diff for the Changes tree, or through the review tree's adapter.
+     * platform's Changes diff for the Changes tree, or through the review tree's adapter. The row is resolved against the
+     * set it was built from, not a newer one still being built.
      */
     internal fun open(row: OverviewRow): Boolean {
-        val owner = owner() ?: return false
-        val set = ChangeSets.getInstance(project).of(owner) ?: return false
+        val owner = shownOwner?.get() ?: return false
+        val set = shownSet ?: return false
         val change = set.files.getOrNull(row.file)?.change ?: return false
         val review = (owner as? JTree)?.let(ReviewTreeSummaries::of)
         if (review == null) {
