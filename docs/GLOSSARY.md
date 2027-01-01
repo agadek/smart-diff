@@ -435,7 +435,7 @@ _Avoid_: quiet change, noise
 
 ### Overview
 
-One list of a whole change set's changes, grouped into behaviour changes, moves and renames, and other minor changes, in the `SMART Diff Overview` tool window.
+One list of a whole change set's changes, grouped into behaviour changes, moves and renames, other minor changes, and docs and imports, each listing its files with their counts, in the `SMART Diff Overview` tool window.
 _Avoid_: dashboard, change set view
 
 ### Change type
