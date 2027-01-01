@@ -1,8 +1,8 @@
 # SMART Diff Roadmap
 
-Status: 2026-12-28. What each release contains is in the [changelog](../CHANGELOG.md), and the requirements are in the [feature specifications](specs/README.md).
+Status: 2027-01-01. What each release contains is in the [changelog](../CHANGELOG.md), and the requirements are in the [feature specifications](specs/README.md).
 
-The latest release is 0.7.2, a patch release published on 2026-12-28 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). The manual checks of 0.7.0 and 0.6.0 are still open ([Close the open manual checks](#close-the-open-manual-checks)).
+The latest release is 0.8.0, a minor release published on 2027-01-01 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). The manual checks of 0.7.0 and 0.6.0 are still open ([Close the open manual checks](#close-the-open-manual-checks)).
 
 ## Releases
 
@@ -18,6 +18,7 @@ The latest release is 0.7.2, a patch release published on 2026-12-28 on GitHub a
 | 0.7.0 | 2026-12-25 | Review loop with Space, J and K in the outline and editors, whole pull request progress, colors by kind, a calmer outline, settings presets, merge window conflict stepping, refactoring-only commits in the Git log | [Changelog](../CHANGELOG.md#070---2026-12-25), [manual check](releases/0.7.0-manual-check.md) (pending) |
 | 0.7.1 | 2026-12-27 | Kind and reviewed chips in the diff editors; fixes for opening summarized files from the Git log and for framing a class changed only inside | [Changelog](../CHANGELOG.md#071---2026-12-27) |
 | 0.7.2 | 2026-12-28 | On modified lines the SMART Diff viewer colors only the changed code; a notice about Markdown Review on Markdown diffs; a one-time request to rate SMART Diff on JetBrains Marketplace | [Changelog](../CHANGELOG.md#072---2026-12-28) |
+| 0.8.0 | 2027-01-01 | CSS, JavaScript, Rust, Go, PHP and SQL outlines load again in IntelliJ IDEA Ultimate; code diffs keep the SMART Diff viewer when another plugin changes the viewer order; mostly different changes drawn without word highlights; joined word highlights; paired snippets from the clipboard; a review bar above viewers without an outline, such as rendered Markdown; Hide buttons back in the outline headers | [Changelog](../CHANGELOG.md#080---2027-01-01) |
 
 ## Open
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2027-01-01
+
 ### Added
 
 - In the SMART Diff viewer, word highlights that only one character or a short word such as `in` or `if` separates are joined into one, so `for item in items` to `for entry in entries` shows as one highlight instead of two.
@@ -284,7 +286,8 @@ Upgrading from 0.6.0: Space now marks the change reviewed and goes to the next u
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/agadek/smart-diff/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/agadek/smart-diff/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/agadek/smart-diff/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/agadek/smart-diff/compare/v0.6.0...v0.7.0
