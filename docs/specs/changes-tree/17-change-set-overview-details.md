@@ -1,6 +1,6 @@
 # Overview of a change set by kind: details
 
-Status: accepted, 2027-01-01
+Status: implemented, 2027-01-01
 
 Feature: [Overview of a change set by kind](17-change-set-overview.md)
 
@@ -57,11 +57,11 @@ Enter and double-click call the owner's opener with the file and the row's `Outl
 | Requirement | Check |
 | --- | --- |
 | R2, R3, R9, R10, R11, R12 | `OverviewModelTest`: a fixture set of three files with each group, a moved and changed row, a cross-file move with 0 edits, with 2 edits and with uncounted edits, an extraction, a rename candidate's name, a container-only class, an import row, an unanalyzed range, a code move row and a hidden change type |
-| R4, R13 | `OverviewPanelTest`: groups expanded and collapsed, `N in F files`; `OverviewModelTest`: a set with no changes, one with only pending files and one with only binary files |
-| R5 | `OverviewPanelTest`: Enter on a row calls the opener with the file and the path |
+| R4, R13 | `OverviewServiceTest`: groups expanded and collapsed, `N in F files`; `OverviewModelTest`: a set with no changes, one with only pending files and one with only binary files |
+| R5 | `OverviewServiceTest`: Enter on a row calls the opener with the file and the path |
 | R6 | `OverviewModelTest`: the first line and a reviewed row |
 | R7, R14, R15 | `OverviewServiceTest`: a recorded set updates the rows and keeps selection, an event for another owner changes nothing, another owner replaces them, a closed owner shows the closed text, and summaries turned off show the off text and come back when turned on |
 | R8 | `OverviewModelTest`: generated, binary and pending files |
-| R16 | `OverviewPanelTest`: speed search is installed |
+| R16 | `OverviewServiceTest`: speed search is installed |
 | R17 | `OverviewServiceTest`: no summary is asked for |
 | R1 | `ReviewProgressTest`: the submenu's actions; manual check in the Changes tree, the Git log and a pull request |

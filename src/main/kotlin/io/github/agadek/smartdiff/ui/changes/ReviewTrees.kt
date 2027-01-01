@@ -329,7 +329,7 @@ class ReviewTreeSummaries internal constructor(
         // As in the Changes tree: with both settings off nothing is compared and the platform's rows stay (R12).
         if (!showSummary && !showDeclarations) {
             // outline/55 R1: with no summaries the tree has no set, so a diff opened later shows no stale place.
-            ChangeSets.getInstance(project).forget(tree)
+            ChangeSets.getInstance(project).forget(tree, ChangeSets.Forgotten.SUMMARIES_OFF)
             return false
         }
         val nodes = fileNodes(root)
@@ -396,6 +396,8 @@ class ReviewTreeSummaries internal constructor(
         val summaries = mutableListOf<FileSummary?>()
         // The change of each plain row, to ask whether its summary is still to come; null for a summarized row.
         val plain = mutableListOf<Change?>()
+        // Every file row's change, for the overview to open it (changes-tree/17 R5).
+        val changes = mutableListOf<Change>()
         val all = root.depthFirstEnumeration()
         while (all.hasMoreElements() && summaries.size <= ChangesSummaryModifier.MAX_FILES) {
             val node = all.nextElement() as? ChangesBrowserNode<*> ?: continue
@@ -403,11 +405,13 @@ class ReviewTreeSummaries internal constructor(
                 node is ReviewSummaryNode -> {
                     summaries += node.fileSummary
                     plain += null
+                    changes += node.change
                 }
                 node is DeclarationNode || node is RefactoringOnlyNode || node is ChangeSetProgressNode || !node.isLeaf -> Unit
                 else -> adapter.changeOf(tree, node)?.let { change ->
                     summaries += byNode[node]
                     plain += change
+                    changes += change
                 }
             }
         }
@@ -415,13 +419,14 @@ class ReviewTreeSummaries internal constructor(
         if (capped) {
             summaries.removeAt(summaries.lastIndex)
             plain.removeAt(plain.lastIndex)
+            changes.removeAt(changes.lastIndex)
         }
         val service = ChangesSummaryService.getInstance(project)
         val asked = plain.filterNotNull()
         val stillPending = asked.zip(service.pending(asked, scope)).toMap()
         val pending = plain.map { change -> change != null && stillPending[change] == true }
         val sets = ChangeSets.getInstance(project)
-        val set = ChangeSets.setOf(adapter.changeSetKind, summaries, pending, scope, capped)
+        val set = ChangeSets.setOf(adapter.changeSetKind, summaries, pending, scope, capped, changes)
         sets.record(tree, set)
         val totals = sets.totals(set)
         existing.forEach { root.remove(it) }

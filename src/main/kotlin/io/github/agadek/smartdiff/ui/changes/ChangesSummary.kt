@@ -96,7 +96,7 @@ class ChangesSummaryModifier internal constructor(
         val showDeclarations = settings.showChangesDeclarations
         if (!showSummary && !showDeclarations) {
             // outline/55 R1: with no summaries the tree has no set, so a diff opened later shows no stale place.
-            ChangeSets.getInstance(project).forget(ChangesSummaryService.getInstance(project).changesScope)
+            ChangeSets.getInstance(project).forget(ChangesSummaryService.getInstance(project).changesScope, ChangeSets.Forgotten.SUMMARIES_OFF)
             ChangesTreeSetup.schedule(project, suppressExpansion = false)
             return
         }
@@ -124,7 +124,7 @@ class ChangesSummaryModifier internal constructor(
         // outline/55 R1: a diff opened from Local Changes says where its file is among them.
         ChangeSets.getInstance(project).record(
             service.changesScope,
-            ChangeSets.setOf(LOCAL_CHANGES_KIND, summaries, service.pending(changes, service.changesScope), service.changesScope, capped),
+            ChangeSets.setOf(LOCAL_CHANGES_KIND, summaries, service.pending(changes, service.changesScope), service.changesScope, capped, changes),
         )
         ChangesTreeSetup.schedule(project, suppressExpansion = hasDeclarationRows)
     }
