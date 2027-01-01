@@ -105,6 +105,12 @@ class Declaration(
      * two sides differ in it has no changed runs (declarations/10 R25).
      */
     val maskedText: String = "",
+    /**
+     * For a class, interface, trait or object: the supertypes its declaration names, in source order, each without its
+     * package, type arguments and constructor arguments (`com.acme.Base<T>()` is `Base`); null when the provider does
+     * not record supertypes (relationships/14 R1, R10).
+     */
+    val supertypes: List<String>? = null,
 ) {
     override fun toString(): String = "$kind $name" + (signature?.let { "($it)" } ?: "") + " $range"
 }

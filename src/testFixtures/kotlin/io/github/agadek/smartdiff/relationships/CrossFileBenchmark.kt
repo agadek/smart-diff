@@ -15,6 +15,7 @@ import io.github.agadek.smartdiff.ui.CrossFileKind
 import io.github.agadek.smartdiff.ui.CrossFileMoves
 import io.github.agadek.smartdiff.ui.ItemKind
 import io.github.agadek.smartdiff.ui.MoveCandidate
+import io.github.agadek.smartdiff.ui.MoveKind
 import io.github.agadek.smartdiff.ui.OutlineModel
 import org.yaml.snakeyaml.Yaml
 import java.io.File
@@ -309,10 +310,16 @@ object CrossFileBenchmark {
         val pairs = CrossFileMoves.match(candidates)
         val extractions = CrossFileMoves.matchExtractions(candidates, pairs)
         val links = CrossFileMoves.chainLinks(files, candidates, pairs, extractions).map { link ->
-            val kind = if (link.kind == CrossFileKind.EXTRACT) LinkKind.EXTRACT else LinkKind.MOVE
-            Link(setOf(kind), endOf(paths[link.removedFile], link.removedEnd), endOf(paths[link.addedFile], link.addedEnd))
+            // relationships/14: a pull up or push down is a move of that kind too.
+            val kinds = when {
+                link.kind == CrossFileKind.EXTRACT -> setOf(LinkKind.EXTRACT)
+                link.moveKind == MoveKind.PULL_UP -> setOf(LinkKind.MOVE, LinkKind.PULL_UP)
+                link.moveKind == MoveKind.PUSH_DOWN -> setOf(LinkKind.MOVE, LinkKind.PUSH_DOWN)
+                else -> setOf(LinkKind.MOVE)
+            }
+            Link(kinds, endOf(paths[link.removedFile], link.removedEnd), endOf(paths[link.addedFile], link.addedEnd))
         }
-        // relationships/14 reports groups; until then a case reports none.
+        // relationships/15 reports groups; until then a case reports none.
         return CaseResult(label, links, emptyList(), millis, problems)
     }
 

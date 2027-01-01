@@ -68,7 +68,9 @@ class JavaDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIF
 
     override fun describe(element: PsiElement): DeclarationInfo? = when (element) {
         is PsiAnonymousClass, is PsiTypeParameter -> null
-        is PsiClass -> element.nameIdentifier?.let { DeclarationInfo(kind(element), it.text, signature = null, members(element)) }
+        is PsiClass -> element.nameIdentifier?.let {
+            DeclarationInfo(kind(element), it.text, signature = null, members(element), supertypes = supertypes(element))
+        }
         is PsiMethod -> element.name.takeIf { it.isNotEmpty() }?.let { name ->
             val kind = if (element.isConstructor) DeclarationKind.CONSTRUCTOR else DeclarationKind.METHOD
             // A compact record constructor writes no parameter list; the PSI gives it the record components.
@@ -95,6 +97,10 @@ class JavaDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.INSIGNIF
         psiClass.isRecord -> DeclarationKind.RECORD
         else -> DeclarationKind.CLASS
     }
+
+    /** relationships/14 R1: the simple names the class's extends and implements lists write, in source order. */
+    private fun supertypes(psiClass: PsiClass): List<String> =
+        listOfNotNull(psiClass.extendsList, psiClass.implementsList).flatMap { list -> list.referenceElements.mapNotNull { it.referenceName } }
 
     /** The members written directly in the class body, in source order; record components are in the header. */
     private fun members(psiClass: PsiClass): List<PsiElement> = psiClass.children.filter { it is PsiMember }

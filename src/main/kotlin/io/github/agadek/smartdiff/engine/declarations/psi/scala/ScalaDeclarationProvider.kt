@@ -15,6 +15,7 @@ import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 import io.github.agadek.smartdiff.engine.declarations.model.EquivalenceRuleImpl
 import io.github.agadek.smartdiff.engine.declarations.psi.DeclarationInfo
 import io.github.agadek.smartdiff.engine.declarations.psi.PsiDeclarationProvider
+import io.github.agadek.smartdiff.engine.declarations.psi.Supertypes
 import io.github.agadek.smartdiff.engine.declarations.psi.Signatures
 import org.jetbrains.plugins.scala.Scala3Language
 import org.jetbrains.plugins.scala.ScalaLanguage
@@ -174,7 +175,13 @@ class ScalaDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.SCALA2_
     }
 
     private fun type(definition: ScTemplateDefinition, kind: DeclarationKind): DeclarationInfo? =
-        name(definition)?.let { DeclarationInfo(kind, it, signature = null, members(body(definition))) }
+        name(definition)?.let { DeclarationInfo(kind, it, signature = null, members(body(definition)), supertypes = supertypes(definition)) }
+
+    /** relationships/14 R1: the simple names of the template parents' types, the constructor's included, in source order. */
+    private fun supertypes(definition: ScTemplateDefinition): List<String> {
+        val parents = definition.extendsBlock()?.let { ScalaInterop.orNull(it.templateParents()) } ?: return emptyList()
+        return Supertypes.of(ScalaInterop.list(parents.typeElements()).map { it.text })
+    }
 
     private fun body(definition: ScTemplateDefinition): PsiElement? =
         definition.extendsBlock()?.let { ScalaInterop.orNull(it.templateBody()) }

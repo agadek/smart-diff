@@ -1,6 +1,6 @@
 # Pull up and push down: details
 
-Status: proposed, 2027-01-01
+Status: implemented, 2027-01-01
 
 **Feature:** [Pull up and push down](14-pull-up-and-push-down.md)
 

@@ -735,6 +735,9 @@ class DeclarationAnalysis(private val engineId: EngineId, private val engineVers
                 children = children,
                 renamedFrom = renamedFrom,
                 kindChangedFrom = kindChangedFrom,
+                // relationships/14 R1: each side's supertypes, for pull up and push down across files.
+                oldSupertypes = oldDeclaration?.supertypes,
+                newSupertypes = newDeclaration?.supertypes,
             )
             // A change covers the declaration's leading whitespace too, which is part of its own tokens (§8). Under the
             // SIGNIFICANT policy the fallback provider leaves leading whitespace out of the comparison but still

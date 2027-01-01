@@ -1,6 +1,6 @@
 # Pull up and push down
 
-Status: proposed, 2027-01-01
+Status: implemented, 2027-01-01
 
 **Description:** A [cross-file move](../../GLOSSARY.md#cross-file-move) of a member into a [supertype](../../GLOSSARY.md#supertype) of its class is shown as a [pull up](../../GLOSSARY.md#pull-up), and one into a subclass as a [push down](../../GLOSSARY.md#push-down). A method pulled up from two subclasses, or pushed down into two, is linked once for each subclass, where [moves across files](09-moves-across-files.md) links none. This is the pull up and push down step of [code moved or extracted to another file](../../ROADMAP.md#code-moved-or-extracted-to-another-file).
 

@@ -91,6 +91,14 @@ abstract class ProviderTestCase : BasePlatformTestCase() {
         assertEquals(expected.trimIndent(), actual.joinToString("\n"))
     }
 
+    /** Each declaration with recorded supertypes and their names, one per line: `class A: Base, Named`, or `none`. */
+    protected fun assertSupertypes(expected: String, tree: DeclarationTree) {
+        val actual = tree.all.mapNotNull { declaration ->
+            declaration.supertypes?.let { "${declaration.kind.name.lowercase()} ${declaration.name}: ${it.joinToString(", ").ifEmpty { "none" }}" }
+        }
+        assertEquals(expected.trimIndent(), actual.joinToString("\n"))
+    }
+
     protected fun assertTree(expected: String, tree: DeclarationTree, text: String) {
         assertEquals(expected.trimIndent() + "\n", Rendering.tree(tree, text))
     }
