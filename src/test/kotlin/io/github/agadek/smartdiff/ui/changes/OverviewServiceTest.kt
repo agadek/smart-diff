@@ -4,6 +4,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vcs.changes.Change
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.ui.TreeSpeedSearch
 import com.intellij.ui.speedSearch.SpeedSearchSupply
 import io.github.agadek.smartdiff.ui.ChangeType
 import io.github.agadek.smartdiff.ui.ItemKind
@@ -15,7 +16,7 @@ import io.github.agadek.smartdiff.ui.Tag
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.TreePath
 
-/** The overview following its tree, and its view (changes-tree/17 R4, R5, R7, R13 to R17). */
+/** The overview following its tree, and its view (changes-tree/17 R4, R5, R7, R13 to R17, R19). */
 class OverviewServiceTest : BasePlatformTestCase() {
 
     private val settings get() = SmartDiffSettings.getInstance()
@@ -66,7 +67,11 @@ class OverviewServiceTest : BasePlatformTestCase() {
         PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
     }
 
-    private fun behaviour() = overview.overview?.groups?.firstOrNull { it.first == OverviewGroup.BEHAVIOUR }?.second.orEmpty()
+    private fun behaviour() = overview.overview?.groups?.firstOrNull { it.group == OverviewGroup.BEHAVIOUR }?.files.orEmpty().flatMap { it.rows }
+
+    private fun DefaultMutableTreeNode.child(at: Int) = getChildAt(at) as DefaultMutableTreeNode
+
+    private fun OverviewPanel.selected() = (tree.selectionPath?.lastPathComponent as? DefaultMutableTreeNode)?.userObject
 
     private fun reads(shown: Shown) = shown.changes.sumOf { change ->
         listOfNotNull(change.beforeRevision, change.afterRevision).sumOf { (it as CountingRevision).reads }
@@ -78,8 +83,8 @@ class OverviewServiceTest : BasePlatformTestCase() {
         val read = reads(first)
         overview.show(OverviewService.ownerOf(project, first.tree)!!)
         settle()
-        assertEquals(listOf("Cart.total()", "Cart.count()", "Cart.total()", "Cart.count()"), behaviour().map { it.name })
-        assertEquals(listOf("Cart.java", "Cart.java", "Order.java", "Order.java"), behaviour().map { it.fileName })
+        assertEquals("R20: the class named as its file is left out", listOf("total", "count", "Cart.total", "Cart.count"), behaviour().map { it.name })
+        assertEquals(listOf("Cart.java", "Cart.java", "Order.java", "Order.java"), behaviour().map { it.filePath.substringAfterLast('/') })
         assertEquals("commit", overview.kind)
         assertEquals("R17: the overview compares no file", read, reads(first))
 
@@ -90,11 +95,11 @@ class OverviewServiceTest : BasePlatformTestCase() {
 
         first.tree.showChanges(first.changes.take(1))
         settle()
-        assertEquals("R7: the tree's new set is shown", listOf("Cart.java"), behaviour().map { it.fileName }.distinct())
+        assertEquals("R7: the tree's new set is shown", listOf("Cart.java"), behaviour().map { it.filePath.substringAfterLast('/') }.distinct())
 
         overview.show(OverviewService.ownerOf(project, second.tree)!!)
         settle()
-        assertEquals("R14: another tree replaces the one shown", listOf("Tax.java"), behaviour().map { it.fileName }.distinct())
+        assertEquals("R14: another tree replaces the one shown", listOf("Tax.java"), behaviour().map { it.filePath.substringAfterLast('/') }.distinct())
     }
 
     fun `test changes-tree 17 R15 a closed tree and summaries turned off leave a message`() {
@@ -124,40 +129,60 @@ class OverviewServiceTest : BasePlatformTestCase() {
         assertEquals(OverviewService.CLOSED, overview.message)
     }
 
-    fun `test changes-tree 17 R4 R5 R7 R16 the view groups rows, opens them and keeps its state`() {
-        // changes-tree/17-change-set-overview R4, R5, R7, R16
+    fun `test changes-tree 17 R4 R5 R7 R19 the view groups files and rows, opens them and keeps its state`() {
+        // changes-tree/17-change-set-overview R4, R5, R7, R19
         val shown = show("Cart.java", "Order.java")
         overview.show(shown.tree)
         settle()
         val panel = OverviewPanel(overview)
         Disposer.register(testRootDisposable, panel)
         val root = panel.tree.model.root as DefaultMutableTreeNode
-        val group = root.getChildAt(0) as DefaultMutableTreeNode
+        val group = root.child(0)
         assertEquals("Behaviour changes", (group.userObject as OverviewPanel.GroupEntry).title)
-        assertEquals("4", (group.userObject as OverviewPanel.GroupEntry).count)
-        assertTrue("R4: the other groups start expanded", panel.tree.isExpanded(TreePath(group.path)))
+        assertEquals("4 in 2 files", (group.userObject as OverviewPanel.GroupEntry).count)
+        assertTrue("R4: behaviour changes start expanded", panel.tree.isExpanded(TreePath(group.path)))
+        val order = group.child(1)
+        val file = (order.userObject as OverviewPanel.FileEntry).file
+        assertEquals("R19: a file row with its counts", "Order.java" to "1 changed · 1 added", file.name to file.counts)
+        assertFalse("R4: file rows start collapsed", panel.tree.isExpanded(TreePath(order.path)))
         assertEquals("Commit", panel.tabName())
         assertEquals(overview.overview!!.progress, panel.progress.text)
         assertTrue(panel.progress.text.startsWith("0 of 2 files · 0 of "))
-        assertNotNull("R16: typing searches the rows", SpeedSearchSupply.getSupply(panel.tree, true))
 
-        val second = group.getChildAt(2) as DefaultMutableTreeNode
-        panel.tree.selectionPath = TreePath(second.path)
+        panel.tree.selectionPath = TreePath(order.path)
         assertTrue(panel.openSelected())
-        assertEquals("R5: the row's file opens at the declaration", shown.changes[1], shown.adapter.opened.single().first)
-        assertEquals(behaviour()[2].path.toString(), shown.adapter.opened.single().second.toString())
+        assertEquals("R5: a file row opens its file at its first change", shown.changes[1] to behaviour()[2].path.toString(), shown.adapter.opened.last().let { it.first to it.second.toString() })
+        panel.tree.selectionPath = TreePath(order.child(1).path)
+        assertTrue(panel.openSelected())
+        assertEquals("R5: a change row opens its file at the declaration", behaviour()[3].path.toString(), shown.adapter.opened.last().second.toString())
 
-        // R7: a new build keeps the selected row, then a collapsed group.
+        // R7: a new build keeps the selected row and the expanded file, then a collapsed group.
         shown.tree.rebuildTree()
         settle()
         panel.refresh()
-        assertEquals("Order.java", ((panel.tree.selectionPath!!.lastPathComponent as DefaultMutableTreeNode).userObject as OverviewRow).fileName)
-        panel.tree.collapsePath(TreePath(((panel.tree.model.root as DefaultMutableTreeNode).getChildAt(0) as DefaultMutableTreeNode).path))
+        assertEquals("Cart.count", (panel.selected() as OverviewRow).name)
+        val again = (panel.tree.model.root as DefaultMutableTreeNode).child(0)
+        assertTrue(panel.tree.isExpanded(TreePath(again.child(1).path)))
+        assertFalse(panel.tree.isExpanded(TreePath(again.child(0).path)))
+        panel.tree.collapsePath(TreePath(again.path))
         shown.tree.rebuildTree()
         settle()
         panel.refresh()
-        val again = (panel.tree.model.root as DefaultMutableTreeNode).getChildAt(0) as DefaultMutableTreeNode
-        assertFalse(panel.tree.isExpanded(TreePath(again.path)))
+        assertFalse(panel.tree.isExpanded(TreePath((panel.tree.model.root as DefaultMutableTreeNode).child(0).path)))
+    }
+
+    fun `test changes-tree 17 R16 typing finds a change inside a collapsed file`() {
+        // changes-tree/17-change-set-overview R16
+        val shown = show("Cart.java", "Order.java")
+        overview.show(shown.tree)
+        settle()
+        val panel = OverviewPanel(overview)
+        Disposer.register(testRootDisposable, panel)
+        val search = SpeedSearchSupply.getSupply(panel.tree, true) as TreeSpeedSearch
+        search.findAndSelectElement("Cart.count")
+        assertEquals("Cart.count", (panel.selected() as OverviewRow).name)
+        val file = (panel.tree.model.root as DefaultMutableTreeNode).child(0).child(1)
+        assertTrue("the file of the change found is expanded", panel.tree.isExpanded(TreePath(file.path)))
     }
 
     fun `test changes-tree 17 R5 a row opens the file it was built from while a newer set is pending`() {
@@ -166,7 +191,7 @@ class OverviewServiceTest : BasePlatformTestCase() {
         overview.show(shown.tree)
         settle()
         val row = behaviour()[2]
-        assertEquals("Order.java", row.fileName)
+        assertTrue(row.filePath, row.filePath.endsWith("/Order.java"))
 
         val sets = ChangeSets.getInstance(project)
         sets.record(shown.tree, ChangeSet("commit", sets.of(shown.tree)!!.files.reversed()))
@@ -218,7 +243,7 @@ class OverviewServiceTest : BasePlatformTestCase() {
         assertTrue("the tree keeps the platform's rows", shown.tree.fileRows().none { it is ReviewSummaryNode })
         overview.show(shown.tree)
         settle()
-        val row = behaviour().first { it.fileName == "Order.java" }
+        val row = behaviour().first { it.filePath.endsWith("/Order.java") }
         assertTrue(overview.open(row))
         assertEquals(shown.changes[1], shown.adapter.opened.single().first)
     }
@@ -230,13 +255,15 @@ class OverviewServiceTest : BasePlatformTestCase() {
         settle()
         val panel = OverviewPanel(overview)
         Disposer.register(testRootDisposable, panel)
-        val group = (panel.tree.model.root as DefaultMutableTreeNode).getChildAt(0) as DefaultMutableTreeNode
-        panel.tree.selectionPath = TreePath((group.getChildAt(2) as DefaultMutableTreeNode).path)
+        val group = (panel.tree.model.root as DefaultMutableTreeNode).child(0)
+        panel.tree.selectionPath = TreePath(group.child(1).child(0).path)
         shown.tree.rebuildTree()
         settle()
         panel.refresh()
-        val selected = (panel.tree.selectionPath!!.lastPathComponent as DefaultMutableTreeNode).userObject as OverviewRow
+        val selected = panel.selected() as OverviewRow
         assertTrue(selected.filePath, selected.filePath.endsWith("lib/Cart.java"))
+        val files = (panel.tree.model.root as DefaultMutableTreeNode).child(0).let { g -> (0 until g.childCount).map { (g.child(it).userObject as OverviewPanel.FileEntry).file.folder } }
+        assertEquals("R19: files of the same name show their folders", listOf("app", "lib"), files)
     }
 
     fun `test changes-tree 17 R7 a set with the same rows is not drawn again`() {
@@ -263,15 +290,16 @@ class OverviewServiceTest : BasePlatformTestCase() {
         assertTrue(window, window.contains("anchor=\"right\""))
     }
 
-    fun `test changes-tree 17 R4 the minor group starts collapsed`() {
-        // changes-tree/17-change-set-overview R4
+    fun `test changes-tree 17 R4 R8 the minor group starts collapsed and Not summarized expanded`() {
+        // changes-tree/17-change-set-overview R4, R8
         val file = ChangeSetFile(
             null, null, generated = false,
             summary = FileSummary("1 formatting-only", listOf(OutlineItem(ItemKind.CHANGE, "method a", listOf(Tag.FORMATTING_ONLY))), review = ReviewIndex(null, "l", emptySet(), emptyMap(), emptyMap())),
             change = ReviewTreeFixtures.modified("A.java"),
         )
         val owner = Any()
-        ChangeSets.getInstance(project).record(owner, ChangeSet("commit", listOf(file)))
+        val pending = ChangeSetFile(null, null, generated = false, pending = true, change = ReviewTreeFixtures.modified("Big.java"))
+        ChangeSets.getInstance(project).record(owner, ChangeSet("commit", listOf(file, pending)))
         overview.show(owner)
         settle()
         val panel = OverviewPanel(overview)
@@ -280,5 +308,8 @@ class OverviewServiceTest : BasePlatformTestCase() {
         assertEquals(OverviewGroup.MINOR.title, (group.userObject as OverviewPanel.GroupEntry).title)
         assertEquals("1 in 1 file", (group.userObject as OverviewPanel.GroupEntry).count)
         assertFalse(panel.tree.isExpanded(TreePath(group.path)))
+        val notSummarized = (panel.tree.model.root as DefaultMutableTreeNode).child(1)
+        assertEquals(OverviewModel.NOT_SUMMARIZED, (notSummarized.userObject as OverviewPanel.GroupEntry).title)
+        assertTrue("R8: Not summarized starts expanded", panel.tree.isExpanded(TreePath(notSummarized.path)))
     }
 }

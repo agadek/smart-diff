@@ -4,7 +4,7 @@
 
 ### Added
 
-- "Show Overview" in the SMART Diff submenu of the Changes tree, the Git log and pull and merge requests lists every change of all files in one `SMART Diff Overview` tool window, grouped into behaviour changes, moves and renames, and other minor changes, with the review progress of the whole set. Double-click or Enter opens a change's diff at its declaration, and the list follows the tree as summaries and reviewed marks arrive. The tool window opens on the right, so it does not hide the Git log.
+- "Show Overview" in the SMART Diff submenu of the Changes tree, the Git log and pull and merge requests lists every change of all files in one `SMART Diff Overview` tool window, grouped into behaviour changes, moves and renames, other minor changes, and docs and imports, with the review progress of the whole set. Each group lists its files with their counts, such as `OrderService.java 2 changed · 1 added`, and expanding a file lists its changes by short name. Double-click or Enter opens a change's diff at its declaration, or a file's at its first change, and the list follows the tree as summaries and reviewed marks arrive. The tool window opens on the right, so it does not hide the Git log.
 
 ## [0.8.0] - 2027-01-01
 
