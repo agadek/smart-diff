@@ -2,6 +2,7 @@ package io.github.agadek.smartdiff.ui
 
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.ComparisonResult
+import io.github.agadek.smartdiff.engine.api.Content
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.EngineId
 import io.github.agadek.smartdiff.engine.api.Presence
@@ -242,5 +243,234 @@ class CrossFileMovesTest {
         val link = CrossFileLink(true, candidates(file(removed = listOf(method("findByCustomer") to find))).single(), 0,
             candidates(file(added = listOf(method("findByCustomer") to find))).single(), 1, files("A.java", "OrderRepository.java"), "OrderRepository.java")
         assertEquals("moved to OrderRepository.java", link.note)
+    }
+
+    // --- relationships/14: pull up and push down ---------------------------------------------------------------
+
+    private val active = """
+        public List<String> activeNames() {
+            return users.stream().filter(User::active).map(User::name).sorted().toList();
+        }
+    """.trimIndent()
+
+    private val activeOther = """
+        public List<String> activeNames() {
+            log.info("listing {}", users.size());
+            throw new IllegalStateException("not available for audits");
+        }
+    """.trimIndent()
+
+    private val names = method("activeNames", "()")
+
+    /**
+     * One class [name] whose body lost [removed] and gained [added], with its supertypes on each side; [oldName] is its
+     * name on the old side when it was renamed, [member] the subject of each of them, and [content] the class's own
+     * change. Null supertypes are a provider that records none.
+     */
+    @Suppress("DEPRECATION")
+    private fun typeFile(
+        name: String,
+        supertypes: List<String>?,
+        removed: List<String> = emptyList(),
+        added: List<String> = emptyList(),
+        oldSupertypes: List<String>? = supertypes,
+        oldName: String = name,
+        member: Subject.Declaration = names,
+        content: Content = Content.UNCHANGED,
+    ): FileFixture {
+        val old = StringBuilder("class $oldName {\n")
+        val new = StringBuilder("class $name {\n")
+        val children = mutableListOf<ChangeNode>()
+        for (text in removed) {
+            val start = old.length
+            old.append(text).append('\n')
+            children += ChangeNode(member, TextRange(start, start + text.length), null, Presence.REMOVED)
+        }
+        for (text in added) {
+            val start = new.length
+            new.append(text).append('\n')
+            children += ChangeNode(member, null, TextRange(start, start + text.length), Presence.ADDED)
+        }
+        old.append("}\n")
+        new.append("}\n")
+        val type = ChangeNode(
+            Subject.Declaration(DeclarationKind.CLASS, name, null), TextRange(0, old.length), TextRange(0, new.length), Presence.MATCHED,
+            content = content, children = children, oldSupertypes = oldSupertypes, newSupertypes = supertypes,
+            renamedFrom = Subject.Declaration(DeclarationKind.CLASS, oldName, null).takeIf { oldName != name },
+        )
+        return FileFixture(old.toString(), new.toString(), ComparisonResult(EngineId("e"), "1", Status.ANALYZED, changes = listOf(type)))
+    }
+
+    private fun types(file: FileFixture) = CrossFileMoves.scan(items(file), file.old, file.new).types
+
+    private fun match(files: List<FileFixture>) = CrossFileMoves.match(files.map(::candidates), files.map(::types))
+
+    private fun kinds(vararg files: FileFixture): List<MoveKind> = match(files.toList()).map { it.kind }
+
+    @Test
+    fun `test relationships 14 R2 R3 a move into a superclass is a pull up, into a subclass a push down, elsewhere a move`() {
+        val base = typeFile("UserBase", emptyList(), added = listOf(active))
+        assertEquals(listOf(MoveKind.PULL_UP), kinds(typeFile("UserService", listOf("UserBase"), removed = listOf(active)), base))
+        val sub = typeFile("UserService", listOf("UserBase"), added = listOf(active))
+        assertEquals(listOf(MoveKind.PUSH_DOWN), kinds(typeFile("UserBase", emptyList(), removed = listOf(active)), sub))
+        assertEquals(listOf(MoveKind.MOVE), kinds(typeFile("UserService", listOf("Named"), removed = listOf(active)), base))
+    }
+
+    @Test
+    fun `test relationships 14 R2 a class that gains the superclass in the same change is a pull up`() {
+        val service = typeFile("UserService", listOf("UserBase"), removed = listOf(active), oldSupertypes = emptyList())
+        assertEquals(listOf(MoveKind.PULL_UP), kinds(service, typeFile("UserBase", emptyList(), added = listOf(active))))
+    }
+
+    @Test
+    fun `test relationships 14 R4 a method removed from two subclasses and added to their superclass gives two pull ups`() {
+        val pairs = match(
+            listOf(
+                typeFile("UserService", listOf("UserBase"), removed = listOf(active)),
+                typeFile("UserAudit", listOf("UserBase"), removed = listOf(active)),
+                typeFile("UserBase", emptyList(), added = listOf(active)),
+            ),
+        )
+        assertEquals(listOf(CrossFileMoves.Pair(0, 0, 2, 0, MoveKind.PULL_UP), CrossFileMoves.Pair(1, 0, 2, 0, MoveKind.PULL_UP)), pairs)
+    }
+
+    @Test
+    fun `test relationships 14 R5 a method removed from a superclass and added to two subclasses gives two push downs`() {
+        val pairs = match(
+            listOf(
+                typeFile("UserBase", emptyList(), removed = listOf(active)),
+                typeFile("UserService", listOf("UserBase"), added = listOf(active)),
+                typeFile("UserAudit", listOf("UserBase"), added = listOf(active)),
+            ),
+        )
+        assertEquals(listOf(CrossFileMoves.Pair(0, 0, 1, 0, MoveKind.PUSH_DOWN), CrossFileMoves.Pair(0, 0, 2, 0, MoveKind.PUSH_DOWN)), pairs)
+    }
+
+    @Test
+    fun `test relationships 14 R6 when one copy fails, none is linked`() {
+        val base = typeFile("UserBase", emptyList(), added = listOf(active))
+        val service = typeFile("UserService", listOf("UserBase"), removed = listOf(active))
+        assertTrue("one class does not extend the target", kinds(service, typeFile("UserAudit", listOf("Named"), removed = listOf(active)), base).isEmpty())
+        assertTrue("one copy differs too much", kinds(service, typeFile("UserAudit", listOf("UserBase"), removed = listOf(activeOther)), base).isEmpty())
+        val unrelated = kinds(
+            typeFile("UserBase", emptyList(), removed = listOf(active)),
+            typeFile("Reports", listOf("Named"), added = listOf(active)),
+            typeFile("Export", emptyList(), added = listOf(active)),
+        )
+        assertTrue("copies into two unrelated classes", unrelated.isEmpty())
+    }
+
+    private fun pullUp(): kotlin.Pair<List<FileFixture>, List<Map<CrossFileMoves.End, List<CrossFileLink>>>> {
+        val fixtures = listOf(
+            typeFile("UserService", listOf("UserBase"), removed = listOf(active)),
+            typeFile("UserAudit", listOf("UserBase"), removed = listOf(active)),
+            typeFile("UserBase", emptyList(), added = listOf(active.replace(".sorted()", ""))),
+        )
+        val links = CrossFileMoves.links(files("UserService.java", "UserAudit.java", "UserBase.java"), fixtures.map(::candidates), fixtures.map(::types))
+        return fixtures to links
+    }
+
+    /** The note of the method row of [fixture], its class row's only child. */
+    private fun methodRow(fixture: FileFixture, links: Map<CrossFileMoves.End, List<CrossFileLink>>): OutlineItem =
+        CrossFileMoves.annotate(items(fixture), links).single().children.single()
+
+    @Test
+    fun `test relationships 14 R7 R8 the notes of a pull up say pulled up, one per link, with a choice for each`() {
+        val (fixtures, links) = pullUp()
+        assertEquals("pulled up with 1 edit to UserBase.java", methodRow(fixtures[0], links[0]).note)
+        assertEquals("pulled up with 1 edit to UserBase.java", methodRow(fixtures[1], links[1]).note)
+        val added = methodRow(fixtures[2], links[2])
+        assertEquals("pulled up with 1 edit from UserService.java, pulled up with 1 edit from UserAudit.java", added.note)
+        assertEquals(listOf("UserService", "UserAudit"), added.crossFileLinks.map { it.other.path.steps.first().title.substringAfter("class ") })
+        assertEquals(listOf(Tag.ADDED), added.tags)
+    }
+
+    @Test
+    fun `test relationships 14 R7 a push down says pushed down, unchanged when it is`() {
+        val fixtures = listOf(
+            typeFile("UserBase", emptyList(), removed = listOf(active)),
+            typeFile("UserService", listOf("UserBase"), added = listOf(active)),
+        )
+        val links = CrossFileMoves.links(files("UserBase.java", "UserService.java"), fixtures.map(::candidates), fixtures.map(::types))
+        assertEquals("pushed down unchanged to UserService.java", methodRow(fixtures[0], links[0]).note)
+        assertEquals("pushed down unchanged from UserBase.java", methodRow(fixtures[1], links[1]).note)
+    }
+
+    @Test
+    fun `test relationships 14 R9 the marker of the pulled up method has a row per link`() {
+        val (fixtures, links) = pullUp()
+        val target = CrossFileMoves.targets(CrossFileMoves.annotate(items(fixtures[2]), links[2]), emptyList()).single()
+        assertEquals(
+            listOf("pulled up with 1 edit from UserService.java", "pulled up with 1 edit from UserAudit.java"),
+            target.rows.map { it.title },
+        )
+        assertEquals(setOf(RelationshipKind.MOVE), target.rows.flatMap { it.kinds }.toSet())
+    }
+
+    @Test
+    fun `test relationships 14 R10 candidates without supertypes move and leave two copies unlinked`() {
+        val base = typeFile("UserBase", null, added = listOf(active))
+        assertEquals(listOf(MoveKind.MOVE), kinds(typeFile("UserService", null, removed = listOf(active)), base))
+        val two = kinds(typeFile("UserService", null, removed = listOf(active)), typeFile("UserAudit", null, removed = listOf(active)), base)
+        assertTrue(two.isEmpty())
+    }
+
+    @Test
+    fun `test relationships 14 R12 rows keep their labels and rows without links stay the same`() {
+        val (fixtures, links) = pullUp()
+        val removed = methodRow(fixtures[0], links[0])
+        assertEquals(listOf(Tag.REMOVED), removed.tags)
+        val rows = items(fixtures[0])
+        assertSame(rows, CrossFileMoves.annotate(rows, emptyMap()))
+    }
+
+    @Test
+    fun `test relationships 14 R14 a superclass name that another file also declares stays a move`() {
+        val base = typeFile("UserBase", emptyList(), added = listOf(active))
+        val elsewhere = typeFile("UserBase", emptyList(), removed = listOf(find), member = method("findByCustomer"))
+        assertEquals(listOf(MoveKind.MOVE), kinds(typeFile("UserService", listOf("UserBase"), removed = listOf(active)), base, elsewhere))
+        val two = kinds(
+            typeFile("UserService", listOf("UserBase"), removed = listOf(active)),
+            typeFile("UserAudit", listOf("UserBase"), removed = listOf(active)),
+            base, elsewhere,
+        )
+        assertTrue(two.isEmpty())
+    }
+
+    @Test
+    fun `test relationships 14 R14 a superclass name that a file without candidates declares stays a move`() {
+        val base = typeFile("UserBase", emptyList(), added = listOf(active))
+        // The third file's class changed by itself, so it has a row but no removed, added or changed member.
+        val elsewhere = typeFile("UserBase", emptyList(), content = Content.CHANGED)
+        assertTrue(candidates(elsewhere).isEmpty())
+        assertEquals(listOf(MoveKind.MOVE), kinds(typeFile("UserService", listOf("UserBase"), removed = listOf(active)), base, elsewhere))
+    }
+
+    @Test
+    fun `test relationships 14 R14 a superclass name whose other file only edited a field stays a move`() {
+        val base = typeFile("UserBase", emptyList(), added = listOf(active))
+        // The other UserBase changed only a field, which has no changed runs, so that file has no candidates.
+        val field = ChangeNode(Subject.Declaration(DeclarationKind.FIELD, "count", null), TextRange(18, 30), TextRange(18, 30), Presence.MATCHED, content = Content.CHANGED)
+        val type = ChangeNode(
+            Subject.Declaration(DeclarationKind.CLASS, "UserBase", null), TextRange(0, 33), TextRange(0, 33), Presence.MATCHED,
+            children = listOf(field), oldSupertypes = emptyList(), newSupertypes = emptyList(),
+        )
+        val text = "class UserBase {\n  int count = 1;\n}\n"
+        val elsewhere = FileFixture(text, text.replace("1", "2"), ComparisonResult(EngineId("e"), "1", Status.ANALYZED, changes = listOf(type)))
+        assertTrue(candidates(elsewhere).isEmpty())
+        assertEquals(setOf("UserBase"), types(elsewhere))
+        assertEquals(listOf(MoveKind.MOVE), kinds(typeFile("UserService", listOf("UserBase"), removed = listOf(active)), base, elsewhere))
+    }
+
+    @Test
+    fun `test relationships 14 R14 a renamed class is compared by the name of its side`() {
+        // The subclass names its superclass by the new name; the old name of the renamed target is not the one compared.
+        val renamed = typeFile("UserBase", emptyList(), added = listOf(active), oldName = "AbstractUser")
+        assertEquals(listOf(MoveKind.PULL_UP), kinds(typeFile("UserService", listOf("UserBase"), removed = listOf(active)), renamed))
+        val byOldName = typeFile("UserService", listOf("AbstractUser"), removed = listOf(active), oldSupertypes = listOf("AbstractUser"))
+        assertEquals(listOf(MoveKind.MOVE), kinds(byOldName, renamed))
+        // A removed candidate's owner is its old name: a push down from AbstractUser into a class that now extends it.
+        val fromRenamed = typeFile("UserBase", emptyList(), removed = listOf(active), oldName = "AbstractUser")
+        assertEquals(listOf(MoveKind.PUSH_DOWN), kinds(fromRenamed, typeFile("UserService", listOf("AbstractUser"), added = listOf(active))))
     }
 }

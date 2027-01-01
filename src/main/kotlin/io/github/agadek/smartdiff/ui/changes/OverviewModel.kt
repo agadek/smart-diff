@@ -3,6 +3,7 @@ package io.github.agadek.smartdiff.ui.changes
 import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.ui.CrossFileKind
+import io.github.agadek.smartdiff.ui.CrossFileMoves
 import io.github.agadek.smartdiff.ui.ItemKind
 import io.github.agadek.smartdiff.ui.MarkdownFiles
 import io.github.agadek.smartdiff.ui.OutlineItem
@@ -168,9 +169,10 @@ object OverviewModel {
         if (item.kind == ItemKind.UNANALYZED_RANGE) return listOf(Tag.UNANALYZED.text)
         val labels = item.tags.map { OutlineModel.countedLabel(it, item.node) }
         val move = item.crossFileLinks.firstOrNull { it.kind == CrossFileKind.MOVE } ?: return labels
-        // R10: a cross-file move is one row at its new place; R9: one with edits, or uncounted ones, is a behaviour change.
+        // R10: a cross-file move is one row at its new place; R9: one with edits, or uncounted ones, is a behaviour
+        // change, and so is a row with several moves when any of them was edited.
         if (move.removed) return null
-        val moved = if (move.edits == 0) Tag.MOVED.text else Tag.CHANGED.text
+        val moved = if (CrossFileMoves.unchangedMove(item.crossFileLinks)) Tag.MOVED.text else Tag.CHANGED.text
         return labels.filter { it != Tag.ADDED.text } + moved
     }
 

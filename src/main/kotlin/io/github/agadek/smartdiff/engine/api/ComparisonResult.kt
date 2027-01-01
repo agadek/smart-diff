@@ -200,6 +200,14 @@ data class ChangeNode(
      * block and side; empty when the change is not import-only or the engine reports no imports (R20, R28).
      */
     val importOnlyBlocks: List<RangePair> = emptyList(),
+    /**
+     * For a class, interface, trait or object: the supertypes its declaration names on the old side, as simple names
+     * without package, type arguments or constructor arguments, in source order; null on a side without the declaration
+     * or when the provider does not record supertypes (relationships/14 R1, R10).
+     */
+    val oldSupertypes: List<String>? = null,
+    /** As [oldSupertypes], on the new side. */
+    val newSupertypes: List<String>? = null,
 ) {
     /** Whether this node is a change by itself, not only because of its children. */
     val isChangedItself: Boolean

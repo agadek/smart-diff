@@ -1,6 +1,6 @@
 # Moves across files
 
-Status: implemented, 2026-12-04; R26 added 2026-12-24; R7 extended by relationships/14, proposed 2027-01-01
+Status: implemented, 2026-12-04; R26 added 2026-12-24; R7 extended by relationships/14, 2027-01-01
 
 **Description:** Links a [declaration](../../GLOSSARY.md#declaration) removed from one file of a [change set](../../GLOSSARY.md#change-set) to the same declaration added in another file of it, as a [cross-file move](../../GLOSSARY.md#cross-file-move). Both rows say where the code went or came from, lead to the other file's diff, and offer "Compare with Original", a side-by-side preview of the old and the new code. A setting turns it off.
 

@@ -33,6 +33,7 @@ import org.jetbrains.kotlin.psi.KtSecondaryConstructor
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.KtTypeAlias
 import org.jetbrains.kotlin.psi.KtTypeReference
+import org.jetbrains.kotlin.psi.KtUserType
 
 /**
  * Kotlin declarations (technical specification §6.5). Uses PSI only, no analysis API, so it works in K1 and K2 mode.
@@ -80,11 +81,13 @@ class KotlinDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.KOTLIN
 
     override fun describe(element: PsiElement): DeclarationInfo? = when (element) {
         is KtEnumEntry -> element.name?.let { DeclarationInfo(DeclarationKind.ENUM_CONSTANT, it, signature = null) }
-        is KtClass -> element.name?.let { DeclarationInfo(kind(element), it, signature = null, element.declarations) }
+        is KtClass -> element.name?.let { DeclarationInfo(kind(element), it, signature = null, element.declarations, supertypes = supertypes(element)) }
         is KtObjectDeclaration -> when {
             element.isObjectLiteral() -> null
             // The PSI already names an unnamed companion object "Companion".
-            else -> element.name?.let { DeclarationInfo(DeclarationKind.OBJECT, it, signature = null, element.declarations) }
+            else -> element.name?.let {
+                DeclarationInfo(DeclarationKind.OBJECT, it, signature = null, element.declarations, supertypes = supertypes(element))
+            }
         }
         is KtNamedFunction -> element.name?.takeUnless { element.isLocal }?.let {
             DeclarationInfo(
@@ -108,6 +111,10 @@ class KotlinDeclarationProvider : PsiDeclarationProvider(WhitespacePolicy.KOTLIN
         is KtAnonymousInitializer -> DeclarationInfo(DeclarationKind.INITIALIZER, "", signature = null)
         else -> null
     }
+
+    /** relationships/14 R1: the simple names of the supertype list's types, without constructor calls or delegates. */
+    private fun supertypes(declaration: KtClassOrObject): List<String> =
+        declaration.superTypeListEntries.mapNotNull { (it.typeReference?.typeElement as? KtUserType)?.referencedName }
 
     private fun kind(ktClass: KtClass): DeclarationKind = when {
         ktClass.isAnnotation() -> DeclarationKind.ANNOTATION_TYPE

@@ -1678,9 +1678,9 @@ class OutlineController internal constructor(
         val set = found.set
         if (set == null && !found.isSingleFile) return NO_CROSS_FILE
         val items = OutlineModel.build(result, request.oldText, request.newText, formattingInline)
-        val own = CrossFileMoves.candidates(items, request.oldText, request.newText)
-        if (set == null) return CrossFileMoveService.Matched(emptyMap(), emptyList(), movesUnknown = CrossFileMoves.mayHaveMoved(own))
-        return service.matchedOf(set, own, crossFileScope)
+        val own = CrossFileMoves.scan(items, request.oldText, request.newText)
+        if (set == null) return CrossFileMoveService.Matched(emptyMap(), emptyList(), movesUnknown = CrossFileMoves.mayHaveMoved(own.candidates))
+        return service.matchedOf(set, own.candidates, crossFileScope, own.types)
     }
 
     /**

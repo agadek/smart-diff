@@ -45,6 +45,8 @@ class DeclarationInfo(
     val body: PsiElement? = null,
     /** The tokens that write the name when they differ from it, such as a quoted JSON key; null otherwise. */
     val nameRange: TextRange? = null,
+    /** For a class, interface, trait or object: the supertypes it names ([Declaration.supertypes]); null when not recorded. */
+    val supertypes: List<String>? = null,
 )
 
 /**
@@ -180,6 +182,7 @@ abstract class PsiDeclarationProvider(private val whitespacePolicy: WhitespacePo
                 nameRange = node.info.nameRange,
                 layout = node.trailing,
                 statements = node.statements,
+                supertypes = node.info.supertypes,
             )
         }
         val whole = TextRange(0, text.length)

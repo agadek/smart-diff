@@ -6,6 +6,29 @@ import io.github.agadek.smartdiff.engine.api.WhitespacePolicy
 /** The Java provider's declarations, names, signatures and ranges (technical specification §6.4, §6.6, §6.7). */
 class JavaDeclarationProviderTest : ProviderTestCase() {
 
+    fun `test relationships 14 R1 classes record the simple names of their supertypes`() {
+        val text = """
+            class UserService extends com.acme.UserBase<String> implements Named, java.io.Serializable {
+                static class Inner {}
+                void f() { new Runnable() { public void run() {} }; }
+            }
+            interface Named extends Comparable<Named> {}
+            enum Kind implements Named { A }
+            record Point(int x) implements Named {}
+        """.trimIndent() + "\n"
+
+        assertSupertypes(
+            """
+            class UserService: UserBase, Named, Serializable
+            class Inner: none
+            interface Named: Comparable
+            enum Kind: Named
+            record Point: Named
+            """,
+            build("JAVA", text),
+        )
+    }
+
     fun `test bodies of methods and constructors are inside their braces`() {
         val text = """
             abstract class A {

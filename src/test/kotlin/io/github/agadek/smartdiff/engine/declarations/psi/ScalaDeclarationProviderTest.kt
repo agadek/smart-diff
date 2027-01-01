@@ -19,6 +19,26 @@ import io.github.agadek.smartdiff.ui.OutlineModel
  */
 class ScalaDeclarationProviderTest : ProviderTestCase() {
 
+    fun `test relationships 14 R1 classes traits and objects record the simple names of their supertypes`() {
+        val text = """
+            class UserService(name: String) extends com.acme.UserBase[String](name) with Named with Serializable {
+              class Inner
+            }
+            trait Named extends Base
+            object Single extends Named
+        """.trimIndent() + "\n"
+
+        assertSupertypes(
+            """
+            class UserService: UserBase, Named, Serializable
+            class Inner: none
+            trait Named: Base
+            object Single: Named
+            """,
+            build("Scala", text),
+        )
+    }
+
     fun `test bodies of Scala 2 block and expression defs`() {
         val text = """
             class A(x: Int) {

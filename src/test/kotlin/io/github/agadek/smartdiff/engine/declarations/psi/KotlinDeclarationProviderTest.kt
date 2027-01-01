@@ -13,6 +13,27 @@ import org.jetbrains.kotlin.idea.base.plugin.KotlinPluginModeProvider
 /** The Kotlin provider's declarations, names, signatures and ranges (technical specification §6.5, §6.6, §6.7). */
 class KotlinDeclarationProviderTest : ProviderTestCase() {
 
+    fun `test relationships 14 R1 classes and objects record the simple names of their supertypes`() {
+        val text = """
+            class UserService(name: String) : com.acme.UserBase<String>(name), Named, Comparable<UserService> by delegate {
+                companion object : Factory<UserService>
+            }
+            interface Named : Base
+            object Single : Named
+            fun f() = object : Named {}
+        """.trimIndent() + "\n"
+
+        assertSupertypes(
+            """
+            class UserService: UserBase, Named, Comparable
+            object Companion: Factory
+            interface Named: Base
+            object Single: Named
+            """,
+            build("kotlin", text),
+        )
+    }
+
     fun `test bodies of block and expression functions and secondary constructors`() {
         val text = """
             class A(val x: Int) {
