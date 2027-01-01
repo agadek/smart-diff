@@ -31,10 +31,10 @@ class GitLogTreeAdapter @JvmOverloads constructor(
 
     override fun changeOf(tree: ChangesTree, node: ChangesBrowserNode<*>): Change? = node.userObject as? Change
 
-    override fun open(tree: ChangesTree, node: ReviewSummaryNode, path: OutlinePath): Boolean {
+    override fun open(tree: ChangesTree, node: ChangesBrowserNode<*>, change: Change, path: OutlinePath): Boolean {
         val changes = VcsTreeModelData.all(tree).userObjects(Change::class.java).distinct()
-        val index = changes.indexOf(node.change)
-        if (index < 0) return openDiff(tree.project, listOf(node.change), 0, OutlinePath.KEY, path)
+        val index = changes.indexOf(change)
+        if (index < 0) return openDiff(tree.project, listOf(change), 0, OutlinePath.KEY, path)
         return openDiff(tree.project, changes, index, OutlinePath.KEY, path)
     }
 

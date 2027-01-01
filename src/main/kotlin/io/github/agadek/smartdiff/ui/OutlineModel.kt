@@ -467,13 +467,8 @@ object OutlineModel {
             Tag.RENAMED.text, Tag.RENAME_CANDIDATE.text, Tag.USAGES_RENAMED.text, Tag.UNCERTAIN.text, Tag.UNANALYZED.text).forEach { counts[it] = 0 }
         fun count(node: ChangeNode) {
             if (node.isChangedItself || usages.hasUsages(node)) {
-                tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly, usages.renameReferences(node).isNotEmpty()).map {
-                    when {
-                        it == Tag.ADDED && node.extractedFrom.isNotEmpty() -> EXTRACTED
-                        it == Tag.REMOVED && node.inlinedInto.isNotEmpty() -> INLINED
-                        else -> it.text
-                    }
-                }.filter { it in counts }.forEach { counts[it] = counts.getValue(it) + 1 }
+                tags(node, usages.isRenameOnly(node), markCommentOnly, rewriteOnly, usages.renameReferences(node).isNotEmpty())
+                    .map { countedLabel(it, node) }.filter { it in counts }.forEach { counts[it] = counts.getValue(it) + 1 }
             }
             node.children.forEach(::count)
         }
@@ -604,8 +599,15 @@ object OutlineModel {
 
     internal fun name(subject: Subject.Declaration): String = (subject.receiver?.let { "$it." } ?: "") + subject.name
 
-    private const val EXTRACTED = "extracted"
-    private const val INLINED = "inlined"
+    internal const val EXTRACTED = "extracted"
+    internal const val INLINED = "inlined"
+
+    /** The label a summary counts for [tag] on [node]: `extracted` for added code taken from elsewhere, `inlined` for removed. */
+    internal fun countedLabel(tag: Tag, node: ChangeNode?): String = when {
+        tag == Tag.ADDED && node?.extractedFrom?.isNotEmpty() == true -> EXTRACTED
+        tag == Tag.REMOVED && node?.inlinedInto?.isNotEmpty() == true -> INLINED
+        else -> tag.text
+    }
 
     /** Names after which a note says how many more there are. */
     private const val MAX_NAMES = 3

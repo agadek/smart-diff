@@ -129,10 +129,10 @@ class OverviewPanel(private val service: OverviewService) : JPanel(BorderLayout(
         if (service.view == ::refresh) service.view = null
     }
 
-    /** The key a row keeps across builds: its file and path, or a group's title. */
+    /** The key a row keeps across builds: its file's path and its own, or a group's title. */
     private fun keyOf(entry: Any?): String? = when (entry) {
-        is OverviewRow -> "${entry.fileName}\u0000${entry.name}\u0000${entry.path}"
-        is OverviewFile -> "${entry.name}\u0000"
+        is OverviewRow -> "${entry.filePath}\u0000${entry.name}\u0000${entry.path}"
+        is OverviewFile -> "${entry.path}\u0000"
         is GroupEntry -> entry.title
         else -> null
     }

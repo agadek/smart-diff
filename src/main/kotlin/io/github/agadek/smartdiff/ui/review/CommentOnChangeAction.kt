@@ -92,7 +92,7 @@ class CommentOnChangeAction : DumbAwareAction() {
             val path = target.node.path
             PendingComments.arm(path)
             val opened = ApiGuard.run(GuardedFeature.REVIEW_TREE_HOOK, fallback = { false }) {
-                target.summaries.adapter.open(target.tree, file, path)
+                target.summaries.adapter.open(target.tree, file.node, file.change, path)
             }
             if (!opened) PendingComments.take(path)
         }

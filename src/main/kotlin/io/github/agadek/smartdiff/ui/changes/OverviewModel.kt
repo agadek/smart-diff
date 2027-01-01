@@ -8,6 +8,7 @@ import io.github.agadek.smartdiff.ui.OutlineItem
 import io.github.agadek.smartdiff.ui.OutlineModel
 import io.github.agadek.smartdiff.ui.OutlinePath
 import io.github.agadek.smartdiff.ui.ReviewedMark
+import io.github.agadek.smartdiff.ui.SummaryOrder
 import io.github.agadek.smartdiff.ui.Tag
 
 /** A group of the overview, in the order it is shown (changes-tree/17 R2). */
@@ -18,13 +19,16 @@ enum class OverviewGroup(val title: String) {
 }
 
 /**
- * One row of the overview: the change at [path] in the outline of the file at [file] in the set, named [name] (R3), with
- * its outline [item], reviewed flag included.
+ * One row of the overview: the change at [path] in the outline of the file at [file] in the set, whose path is [filePath],
+ * named [name] (R3), with its outline [item], reviewed flag included.
  */
-class OverviewRow(val file: Int, val fileName: String, val name: String, val item: OutlineItem, val path: OutlinePath)
+class OverviewRow(val file: Int, val filePath: String, val fileName: String, val name: String, val item: OutlineItem, val path: OutlinePath) {
+    /** What the view draws and opens for this row, to tell whether a new build changed it (R7). */
+    internal val key: String get() = listOf(file, filePath, name, path, item.reviewed, item.tags, item.note).joinToString("\u0000")
+}
 
-/** A file of the set without a summary, by [name] with its [reason] (R8). */
-class OverviewFile(val file: Int, val name: String, val reason: String)
+/** A file of the set without a summary, at [path], by [name] with its [reason] (R8). */
+class OverviewFile(val file: Int, val path: String, val name: String, val reason: String)
 
 /**
  * What the overview shows for a set: its review progress (R6), its groups in order with their rows, each left out when
@@ -37,6 +41,13 @@ class Overview(
     val notSummarized: List<OverviewFile>,
     val noChanges: Boolean,
 ) {
+    /** Everything the view draws, so a build that changes none of it is not drawn again (R7). */
+    internal val key: String by lazy {
+        (listOf(progress, progressTooltip, noChanges) +
+            groups.flatMap { (group, rows) -> listOf(group) + rows.map { it.key } } +
+            notSummarized.map { "${it.file}\u0000${it.path}\u0000${it.reason}" }).joinToString("\n")
+    }
+
     /** A group's count: its rows, and for `Other minor changes` also its files, as `31 in 11 files` (R2, R4). */
     fun countText(group: OverviewGroup, rows: List<OverviewRow>): String {
         if (group != OverviewGroup.MINOR) return rows.size.toString()
@@ -53,15 +64,8 @@ object OverviewModel {
     const val COMPUTING = "computing…"
     const val NO_SUMMARY = "no structural summary"
 
-    private val BEHAVIOUR = setOf(
-        Tag.CHANGED.text, Tag.SIGNATURE_CHANGED.text, Tag.ADDED.text, Tag.REMOVED.text, Tag.RENAME_CANDIDATE.text,
-        Tag.UNCERTAIN.text, Tag.UNANALYZED.text,
-    )
-    private val MOVES = setOf(EXTRACTED, INLINED, Tag.MOVED.text, Tag.RENAMED.text, Tag.USAGES_RENAMED.text)
-    private val MINOR = setOf(Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text, Tag.REWRITE_ONLY.text)
-
-    private const val EXTRACTED = "extracted"
-    private const val INLINED = "inlined"
+    private val MOVES = SummaryOrder.MOVES.toSet()
+    private val COSMETIC = SummaryOrder.COSMETIC.toSet()
 
     /** The overview of [set], with each summarized file's rows marked reviewed against [marksOf] (R6). */
     fun build(set: ChangeSet, totals: ChangeSetTotals, marksOf: (ChangeSetFile) -> List<ReviewedMark>): Overview {
@@ -71,15 +75,15 @@ object OverviewModel {
         set.files.forEachIndexed { at, file ->
             val summary = file.summary
             when {
-                file.pending -> notSummarized += OverviewFile(at, file.name, COMPUTING)
-                summary == null -> notSummarized += OverviewFile(at, file.name, NO_SUMMARY)
-                file.generated || summary.review == null -> notSummarized += OverviewFile(at, file.name, summary.text)
+                file.pending -> notSummarized += OverviewFile(at, file.path, file.name, COMPUTING)
+                summary == null -> notSummarized += OverviewFile(at, file.path, file.name, NO_SUMMARY)
+                file.generated || summary.review == null -> notSummarized += OverviewFile(at, file.path, file.name, summary.text)
                 else -> {
                     summarized++
                     val items = ReviewProgress.of(summary.review, summary.items, marksOf(file)).items
                     walk(items, emptyList(), emptyList()) { item, path, containers ->
                         val group = groupOf(item) ?: return@walk
-                        rows.getValue(group) += OverviewRow(at, file.name, nameOf(item, containers), item, OutlinePath.of(path))
+                        rows.getValue(group) += OverviewRow(at, file.path, file.name, nameOf(item, containers), item, OutlinePath.of(path))
                     }
                 }
             }
@@ -116,14 +120,7 @@ object OverviewModel {
     /** The row's labels as the summary line counts them (R9), or null for a row the overview does not list (R10). */
     internal fun labelsOf(item: OutlineItem): List<String>? {
         if (item.kind == ItemKind.UNANALYZED_RANGE) return listOf(Tag.UNANALYZED.text)
-        val node = item.node
-        val labels = item.tags.map {
-            when {
-                it == Tag.ADDED && node?.extractedFrom?.isNotEmpty() == true -> EXTRACTED
-                it == Tag.REMOVED && node?.inlinedInto?.isNotEmpty() == true -> INLINED
-                else -> it.text
-            }
-        }
+        val labels = item.tags.map { OutlineModel.countedLabel(it, item.node) }
         val move = item.crossFileLinks.firstOrNull { it.kind == CrossFileKind.MOVE } ?: return labels
         // R10: a cross-file move is one row at its new place; R9: one with edits, or uncounted ones, is a behaviour change.
         if (move.removed) return null
@@ -131,11 +128,14 @@ object OverviewModel {
         return labels.filter { it != Tag.ADDED.text } + moved
     }
 
-    /** The earliest group of [item]'s labels (R9); a label no group names is read as a behaviour change. */
+    /**
+     * The earliest group of [item]'s labels (R9); a label no group names, such as `signature changed`, is read as a
+     * behaviour change.
+     */
     internal fun groupOf(item: OutlineItem): OverviewGroup? {
         val labels = labelsOf(item) ?: return null
         return when {
-            labels.any { it in BEHAVIOUR || (it !in MOVES && it !in MINOR) } -> OverviewGroup.BEHAVIOUR
+            labels.any { it !in MOVES && it !in COSMETIC } -> OverviewGroup.BEHAVIOUR
             labels.any { it in MOVES } -> OverviewGroup.MOVES
             else -> OverviewGroup.MINOR
         }

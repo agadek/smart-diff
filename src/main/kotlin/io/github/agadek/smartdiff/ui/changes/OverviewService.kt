@@ -11,8 +11,7 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
-import com.intellij.openapi.vcs.changes.ui.ChangesBrowserNode
-import com.intellij.openapi.vcs.changes.ui.ChangesTree
+import com.intellij.openapi.vcs.changes.ui.ChangesListView
 import com.intellij.openapi.wm.ToolWindow
 import com.intellij.openapi.wm.ToolWindowFactory
 import com.intellij.openapi.wm.ToolWindowManager
@@ -24,6 +23,7 @@ import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import io.github.agadek.smartdiff.ui.OutlinePath
 import org.jetbrains.annotations.TestOnly
+import org.jetbrains.annotations.VisibleForTesting
 import java.lang.ref.WeakReference
 import javax.swing.JTree
 
@@ -83,8 +83,16 @@ class OverviewService(private val project: Project) : Disposable {
 
     private fun owner(): Any? = owner?.get()
 
-    /** Shows the overview of [owner]'s set in place of the one shown (R1, R14). */
+    /** Shows the overview of [owner]'s set in place of the one shown (R1, R14). EDT only. */
     fun show(owner: Any) {
+        if (owner !== owner()) {
+            // R5: another tree's rows are not left to open files of this one while its set is built.
+            shownOwner = null
+            shownSet = null
+            overview = null
+            message = null
+            view?.invoke()
+        }
         this.owner = WeakReference(owner)
         built = null
         opened = true
@@ -105,16 +113,25 @@ class OverviewService(private val project: Project) : Disposable {
         val set = sets.of(owner) ?: return
         if (set === built) return
         val overview = OverviewModel.build(set, sets.totals(set), sets::marksOf)
-        onEdt {
-            if (owner !== owner()) return@onEdt
-            built = set
-            shownOwner = WeakReference(owner)
-            shownSet = set
-            this.overview = overview
-            message = null
-            kind = set.kind
-            view?.invoke()
-        }
+        onEdt { showBuilt(owner, set, overview) }
+    }
+
+    /**
+     * Shows [overview], built from [set], unless [owner] is no longer followed or its set was replaced or forgotten since,
+     * which would put stale rows over a newer overview or over `The list of changes was closed` (R7, R15). A build whose rows
+     * are the same as the shown ones changes nothing the view draws, so the view is not told (R7).
+     */
+    @VisibleForTesting
+    internal fun showBuilt(owner: Any, set: ChangeSet, overview: Overview) {
+        if (owner !== owner() || ChangeSets.getInstance(project).of(owner) !== set) return
+        val same = message == null && kind == set.kind && this.overview?.key == overview.key
+        built = set
+        shownOwner = WeakReference(owner)
+        shownSet = set
+        this.overview = overview
+        message = null
+        kind = set.kind
+        if (!same) view?.invoke()
     }
 
     private fun clear(reason: ChangeSets.Forgotten) {
@@ -139,24 +156,15 @@ class OverviewService(private val project: Project) : Disposable {
         val owner = shownOwner?.get() ?: return false
         val set = shownSet ?: return false
         val change = set.files.getOrNull(row.file)?.change ?: return false
-        val review = (owner as? JTree)?.let(ReviewTreeSummaries::of)
-        if (review == null) {
+        if (owner !is JTree) {
             val changes = set.files.mapNotNull { it.change }
             return ChangesDiff.show(project, changes, changes.indexOf(change).coerceAtLeast(0), OutlinePath.KEY, row.path)
         }
+        val review = ReviewTreeSummaries.of(owner) ?: return false
         return ApiGuard.run(GuardedFeature.REVIEW_TREE_HOOK, fallback = { false }) {
-            val node = fileRowOf(review.tree, change) ?: return@run false
-            review.adapter.open(review.tree, node, row.path)
+            val node = review.fileNodeOf(change) ?: return@run false
+            review.adapter.open(review.tree, node, change, row.path)
         }
-    }
-
-    private fun fileRowOf(tree: ChangesTree, change: com.intellij.openapi.vcs.changes.Change): ReviewSummaryNode? {
-        val all = (tree.model.root as? ChangesBrowserNode<*> ?: return null).depthFirstEnumeration()
-        while (all.hasMoreElements()) {
-            val node = all.nextElement() as? ReviewSummaryNode ?: continue
-            if (node.change == change) return node
-        }
-        return null
     }
 
     @TestOnly
@@ -176,9 +184,15 @@ class OverviewService(private val project: Project) : Disposable {
 
         fun getInstance(project: Project): OverviewService = project.service()
 
-        /** The owner of [tree]'s set in [ChangeSets]: a review tree itself, or the Changes tree's summary scope. */
-        internal fun ownerOf(project: Project, tree: JTree): Any =
-            if (ReviewTreeSummaries.of(tree) != null) tree else ChangesSummaryService.getInstance(project).changesScope
+        /**
+         * The owner of [tree]'s set in [ChangeSets]: a review tree with summaries itself, or the Changes tree's summary scope
+         * for a Local Changes or Commit tree; null for any other tree, such as a review tree whose summaries are off (R1).
+         */
+        internal fun ownerOf(project: Project, tree: JTree): Any? = when {
+            ReviewTreeSummaries.of(tree) != null -> tree
+            tree is ChangesListView -> ChangesSummaryService.getInstance(project).changesScope
+            else -> null
+        }
     }
 }
 
@@ -207,12 +221,12 @@ class ShowOverviewAction : DumbAwareAction("Show Overview") {
         val tree = ReviewedTreeMarks.tree(e)
         e.presentation.isVisible = project != null && tree != null
         e.presentation.isEnabled = project != null && tree != null &&
-            ChangeSets.getInstance(project).of(OverviewService.ownerOf(project, tree)) != null
+            OverviewService.ownerOf(project, tree)?.let { ChangeSets.getInstance(project).of(it) } != null
     }
 
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
         val tree = ReviewedTreeMarks.tree(e) ?: return
-        OverviewService.getInstance(project).show(OverviewService.ownerOf(project, tree))
+        OverviewService.getInstance(project).show(OverviewService.ownerOf(project, tree) ?: return)
     }
 }

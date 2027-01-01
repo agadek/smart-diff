@@ -11,15 +11,20 @@ internal object SummaryOrder {
     const val FOLD_AFTER = 4
 
     /** The labels of behaviour changes, in the order they are shown. */
-    private val BEHAVIOUR: List<String> = listOf(
+    internal val BEHAVIOUR: List<String> = listOf(
         Tag.CHANGED.text, Tag.ADDED.text, Tag.REMOVED.text, Tag.RENAME_CANDIDATE.text, Tag.UNCERTAIN.text, Tag.UNANALYZED.text,
     )
 
-    /** The labels of minor changes, in the order they are shown. */
-    private val MINOR: List<String> = listOf(
-        "extracted", "inlined", Tag.MOVED.text, Tag.RENAMED.text, Tag.USAGES_RENAMED.text, Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text,
-        Tag.REWRITE_ONLY.text,
+    /** The minor changes that move or rename code, in the order they are shown (changes-tree/17 R2). */
+    internal val MOVES: List<String> = listOf(
+        OutlineModel.EXTRACTED, OutlineModel.INLINED, Tag.MOVED.text, Tag.RENAMED.text, Tag.USAGES_RENAMED.text,
     )
+
+    /** The minor changes that only change how code looks, in the order they are shown (changes-tree/17 R2). */
+    internal val COSMETIC: List<String> = listOf(Tag.FORMATTING_ONLY.text, Tag.COMMENT_ONLY.text, Tag.REWRITE_ONLY.text)
+
+    /** The labels of minor changes, in the order they are shown. */
+    private val MINOR: List<String> = MOVES + COSMETIC
 
     /** The place of [label] in reading order; a label no summary counts, such as `signature changed`, comes last. */
     fun rank(label: String): Int = (BEHAVIOUR + MINOR).indexOf(label).let { if (it < 0) Int.MAX_VALUE else it }

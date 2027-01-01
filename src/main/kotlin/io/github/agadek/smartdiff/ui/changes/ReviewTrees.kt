@@ -60,10 +60,10 @@ interface ReviewTreeAdapter {
     fun changeOf(tree: ChangesTree, node: ChangesBrowserNode<*>): Change?
 
     /**
-     * Opens [node]'s diff from [tree] with [path] selected in the outline (R10), or without a selection when that is not
-     * possible (R11). Returns whether a diff was shown.
+     * Opens the diff of [change], the file row [node] of [tree], summarized or plain, with [path] selected in the outline
+     * (R10), or without a selection when that is not possible (R11). Returns whether a diff was shown.
      */
-    fun open(tree: ChangesTree, node: ReviewSummaryNode, path: OutlinePath): Boolean
+    fun open(tree: ChangesTree, node: ChangesBrowserNode<*>, change: Change, path: OutlinePath): Boolean
 
     /** Whether [request] is a file's diff in a pull or merge request this adapter's trees show (outline/12 R18). */
     fun isPullRequestDiff(request: DiffRequest): Boolean = false
@@ -278,7 +278,7 @@ class ReviewTreeSummaries internal constructor(
         tree.addPropertyChangeListener(JTree.TREE_MODEL_PROPERTY, modelListener)
         tree.putClientProperty(ChangesTreeSetup.DECLARATION_OPENER, ChangesTreeSetup.DeclarationOpener { declaration ->
             val file = declaration.reviewFileNode ?: return@DeclarationOpener false
-            ApiGuard.run(GuardedFeature.REVIEW_TREE_HOOK, fallback = { false }) { adapter.open(tree, file, declaration.path) }
+            ApiGuard.run(GuardedFeature.REVIEW_TREE_HOOK, fallback = { false }) { adapter.open(tree, file.node, file.change, declaration.path) }
         })
         (tree.model as? DefaultTreeModel)?.let(::apply)
     }
@@ -453,6 +453,18 @@ class ReviewTreeSummaries internal constructor(
 
     private fun pathOf(change: Change): String? = (change.afterRevision ?: change.beforeRevision)?.file?.path
 
+    /** The file row of [change], summarized or plain, or null when the tree does not show it (changes-tree/17 R5). */
+    internal fun fileNodeOf(change: Change): ChangesBrowserNode<*>? {
+        val all = (tree.model.root as? ChangesBrowserNode<*> ?: return null).depthFirstEnumeration()
+        while (all.hasMoreElements()) {
+            val node = all.nextElement() as? ChangesBrowserNode<*> ?: continue
+            if (node is DeclarationNode || node is RefactoringOnlyNode || node is ChangeSetProgressNode) continue
+            val shown = (node as? ReviewSummaryNode)?.change ?: if (node.isLeaf) adapter.changeOf(tree, node) else null
+            if (shown == change) return node
+        }
+        return null
+    }
+
     /** The first [ChangesSummaryModifier.MAX_FILES] file nodes in depth-first order, with their changes (R15). */
     private fun fileNodes(root: ChangesBrowserNode<*>): List<Pair<ChangesBrowserNode<*>, Change>> {
         val nodes = mutableListOf<Pair<ChangesBrowserNode<*>, Change>>()
@@ -599,14 +611,15 @@ class ReviewTreeStartup : ProjectActivity {
  */
 internal fun openThroughTree(
     tree: ChangesTree,
-    node: ReviewSummaryNode,
+    node: ChangesBrowserNode<*>,
+    change: Change,
     path: OutlinePath,
     fallback: (Project, Change) -> Boolean = { project, change -> ChangesDiff.show(project, listOf(change), 0) },
 ): Boolean {
     val project = tree.project
-    val file = (node.change.afterRevision ?: node.change.beforeRevision)?.file
+    val file = (change.afterRevision ?: change.beforeRevision)?.file
     val fileName = file?.name
-    tree.selectionPath = TreePath(node.node.path)
+    tree.selectionPath = TreePath(node.path)
     val handler = tree.enterKeyHandler
     if (handler != null && file != null && fileName != null) {
         PendingOutlineReveal.getInstance(project).put(file.path, fileName, path)
@@ -617,5 +630,5 @@ internal fun openThroughTree(
         if (handler.process(enter)) return true
         PendingOutlineReveal.getInstance(project).take(file.path, fileName)
     }
-    return fallback(project, node.change)
+    return fallback(project, change)
 }

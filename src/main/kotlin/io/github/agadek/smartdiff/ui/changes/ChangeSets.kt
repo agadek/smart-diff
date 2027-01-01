@@ -4,6 +4,7 @@ import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vcs.changes.Change
+import com.intellij.openapi.vcs.changes.ChangesUtil
 import com.intellij.util.messages.Topic
 import io.github.agadek.smartdiff.ui.MarkContext
 import io.github.agadek.smartdiff.ui.ReviewedMark
@@ -27,7 +28,10 @@ class ChangeSetFile internal constructor(
     val change: Change? = null,
 ) {
     /** The file's name, as the overview shows it (changes-tree/17 R3, R8). */
-    val name: String get() = (change?.afterRevision ?: change?.beforeRevision)?.file?.name.orEmpty()
+    val name: String get() = change?.let { ChangesUtil.getFilePath(it).name }.orEmpty()
+
+    /** The file's path, which tells apart files of the same name (changes-tree/17 R7). */
+    val path: String get() = change?.let { ChangesUtil.getFilePath(it).path }.orEmpty()
 
     /** Whether the file has no change that can be marked, so it needs no look (changes-tree/16 R2, R6). */
     val nothingToMark: Boolean get() = !pending && (generated || index == null || index.markable.isEmpty())
@@ -140,8 +144,8 @@ class ChangeSets(private val project: Project) {
 
     /** Forgets the set of [owner] and tells [RECORDED]'s listeners why (changes-tree/17 R15). */
     fun forget(owner: Any, reason: Forgotten = Forgotten.CLOSED) {
-        val had = synchronized(this) { sets.remove(owner) != null }
-        if ((had || reason == Forgotten.CLOSED) && !project.isDisposed) project.messageBus.syncPublisher(RECORDED).forgotten(owner, reason)
+        synchronized(this) { sets.remove(owner) }
+        if (!project.isDisposed) project.messageBus.syncPublisher(RECORDED).forgotten(owner, reason)
     }
 
     /** The set recorded for [owner], if any. */

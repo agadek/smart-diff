@@ -1731,7 +1731,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
             var labels = rowLabels(item, quiet = true)
             val query = findQuery()
             var drawn = RowShortener.Row(SignatureTitles.shown(item), labels.map { it.text })
-            appendRow(this, item, drawn, labels, query)
+            appendRow(this, item, drawn, labels, query, drawn.title)
             var full = drawn
             var noteCut = false
             val note = labels.firstOrNull { it.isNote }
@@ -1742,16 +1742,16 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                 drawn = RowShortener.Row(full.title, labels.map { it.text })
                 full = drawn
                 clear()
-                appendRow(this, item, drawn, labels, query)
+                appendRow(this, item, drawn, labels, query, full.title)
             }
             if (available > 0 && firstLineWidth() > available) {
                 drawn = RowShortener.shorten(full.title, full.labels) { shorter ->
                     clear()
-                    appendRow(this, item, shorter, labels, query)
+                    appendRow(this, item, shorter, labels, query, full.title)
                     firstLineWidth() <= available
                 }
                 clear()
-                appendRow(this, item, drawn, labels, query)
+                appendRow(this, item, drawn, labels, query, full.title)
             }
             val hasText = drawn != full || noteCut || item.kind == ItemKind.RELATIONSHIP
             // The second line is not in the drawn text, so a row that has one is read out in full.
@@ -2109,7 +2109,7 @@ internal fun appendItem(
     title: String = SignatureTitles.shown(item),
 ) {
     val labels = rowLabels(item, quiet)
-    appendRow(component, item, RowShortener.Row(title, labels.map { it.text }), labels, query, title)
+    appendRow(component, item, RowShortener.Row(title, labels.map { it.text }), labels, query, full = title)
 }
 
 /** What a reviewed row means, in its accessible name, its full text and the label legend (outline/12 R4). */
@@ -2192,10 +2192,11 @@ private fun appendRow(
     row: RowShortener.Row,
     labels: List<RowLabel>,
     query: OutlineFind.Query?,
-    title: String = SignatureTitles.shown(item),
+    /** The row's whole title, which [row] may show shortened. */
+    full: String,
 ) {
-    fun append(full: String, drawn: String, wanted: SimpleTextAttributes, prefix: String = "") =
-        component.appendMatched(full, drawn, readableOn(component, wanted), query, prefix)
+    fun append(text: String, drawn: String, wanted: SimpleTextAttributes, prefix: String = "") =
+        component.appendMatched(text, drawn, readableOn(component, wanted), query, prefix)
     val titleAttributes = when {
         item.reviewed -> SimpleTextAttributes.GRAYED_ATTRIBUTES
         item.isGroup -> SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES
@@ -2203,7 +2204,7 @@ private fun appendRow(
     }
     // outline/12 R4: a reviewed row starts with a check mark instead of ending with a `reviewed` label.
     if (item.reviewed) component.append("$REVIEWED_MARK ", readableOn(component, SimpleTextAttributes.GRAYED_ATTRIBUTES))
-    append(title, row.title, titleAttributes)
+    append(full, row.title, titleAttributes)
     if (row.labels.isEmpty()) return
     component.append("  ")
     row.labels.forEachIndexed { i, text ->

@@ -16,7 +16,7 @@
         <!-- outline/57 R6: the marks of committed files leave with them. -->
         <checkinHandlerFactory implementation="io.github.agadek.smartdiff.ui.changes.CommittedMarksCheckinHandlerFactory"/>
         <!-- changes-tree/17 R1: the overview of a change set, available once Show Overview ran. -->
-        <toolWindow id="SMART Diff Overview" anchor="bottom" icon="AllIcons.Toolwindows.ToolWindowHierarchy"
+        <toolWindow id="SMART Diff Overview" anchor="right" icon="AllIcons.Toolwindows.ToolWindowHierarchy"
                     canCloseContents="false" doNotActivateOnStart="true"
                     factoryClass="io.github.agadek.smartdiff.ui.changes.OverviewToolWindowFactory"/>
     </extensions>
