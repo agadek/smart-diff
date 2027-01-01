@@ -25,6 +25,7 @@ io.github.agadek.smartdiff:Access to unresolved class com\.intellij\.psi\.PsiMod
 io.github.agadek.smartdiff:Access to unresolved class com\.intellij\.psi\.PsiParameter
 io.github.agadek.smartdiff:Access to unresolved class com\.intellij\.psi\.PsiParameterList
 io.github.agadek.smartdiff:Access to unresolved class com\.intellij\.psi\.PsiReferenceExpression
+io.github.agadek.smartdiff:Access to unresolved class com\.intellij\.psi\.PsiReferenceList
 io.github.agadek.smartdiff:Access to unresolved class com\.intellij\.psi\.PsiStatement
 io.github.agadek.smartdiff:Access to unresolved class com\.intellij\.psi\.PsiTypeParameter
 io.github.agadek.smartdiff:Access to unresolved class com\.intellij\.psi\.util\.JavaPsiRecordUtil
