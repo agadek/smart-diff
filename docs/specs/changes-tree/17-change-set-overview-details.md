@@ -1,6 +1,6 @@
 # Overview of a change set by kind: details
 
-Status: accepted, 2027-01-01 (file rows with counts; first version implemented 2027-01-01)
+Status: implemented, 2027-01-01
 
 Feature: [Overview of a change set by kind](17-change-set-overview.md)
 

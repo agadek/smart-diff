@@ -2105,7 +2105,7 @@ internal fun appendItem(
     item: OutlineItem,
     quiet: Boolean = false,
     query: OutlineFind.Query? = null,
-    /** A title in place of the row's own, such as the overview's `OrderService.total(Order)` (changes-tree/17 R3). */
+    /** A title in place of the row's own, such as the overview's `SettingsState.treeSignature` (changes-tree/17 R20). */
     title: String = SignatureTitles.shown(item),
 ) {
     val labels = rowLabels(item, quiet)

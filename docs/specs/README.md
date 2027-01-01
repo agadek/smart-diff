@@ -184,7 +184,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [14 Refactoring-only tags in the commit list](changes-tree/14-refactoring-only-commit-tags.md) | implemented, 2026-12-24 |
 | [15 Mark fully reviewed files as viewed](changes-tree/15-viewed-when-reviewed.md) | implemented, 2026-12-24 |
 | [16 Total in the review trees](changes-tree/16-change-set-total.md) | implemented, 2026-12-25 |
-| [17 Overview of a change set by kind](changes-tree/17-change-set-overview.md) | accepted, 2027-01-01 (file rows with counts) |
+| [17 Overview of a change set by kind](changes-tree/17-change-set-overview.md) | implemented, 2027-01-01 |
 
 ## Settings
 

@@ -1,6 +1,6 @@
 # Overview of a change set by kind
 
-Status: accepted, 2027-01-01 (file rows with counts; first version implemented 2027-01-01)
+Status: implemented, 2027-01-01
 
 **Description:** One list for a whole pull request, merge request, commit or set of local changes that groups its changes by kind across files: [behaviour changes](../../GLOSSARY.md#behaviour-change) first, then moves and renames, then the other [minor changes](../../GLOSSARY.md#minor-change), then docs and imports. Each group lists its files with how many changes of that kind each has; expanding a file lists those changes by short name. It opens in a tool window of its own, and each change opens its file's diff at the [declaration](../../GLOSSARY.md#declaration).
 
