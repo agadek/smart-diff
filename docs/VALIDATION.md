@@ -37,6 +37,52 @@ The Tree-sitter languages have their own run, with the same list format and the 
 
 Its report is written to `build/reports/smartdiff-treesitter-validation/`.
 
+## 2027-01-01: 0.8.0 release validation
+
+The release checks of [RELEASING.md](RELEASING.md) step 3 and 4 on `chore/release-0.8.0`, cut from main at `df197ca` (PR #393). PR #393 changes matching: it pairs the lone declarations of two snippets. The commit corpora never compare lone snippets, so no change was expected there, and none was found.
+
+### Versions and corpus
+
+- Engine: `smartdiff.declarations` **30**; Tree-sitter engine `smartdiff.treesitter` **5** (tree-sitter v0.25.3; swift 0.7.4-with-generated-files; c-sharp v0.23.1; c v0.23.2; cpp v0.23.4). Reference pass: **3**. Scala plugin **2025.1.32**.
+- IDE builds checked by Plugin Verifier: `IC-251.26927.53`, `IU-263.9005.84`, `PY-251.26927.74`, `PY-263.9005.85`, `RR-251.25410.170`, `RR-263.9005.96`, `WS-251.26927.40`, `WS-263.9005.87`, `GO-251.26927.50`, `GO-263.9005.82`, `PS-251.26927.60`, `PS-263.9005.83`, `DB-251.26094.87`, `DB-263.9005.88`. IntelliJ IDEA 2026.3.2 (`263.9005.84`) is still the latest release.
+- Full benchmark corpus revision: **`ce456d70c6dd`**, the same as the [2026-12-21 run](#2026-12-21-the-last-three-relationship-recall-misses). The two-sided and merge corpora use the [0.5.0 lists](#2026-11-25-050-release-validation) with every clone's HEAD at the same pins (okhttp `2b6399483639`, guava `b157643c41f9`, commons-lang `b9b30efb01e8`, Exposed `09f814c61c22`, moshi `889013ec2edb`, spring-petclinic `500158f73241`, cats `e28985fe2a0d`, zio `df4c5b29ddaa`, scala3 `3e003afbf385`).
+
+### Benchmark
+
+`RelationshipBenchmarkTest` on `relationships-corpus-full.txt` with `no-new-wrong-pairs` against the checked-in baseline: **666 cases**, precision **1.000**, recall **0.980**, 389 reported pairs of 397 labelled, **0 wrong and 0 forced pairs**; the gate **passes**. Held-out precision 1.000 and recall 0.960, tuning precision and recall 1.000. Usages 79 reported, 79 matched, 0 wrong. Reference evidence: `GROUPED=27`, `NOT_GROUPED=633`, `NONE=6`, usage median 0 ms / p95 7 ms / slowest 550 ms of the 1000 ms budget.
+
+| | 0.5.0 | 2026-12-21 (engine 29) | 0.8.0 |
+| --- | --- | --- | --- |
+| Cases | 623 | 666 | 666 |
+| Precision | 1.000 | 1.000 | 1.000 |
+| Recall | 0.966 (345 of 357) | 0.980 (389 of 397) | 0.980 (389 of 397) |
+| Held-out recall | 0.924 | 0.960 | 0.960 |
+| Wrong / forced pairs | 0 / 0 | 0 / 0 | 0 / 0 |
+
+The results match the 2026-12-21 run on the same corpus revision; the 8 missed pairs are the 5 cases listed there.
+
+### Two-sided corpus
+
+`CorpusValidationTest` with every clone's HEAD pinned:
+
+- Java and Kotlin list: **5114 files** from 234 commits; 5109 `ANALYZED`, 1 `TOO_LARGE` and 4 `UNSUPPORTED`, no `hidden` or `empty` flag. 139 files flagged, as in 0.5.0: 3 extraction, 3 extraction-near-miss, 99 noisy, 7 rename, 24 rename-candidate, 1 same-name, 1 slow (the generated Exposed HTML file, 1771 ms, under the 5000 ms limit), 5 status and 1 uncertain. The 0.5.0 entry lists 23 rename-candidate, but its kind counts add up to 143 for these 139 files; with 24 they add up to 144, as here. The 0.5.0 report was not kept, so the two runs cannot be compared file by file. All 24 rename-candidate files are of the reviewed kinds (guava `FileBackedOutputStream`/`TempFileCreator` and `AbstractBiMapTest`, commons-lang `LockingVisitorsTest`, the Exposed dialect and migration files, the spring-petclinic test renames). No new wrong link or hidden change was found.
+- Scala list: **509 files** from 159 commits; 502 `ANALYZED`, 1 `PARTIAL` and 6 `UNSUPPORTED`. 39 flagged, the same as 0.5.0: 4 extraction, 3 extraction-near-miss, 14 noisy, 13 rename, 7 rename-candidate, 2 same-name and 7 status. No `hidden` or `empty` flag.
+
+### Merge validation
+
+`CorpusValidationTest` in merge mode on the 2026-11-02 list with the same pinned HEADs: **275 files from 121 merge commits**, 2 files missing from a parent or the base, no skipped merge commit. Flags: 47 `both-sides-clean`, 12 `conflict-one-side`, 6 `status`; coverage Java 50, Kotlin 67, Scala 2 117, Scala 3 41, all as in 0.5.0. There is **no `join-mismatch`** and no `hidden` flag; the report says `not ready` only because the flagged files require review, as before. Median merge comparison 33 ms against 26 ms for one base-side comparison, within the twice-the-side limit.
+
+### Build and Plugin Verifier
+
+- `./gradlew clean buildPlugin check` **passed**; `build/distributions/smart-diff-0.8.0.zip`, with 0.8.0 in the change notes.
+- `./gradlew verifyPlugin -Psmartdiff.verifier.ides=<family>` **passed** for each of `idea`, `pycharm`, `rustrover`, `webstorm`, `goland`, `phpstorm` and `datagrip`, one family at a time: all 14 IDE builds above `Compatible`.
+- `./gradlew testNewestIde` **passed**. The first attempt failed while resolving the cached IDE (a `ClosedFileSystemException` reading its `java-impl.jar`); the rerun of that step alone passed.
+- `./gradlew checkPlatformApiInventory` **passed** after the verifier runs. The first run found the deprecated `ReadAction.compute` in `FilteringDiffViewer`; the release branch replaces it with `Application.runReadAction`.
+
+### Manual checks
+
+The physical checks on **IC 2025.1.3** and **IU 2026.3** are **pending, maintainer**. No manual result is claimed here.
+
 ## 2026-12-23: highlighted runs against Difftastic and GumTree
 
 The validation of [declarations/10](specs/declarations/10-fine-grained-differencing.md) R32: the [2026-11-23 run](#2026-11-23-fine-grained-differencing-against-difftastic-and-gumtree) repeated with the *highlighted runs* of engine `smartdiff.declarations` **30**, which compare comments, strings, text blocks and docstrings word by word (R26 to R31). **R22 still passes:** no declaration of the run has an edit outside its highlighted runs.
