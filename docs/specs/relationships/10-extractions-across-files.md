@@ -30,7 +30,7 @@ Status: implemented, 2026-12-08
 ## Out of scope
 
 - Code extracted into a declaration that existed before, or into a field or a class.
-- Several targets read as one `extracted class` or `extracted superclass` relationship.
+- Several targets read as one `extracted class` or `extracted superclass` relationship; [grouped moves across files](15-grouped-moves-across-files.md) groups whole moved members, not extracted code.
 - Inlining across files.
 - The merge window and three-sided diffs.
 - Cross-file cases in the [relationship benchmark](01-relationship-benchmark.md); the [cross-file benchmark](13-cross-file-benchmark.md) measures them.
