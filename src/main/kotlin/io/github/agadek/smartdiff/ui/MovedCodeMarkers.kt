@@ -139,11 +139,15 @@ internal class RelationshipGutterIcon(
 
         /** Lists the Go to action and "Compare with Original" for [link] under the clicked icon (relationships/09 R21, relationships/10 R16). */
         fun chooseCrossFileAction(link: CrossFileLink, e: AnActionEvent, goTo: (CrossFileLink) -> Unit, compare: (CrossFileLink) -> Unit) {
-            val goToText = OutlinePanel.goToText(link)
-            val actions = listOf(goToText, OutlinePanel.COMPARE_WITH_ORIGINAL)
+            // relationships/15 R10, R15: a group's target offers Go to once for each of its sources.
+            val choices = link.choices()
+            val targets = choices.associateBy { choice ->
+                OutlinePanel.goToText(choice) + if (choices.size > 1) ": ${choice.label}" else ""
+            }
+            val actions = targets.keys.toList() + OutlinePanel.COMPARE_WITH_ORIGINAL
             val popup = JBPopupFactory.getInstance().createPopupChooserBuilder(actions)
                 .setTitle(link.note)
-                .setItemChosenCallback { if (it == goToText) goTo(link) else compare(link) }
+                .setItemChosenCallback { chosen -> targets[chosen]?.let(goTo) ?: compare(link) }
                 .createPopup()
             showUnderClick(popup, e)
         }

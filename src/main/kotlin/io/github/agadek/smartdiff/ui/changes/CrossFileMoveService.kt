@@ -15,6 +15,7 @@ import com.intellij.openapi.vcs.history.VcsRevisionNumber
 import io.github.agadek.smartdiff.ui.CrossFileFile
 import io.github.agadek.smartdiff.ui.CrossFileLink
 import io.github.agadek.smartdiff.ui.CrossFileMoves
+import io.github.agadek.smartdiff.ui.CrossFileType
 import io.github.agadek.smartdiff.ui.MoveCandidate
 import io.github.agadek.smartdiff.ui.OutlinePath
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
@@ -88,7 +89,7 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         set: ChangeSet,
         own: List<MoveCandidate>,
         scope: ChangesSummaryService.SummaryScope,
-        ownTypes: Set<String> = emptySet(),
+        ownTypes: List<CrossFileType> = emptyList(),
     ): Map<CrossFileMoves.End, List<CrossFileLink>> = matchedOf(set, own, scope, ownTypes).links
 
     /** The links of the diff's own file and the "Compare Moved Code" chain of its whole change set (relationships/12 R1). */
@@ -105,7 +106,7 @@ class CrossFileMoveService(private val project: Project) : Disposable {
      * [linksOf], and the chain of every move and extraction of [set] (relationships/12 R1, R9, R10). [ownTypes] are the
      * type names of the diff's own file (relationships/14 R14).
      */
-    fun matchedOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope, ownTypes: Set<String> = emptySet()): Matched {
+    fun matchedOf(set: ChangeSet, own: List<MoveCandidate>, scope: ChangesSummaryService.SummaryScope, ownTypes: List<CrossFileType> = emptyList()): Matched {
         val summaries = ChangesSummaryService.getInstance(project).summaries(set.changes, scope)
         val candidates = summaries.mapIndexed { index, summary -> if (index == set.own) own else summary?.candidates }
         val types = summaries.mapIndexed { index, summary -> if (index == set.own) ownTypes else summary?.types.orEmpty() }
@@ -113,8 +114,10 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         // relationships/10 R2: extractions are found in the same change set as moves.
         val cancellation = Cancellation { com.intellij.openapi.progress.ProgressManager.checkCanceled() }
         val extractions = CrossFileMoves.matchExtractions(candidates, pairs, cancellation = cancellation)
+        // relationships/15: groups are found from the same pairs.
+        val groups = CrossFileMoves.matchGroups(set.files, candidates, types, pairs)
         return Matched(
-            CrossFileMoves.linksOf(set.own, set.files, candidates, pairs, extractions, cancellation),
+            CrossFileMoves.linksOf(set.own, set.files, candidates, pairs, extractions, cancellation, groups, types),
             CrossFileMoves.chainLinks(set.files, candidates, pairs, extractions),
             set.own,
         )
@@ -221,6 +224,12 @@ class CrossFileMoveService(private val project: Project) : Disposable {
         fun sideText(link: CrossFileLink, own: Boolean): String? {
             val change = link.files[link.fileOf(own)].change as? Change ?: return null
             return content(if (link.isRemovedEnd(own)) change.beforeRevision else change.afterRevision)
+        }
+
+        /** The old or new text of [file] of [files], for a group's popup (relationships/15 R11); null when it cannot be read. */
+        fun fileText(files: List<CrossFileFile>, file: Int, old: Boolean): String? {
+            val change = files[file].change as? Change ?: return null
+            return content(if (old) change.beforeRevision else change.afterRevision)
         }
 
         private fun content(revision: ContentRevision?): String? = try {

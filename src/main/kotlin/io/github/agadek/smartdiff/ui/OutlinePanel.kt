@@ -236,7 +236,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         GO_TO_MOVED_DECLARATION, "Open the diff of the other file with the other declaration selected", null,
     ) {
         override fun actionPerformed(e: AnActionEvent) {
-            chooseCrossFileLink(e) { controller.goToCrossFileMove(it) }
+            // relationships/15 R10: a group's target lists its sources to choose from.
+            chooseCrossFileLink(e, CrossFileMoves.goToChoices(selectedItem()?.crossFileLinks.orEmpty())) { controller.goToCrossFileMove(it) }
         }
         override fun update(e: AnActionEvent) {
             val links = selectedItem()?.crossFileLinks.orEmpty()
@@ -251,7 +252,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         COMPARE_WITH_ORIGINAL, "Compare the original code with the code in the other file", null,
     ) {
         override fun actionPerformed(e: AnActionEvent) {
-            chooseCrossFileLink(e) { controller.compareCrossFileMove(it) }
+            chooseCrossFileLink(e, selectedItem()?.crossFileLinks.orEmpty()) { controller.compareCrossFileMove(it) }
         }
         override fun update(e: AnActionEvent) {
             e.presentation.isEnabledAndVisible = selectedItem()?.crossFileLinks.orEmpty().isNotEmpty()
@@ -275,9 +276,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         override fun getActionUpdateThread() = ActionUpdateThread.EDT
     }
 
-    /** Runs [action] on the selected row's only link, or on the one chosen from its notes (relationships/10 R15). */
-    private fun chooseCrossFileLink(e: AnActionEvent, action: (CrossFileLink) -> Unit) {
-        val links = selectedItem()?.crossFileLinks.orEmpty()
+    /** Runs [action] on the only one of [links], or on the one chosen from their labels (relationships/10 R15, relationships/15 R10). */
+    private fun chooseCrossFileLink(e: AnActionEvent, links: List<CrossFileLink>, action: (CrossFileLink) -> Unit) {
         when {
             links.isEmpty() -> return
             links.size == 1 -> action(links.single())
@@ -287,7 +287,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
                     // A subclass, not SimpleListCellRenderer.create, which Plugin Verifier reports (platform/01 R9).
                     .setRenderer(object : SimpleListCellRenderer<Int>() {
                         override fun customize(list: JList<out Int>, value: Int?, index: Int, selected: Boolean, hasFocus: Boolean) {
-                            text = value?.let { links[it].note } ?: ""
+                            text = value?.let { links[it].label } ?: ""
                         }
                     })
                     .setTitle(CHOOSE_CROSS_FILE_LINK)

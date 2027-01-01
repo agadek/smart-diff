@@ -458,7 +458,7 @@ class CrossFileMovesTest {
         val text = "class UserBase {\n  int count = 1;\n}\n"
         val elsewhere = FileFixture(text, text.replace("1", "2"), ComparisonResult(EngineId("e"), "1", Status.ANALYZED, changes = listOf(type)))
         assertTrue(candidates(elsewhere).isEmpty())
-        assertEquals(setOf("UserBase"), types(elsewhere))
+        assertEquals(setOf("UserBase"), CrossFileMoves.namesOf(types(elsewhere)))
         assertEquals(listOf(MoveKind.MOVE), kinds(typeFile("UserService", listOf("UserBase"), removed = listOf(active)), base, elsewhere))
     }
 

@@ -1,6 +1,6 @@
 # Grouped moves across files: details
 
-Status: proposed, 2027-01-01
+Status: implemented, 2027-01-02
 
 **Feature:** [Grouped moves across files](15-grouped-moves-across-files.md)
 
@@ -10,7 +10,7 @@ An extracted group is found after the pairs and extractions of [relationships/09
 
 ### Types (R16)
 
-`CrossFileMoves.candidates` gives each file a second list, `FileSummary.types`: one `CrossFileType` for every type row (a class, interface, trait, object, enum or record) of the file's container tree, whatever its presence, with its subject, its presence, its range on each side, its `OutlinePath`, its supertypes on each side (relationships/14 R1), and, on each side, the subjects of the methods and functions directly inside it, read from the node's children. An added type that is a candidate keeps the index of its candidate, so R4 can check it. A type whose supertypes are null, because its provider does not record them, is never a target or a source (R16).
+`CrossFileMoves.scan`, in the same walk as the candidates, gives each file a second list, `FileSummary.types`: one `CrossFileType` for every type row (a class, interface, trait, object, enum or record) of the file's container tree, whatever its presence, with its subject, its presence, its range on each side, its `OutlinePath`, its supertypes on each side (relationships/14 R1), and, on each side, the subjects and ranges of the methods and functions directly inside it, read from the node's children. An added type that is a candidate keeps the index of its candidate, so R4 can check it. A type whose supertypes are null, because its provider does not record them, is never a target or a source (R16).
 
 ### Matching (R1 to R4)
 

@@ -45,6 +45,7 @@ import io.github.agadek.smartdiff.engine.registry.EngineRegistry
 import io.github.agadek.smartdiff.generated.GeneratedFiles
 import io.github.agadek.smartdiff.references.ReferencePass
 import io.github.agadek.smartdiff.ui.CrossFileMoves
+import io.github.agadek.smartdiff.ui.CrossFileType
 import io.github.agadek.smartdiff.ui.MoveCandidate
 import io.github.agadek.smartdiff.ui.OutlineItem
 import io.github.agadek.smartdiff.ui.OutlineModel
@@ -1065,8 +1066,11 @@ class FileSummary(
     val review: ReviewIndex? = null,
     /** The file's removed and added declarations, for cross-file moves (relationships/09 R2); empty when not analyzed. */
     val candidates: List<MoveCandidate> = emptyList(),
-    /** The names of the file's type rows on either side, for pull up and push down (relationships/14 R14); empty when not analyzed. */
-    val types: Set<String> = emptySet(),
+    /**
+     * The file's class, interface, trait, object, enum and record rows, for pull up and push down (relationships/14 R14)
+     * and extracted groups (relationships/15); empty when not analyzed.
+     */
+    val types: List<CrossFileType> = emptyList(),
     /** Whether the engine analyzed the file, fully or in part; false for a reason, a failure or `generated` (changes-tree/11 R18). */
     val analyzed: Boolean = false,
     /** The analyzed result's relationships, unfiltered, for Copy and Insert Refactorings (changes-tree/11 R6, R16). */

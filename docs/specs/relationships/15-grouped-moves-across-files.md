@@ -1,6 +1,6 @@
 # Grouped moves across files
 
-Status: proposed, 2027-01-01
+Status: implemented, 2027-01-02
 
 **Description:** A class added to a [change set](../../GLOSSARY.md#change-set) that took members from classes in other files, or that those classes now implement, is shown as one [extracted group](../../GLOSSARY.md#extracted-group): an `extracted class`, an `extracted superclass` or an `extracted interface`. Its row and its sources' rows say so, lead to each other, and "Compare with Original" shows the members' old code from every source stacked beside the new class. This is the grouping step of [code moved or extracted to another file](../../ROADMAP.md#code-moved-or-extracted-to-another-file); it builds on [moves across files](09-moves-across-files.md) and [pull up and push down](14-pull-up-and-push-down.md).
 

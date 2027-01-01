@@ -1743,6 +1743,7 @@ class OutlineController internal constructor(
      * from the shown comparison; the other file's side is read off the event dispatch thread.
      */
     fun compareCrossFileMove(link: CrossFileLink) {
+        if (link.kind.isGroup) return compareGroup(link)
         val request = shownRequest ?: return
         val ownText = if (link.removed) request.oldText else request.newText
         val modality = ModalityState.stateForComponent(viewer.component)
@@ -1762,6 +1763,48 @@ class OutlineController internal constructor(
                 }
                 // relationships/12 R8: "Open in Diff Window" opens the chain of the change set at this move or extraction.
                 CompareWithOriginal.show(project, link, ownText, otherText, viewer.component, openInWindowFor(link))
+            }, modality)
+        }
+    }
+
+    /**
+     * Shows a group's members beside its new declaration (relationships/15 R11 to R14). This file's side comes from the
+     * shown comparison; the other files are read off the event dispatch thread, and when one cannot be read, a balloon
+     * says so and no popup is shown.
+     */
+    private fun compareGroup(link: CrossFileLink) {
+        val request = shownRequest ?: return
+        val modality = ModalityState.stateForComponent(viewer.component)
+        val needed = CompareWithOriginal.groupSourceFiles(link).map { it to true } + (link.addedFile to false)
+        ApplicationManager.getApplication().executeOnPooledThread {
+            val texts = HashMap<kotlin.Pair<Int, Boolean>, CharSequence>()
+            var missing: String? = null
+            for ((file, old) in needed) {
+                val text = if (file == link.ownFile) {
+                    if (old) request.oldText else request.newText
+                } else {
+                    try {
+                        CrossFileMoveService.fileText(link.files, file, old)
+                    } catch (e: Exception) {
+                        if (e is ProcessCanceledException) throw e
+                        thisLogger().warn("Cannot read ${link.files[file].name}", e)
+                        null
+                    }
+                }
+                if (text == null) {
+                    missing = link.files[file].name
+                    break
+                }
+                texts[file to old] = text
+            }
+            ApplicationManager.getApplication().invokeLater({
+                if (disposed) return@invokeLater
+                if (missing != null) {
+                    panel.showMessageBalloon("Cannot read $missing")
+                    return@invokeLater
+                }
+                val sides = CompareWithOriginal.groupSides(link, { texts.getValue(it to true) }, { texts.getValue(it to false) })
+                CompareWithOriginal.show(project, link, sides, viewer.component)
             }, modality)
         }
     }

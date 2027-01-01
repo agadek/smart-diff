@@ -13,6 +13,7 @@ import io.github.agadek.smartdiff.engine.declarations.psi.DeclarationEngine
 import io.github.agadek.smartdiff.ui.CrossFileFile
 import io.github.agadek.smartdiff.ui.CrossFileKind
 import io.github.agadek.smartdiff.ui.CrossFileMoves
+import io.github.agadek.smartdiff.ui.CrossFileType
 import io.github.agadek.smartdiff.ui.ItemKind
 import io.github.agadek.smartdiff.ui.MoveCandidate
 import io.github.agadek.smartdiff.ui.MoveKind
@@ -287,7 +288,7 @@ object CrossFileBenchmark {
         require(paths.isNotEmpty()) { "case ${directory.path} has no files" }
         val problems = mutableListOf<String>()
         var millis = 0L
-        val types = MutableList(paths.size) { emptySet<String>() }
+        val types = MutableList(paths.size) { emptyList<CrossFileType>() }
         val candidates = paths.mapIndexed { index, path ->
             val old = File(oldRoot, path).takeIf { it.isFile }?.readText()?.replace("\r\n", "\n").orEmpty()
             val new = File(newRoot, path).takeIf { it.isFile }?.readText()?.replace("\r\n", "\n").orEmpty()
@@ -322,8 +323,17 @@ object CrossFileBenchmark {
             }
             Link(kinds, endOf(paths[link.removedFile], link.removedEnd), endOf(paths[link.addedFile], link.addedEnd))
         }
-        // relationships/15 reports groups; until then a case reports none.
-        return CaseResult(label, links, emptyList(), millis, problems)
+        // relationships/15: each group's kind, target and sources.
+        val groups = CrossFileMoves.matchGroups(files, candidates, types, pairs).map { group ->
+            val kind = when (group.kind) {
+                CrossFileKind.EXTRACTED_SUPERCLASS -> GroupKind.EXTRACTED_SUPERCLASS
+                CrossFileKind.EXTRACTED_INTERFACE -> GroupKind.EXTRACTED_INTERFACE
+                else -> GroupKind.EXTRACTED_CLASS
+            }
+            val target = endOf(paths[group.targetFile], candidates[group.targetFile]!![group.targetIndex])
+            Group(kind, target, group.sources.map { endOf(paths[it.file], CrossFileMoves.typeCandidate(types[it.file][it.index])) })
+        }
+        return CaseResult(label, links, groups, millis, problems)
     }
 
     /** The end of [candidate] in [file]: its container path is its outline path without groups and without itself. */

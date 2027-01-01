@@ -51,9 +51,30 @@ internal object CompareWithOriginal {
         return Sides(old.first, old.second, new.first, new.second, link.files[link.addedFile].name)
     }
 
+    /**
+     * The two sides of a group's [link] (relationships/15 R11 to R14): on the left the old code of the members it took,
+     * from the start of their first lines and joined by one blank line, only those of the link's source when it is a
+     * source's; on the right the new declaration. [oldText] and [newText] give a file's old and new text.
+     */
+    fun groupSides(link: CrossFileLink, oldText: (Int) -> CharSequence, newText: (Int) -> CharSequence): Sides {
+        val members = link.group?.members.orEmpty().filter { !link.removed || it.file == link.ownFile }
+        val left = members.joinToString("\n\n") { CrossFileMoves.code(oldText(it.file), it.range) }
+        val target = link.addedEnd.range
+        val targetText = newText(link.addedFile)
+        val targetName = link.files[link.addedFile].name
+        return Sides(
+            left, groupSourceFiles(link).joinToString(", ") { link.files[it].name },
+            CrossFileMoves.code(targetText, target), "$targetName, ${CrossFileMoves.lines(targetText, target)}", targetName,
+        )
+    }
+
+    /** The files a group's popup reads the old code from: the link's own file for a source, else each source's, in file order. */
+    fun groupSourceFiles(link: CrossFileLink): List<Int> =
+        if (link.removed) listOf(link.ownFile) else link.group?.sources.orEmpty().map { it.file }.distinct()
+
     /** The popup's title, such as `findByCustomer: OrderService.java → OrderRepository.java`. */
     fun title(link: CrossFileLink): String {
-        val from = link.files[link.removedFile].name
+        val from = groupSourceFiles(link).takeIf { link.kind.isGroup }?.joinToString(", ") { link.files[it].name } ?: link.files[link.removedFile].name
         val to = link.files[link.addedFile].name
         return "${link.addedName}: $from → $to"
     }
@@ -81,8 +102,10 @@ internal object CompareWithOriginal {
         otherText: CharSequence,
         anchor: JComponent,
         openInWindow: (() -> Unit)? = null,
-    ): JBPopup {
-        val sides = sides(link, ownText, otherText)
+    ): JBPopup = show(project, link, sides(link, ownText, otherText), anchor, openInWindow)
+
+    /** Shows the popup of [link] with the given [sides], such as a group's stacked members (relationships/15 R11). */
+    fun show(project: Project, link: CrossFileLink, sides: Sides, anchor: JComponent, openInWindow: (() -> Unit)? = null): JBPopup {
         val disposable = Disposer.newDisposable("SMART Diff Compare with Original")
         val diffPanel = DiffManager.getInstance().createRequestPanel(project, disposable, null)
         diffPanel.setRequest(request(project, link, sides).also { it.putUserData(NO_OUTLINE, true) })
