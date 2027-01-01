@@ -15,7 +15,7 @@ SMART Diff adds a [structural outline](../GLOSSARY.md#structural-outline) to the
 - **P7** Comparisons never run on the UI thread, and the IDE stays responsive.
 - **P8** The outline is usable from the keyboard, every row has an accessible name, and labels never rely on color alone.
 
-Out of scope for now: AI explanations, cloud processing, syntax-tree matching inside a declaration (changed tokens are highlighted by [fine-grained differencing](declarations/10-fine-grained-differencing.md)), and cross-file refactoring detection other than [moves of whole declarations across files](relationships/09-moves-across-files.md) and [methods extracted into another file](relationships/10-extractions-across-files.md). Later work is in the [roadmap](../ROADMAP.md).
+Out of scope for now: AI explanations, cloud processing, syntax-tree matching inside a declaration (changed tokens are highlighted by [fine-grained differencing](declarations/10-fine-grained-differencing.md)), and cross-file refactoring detection other than [moves of whole declarations across files](relationships/09-moves-across-files.md), [methods extracted into another file](relationships/10-extractions-across-files.md), and the proposed [pull up and push down](relationships/14-pull-up-and-push-down.md) and [grouped moves](relationships/15-grouped-moves-across-files.md). Later work is in the [roadmap](../ROADMAP.md).
 
 ### Change labels
 
@@ -239,3 +239,5 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [11 Edits in moved code](relationships/11-edits-in-moved-code.md) | implemented, 2026-12-14 |
 | [12 Step through moved code](relationships/12-step-through-moved-code.md) | implemented, 2026-12-21 |
 | [13 Cross-file benchmark](relationships/13-cross-file-benchmark.md) | implemented, 2027-01-01 |
+| [14 Pull up and push down](relationships/14-pull-up-and-push-down.md) | proposed, 2027-01-01 |
+| [15 Grouped moves across files](relationships/15-grouped-moves-across-files.md) | proposed, 2027-01-01 |

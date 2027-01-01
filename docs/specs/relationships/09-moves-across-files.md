@@ -1,6 +1,6 @@
 # Moves across files
 
-Status: implemented, 2026-12-04; R26 added 2026-12-24
+Status: implemented, 2026-12-04; R26 added 2026-12-24; R7 extended by relationships/14, proposed 2027-01-01
 
 **Description:** Links a [declaration](../../GLOSSARY.md#declaration) removed from one file of a [change set](../../GLOSSARY.md#change-set) to the same declaration added in another file of it, as a [cross-file move](../../GLOSSARY.md#cross-file-move). Both rows say where the code went or came from, lead to the other file's diff, and offer "Compare with Original", a side-by-side preview of the old and the new code. A setting turns it off.
 
@@ -14,7 +14,7 @@ Status: implemented, 2026-12-04; R26 added 2026-12-24
 - **R4** The change set of a diff of a local change opened elsewhere is the files of the local change list that holds it, at most 500 files.
 - **R5** A diff that is in no change set shows no cross-file moves.
 - **R6** A removed declaration and an added declaration in two different files are a cross-file move when they have the same [kind](../../GLOSSARY.md#kind), name, [signature](../../GLOSSARY.md#signature) and receiver, and at least 70% of their tokens are the same.
-- **R7** A declaration is not part of a cross-file move when another removed or added declaration of the change set has the same kind, name, signature and receiver.
+- **R7** A declaration is not part of a cross-file move when another removed or added declaration of the change set has the same kind, name, signature and receiver, unless [pull up and push down](14-pull-up-and-push-down.md) R4 or R5 links it.
 - **R8** A declaration of fewer than 10 tokens is never part of a cross-file move.
 - **R9** A declaration inside a container that is part of a cross-file move is not matched on its own.
 - **R10** The removed declaration keeps its `removed` [label](../../GLOSSARY.md#label) and gets the note `moved to <file>`; [relationships/11](11-edits-in-moved-code.md) adds whether the code changed.

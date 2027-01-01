@@ -108,7 +108,7 @@ The first baseline is today's matching: relationships/09 and 10 with no groups a
 
 ### Later features
 
-The next step of [code moved or extracted to another file](../../ROADMAP.md#code-moved-or-extracted-to-another-file) adds groups and the pull up and push down kinds. The benchmark then maps them from the links and groups the matcher returns, in `CrossFileBenchmark.runCase`, and the labels stay as they are.
+[Pull up and push down](14-pull-up-and-push-down.md) adds those kinds and [grouped moves across files](15-grouped-moves-across-files.md) adds groups. The benchmark then maps them from the links and groups the matcher returns, in `CrossFileBenchmark.runCase`, and the labels stay as they are.
 
 ## Tests
 

@@ -83,6 +83,11 @@ _Avoid_: type, category
 The declaration that directly encloses another declaration. A top-level declaration has no container.
 _Avoid_: parent node, owner, scope
 
+### Supertype
+
+A class, interface or trait that a class, interface, trait or object names in its declaration as the one it extends or implements.
+_Avoid_: parent class, base type
+
 ### Signature
 
 The parameter types of a declaration as written in the source, used to tell overloads apart. The matching signature removes whitespace; the display signature keeps one space where the source separates words, for labels.
@@ -226,6 +231,21 @@ _Avoid_: moved file, file move, cross-file relationship
 
 An added method or function in one file of a change set whose body is mostly code removed from a changed declaration in another file of it. The new declaration stays added and the changed one changed, each with a note naming the other ([relationships/10](specs/relationships/10-extractions-across-files.md)).
 _Avoid_: extract and move, moved extraction
+
+### Pull up
+
+A cross-file move of a member from a class into one of its supertypes, linked once for each class it left ([relationships/14](specs/relationships/14-pull-up-and-push-down.md)).
+_Avoid_: hoist, move to parent
+
+### Push down
+
+A cross-file move of a member from a class into one or more of its subclasses, linked once for each subclass ([relationships/14](specs/relationships/14-pull-up-and-push-down.md)).
+_Avoid_: move to child, sink
+
+### Extracted group
+
+An added class, superclass or interface whose members came from, or whose methods are already in, classes of other files of the change set, shown as one `extracted class`, `extracted superclass` or `extracted interface` ([relationships/15](specs/relationships/15-grouped-moves-across-files.md)).
+_Avoid_: grouped refactoring, refactoring group, composite move
 
 ### Change set
 
