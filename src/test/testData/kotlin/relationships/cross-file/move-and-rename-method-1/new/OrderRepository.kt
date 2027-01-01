@@ -1,0 +1,11 @@
+class OrderRepository {
+    fun region(): String = "region"
+
+    fun ordersOf(orders: List<Order>, customer: String): List<Order> {
+        val found = mutableListOf<Order>()
+        for (order in orders) {
+            if (order.customer == customer) found.add(order)
+        }
+        return found
+    }
+}

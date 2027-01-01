@@ -1,0 +1,12 @@
+case: extract-interface-1
+corpus: java
+category: extract-interface
+split: held-out
+expected:
+  links: []
+  groups:
+    - kind: EXTRACTED_INTERFACE
+      new: { file: "OrderLookup.java", path: "", kind: INTERFACE, name: "OrderLookup" }
+      old:
+        - { file: "OrderService.java", path: "", kind: CLASS, name: "OrderService" }
+notes: "A new interface OrderLookup declares what OrderService already has; no code moves."

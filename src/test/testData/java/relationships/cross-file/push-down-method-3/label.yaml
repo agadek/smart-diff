@@ -1,0 +1,14 @@
+case: push-down-method-3
+corpus: java
+category: push-down-method
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE, PUSH_DOWN]
+      old: { file: "UserBase.java", path: "class UserBase", kind: METHOD, name: "activeNames" }
+      new: { file: "UserService.java", path: "class UserService", kind: METHOD, name: "activeNames" }
+    - kinds: [MOVE, PUSH_DOWN]
+      old: { file: "UserBase.java", path: "class UserBase", kind: METHOD, name: "activeNames" }
+      new: { file: "UserAudit.java", path: "class UserAudit", kind: METHOD, name: "activeNames" }
+  groups: []
+notes: "activeNames moves from UserBase down into UserService and UserAudit, which both get a copy."

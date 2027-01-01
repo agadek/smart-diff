@@ -1,0 +1,14 @@
+case: pull-up-method-3
+corpus: java
+category: pull-up-method
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserService.java", path: "class UserService", kind: METHOD, name: "activeNames" }
+      new: { file: "UserBase.java", path: "class UserBase", kind: METHOD, name: "activeNames" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserAudit.java", path: "class UserAudit", kind: METHOD, name: "activeNames" }
+      new: { file: "UserBase.java", path: "class UserBase", kind: METHOD, name: "activeNames" }
+  groups: []
+notes: "activeNames moves from UserService and UserAudit up into their superclass UserBase."

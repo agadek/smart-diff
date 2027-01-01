@@ -1,0 +1,11 @@
+case: extract-and-move-method-1
+corpus: java
+category: extract-and-move-method
+split: tuning
+expected:
+  links:
+    - kinds: [EXTRACT]
+      old: { file: "OrderService.java", path: "class OrderService", kind: METHOD, name: "summary" }
+      new: { file: "OrderRepository.java", path: "class OrderRepository", kind: METHOD, name: "findByCustomer" }
+  groups: []
+notes: "The code of summary goes into a new findByCustomer of OrderRepository, which summary now calls."

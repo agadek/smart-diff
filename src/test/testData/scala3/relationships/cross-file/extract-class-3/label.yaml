@@ -1,0 +1,18 @@
+case: extract-class-3
+corpus: scala3
+category: extract-class
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "UserService.scala", path: "class UserService", kind: FUNCTION, name: "activeNames" }
+      new: { file: "UserBadge.scala", path: "class UserBadge", kind: FUNCTION, name: "activeNames" }
+    - kinds: [MOVE]
+      old: { file: "UserService.scala", path: "class UserService", kind: FUNCTION, name: "initials" }
+      new: { file: "UserBadge.scala", path: "class UserBadge", kind: FUNCTION, name: "initials" }
+  groups:
+    - kind: EXTRACTED_CLASS
+      new: { file: "UserBadge.scala", path: "", kind: CLASS, name: "UserBadge" }
+      old:
+        - { file: "UserService.scala", path: "", kind: CLASS, name: "UserService" }
+notes: "A new class UserBadge takes activeNames and initials from UserService."

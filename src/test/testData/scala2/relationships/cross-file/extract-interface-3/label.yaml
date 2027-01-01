@@ -1,0 +1,13 @@
+case: extract-interface-3
+corpus: scala2
+category: extract-interface
+split: tuning
+expected:
+  links: []
+  groups:
+    - kind: EXTRACTED_INTERFACE
+      new: { file: "UserNames.scala", path: "", kind: TRAIT, name: "UserNames" }
+      old:
+        - { file: "UserService.scala", path: "", kind: CLASS, name: "UserService" }
+        - { file: "UserAudit.scala", path: "", kind: CLASS, name: "UserAudit" }
+notes: "A new trait UserNames declares what UserService and UserAudit already have; no code moves."

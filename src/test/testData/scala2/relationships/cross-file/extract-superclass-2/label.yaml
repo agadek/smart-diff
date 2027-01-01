@@ -1,0 +1,19 @@
+case: extract-superclass-2
+corpus: scala2
+category: extract-superclass
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "InvoiceService.scala", path: "class InvoiceService", kind: FUNCTION, name: "countOverdue" }
+      new: { file: "InvoiceBase.scala", path: "class InvoiceBase", kind: FUNCTION, name: "countOverdue" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "InvoiceLedger.scala", path: "class InvoiceLedger", kind: FUNCTION, name: "countOverdue" }
+      new: { file: "InvoiceBase.scala", path: "class InvoiceBase", kind: FUNCTION, name: "countOverdue" }
+  groups:
+    - kind: EXTRACTED_SUPERCLASS
+      new: { file: "InvoiceBase.scala", path: "", kind: CLASS, name: "InvoiceBase" }
+      old:
+        - { file: "InvoiceService.scala", path: "", kind: CLASS, name: "InvoiceService" }
+        - { file: "InvoiceLedger.scala", path: "", kind: CLASS, name: "InvoiceLedger" }
+notes: "A new superclass InvoiceBase takes countOverdue from InvoiceService and InvoiceLedger."

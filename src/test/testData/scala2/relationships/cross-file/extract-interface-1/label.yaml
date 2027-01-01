@@ -1,0 +1,12 @@
+case: extract-interface-1
+corpus: scala2
+category: extract-interface
+split: held-out
+expected:
+  links: []
+  groups:
+    - kind: EXTRACTED_INTERFACE
+      new: { file: "OrderLookup.scala", path: "", kind: TRAIT, name: "OrderLookup" }
+      old:
+        - { file: "OrderService.scala", path: "", kind: CLASS, name: "OrderService" }
+notes: "A new trait OrderLookup declares what OrderService already has; no code moves."

@@ -37,6 +37,30 @@ The Tree-sitter languages have their own run, with the same list format and the 
 
 Its report is written to `build/reports/smartdiff-treesitter-validation/`.
 
+## 2027-01-01: cross-file benchmark baseline
+
+The first run of the [cross-file benchmark](specs/relationships/13-cross-file-benchmark.md), recorded as its gate baseline `src/test/testData/cross-file-baseline/report.json`. Rerun with:
+
+```shell
+./gradlew :test --tests '*CrossFileBenchmarkTest*'
+```
+
+The report is written to `build/reports/smartdiff-cross-file/`.
+
+Engine version 30 (251.26927.53; Scala 2025.1.32), corpus revision `ef3b186003c9`: 120 labelled cases, 30 each for Java, Kotlin, Scala 2 and Scala 3, median 3 ms, slowest 70 ms.
+
+| Kind | Found | Wrong | Missed | Precision | Recall |
+|---|---|---|---|---|---|
+| MOVE | 68 | 0 | 52 | 1.000 | 0.567 |
+| EXTRACT | 12 | 0 | 0 | 1.000 | 1.000 |
+| PULL_UP | 0 | 0 | 44 | n/a | 0.000 |
+| PUSH_DOWN | 0 | 0 | 16 | n/a | 0.000 |
+| EXTRACTED_CLASS | 0 | 0 | 12 | n/a | 0.000 |
+| EXTRACTED_SUPERCLASS | 0 | 0 | 12 | n/a | 0.000 |
+| EXTRACTED_INTERFACE | 0 | 0 | 12 | n/a | 0.000 |
+
+No wrong links, kinds or groups. Every corpus scores the same. MOVE recall is 0.308 on the tuning cases and 0.765 on the held-out ones. The misses are the expected gaps: many-to-one moves (one method pulled up from two subclasses is blocked by relationships/09 R7), moves with a rename, the pull up and push down kinds, and groups, which are not built yet.
+
 ## 2027-01-01: 0.8.0 release validation
 
 The release checks of [RELEASING.md](RELEASING.md) step 3 and 4 on `chore/release-0.8.0`, cut from main at `df197ca` (PR #393). PR #393 changes matching: it pairs the lone declarations of two snippets. The commit corpora never compare lone snippets, so no change was expected there, and none was found.

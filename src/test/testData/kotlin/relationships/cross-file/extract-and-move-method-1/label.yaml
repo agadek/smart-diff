@@ -1,0 +1,11 @@
+case: extract-and-move-method-1
+corpus: kotlin
+category: extract-and-move-method
+split: tuning
+expected:
+  links:
+    - kinds: [EXTRACT]
+      old: { file: "OrderService.kt", path: "class OrderService", kind: FUNCTION, name: "summary" }
+      new: { file: "OrderRepository.kt", path: "class OrderRepository", kind: FUNCTION, name: "findByCustomer" }
+  groups: []
+notes: "The code of summary goes into a new findByCustomer of OrderRepository, which summary now calls."

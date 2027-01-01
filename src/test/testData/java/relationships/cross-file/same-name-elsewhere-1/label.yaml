@@ -1,0 +1,8 @@
+case: same-name-elsewhere-1
+corpus: java
+category: same-name-elsewhere
+split: tuning
+expected:
+  links: []
+  groups: []
+notes: "describe is removed from InvoiceService, and InvoiceLedger gets its own describe with other code."

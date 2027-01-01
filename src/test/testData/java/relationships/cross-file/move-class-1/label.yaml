@@ -1,0 +1,11 @@
+case: move-class-1
+corpus: java
+category: move-class
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "OrderService.java", path: "", kind: CLASS, name: "OrderFormatter" }
+      new: { file: "OrderFormatter.java", path: "", kind: CLASS, name: "OrderFormatter" }
+  groups: []
+notes: "The second class of OrderService.java moves to its own file."

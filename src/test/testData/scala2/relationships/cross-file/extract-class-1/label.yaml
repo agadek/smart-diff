@@ -1,0 +1,18 @@
+case: extract-class-1
+corpus: scala2
+category: extract-class
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "OrderService.scala", path: "class OrderService", kind: FUNCTION, name: "findByCustomer" }
+      new: { file: "OrderFormatter.scala", path: "class OrderFormatter", kind: FUNCTION, name: "findByCustomer" }
+    - kinds: [MOVE]
+      old: { file: "OrderService.scala", path: "class OrderService", kind: FUNCTION, name: "totalOf" }
+      new: { file: "OrderFormatter.scala", path: "class OrderFormatter", kind: FUNCTION, name: "totalOf" }
+  groups:
+    - kind: EXTRACTED_CLASS
+      new: { file: "OrderFormatter.scala", path: "", kind: CLASS, name: "OrderFormatter" }
+      old:
+        - { file: "OrderService.scala", path: "", kind: CLASS, name: "OrderService" }
+notes: "A new class OrderFormatter takes findByCustomer and totalOf from OrderService."

@@ -1,0 +1,11 @@
+case: move-class-1
+corpus: scala3
+category: move-class
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "OrderService.scala", path: "", kind: CLASS, name: "OrderFormatter" }
+      new: { file: "OrderFormatter.scala", path: "", kind: CLASS, name: "OrderFormatter" }
+  groups: []
+notes: "The second class of OrderService.scala moves to its own file."

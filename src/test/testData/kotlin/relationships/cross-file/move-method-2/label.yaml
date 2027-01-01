@@ -1,0 +1,11 @@
+case: move-method-2
+corpus: kotlin
+category: move-method
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "InvoiceService.kt", path: "class InvoiceService", kind: FUNCTION, name: "countOverdue" }
+      new: { file: "InvoiceReports.kt", path: "class InvoiceReports", kind: FUNCTION, name: "countOverdue" }
+  groups: []
+notes: "countOverdue moves to a new class, InvoiceReports."

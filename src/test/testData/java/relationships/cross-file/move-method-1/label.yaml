@@ -1,0 +1,11 @@
+case: move-method-1
+corpus: java
+category: move-method
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "OrderService.java", path: "class OrderService", kind: METHOD, name: "findByCustomer" }
+      new: { file: "OrderRepository.java", path: "class OrderRepository", kind: METHOD, name: "findByCustomer" }
+  groups: []
+notes: "findByCustomer moves to an existing class, OrderRepository."

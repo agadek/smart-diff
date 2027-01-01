@@ -55,7 +55,7 @@ Status: implemented, 2026-11-02; the usage labels (R8, R9), the reference pass v
 
 ## Out of scope
 
-- Cross-file moves and commit-level refactorings.
+- Cross-file moves and commit-level refactorings, which the [cross-file benchmark](13-cross-file-benchmark.md) measures.
 - Local-variable renames and statement moves.
 - Comparing SMART Diff with other products.
 

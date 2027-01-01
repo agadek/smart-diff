@@ -1,0 +1,13 @@
+case: extract-interface-2
+corpus: java
+category: extract-interface
+split: held-out
+expected:
+  links: []
+  groups:
+    - kind: EXTRACTED_INTERFACE
+      new: { file: "InvoiceCounter.java", path: "", kind: INTERFACE, name: "InvoiceCounter" }
+      old:
+        - { file: "InvoiceService.java", path: "", kind: CLASS, name: "InvoiceService" }
+        - { file: "InvoiceLedger.java", path: "", kind: CLASS, name: "InvoiceLedger" }
+notes: "A new interface InvoiceCounter declares what InvoiceService and InvoiceLedger already have; no code moves."

@@ -1,0 +1,15 @@
+case: extract-superclass-1
+corpus: kotlin
+category: extract-superclass
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "OrderService.kt", path: "class OrderService", kind: FUNCTION, name: "findByCustomer" }
+      new: { file: "OrderBase.kt", path: "class OrderBase", kind: FUNCTION, name: "findByCustomer" }
+  groups:
+    - kind: EXTRACTED_SUPERCLASS
+      new: { file: "OrderBase.kt", path: "", kind: CLASS, name: "OrderBase" }
+      old:
+        - { file: "OrderService.kt", path: "", kind: CLASS, name: "OrderService" }
+notes: "A new superclass OrderBase takes findByCustomer from OrderService."

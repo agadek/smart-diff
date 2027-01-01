@@ -1,0 +1,11 @@
+case: move-and-rename-method-1
+corpus: scala3
+category: move-and-rename-method
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "OrderService.scala", path: "class OrderService", kind: FUNCTION, name: "findByCustomer" }
+      new: { file: "OrderRepository.scala", path: "class OrderRepository", kind: FUNCTION, name: "ordersOf" }
+  groups: []
+notes: "findByCustomer moves to an existing class, OrderRepository, and is renamed ordersOf."

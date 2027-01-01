@@ -1,0 +1,25 @@
+case: extract-superclass-3
+corpus: scala3
+category: extract-superclass
+split: tuning
+expected:
+  links:
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserService.scala", path: "class UserService", kind: FUNCTION, name: "activeNames" }
+      new: { file: "UserBase.scala", path: "class UserBase", kind: FUNCTION, name: "activeNames" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserService.scala", path: "class UserService", kind: FUNCTION, name: "initials" }
+      new: { file: "UserBase.scala", path: "class UserBase", kind: FUNCTION, name: "initials" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserAudit.scala", path: "class UserAudit", kind: FUNCTION, name: "activeNames" }
+      new: { file: "UserBase.scala", path: "class UserBase", kind: FUNCTION, name: "activeNames" }
+    - kinds: [MOVE, PULL_UP]
+      old: { file: "UserAudit.scala", path: "class UserAudit", kind: FUNCTION, name: "initials" }
+      new: { file: "UserBase.scala", path: "class UserBase", kind: FUNCTION, name: "initials" }
+  groups:
+    - kind: EXTRACTED_SUPERCLASS
+      new: { file: "UserBase.scala", path: "", kind: CLASS, name: "UserBase" }
+      old:
+        - { file: "UserService.scala", path: "", kind: CLASS, name: "UserService" }
+        - { file: "UserAudit.scala", path: "", kind: CLASS, name: "UserAudit" }
+notes: "A new superclass UserBase takes activeNames and initials from UserService and UserAudit."

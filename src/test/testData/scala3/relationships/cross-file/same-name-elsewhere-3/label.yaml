@@ -1,0 +1,8 @@
+case: same-name-elsewhere-3
+corpus: scala3
+category: same-name-elsewhere
+split: held-out
+expected:
+  links: []
+  groups: []
+notes: "OrderValidator is deleted and an unrelated InvoiceValidator is added, each with its own validate."

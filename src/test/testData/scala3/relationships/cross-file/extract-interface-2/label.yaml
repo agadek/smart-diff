@@ -1,0 +1,13 @@
+case: extract-interface-2
+corpus: scala3
+category: extract-interface
+split: held-out
+expected:
+  links: []
+  groups:
+    - kind: EXTRACTED_INTERFACE
+      new: { file: "InvoiceCounter.scala", path: "", kind: TRAIT, name: "InvoiceCounter" }
+      old:
+        - { file: "InvoiceService.scala", path: "", kind: CLASS, name: "InvoiceService" }
+        - { file: "InvoiceLedger.scala", path: "", kind: CLASS, name: "InvoiceLedger" }
+notes: "A new trait InvoiceCounter declares what InvoiceService and InvoiceLedger already have; no code moves."

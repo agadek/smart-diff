@@ -1,0 +1,11 @@
+case: move-method-3
+corpus: java
+category: move-method
+split: held-out
+expected:
+  links:
+    - kinds: [MOVE]
+      old: { file: "UserService.java", path: "class UserService", kind: METHOD, name: "activeNames" }
+      new: { file: "accounts/directory/UserDirectory.java", path: "class UserDirectory", kind: METHOD, name: "activeNames" }
+  groups: []
+notes: "activeNames moves to an existing class, UserDirectory."
