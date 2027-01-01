@@ -47,7 +47,7 @@ The first run of the [cross-file benchmark](specs/relationships/13-cross-file-be
 
 The report is written to `build/reports/smartdiff-cross-file/`.
 
-Engine version 30 (251.26927.53; Scala 2025.1.32), corpus revision `fb3bec7b5542`: 120 labelled cases, 30 each for Java, Kotlin, Scala 2 and Scala 3, median 4 ms, slowest 58 ms.
+Engine version 30 (251.26927.53; Scala 2025.1.32), corpus revision `ef3b186003c9`: 120 labelled cases, 30 each for Java, Kotlin, Scala 2 and Scala 3, median 3 ms, slowest 70 ms.
 
 | Kind | Found | Wrong | Missed | Precision | Recall |
 |---|---|---|---|---|---|
@@ -59,7 +59,7 @@ Engine version 30 (251.26927.53; Scala 2025.1.32), corpus revision `fb3bec7b5542
 | EXTRACTED_SUPERCLASS | 0 | 0 | 12 | n/a | 0.000 |
 | EXTRACTED_INTERFACE | 0 | 0 | 12 | n/a | 0.000 |
 
-No wrong links, kinds or groups. Every corpus scores the same. MOVE recall is 0.875 on the tuning cases and 0.455 on the held-out ones. The misses are the expected gaps: many-to-one moves (one method pulled up from two subclasses is blocked by relationships/09 R7), moves with a rename, the pull up and push down kinds, and groups, which are not built yet.
+No wrong links, kinds or groups. Every corpus scores the same. MOVE recall is 0.308 on the tuning cases and 0.765 on the held-out ones. The misses are the expected gaps: many-to-one moves (one method pulled up from two subclasses is blocked by relationships/09 R7), moves with a rename, the pull up and push down kinds, and groups, which are not built yet.
 
 ## 2027-01-01: 0.8.0 release validation
 

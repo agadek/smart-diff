@@ -8,4 +8,4 @@ expected:
       old: { file: "OrderService.kt", path: "class OrderService", kind: FUNCTION, name: "findByCustomer" }
       new: { file: "OrderRepository.kt", path: "class OrderRepository", kind: FUNCTION, name: "findByCustomer" }
   groups: []
-notes: "FindByCustomer moves to an existing class, OrderRepository."
+notes: "findByCustomer moves to an existing class, OrderRepository."

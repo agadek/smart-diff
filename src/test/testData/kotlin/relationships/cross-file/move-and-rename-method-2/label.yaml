@@ -8,4 +8,4 @@ expected:
       old: { file: "InvoiceService.kt", path: "class InvoiceService", kind: FUNCTION, name: "countOverdue" }
       new: { file: "InvoiceReports.kt", path: "class InvoiceReports", kind: FUNCTION, name: "overdueCount" }
   groups: []
-notes: "CountOverdue moves to a new class, InvoiceReports, and is renamed overdueCount."
+notes: "countOverdue moves to a new class, InvoiceReports, and is renamed overdueCount."

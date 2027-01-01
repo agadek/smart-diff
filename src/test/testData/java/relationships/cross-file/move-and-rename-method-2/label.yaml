@@ -8,4 +8,4 @@ expected:
       old: { file: "InvoiceService.java", path: "class InvoiceService", kind: METHOD, name: "countOverdue" }
       new: { file: "InvoiceReports.java", path: "class InvoiceReports", kind: METHOD, name: "overdueCount" }
   groups: []
-notes: "CountOverdue moves to a new class, InvoiceReports, and is renamed overdueCount."
+notes: "countOverdue moves to a new class, InvoiceReports, and is renamed overdueCount."

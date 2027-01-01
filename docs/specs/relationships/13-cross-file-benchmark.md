@@ -13,14 +13,14 @@ Status: implemented, 2027-01-01
 - **R3** Every file in either folder is one file of the case's [change set](../../GLOSSARY.md#change-set): a file only in `new` is added and a file only in `old` is deleted.
 - **R4** Each file is compared as its diff compares it, and links are found among all the files as a change set of the Changes tree finds them.
 - **R5** A label lists the expected links, each with its kinds, its old end and its new end.
-- **R6** A label lists the expected groups, each with its kind, its new container and its old containers.
+- **R6** A label lists the expected groups, each with its kind, its new container and its old containers. Both lists are always written, `[]` when empty, and a label that leaves one out fails.
 - **R7** An end names its file, its container path, its [kind](../../GLOSSARY.md#kind) and its name, and its [signature](../../GLOSSARY.md#signature) only when the label gives one.
 - **R8** A link kind is `MOVE`, `EXTRACT`, `PULL_UP` or `PUSH_DOWN`.
 - **R9** A group kind is `EXTRACTED_CLASS`, `EXTRACTED_SUPERCLASS` or `EXTRACTED_INTERFACE`.
 - **R10** The labels are closed: a reported link or group that no label lists is wrong.
 - **R11** The cases cover move class, move method, move and rename method, extract and move method, pull up method, push down method, extract superclass, extract interface, extract class, and a same name elsewhere category that has no correct link.
 - **R12** Each category has at least 3 cases for each of Java, Kotlin, Scala 2 and Scala 3.
-- **R13** The cases are split into a tuning set and a held-out set, and the report gives the held-out results separately.
+- **R13** The cases are split into a tuning set and a held-out set, and the report gives the held-out results separately. Where a category has cases with two sources or two targets, one of them is a tuning case.
 - **R14** A reported link whose ends match a labelled link is a true positive for each kind both list, a wrong kind for each kind only the report lists, and a missed kind for each kind only the label lists.
 - **R15** A reported link whose ends match no labelled link is a wrong link, and a labelled link that no reported link matches is a missed link.
 - **R16** A reported group matches a labelled group when the kind, the new container and the set of old containers are the same.

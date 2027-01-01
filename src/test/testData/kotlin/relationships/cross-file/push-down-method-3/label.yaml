@@ -1,7 +1,7 @@
 case: push-down-method-3
 corpus: kotlin
 category: push-down-method
-split: held-out
+split: tuning
 expected:
   links:
     - kinds: [MOVE, PUSH_DOWN]

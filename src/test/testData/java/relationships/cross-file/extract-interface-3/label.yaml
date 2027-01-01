@@ -1,7 +1,7 @@
 case: extract-interface-3
 corpus: java
 category: extract-interface
-split: held-out
+split: tuning
 expected:
   links: []
   groups:

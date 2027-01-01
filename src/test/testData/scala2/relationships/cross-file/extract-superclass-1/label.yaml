@@ -1,7 +1,7 @@
 case: extract-superclass-1
 corpus: scala2
 category: extract-superclass
-split: tuning
+split: held-out
 expected:
   links:
     - kinds: [MOVE, PULL_UP]

@@ -8,4 +8,4 @@ expected:
       old: { file: "UserService.java", path: "class UserService", kind: METHOD, name: "activeNames" }
       new: { file: "accounts/directory/UserDirectory.java", path: "class UserDirectory", kind: METHOD, name: "namesOfActive" }
   groups: []
-notes: "ActiveNames moves to an existing class, UserDirectory, and is renamed namesOfActive."
+notes: "activeNames moves to an existing class, UserDirectory, and is renamed namesOfActive."

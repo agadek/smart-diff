@@ -96,10 +96,10 @@ class CrossFileBenchmarkTest : BasePlatformTestCase() {
         assertFalse("another container is another end", any.matches(any.copy(path = "class B")))
     }
 
-    fun `test relationships 13 R8 R9 R23 an unknown kind category or corpus fails with the label path`() {
+    fun `test relationships 13 R6 R8 R9 R23 an unknown kind category or corpus or a missing list fails with the label path`() {
         val file = File.createTempFile("label", ".yaml")
         try {
-            for ((from, to) in listOf("kinds: [MOVE]" to "kinds: [RENAME]", "EXTRACTED_CLASS" to "EXTRACTED_MODULE", "extract-class" to "inline-class", "corpus: java" to "corpus: rust")) {
+            for ((from, to) in listOf("kinds: [MOVE]" to "kinds: [RENAME]", "EXTRACTED_CLASS" to "EXTRACTED_MODULE", "extract-class" to "inline-class", "corpus: java" to "corpus: rust", "  groups:" to "  grouped:", "kinds: [MOVE]" to "kinds: MOVE")) {
                 file.writeText(GROUP_LABEL.replace(from, to))
                 val error = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { CrossFileBenchmark.parseLabel(file) }
                 assertTrue(error.message, error.message!!.contains(file.path))
@@ -196,6 +196,14 @@ class CrossFileBenchmarkTest : BasePlatformTestCase() {
         )
         val labels = CrossFileBenchmark.caseFolders().map { CrossFileBenchmark.parseLabel(File(it, "label.yaml")) }
         assertTrue("same name elsewhere has no correct link", labels.filter { it.category == "same-name-elsewhere" }.all { it.links.isEmpty() && it.groups.isEmpty() })
+    }
+
+    fun `test relationships 13 R13 a tuning case has two sources or two targets where its category has them`() {
+        val labels = CrossFileBenchmark.caseFolders().map { CrossFileBenchmark.parseLabel(File(it, "label.yaml")) }
+        val manyToOne = { label: CrossFileBenchmark.Label -> label.links.size > 1 || label.groups.any { it.sources.size > 1 } }
+        for ((key, cases) in labels.groupBy { it.corpus to it.category }.filterValues { cases -> cases.any(manyToOne) }) {
+            assertTrue("$key has a tuning case with two sources or two targets", cases.any { it.split == RelationshipBenchmark.Split.TUNING && manyToOne(it) })
+        }
     }
 
     fun `test relationships 13 R24 the baseline is checked in and recorded in VALIDATION`() {

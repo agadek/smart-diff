@@ -1,7 +1,7 @@
 case: push-down-method-1
 corpus: scala3
 category: push-down-method
-split: tuning
+split: held-out
 expected:
   links:
     - kinds: [MOVE, PUSH_DOWN]

@@ -1,7 +1,7 @@
 case: extract-interface-1
 corpus: kotlin
 category: extract-interface
-split: tuning
+split: held-out
 expected:
   links: []
   groups:
@@ -9,4 +9,4 @@ expected:
       new: { file: "OrderLookup.kt", path: "", kind: INTERFACE, name: "OrderLookup" }
       old:
         - { file: "OrderService.kt", path: "", kind: CLASS, name: "OrderService" }
-notes: "A new interface OrderLookup declares what OrderService already have; no code moves."
+notes: "A new interface OrderLookup declares what OrderService already has; no code moves."

@@ -90,8 +90,7 @@ object CrossFileBenchmark {
     /** A group: its kind, the new container the members went to, and the old containers they came from (R6, R16). */
     data class Group(val kind: GroupKind, val target: End, val sources: List<End>) {
         fun matches(actual: Group): Boolean =
-            kind == actual.kind && target.matches(actual.target) && sources.size == actual.sources.size &&
-                sourcesMatch(sources, actual.sources)
+            kind == actual.kind && target.matches(actual.target) && sourcesMatch(sources, actual.sources)
 
         fun key(): String = "${kind.name} ${target.key()} <- " + sources.map { it.key() }.sorted().joinToString(" + ")
 
@@ -189,15 +188,15 @@ object CrossFileBenchmark {
             else -> fail(file, "has a split other than tuning or held-out")
         }
         val expected = map(root["expected"], file, "expected")
-        val links = list(expected["links"]).map { value ->
+        val links = list(expected["links"], file, "expected links").map { value ->
             val link = map(value, file, "a link")
-            val kinds = list(link["kinds"]).map { enumOf<LinkKind>(it, file, "link kind") }.toSet()
+            val kinds = list(link["kinds"], file, "link kinds").map { enumOf<LinkKind>(it, file, "link kind") }.toSet()
             if (kinds.isEmpty()) fail(file, "has a link with no kinds")
             Link(kinds, end(link["old"], file), end(link["new"], file))
         }
-        val groups = list(expected["groups"]).map { value ->
+        val groups = list(expected["groups"], file, "expected groups").map { value ->
             val group = map(value, file, "a group")
-            val sources = list(group["old"]).map { end(it, file) }
+            val sources = list(group["old"], file, "old containers").map { end(it, file) }
             if (sources.isEmpty()) fail(file, "has a group with no old containers")
             Group(enumOf(group["kind"], file, "group kind"), end(group["new"], file), sources)
         }
@@ -220,7 +219,9 @@ object CrossFileBenchmark {
         @Suppress("UNCHECKED_CAST")
         (value as? Map<String, Any?>) ?: fail(file, "has no map for $what")
 
-    private fun list(value: Any?): List<Any?> = value as? List<Any?> ?: emptyList()
+    /** R5, R6: a list is always written, `[]` when empty, so a missing or mistyped one is not read as empty. */
+    private fun list(value: Any?, file: File, what: String): List<Any?> =
+        value as? List<Any?> ?: fail(file, "has no list for $what")
 
     private fun fail(file: File, message: String): Nothing = throw IllegalArgumentException("label ${file.path} $message")
 

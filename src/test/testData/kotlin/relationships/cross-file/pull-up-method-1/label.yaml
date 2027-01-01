@@ -1,7 +1,7 @@
 case: pull-up-method-1
 corpus: kotlin
 category: pull-up-method
-split: tuning
+split: held-out
 expected:
   links:
     - kinds: [MOVE, PULL_UP]

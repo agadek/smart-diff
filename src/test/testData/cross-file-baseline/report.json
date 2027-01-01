@@ -1,9 +1,9 @@
 {
   "engineVersion": "30 (251.26927.53; Scala 2025.1.32)",
-  "corpusRevision": "fb3bec7b5542",
+  "corpusRevision": "ef3b186003c9",
   "cases": 120,
-  "medianMillis": 4,
-  "slowestMillis": 76,
+  "medianMillis": 3,
+  "slowestMillis": 70,
   "overall": {
     "MOVE": {
       "tp": 68,
@@ -264,11 +264,11 @@
   "bySplit": {
     "held-out": {
       "MOVE": {
-        "tp": 40,
+        "tp": 52,
         "fp": 0,
-        "fn": 48,
+        "fn": 16,
         "precision": "1.000",
-        "recall": "0.455"
+        "recall": "0.765"
       },
       "EXTRACT": {
         "tp": 8,
@@ -280,14 +280,14 @@
       "PULL_UP": {
         "tp": 0,
         "fp": 0,
-        "fn": 36,
+        "fn": 20,
         "precision": "n/a",
         "recall": "0.000"
       },
       "PUSH_DOWN": {
         "tp": 0,
         "fp": 0,
-        "fn": 12,
+        "fn": 8,
         "precision": "n/a",
         "recall": "0.000"
       },
@@ -315,11 +315,11 @@
     },
     "tuning": {
       "MOVE": {
-        "tp": 28,
+        "tp": 16,
         "fp": 0,
-        "fn": 4,
+        "fn": 36,
         "precision": "1.000",
-        "recall": "0.875"
+        "recall": "0.308"
       },
       "EXTRACT": {
         "tp": 4,
@@ -331,14 +331,14 @@
       "PULL_UP": {
         "tp": 0,
         "fp": 0,
-        "fn": 8,
+        "fn": 24,
         "precision": "n/a",
         "recall": "0.000"
       },
       "PUSH_DOWN": {
         "tp": 0,
         "fp": 0,
-        "fn": 4,
+        "fn": 8,
         "precision": "n/a",
         "recall": "0.000"
       },

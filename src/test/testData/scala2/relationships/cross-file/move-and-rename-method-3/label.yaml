@@ -8,4 +8,4 @@ expected:
       old: { file: "UserService.scala", path: "class UserService", kind: FUNCTION, name: "activeNames" }
       new: { file: "accounts/directory/UserDirectory.scala", path: "class UserDirectory", kind: FUNCTION, name: "namesOfActive" }
   groups: []
-notes: "ActiveNames moves to an existing class, UserDirectory, and is renamed namesOfActive."
+notes: "activeNames moves to an existing class, UserDirectory, and is renamed namesOfActive."

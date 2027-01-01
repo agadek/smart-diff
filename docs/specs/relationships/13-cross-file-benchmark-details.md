@@ -49,7 +49,7 @@ notes: "A new class OrderFormatter takes findByCustomer and totalOf from OrderSe
 
 ### Cases
 
-The cases come from RefactoringMiner's list of refactoring types, narrowed to those that move code between files (R11). Each category has three cases per corpus, in three domains (orders, invoices and users), so that one body is not scored three times (R12). The first case of each category and corpus is `tuning`, the other two `held-out` (R13).
+The cases come from RefactoringMiner's list of refactoring types, narrowed to those that move code between files (R11). Each category has three cases per corpus, in three domains (orders, invoices and users), so that one body is not scored three times (R12). One case of each category and corpus is `tuning`, the other two `held-out` (R13). It is the first case, except in `pull-up-method`, `push-down-method`, `extract-superclass` and `extract-interface`, where it is the third, the one with two sources or two targets, so that grouping can be tuned without reading held-out cases.
 
 | Category | What the commit does | Expected |
 | --- | --- | --- |
@@ -63,6 +63,8 @@ The cases come from RefactoringMiner's list of refactoring types, narrowed to th
 | `extract-interface` | a new interface declares what one or two classes already have, and they implement it | one `EXTRACTED_INTERFACE`, no link |
 | `extract-class` | a new class takes two methods from a class | one `MOVE` per method, one `EXTRACTED_CLASS` |
 | `same-name-elsewhere` | a method is removed and another one with the same name and parameters but other code is added elsewhere; a method is copied into two new classes; a class is deleted and an unrelated one with a same-named method is added | nothing |
+
+A method removed and copied into two classes is a push down when the two classes are subclasses of the class it left, with one link per subclass, and no link when they are unrelated classes.
 
 The Kotlin classes that implement an extracted interface add `override`, as Kotlin needs it; the Java and Scala ones stay as they were.
 
@@ -114,9 +116,10 @@ The next step of [code moved or extracted to another file](../../ROADMAP.md#code
 | --- | --- |
 | R1, R13, R17 to R19, R21 to R23 | `CrossFileBenchmarkTest`: the checked-in cases run, pass the gate against the checked-in baseline, and their report has every section, kind, corpus, split and category |
 | R2 to R4 | `CrossFileBenchmarkTest`: a case with a method moved into an added file in a subfolder and a deleted file finds one `MOVE` with both ends named by their paths |
-| R5 to R9, R23 | `CrossFileBenchmarkTest`: a label with a link and a group parses; an unknown kind, group kind, category or corpus fails with the label's path |
+| R5 to R9, R23 | `CrossFileBenchmarkTest`: a label with a link and a group parses; an unknown kind, group kind, category or corpus, a missing list of groups and kinds that are not a list fail with the label's path |
 | R7 | `CrossFileBenchmarkTest`: an end without a signature matches any, one with a signature matches only that one, and another file or container is another end |
 | R10, R14, R15 | `CrossFileBenchmarkTest`: a matched link with an extra and a missing kind, an unlisted link and an unreported link give the expected counts and lists |
+| R13 | `CrossFileBenchmarkTest`: each corpus and category with a case of two sources or two targets has such a tuning case |
 | R11 | `CrossFileBenchmarkTest`: the category list, and no link or group in any `same-name-elsewhere` label |
 | R12, R23 | `CrossFileBenchmarkTest`: one case short of a category is a shortfall, and a corpus with no cases has one for each category |
 | R16 | `CrossFileBenchmarkTest`: a group matches with its sources in another order, and not with fewer sources or another kind |
