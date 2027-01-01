@@ -45,10 +45,6 @@ The check that the outline meets its main goal: a small study that compares find
 
 The [2026-12-21 benchmark run](VALIDATION.md#2026-12-21-the-last-three-relationship-recall-misses) reports recall 0.980 (389 of 397, 0.960 held-out) with no wrong pair. Still missed are 8 pairs in 5 held-out cases: a value moved and renamed out of a removed object, two helpers split out of one function, an extraction found from only one of its two sources, a helper unified from two functions, and a Builder property renamed with its default changed.
 
-### Ruby
-
-Phase B5 of the [format coverage plan](FORMAT-COVERAGE.md#5-phases): a Ruby provider on the JetBrains Ruby plugin's PSI, bundled in RubyMine, on the paid-IDE build pattern, with a RubyMine verifier family. RubyMine's licensing is open question F5.
-
 ### Code moved or extracted to another file
 
 Moves of whole declarations ([relationships/09](specs/relationships/09-moves-across-files.md)), extractions ([relationships/10](specs/relationships/10-extractions-across-files.md)), and edits in moved code ([relationships/11](specs/relationships/11-edits-in-moved-code.md)) shipped in 0.6.0, and stepping through moved code ([relationships/12](specs/relationships/12-step-through-moved-code.md)) shipped in 0.7.0. Still open:
@@ -67,7 +63,14 @@ A view of a whole pull request or commit grouped by kind, each row opening its f
 
 ### Fold changes outside declarations
 
-Import-only changes fold for the PSI languages ([outline/25](specs/outline/25-fold-quiet-declarations.md) R17 to R28). Still open: C and C++ `#include`, C# `using` and Swift `import` (they need a token type from the Tree-sitter helper), and other file region changes such as package lines and top-level statements.
+Import-only changes fold for the PSI languages ([outline/25](specs/outline/25-fold-quiet-declarations.md) R17 to R28). Still open: C# `using` and Swift `import` (they need a token type from the Tree-sitter helper), and other file region changes such as package lines and top-level statements. C and C++ `#include` is [low priority](#low-priority).
+
+### Low priority
+
+Kept on the list, but after every item above.
+
+- **Ruby:** phase B5 of the [format coverage plan](FORMAT-COVERAGE.md#5-phases): a Ruby provider on the JetBrains Ruby plugin's PSI, bundled in RubyMine, on the paid-IDE build pattern, with a RubyMine verifier family. RubyMine's licensing is open question F5.
+- **C and C++ import folding:** fold `#include`-only changes, as [fold changes outside declarations](#fold-changes-outside-declarations) does for the other languages. It needs a token type from the Tree-sitter helper.
 
 ### Later
 
@@ -166,7 +169,7 @@ Rust through the JetBrains Rust plugin, in a `rust/` subproject on IntelliJ IDEA
 
 ### More languages
 
-The [format coverage plan](FORMAT-COVERAGE.md) is delivered except phase B5, [Ruby](#ruby): the structure-view fallback for every other language ([languages/06](specs/languages/06-structure-view-fallback.md)); JSON, YAML, properties, TOML, XML and HTML with keys as declarations ([ADR 0009](adr/0009-structured-data-keys-are-declarations.md), [languages/07](specs/languages/07-json.md) to [languages/15](specs/languages/15-html.md)); Groovy and Gradle scripts, shell and Markdown (0.4.0); and, on the paid-IDE build pattern, JavaScript and TypeScript, Go, CSS, SCSS and Less, PHP and SQL ([languages/16](specs/languages/16-javascript-typescript.md) to [languages/20](specs/languages/20-sql.md), 0.5.0).
+The [format coverage plan](FORMAT-COVERAGE.md) is delivered except phase B5, [Ruby](#low-priority): the structure-view fallback for every other language ([languages/06](specs/languages/06-structure-view-fallback.md)); JSON, YAML, properties, TOML, XML and HTML with keys as declarations ([ADR 0009](adr/0009-structured-data-keys-are-declarations.md), [languages/07](specs/languages/07-json.md) to [languages/15](specs/languages/15-html.md)); Groovy and Gradle scripts, shell and Markdown (0.4.0); and, on the paid-IDE build pattern, JavaScript and TypeScript, Go, CSS, SCSS and Less, PHP and SQL ([languages/16](specs/languages/16-javascript-typescript.md) to [languages/20](specs/languages/20-sql.md), 0.5.0).
 
 ### Tree-sitter support
 
