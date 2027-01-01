@@ -1,0 +1,1000 @@
+{
+  "engineVersion": "30 (251.26927.53; Scala 2025.1.32)",
+  "corpusRevision": "fb3bec7b5542",
+  "cases": 120,
+  "medianMillis": 4,
+  "slowestMillis": 76,
+  "overall": {
+    "MOVE": {
+      "tp": 68,
+      "fp": 0,
+      "fn": 52,
+      "precision": "1.000",
+      "recall": "0.567"
+    },
+    "EXTRACT": {
+      "tp": 12,
+      "fp": 0,
+      "fn": 0,
+      "precision": "1.000",
+      "recall": "1.000"
+    },
+    "PULL_UP": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 44,
+      "precision": "n/a",
+      "recall": "0.000"
+    },
+    "PUSH_DOWN": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 16,
+      "precision": "n/a",
+      "recall": "0.000"
+    },
+    "EXTRACTED_CLASS": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 12,
+      "precision": "n/a",
+      "recall": "0.000"
+    },
+    "EXTRACTED_SUPERCLASS": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 12,
+      "precision": "n/a",
+      "recall": "0.000"
+    },
+    "EXTRACTED_INTERFACE": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 12,
+      "precision": "n/a",
+      "recall": "0.000"
+    }
+  },
+  "byCorpus": {
+    "java": {
+      "MOVE": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 13,
+        "precision": "1.000",
+        "recall": "0.567"
+      },
+      "EXTRACT": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 11,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      }
+    },
+    "kotlin": {
+      "MOVE": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 13,
+        "precision": "1.000",
+        "recall": "0.567"
+      },
+      "EXTRACT": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 11,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      }
+    },
+    "scala2": {
+      "MOVE": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 13,
+        "precision": "1.000",
+        "recall": "0.567"
+      },
+      "EXTRACT": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 11,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      }
+    },
+    "scala3": {
+      "MOVE": {
+        "tp": 17,
+        "fp": 0,
+        "fn": 13,
+        "precision": "1.000",
+        "recall": "0.567"
+      },
+      "EXTRACT": {
+        "tp": 3,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 11,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 3,
+        "precision": "n/a",
+        "recall": "0.000"
+      }
+    }
+  },
+  "bySplit": {
+    "held-out": {
+      "MOVE": {
+        "tp": 40,
+        "fp": 0,
+        "fn": 48,
+        "precision": "1.000",
+        "recall": "0.455"
+      },
+      "EXTRACT": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 36,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "precision": "n/a",
+        "recall": "0.000"
+      }
+    },
+    "tuning": {
+      "MOVE": {
+        "tp": 28,
+        "fp": 0,
+        "fn": 4,
+        "precision": "1.000",
+        "recall": "0.875"
+      },
+      "EXTRACT": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 8,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 4,
+        "precision": "n/a",
+        "recall": "0.000"
+      }
+    }
+  },
+  "byCategory": {
+    "extract-and-move-method": {
+      "MOVE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACT": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      }
+    },
+    "extract-class": {
+      "MOVE": {
+        "tp": 24,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "EXTRACT": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      }
+    },
+    "extract-interface": {
+      "MOVE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACT": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "precision": "n/a",
+        "recall": "0.000"
+      }
+    },
+    "extract-superclass": {
+      "MOVE": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 24,
+        "precision": "1.000",
+        "recall": "0.143"
+      },
+      "EXTRACT": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 28,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      }
+    },
+    "move-and-rename-method": {
+      "MOVE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACT": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      }
+    },
+    "move-class": {
+      "MOVE": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "EXTRACT": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      }
+    },
+    "move-method": {
+      "MOVE": {
+        "tp": 12,
+        "fp": 0,
+        "fn": 0,
+        "precision": "1.000",
+        "recall": "1.000"
+      },
+      "EXTRACT": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      }
+    },
+    "pull-up-method": {
+      "MOVE": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 8,
+        "precision": "1.000",
+        "recall": "0.500"
+      },
+      "EXTRACT": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 16,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      }
+    },
+    "push-down-method": {
+      "MOVE": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 8,
+        "precision": "1.000",
+        "recall": "0.500"
+      },
+      "EXTRACT": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 16,
+        "precision": "n/a",
+        "recall": "0.000"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      }
+    },
+    "same-name-elsewhere": {
+      "MOVE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACT": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PULL_UP": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "PUSH_DOWN": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_CLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_SUPERCLASS": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      },
+      "EXTRACTED_INTERFACE": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": "n/a",
+        "recall": "n/a"
+      }
+    }
+  },
+  "wrong": [],
+  "wrongLinks": [],
+  "wrongKinds": [],
+  "wrongGroups": [],
+  "missedLinks": [
+    "java/extract-superclass-2: InvoiceService.java|class InvoiceService|METHOD|countOverdue|- -> InvoiceBase.java|class InvoiceBase|METHOD|countOverdue|- [MOVE, PULL_UP]",
+    "java/extract-superclass-2: InvoiceLedger.java|class InvoiceLedger|METHOD|countOverdue|- -> InvoiceBase.java|class InvoiceBase|METHOD|countOverdue|- [MOVE, PULL_UP]",
+    "java/extract-superclass-3: UserService.java|class UserService|METHOD|activeNames|- -> UserBase.java|class UserBase|METHOD|activeNames|- [MOVE, PULL_UP]",
+    "java/extract-superclass-3: UserService.java|class UserService|METHOD|initials|- -> UserBase.java|class UserBase|METHOD|initials|- [MOVE, PULL_UP]",
+    "java/extract-superclass-3: UserAudit.java|class UserAudit|METHOD|activeNames|- -> UserBase.java|class UserBase|METHOD|activeNames|- [MOVE, PULL_UP]",
+    "java/extract-superclass-3: UserAudit.java|class UserAudit|METHOD|initials|- -> UserBase.java|class UserBase|METHOD|initials|- [MOVE, PULL_UP]",
+    "java/move-and-rename-method-1: OrderService.java|class OrderService|METHOD|findByCustomer|- -> OrderRepository.java|class OrderRepository|METHOD|ordersOf|- [MOVE]",
+    "java/move-and-rename-method-2: InvoiceService.java|class InvoiceService|METHOD|countOverdue|- -> InvoiceReports.java|class InvoiceReports|METHOD|overdueCount|- [MOVE]",
+    "java/move-and-rename-method-3: UserService.java|class UserService|METHOD|activeNames|- -> accounts/directory/UserDirectory.java|class UserDirectory|METHOD|namesOfActive|- [MOVE]",
+    "java/pull-up-method-3: UserService.java|class UserService|METHOD|activeNames|- -> UserBase.java|class UserBase|METHOD|activeNames|- [MOVE, PULL_UP]",
+    "java/pull-up-method-3: UserAudit.java|class UserAudit|METHOD|activeNames|- -> UserBase.java|class UserBase|METHOD|activeNames|- [MOVE, PULL_UP]",
+    "java/push-down-method-3: UserBase.java|class UserBase|METHOD|activeNames|- -> UserService.java|class UserService|METHOD|activeNames|- [MOVE, PUSH_DOWN]",
+    "java/push-down-method-3: UserBase.java|class UserBase|METHOD|activeNames|- -> UserAudit.java|class UserAudit|METHOD|activeNames|- [MOVE, PUSH_DOWN]",
+    "kotlin/extract-superclass-2: InvoiceService.kt|class InvoiceService|FUNCTION|countOverdue|- -> InvoiceBase.kt|class InvoiceBase|FUNCTION|countOverdue|- [MOVE, PULL_UP]",
+    "kotlin/extract-superclass-2: InvoiceLedger.kt|class InvoiceLedger|FUNCTION|countOverdue|- -> InvoiceBase.kt|class InvoiceBase|FUNCTION|countOverdue|- [MOVE, PULL_UP]",
+    "kotlin/extract-superclass-3: UserService.kt|class UserService|FUNCTION|activeNames|- -> UserBase.kt|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "kotlin/extract-superclass-3: UserService.kt|class UserService|FUNCTION|initials|- -> UserBase.kt|class UserBase|FUNCTION|initials|- [MOVE, PULL_UP]",
+    "kotlin/extract-superclass-3: UserAudit.kt|class UserAudit|FUNCTION|activeNames|- -> UserBase.kt|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "kotlin/extract-superclass-3: UserAudit.kt|class UserAudit|FUNCTION|initials|- -> UserBase.kt|class UserBase|FUNCTION|initials|- [MOVE, PULL_UP]",
+    "kotlin/move-and-rename-method-1: OrderService.kt|class OrderService|FUNCTION|findByCustomer|- -> OrderRepository.kt|class OrderRepository|FUNCTION|ordersOf|- [MOVE]",
+    "kotlin/move-and-rename-method-2: InvoiceService.kt|class InvoiceService|FUNCTION|countOverdue|- -> InvoiceReports.kt|class InvoiceReports|FUNCTION|overdueCount|- [MOVE]",
+    "kotlin/move-and-rename-method-3: UserService.kt|class UserService|FUNCTION|activeNames|- -> accounts/directory/UserDirectory.kt|class UserDirectory|FUNCTION|namesOfActive|- [MOVE]",
+    "kotlin/pull-up-method-3: UserService.kt|class UserService|FUNCTION|activeNames|- -> UserBase.kt|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "kotlin/pull-up-method-3: UserAudit.kt|class UserAudit|FUNCTION|activeNames|- -> UserBase.kt|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "kotlin/push-down-method-3: UserBase.kt|class UserBase|FUNCTION|activeNames|- -> UserService.kt|class UserService|FUNCTION|activeNames|- [MOVE, PUSH_DOWN]",
+    "kotlin/push-down-method-3: UserBase.kt|class UserBase|FUNCTION|activeNames|- -> UserAudit.kt|class UserAudit|FUNCTION|activeNames|- [MOVE, PUSH_DOWN]",
+    "scala2/extract-superclass-2: InvoiceService.scala|class InvoiceService|FUNCTION|countOverdue|- -> InvoiceBase.scala|class InvoiceBase|FUNCTION|countOverdue|- [MOVE, PULL_UP]",
+    "scala2/extract-superclass-2: InvoiceLedger.scala|class InvoiceLedger|FUNCTION|countOverdue|- -> InvoiceBase.scala|class InvoiceBase|FUNCTION|countOverdue|- [MOVE, PULL_UP]",
+    "scala2/extract-superclass-3: UserService.scala|class UserService|FUNCTION|activeNames|- -> UserBase.scala|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "scala2/extract-superclass-3: UserService.scala|class UserService|FUNCTION|initials|- -> UserBase.scala|class UserBase|FUNCTION|initials|- [MOVE, PULL_UP]",
+    "scala2/extract-superclass-3: UserAudit.scala|class UserAudit|FUNCTION|activeNames|- -> UserBase.scala|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "scala2/extract-superclass-3: UserAudit.scala|class UserAudit|FUNCTION|initials|- -> UserBase.scala|class UserBase|FUNCTION|initials|- [MOVE, PULL_UP]",
+    "scala2/move-and-rename-method-1: OrderService.scala|class OrderService|FUNCTION|findByCustomer|- -> OrderRepository.scala|class OrderRepository|FUNCTION|ordersOf|- [MOVE]",
+    "scala2/move-and-rename-method-2: InvoiceService.scala|class InvoiceService|FUNCTION|countOverdue|- -> InvoiceReports.scala|class InvoiceReports|FUNCTION|overdueCount|- [MOVE]",
+    "scala2/move-and-rename-method-3: UserService.scala|class UserService|FUNCTION|activeNames|- -> accounts/directory/UserDirectory.scala|class UserDirectory|FUNCTION|namesOfActive|- [MOVE]",
+    "scala2/pull-up-method-3: UserService.scala|class UserService|FUNCTION|activeNames|- -> UserBase.scala|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "scala2/pull-up-method-3: UserAudit.scala|class UserAudit|FUNCTION|activeNames|- -> UserBase.scala|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "scala2/push-down-method-3: UserBase.scala|class UserBase|FUNCTION|activeNames|- -> UserService.scala|class UserService|FUNCTION|activeNames|- [MOVE, PUSH_DOWN]",
+    "scala2/push-down-method-3: UserBase.scala|class UserBase|FUNCTION|activeNames|- -> UserAudit.scala|class UserAudit|FUNCTION|activeNames|- [MOVE, PUSH_DOWN]",
+    "scala3/extract-superclass-2: InvoiceService.scala|class InvoiceService|FUNCTION|countOverdue|- -> InvoiceBase.scala|class InvoiceBase|FUNCTION|countOverdue|- [MOVE, PULL_UP]",
+    "scala3/extract-superclass-2: InvoiceLedger.scala|class InvoiceLedger|FUNCTION|countOverdue|- -> InvoiceBase.scala|class InvoiceBase|FUNCTION|countOverdue|- [MOVE, PULL_UP]",
+    "scala3/extract-superclass-3: UserService.scala|class UserService|FUNCTION|activeNames|- -> UserBase.scala|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "scala3/extract-superclass-3: UserService.scala|class UserService|FUNCTION|initials|- -> UserBase.scala|class UserBase|FUNCTION|initials|- [MOVE, PULL_UP]",
+    "scala3/extract-superclass-3: UserAudit.scala|class UserAudit|FUNCTION|activeNames|- -> UserBase.scala|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "scala3/extract-superclass-3: UserAudit.scala|class UserAudit|FUNCTION|initials|- -> UserBase.scala|class UserBase|FUNCTION|initials|- [MOVE, PULL_UP]",
+    "scala3/move-and-rename-method-1: OrderService.scala|class OrderService|FUNCTION|findByCustomer|- -> OrderRepository.scala|class OrderRepository|FUNCTION|ordersOf|- [MOVE]",
+    "scala3/move-and-rename-method-2: InvoiceService.scala|class InvoiceService|FUNCTION|countOverdue|- -> InvoiceReports.scala|class InvoiceReports|FUNCTION|overdueCount|- [MOVE]",
+    "scala3/move-and-rename-method-3: UserService.scala|class UserService|FUNCTION|activeNames|- -> accounts/directory/UserDirectory.scala|class UserDirectory|FUNCTION|namesOfActive|- [MOVE]",
+    "scala3/pull-up-method-3: UserService.scala|class UserService|FUNCTION|activeNames|- -> UserBase.scala|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "scala3/pull-up-method-3: UserAudit.scala|class UserAudit|FUNCTION|activeNames|- -> UserBase.scala|class UserBase|FUNCTION|activeNames|- [MOVE, PULL_UP]",
+    "scala3/push-down-method-3: UserBase.scala|class UserBase|FUNCTION|activeNames|- -> UserService.scala|class UserService|FUNCTION|activeNames|- [MOVE, PUSH_DOWN]",
+    "scala3/push-down-method-3: UserBase.scala|class UserBase|FUNCTION|activeNames|- -> UserAudit.scala|class UserAudit|FUNCTION|activeNames|- [MOVE, PUSH_DOWN]"
+  ],
+  "missedKinds": [
+    "java/extract-superclass-1: PULL_UP on OrderService.java|class OrderService|METHOD|findByCustomer|- -> OrderBase.java|class OrderBase|METHOD|findByCustomer|-",
+    "java/pull-up-method-1: PULL_UP on OrderService.java|class OrderService|METHOD|findByCustomer|- -> OrderBase.java|class OrderBase|METHOD|findByCustomer|-",
+    "java/pull-up-method-2: PULL_UP on InvoiceService.java|class InvoiceService|METHOD|countOverdue|- -> InvoiceBase.java|class InvoiceBase|METHOD|countOverdue|-",
+    "java/push-down-method-1: PUSH_DOWN on OrderBase.java|class OrderBase|METHOD|findByCustomer|- -> OrderService.java|class OrderService|METHOD|findByCustomer|-",
+    "java/push-down-method-2: PUSH_DOWN on InvoiceBase.java|class InvoiceBase|METHOD|countOverdue|- -> InvoiceService.java|class InvoiceService|METHOD|countOverdue|-",
+    "kotlin/extract-superclass-1: PULL_UP on OrderService.kt|class OrderService|FUNCTION|findByCustomer|- -> OrderBase.kt|class OrderBase|FUNCTION|findByCustomer|-",
+    "kotlin/pull-up-method-1: PULL_UP on OrderService.kt|class OrderService|FUNCTION|findByCustomer|- -> OrderBase.kt|class OrderBase|FUNCTION|findByCustomer|-",
+    "kotlin/pull-up-method-2: PULL_UP on InvoiceService.kt|class InvoiceService|FUNCTION|countOverdue|- -> InvoiceBase.kt|class InvoiceBase|FUNCTION|countOverdue|-",
+    "kotlin/push-down-method-1: PUSH_DOWN on OrderBase.kt|class OrderBase|FUNCTION|findByCustomer|- -> OrderService.kt|class OrderService|FUNCTION|findByCustomer|-",
+    "kotlin/push-down-method-2: PUSH_DOWN on InvoiceBase.kt|class InvoiceBase|FUNCTION|countOverdue|- -> InvoiceService.kt|class InvoiceService|FUNCTION|countOverdue|-",
+    "scala2/extract-superclass-1: PULL_UP on OrderService.scala|class OrderService|FUNCTION|findByCustomer|- -> OrderBase.scala|class OrderBase|FUNCTION|findByCustomer|-",
+    "scala2/pull-up-method-1: PULL_UP on OrderService.scala|class OrderService|FUNCTION|findByCustomer|- -> OrderBase.scala|class OrderBase|FUNCTION|findByCustomer|-",
+    "scala2/pull-up-method-2: PULL_UP on InvoiceService.scala|class InvoiceService|FUNCTION|countOverdue|- -> InvoiceBase.scala|class InvoiceBase|FUNCTION|countOverdue|-",
+    "scala2/push-down-method-1: PUSH_DOWN on OrderBase.scala|class OrderBase|FUNCTION|findByCustomer|- -> OrderService.scala|class OrderService|FUNCTION|findByCustomer|-",
+    "scala2/push-down-method-2: PUSH_DOWN on InvoiceBase.scala|class InvoiceBase|FUNCTION|countOverdue|- -> InvoiceService.scala|class InvoiceService|FUNCTION|countOverdue|-",
+    "scala3/extract-superclass-1: PULL_UP on OrderService.scala|class OrderService|FUNCTION|findByCustomer|- -> OrderBase.scala|class OrderBase|FUNCTION|findByCustomer|-",
+    "scala3/pull-up-method-1: PULL_UP on OrderService.scala|class OrderService|FUNCTION|findByCustomer|- -> OrderBase.scala|class OrderBase|FUNCTION|findByCustomer|-",
+    "scala3/pull-up-method-2: PULL_UP on InvoiceService.scala|class InvoiceService|FUNCTION|countOverdue|- -> InvoiceBase.scala|class InvoiceBase|FUNCTION|countOverdue|-",
+    "scala3/push-down-method-1: PUSH_DOWN on OrderBase.scala|class OrderBase|FUNCTION|findByCustomer|- -> OrderService.scala|class OrderService|FUNCTION|findByCustomer|-",
+    "scala3/push-down-method-2: PUSH_DOWN on InvoiceBase.scala|class InvoiceBase|FUNCTION|countOverdue|- -> InvoiceService.scala|class InvoiceService|FUNCTION|countOverdue|-"
+  ],
+  "missedGroups": [
+    "java/extract-class-1: EXTRACTED_CLASS OrderFormatter.java||CLASS|OrderFormatter|- <- OrderService.java||CLASS|OrderService|-",
+    "java/extract-class-2: EXTRACTED_CLASS billing/reports/InvoiceText.java||CLASS|InvoiceText|- <- InvoiceService.java||CLASS|InvoiceService|-",
+    "java/extract-class-3: EXTRACTED_CLASS UserBadge.java||CLASS|UserBadge|- <- UserService.java||CLASS|UserService|-",
+    "java/extract-interface-1: EXTRACTED_INTERFACE OrderLookup.java||INTERFACE|OrderLookup|- <- OrderService.java||CLASS|OrderService|-",
+    "java/extract-interface-2: EXTRACTED_INTERFACE InvoiceCounter.java||INTERFACE|InvoiceCounter|- <- InvoiceLedger.java||CLASS|InvoiceLedger|- + InvoiceService.java||CLASS|InvoiceService|-",
+    "java/extract-interface-3: EXTRACTED_INTERFACE UserNames.java||INTERFACE|UserNames|- <- UserAudit.java||CLASS|UserAudit|- + UserService.java||CLASS|UserService|-",
+    "java/extract-superclass-1: EXTRACTED_SUPERCLASS OrderBase.java||CLASS|OrderBase|- <- OrderService.java||CLASS|OrderService|-",
+    "java/extract-superclass-2: EXTRACTED_SUPERCLASS InvoiceBase.java||CLASS|InvoiceBase|- <- InvoiceLedger.java||CLASS|InvoiceLedger|- + InvoiceService.java||CLASS|InvoiceService|-",
+    "java/extract-superclass-3: EXTRACTED_SUPERCLASS UserBase.java||CLASS|UserBase|- <- UserAudit.java||CLASS|UserAudit|- + UserService.java||CLASS|UserService|-",
+    "kotlin/extract-class-1: EXTRACTED_CLASS OrderFormatter.kt||CLASS|OrderFormatter|- <- OrderService.kt||CLASS|OrderService|-",
+    "kotlin/extract-class-2: EXTRACTED_CLASS billing/reports/InvoiceText.kt||CLASS|InvoiceText|- <- InvoiceService.kt||CLASS|InvoiceService|-",
+    "kotlin/extract-class-3: EXTRACTED_CLASS UserBadge.kt||CLASS|UserBadge|- <- UserService.kt||CLASS|UserService|-",
+    "kotlin/extract-interface-1: EXTRACTED_INTERFACE OrderLookup.kt||INTERFACE|OrderLookup|- <- OrderService.kt||CLASS|OrderService|-",
+    "kotlin/extract-interface-2: EXTRACTED_INTERFACE InvoiceCounter.kt||INTERFACE|InvoiceCounter|- <- InvoiceLedger.kt||CLASS|InvoiceLedger|- + InvoiceService.kt||CLASS|InvoiceService|-",
+    "kotlin/extract-interface-3: EXTRACTED_INTERFACE UserNames.kt||INTERFACE|UserNames|- <- UserAudit.kt||CLASS|UserAudit|- + UserService.kt||CLASS|UserService|-",
+    "kotlin/extract-superclass-1: EXTRACTED_SUPERCLASS OrderBase.kt||CLASS|OrderBase|- <- OrderService.kt||CLASS|OrderService|-",
+    "kotlin/extract-superclass-2: EXTRACTED_SUPERCLASS InvoiceBase.kt||CLASS|InvoiceBase|- <- InvoiceLedger.kt||CLASS|InvoiceLedger|- + InvoiceService.kt||CLASS|InvoiceService|-",
+    "kotlin/extract-superclass-3: EXTRACTED_SUPERCLASS UserBase.kt||CLASS|UserBase|- <- UserAudit.kt||CLASS|UserAudit|- + UserService.kt||CLASS|UserService|-",
+    "scala2/extract-class-1: EXTRACTED_CLASS OrderFormatter.scala||CLASS|OrderFormatter|- <- OrderService.scala||CLASS|OrderService|-",
+    "scala2/extract-class-2: EXTRACTED_CLASS billing/reports/InvoiceText.scala||CLASS|InvoiceText|- <- InvoiceService.scala||CLASS|InvoiceService|-",
+    "scala2/extract-class-3: EXTRACTED_CLASS UserBadge.scala||CLASS|UserBadge|- <- UserService.scala||CLASS|UserService|-",
+    "scala2/extract-interface-1: EXTRACTED_INTERFACE OrderLookup.scala||TRAIT|OrderLookup|- <- OrderService.scala||CLASS|OrderService|-",
+    "scala2/extract-interface-2: EXTRACTED_INTERFACE InvoiceCounter.scala||TRAIT|InvoiceCounter|- <- InvoiceLedger.scala||CLASS|InvoiceLedger|- + InvoiceService.scala||CLASS|InvoiceService|-",
+    "scala2/extract-interface-3: EXTRACTED_INTERFACE UserNames.scala||TRAIT|UserNames|- <- UserAudit.scala||CLASS|UserAudit|- + UserService.scala||CLASS|UserService|-",
+    "scala2/extract-superclass-1: EXTRACTED_SUPERCLASS OrderBase.scala||CLASS|OrderBase|- <- OrderService.scala||CLASS|OrderService|-",
+    "scala2/extract-superclass-2: EXTRACTED_SUPERCLASS InvoiceBase.scala||CLASS|InvoiceBase|- <- InvoiceLedger.scala||CLASS|InvoiceLedger|- + InvoiceService.scala||CLASS|InvoiceService|-",
+    "scala2/extract-superclass-3: EXTRACTED_SUPERCLASS UserBase.scala||CLASS|UserBase|- <- UserAudit.scala||CLASS|UserAudit|- + UserService.scala||CLASS|UserService|-",
+    "scala3/extract-class-1: EXTRACTED_CLASS OrderFormatter.scala||CLASS|OrderFormatter|- <- OrderService.scala||CLASS|OrderService|-",
+    "scala3/extract-class-2: EXTRACTED_CLASS billing/reports/InvoiceText.scala||CLASS|InvoiceText|- <- InvoiceService.scala||CLASS|InvoiceService|-",
+    "scala3/extract-class-3: EXTRACTED_CLASS UserBadge.scala||CLASS|UserBadge|- <- UserService.scala||CLASS|UserService|-",
+    "scala3/extract-interface-1: EXTRACTED_INTERFACE OrderLookup.scala||TRAIT|OrderLookup|- <- OrderService.scala||CLASS|OrderService|-",
+    "scala3/extract-interface-2: EXTRACTED_INTERFACE InvoiceCounter.scala||TRAIT|InvoiceCounter|- <- InvoiceLedger.scala||CLASS|InvoiceLedger|- + InvoiceService.scala||CLASS|InvoiceService|-",
+    "scala3/extract-interface-3: EXTRACTED_INTERFACE UserNames.scala||TRAIT|UserNames|- <- UserAudit.scala||CLASS|UserAudit|- + UserService.scala||CLASS|UserService|-",
+    "scala3/extract-superclass-1: EXTRACTED_SUPERCLASS OrderBase.scala||CLASS|OrderBase|- <- OrderService.scala||CLASS|OrderService|-",
+    "scala3/extract-superclass-2: EXTRACTED_SUPERCLASS InvoiceBase.scala||CLASS|InvoiceBase|- <- InvoiceLedger.scala||CLASS|InvoiceLedger|- + InvoiceService.scala||CLASS|InvoiceService|-",
+    "scala3/extract-superclass-3: EXTRACTED_SUPERCLASS UserBase.scala||CLASS|UserBase|- <- UserAudit.scala||CLASS|UserAudit|- + UserService.scala||CLASS|UserService|-"
+  ],
+  "shortfalls": [],
+  "failures": []
+}

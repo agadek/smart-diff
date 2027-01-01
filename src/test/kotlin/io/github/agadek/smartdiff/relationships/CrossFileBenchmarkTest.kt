@@ -101,7 +101,7 @@ class CrossFileBenchmarkTest : BasePlatformTestCase() {
         try {
             for ((from, to) in listOf("kinds: [MOVE]" to "kinds: [RENAME]", "EXTRACTED_CLASS" to "EXTRACTED_MODULE", "extract-class" to "inline-class", "corpus: java" to "corpus: rust")) {
                 file.writeText(GROUP_LABEL.replace(from, to))
-                val error = assertThrows(IllegalArgumentException::class.java) { CrossFileBenchmark.parseLabel(file) }
+                val error = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) { CrossFileBenchmark.parseLabel(file) }
                 assertTrue(error.message, error.message!!.contains(file.path))
             }
         } finally {
