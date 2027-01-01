@@ -8,17 +8,17 @@ Status: proposed, 2027-01-01
 
 ## Requirements
 
-- **R1** An added class is an `extracted superclass` when it receives at least one [pull up](../../GLOSSARY.md#pull-up); its sources are the classes the pulled up members came from.
-- **R2** An added class that is no extracted superclass is an `extracted class` when it receives at least two [cross-file moves](../../GLOSSARY.md#cross-file-move) that are neither pull ups nor [push downs](../../GLOSSARY.md#push-down) from classes that still exist on the new side; its sources are those classes.
-- **R3** An added interface or trait is an `extracted interface` when at least one class of another file names it as a [supertype](../../GLOSSARY.md#supertype) on the new side only and, on both sides, has a method with the name and [signature](../../GLOSSARY.md#signature) of each method the interface declares; its sources are those classes.
-- **R4** A class, interface or trait that is an end of a cross-file move is never an extracted group.
+- **R1** An added class is an `extracted superclass` when it receives at least one [pull up](../../GLOSSARY.md#pull-up); its sources are the classes and objects the pulled up members came from. An added interface or trait that receives pull ups is no extracted group, and its members keep their pull up notes.
+- **R2** An added class or object that is no extracted superclass is an `extracted class` when it receives at least two [cross-file moves](../../GLOSSARY.md#cross-file-move) that are neither pull ups nor [push downs](../../GLOSSARY.md#push-down) from classes, interfaces, traits, objects, enums or records that still exist on the new side; its sources are those declarations.
+- **R3** An added interface or trait that declares at least one method is an `extracted interface` when at least one class, object, enum or record of another file names it as a [supertype](../../GLOSSARY.md#supertype) on the new side only and, on both sides, has a method with the name and [signature](../../GLOSSARY.md#signature) of each method the interface declares; its sources are those declarations.
+- **R4** A class, interface, trait or object that is an end of a cross-file move, or inside one, is never an extracted group.
 - **R5** The added declaration keeps its `added` [label](../../GLOSSARY.md#label) and gets the note `extracted class from <sources>`, `extracted superclass from <sources>` or `extracted interface from <sources>`.
-- **R6** The note names at most 3 sources by their names, then `+N more`.
+- **R6** The note names at most 3 sources by their names, in the order of their files' paths, then `+N more`.
 - **R7** Each source keeps its labels and gets the note `class extracted to <declaration> in <file>`, `superclass extracted to <declaration> in <file>` or `interface extracted to <declaration> in <file>`.
 - **R8** The note names the file as relationships/09 R12 does.
 - **R9** The members' own notes stay as relationships/09, 11 and 14 give them.
 - **R10** "Go to Extracted Declaration" on a source, and "Go to Original Declaration" on the added declaration, open the other file's diff with the other declaration selected, listing the sources to choose from when there are several.
-- **R11** "Compare with Original" on the added declaration opens a popup with the old code of every member it received from every source, stacked in the order of the members in the new declaration, on the left, and the new declaration on the right.
+- **R11** "Compare with Original" on the added declaration opens a popup with the old code of every member it received from every source, stacked in the order of the members in the new declaration, with the copies of one pulled up member in the order of their files' paths, on the left, and the new declaration on the right.
 - **R12** For an extracted interface, the left side stacks the methods of each source that the interface declares.
 - **R13** "Compare with Original" on a source shows only the members that source gave.
 - **R14** The left side of the popup is titled with the file names of its sources, and the right side with its file name and lines.

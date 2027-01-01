@@ -21,6 +21,7 @@ Status: proposed, 2027-01-01
 - **R11** On the [cross-file benchmark](13-cross-file-benchmark.md), every `pull-up-method` and `push-down-method` link is found with its kind, and no case gets a wrong link or a wrong kind.
 - **R12** Pull up and push down never change a file's comparison result, its relationships, its summary line or its [reviewed marks](../../GLOSSARY.md#reviewed-mark).
 - **R13** "Link code moved or extracted to another file" turns them on and off with cross-file moves.
+- **R14** A cross-file move stays a move, and several copies stay unlinked, when two files of the change set declare a class, interface, trait, object, enum or record with the name that R2 or R3 compares.
 
 ## Out of scope
 

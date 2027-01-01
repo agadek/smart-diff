@@ -16,7 +16,7 @@ Pull up and push down are kinds of the cross-file moves of [relationships/09](09
 
 ### Candidates
 
-`CrossFileMoves.candidates` gives each removed or added candidate its owner: the name of the nearest class, interface, trait or object row above it, `MoveCandidate.owner`, and that row's supertypes, `ownerSupertypes`: both sides' for a removed candidate (its class may have gained the supertype in the same change), the new side's for an added one. A candidate with no such row, or whose row's supertypes are null, has no owner and is never a pull up or a push down.
+`CrossFileMoves.candidates` gives each removed or added candidate its owner: the name of the nearest type row above it (a class, interface, trait, object, enum or record), `MoveCandidate.owner`, and that row's supertypes, `ownerSupertypes`: both sides' for a removed candidate (its class may have gained the supertype in the same change), the new side's for an added one. A candidate with no such row, or whose row's supertypes are null, has no owner and is never a pull up or a push down.
 
 ### Kinds of a pair (R2, R3)
 
@@ -26,7 +26,7 @@ Pull up and push down are kinds of the cross-file moves of [relationships/09](09
 2. Else `PUSH_DOWN` when the added candidate's `ownerSupertypes` holds the removed candidate's `owner` (R3).
 3. Else `MOVE`.
 
-A name is compared as written, case included. Two classes with one name in one change set are rare, and a wrong kind is still a correct move.
+A name is compared as written, case included. An owner is named by its name on its candidate's side: the old name for a removed candidate, the new name for an added one, so a class renamed in the same change is compared by the name its row shows on that side. When type rows of two or more files of the change set have the compared name, on either side, the kind stays `MOVE`: the name does not say which class the supertype is, and [ADR 0003](../../adr/0003-conservative-classification.md) leaves an unsure pair at the weaker kind (R14). `CrossFileMoves.match` collects the type names of every file once for this check.
 
 ### Several copies (R4 to R6)
 
@@ -34,7 +34,7 @@ Step 2 of relationships/09 Matching leaves a subject with more than one removed 
 
 - **Pull up:** exactly one added candidate and two or more removed ones. Each removed candidate must be in another file than the added one, have an owner whose supertypes hold the added candidate's owner, have at least `MIN_TOKENS` tokens, and share at least `MIN_SHARED` of its tokens with the added one. Then each becomes a `PULL_UP` pair with the same added candidate (R4).
 - **Push down:** exactly one removed candidate and two or more added ones, each in another file, with an owner whose supertypes hold the removed candidate's owner, and the same token limits. Then each becomes a `PUSH_DOWN` pair with the same removed candidate (R5).
-- When any candidate of the subject fails its check, the subject stays unlinked, as before (R6). So a method removed from one class and copied into two unrelated ones is still never guessed.
+- When any candidate of the subject fails its check, or an owner's name is ambiguous as above, the subject stays unlinked, as before (R6, R14). So a method removed from one class and copied into two unrelated ones is still never guessed.
 
 These options are taken with the others, shallowest first, and skipped when a container of either end is paired (relationships/09 R9).
 
@@ -62,4 +62,5 @@ As relationships/09: a file without a summary takes no part until it has one, an
 | R10 | `CrossFileMovesTest`: candidates without supertypes keep `MOVE` and leave two removed copies unlinked |
 | R11 | `CrossFileBenchmarkTest` with the re-recorded baseline; VALIDATION.md gives the new numbers |
 | R12, R13 | `CrossFileMovesTest`: labels and rows without links unchanged; `SmartDiffSettingsTest` as relationships/09 |
+| R14 | `CrossFileMovesTest`: a move into a superclass whose name a class in a third file also has stays `MOVE`, and two copies pulled up into it stay unlinked; a class renamed in the change is compared by the name of its side |
 | R7 to R9 | Manual check: in a project with a commit that pulls `activeNames` up from two subclasses, open the commit in the Git log, open only `UserService.java`, and check the notes, both actions from all three ends, and the marker list |
