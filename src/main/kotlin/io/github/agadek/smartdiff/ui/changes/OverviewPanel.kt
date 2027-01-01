@@ -11,8 +11,9 @@ import com.intellij.ui.content.Content
 import com.intellij.ui.treeStructure.Tree
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.tree.TreeUtil
-import io.github.agadek.smartdiff.ui.REVIEWED_MARK
 import io.github.agadek.smartdiff.ui.appendItem
+import io.github.agadek.smartdiff.ui.appendReviewedMark
+import io.github.agadek.smartdiff.ui.readableOn
 import java.awt.BorderLayout
 import java.awt.event.KeyAdapter
 import java.awt.event.KeyEvent
@@ -35,8 +36,8 @@ class OverviewPanel(private val service: OverviewService) : JPanel(BorderLayout(
     /** A group row: an [OverviewGroup] or the `Not summarized` group, with its count (R2, R4, R8). */
     internal class GroupEntry(val title: String, val count: String)
 
-    /** A file row of the group titled [group] (R19). */
-    internal class FileEntry(val group: String, val file: OverviewFile)
+    /** A file row of a group, with the [key] it keeps its expanded state by: the group's title and the file's path (R7, R19). */
+    internal class FileEntry(val key: String, val file: OverviewFile)
 
     /** The grey `No structural changes` row (R13). */
     internal class MessageEntry(val text: String)
@@ -52,10 +53,10 @@ class OverviewPanel(private val service: OverviewService) : JPanel(BorderLayout(
     internal var content: Content? = null
 
     /**
-     * The expanded groups, by title, and files, by group title and path: `Behaviour changes` and `Moves and renames` start
-     * expanded, the other groups and every file collapsed (R4).
+     * The expanded groups, by title, and files, by [FileEntry.key]: `Behaviour changes` and `Moves and renames` start
+     * expanded, the other two kind groups and every file collapsed (R4); `Not summarized` starts expanded (R8).
      */
-    private val expanded = mutableSetOf(OverviewGroup.BEHAVIOUR.title, OverviewGroup.MOVES.title)
+    private val expanded = mutableSetOf(OverviewGroup.BEHAVIOUR.title, OverviewGroup.MOVES.title, OverviewModel.NOT_SUMMARIZED)
     private var rebuilding = false
 
     init {
@@ -112,7 +113,7 @@ class OverviewPanel(private val service: OverviewService) : JPanel(BorderLayout(
             for (group in overview.groups) {
                 val node = DefaultMutableTreeNode(GroupEntry(group.group.title, group.count))
                 for (file in group.files) {
-                    val fileNode = DefaultMutableTreeNode(FileEntry(group.group.title, file))
+                    val fileNode = DefaultMutableTreeNode(FileEntry("${group.group.title}$FILE_KEY${file.path}", file))
                     file.rows.forEach { fileNode.add(DefaultMutableTreeNode(it)) }
                     node.add(fileNode)
                 }
@@ -127,13 +128,16 @@ class OverviewPanel(private val service: OverviewService) : JPanel(BorderLayout(
         rebuilding = true
         try {
             (tree.model as DefaultTreeModel).setRoot(root)
-            // A file is expanded only inside an expanded group, since expanding it would expand its group too.
-            for (group in root.children().toList().map { it as DefaultMutableTreeNode }) {
-                if (expansionKey(group.userObject) !in expanded) continue
-                tree.expandPath(TreePath(group.path))
-                for (file in group.children().toList().map { it as DefaultMutableTreeNode }) {
-                    if (expansionKey(file.userObject) in expanded) tree.expandPath(TreePath(file.path))
-                }
+            val nodes = TreeUtil.treeNodeTraverser(root).filter(DefaultMutableTreeNode::class.java).toList()
+            // Files no longer shown are forgotten, so the set does not grow from one set to the next.
+            val files = nodes.mapNotNull { (it.userObject as? FileEntry)?.key }.toSet()
+            expanded.retainAll { FILE_KEY !in it || it in files }
+            // Groups come before their files, and a file is expanded only inside an expanded group, since expanding it
+            // would expand its group too.
+            for (node in nodes) {
+                val key = expansionKey(node.userObject) ?: continue
+                val parent = node.parent as DefaultMutableTreeNode
+                if (key in expanded && (parent === root || tree.isExpanded(TreePath(parent.path)))) tree.expandPath(TreePath(node.path))
             }
         } finally {
             rebuilding = false
@@ -158,7 +162,7 @@ class OverviewPanel(private val service: OverviewService) : JPanel(BorderLayout(
 
     /** The key a group or file row keeps its expanded state by (R4, R7). */
     private fun expansionKey(entry: Any?): String? = when (entry) {
-        is FileEntry -> "${entry.group}\u0001${entry.file.path}"
+        is FileEntry -> entry.key
         is GroupEntry -> entry.title
         else -> null
     }
@@ -182,10 +186,11 @@ class OverviewPanel(private val service: OverviewService) : JPanel(BorderLayout(
                     // R19: the file's name, its folder when another file of the group has its name, then its counts;
                     // R6: drawn reviewed when all its changes in the group are.
                     val file = entry.file
-                    if (file.reviewed) append("$REVIEWED_MARK ", SimpleTextAttributes.GRAYED_ATTRIBUTES)
-                    append(file.name, if (file.reviewed) SimpleTextAttributes.GRAYED_ATTRIBUTES else SimpleTextAttributes.REGULAR_ATTRIBUTES)
-                    file.folder?.let { append("  $it", SimpleTextAttributes.GRAYED_ATTRIBUTES) }
-                    append("    " + file.counts, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                    val grey = readableOn(this, SimpleTextAttributes.GRAYED_ATTRIBUTES)
+                    if (file.reviewed) appendReviewedMark(this)
+                    append(file.name, if (file.reviewed) grey else SimpleTextAttributes.REGULAR_ATTRIBUTES)
+                    file.folder?.let { append("  $it", grey) }
+                    append("    " + file.counts, grey)
                 }
                 // R20: the change as the outline draws it, by its short name.
                 is OverviewRow -> appendItem(this, entry.item, title = entry.name)
@@ -196,5 +201,10 @@ class OverviewPanel(private val service: OverviewService) : JPanel(BorderLayout(
                 is MessageEntry -> append(entry.text, SimpleTextAttributes.GRAYED_ATTRIBUTES)
             }
         }
+    }
+
+    private companion object {
+        /** What parts a file's expansion key: its group's title, then its path. */
+        const val FILE_KEY = "\u0001"
     }
 }

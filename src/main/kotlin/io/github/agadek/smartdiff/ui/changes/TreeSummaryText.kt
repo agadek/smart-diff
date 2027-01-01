@@ -38,7 +38,11 @@ internal object TreeSummaryText {
         val (since, all) = summary.split(SEPARATOR).filterNot(REVIEWED::matches).partition { it.endsWith(" $CHANGED_SINCE_REVIEW_LABEL") }
         val ordered = SummaryOrder.order(all.map(::part), fold)
         val parts = since.map(::part) + ordered.behaviour + ordered.minor + ordered.rest
-        if (!sections) return parts
+        return if (sections) withSections(parts) else parts
+    }
+
+    /** [parts] of a Markdown file's summary, whose first labelled count says it counts sections, such as `2 sections changed` (R19). */
+    fun withSections(parts: List<SummaryPart>): List<SummaryPart> {
         val first = parts.indexOfFirst { it.tag != null }.takeIf { it >= 0 && parts[it].tag in SECTION_LABELS } ?: return parts
         return parts.toMutableList().apply { this[first] = this[first].copy(text = withSections(this[first].text)) }
     }

@@ -10,6 +10,7 @@ import io.github.agadek.smartdiff.ui.OutlineModel
 import io.github.agadek.smartdiff.ui.OutlinePath
 import io.github.agadek.smartdiff.ui.ReviewedMark
 import io.github.agadek.smartdiff.ui.SummaryOrder
+import io.github.agadek.smartdiff.ui.SummaryPart
 import io.github.agadek.smartdiff.ui.Tag
 import io.github.agadek.smartdiff.ui.rowLabelTexts
 
@@ -25,7 +26,7 @@ enum class OverviewGroup(val title: String) {
  * One change row of the overview: the change at [path] in the outline of the file at [file] in the set, whose path is
  * [filePath], named [name] (R20), with its outline [item], reviewed flag included.
  */
-class OverviewRow(val file: Int, val filePath: String, val fileName: String, val name: String, val item: OutlineItem, val path: OutlinePath) {
+class OverviewRow(val file: Int, val filePath: String, val name: String, val item: OutlineItem, val path: OutlinePath) {
     /** What the view draws and opens for this row, every label `appendItem` draws included, to tell whether a new build changed it (R7). */
     internal val key: String get() = (listOf(file, filePath, name, path, item.reviewed) + rowLabelTexts(item, quiet = false)).joinToString("\u0000")
 }
@@ -33,22 +34,23 @@ class OverviewRow(val file: Int, val filePath: String, val fileName: String, val
 /**
  * A file row of a group (R19): the file at [file] in the set, whose path is [path], by [name], with its [folder] when
  * another file of the group has the same name, its [counts] in that group, such as `2 changed · 1 added`, and its [rows].
+ * It is [reviewed] when every change of it in the group that can be marked is (R6).
  */
-class OverviewFile(val file: Int, val path: String, val name: String, val folder: String?, val counts: String, val rows: List<OverviewRow>) {
-    /** Whether every change of the file in the group is reviewed, so the file row is drawn reviewed (R6). */
-    val reviewed: Boolean get() = rows.all { it.item.reviewed }
-
-    internal val key: String get() = (listOf(file, path, name, folder, counts) + rows.map { it.key }).joinToString("\u0001")
+class OverviewFile(
+    val file: Int,
+    val path: String,
+    val name: String,
+    val folder: String?,
+    val counts: String,
+    val rows: List<OverviewRow>,
+    val reviewed: Boolean,
+) {
+    internal val key: String get() = (listOf(file, path, name, folder, counts, reviewed) + rows.map { it.key }).joinToString("\u0001")
 }
 
-/** A group with its file rows, and its count of changes and files, such as `12 in 5 files` (R2). */
+/** A group with its file rows, and its [count] of changes and files, such as `12 in 5 files` (R2). */
 class OverviewGroupRows(val group: OverviewGroup, val files: List<OverviewFile>) {
-    val rows: List<OverviewRow> get() = files.flatMap { it.rows }
-
-    val count: String get() {
-        val n = files.sumOf { it.rows.size }
-        return "$n in ${files.size} ${if (files.size == 1) "file" else "files"}"
-    }
+    val count: String = files.sumOf { it.rows.size }.let { n -> "$n in ${files.size} ${if (files.size == 1) "file" else "files"}" }
 }
 
 /** A file of the set without a summary, at [path], by [name] with its [reason] (R8). */
@@ -88,40 +90,52 @@ object OverviewModel {
     private val COSMETIC = SummaryOrder.COSMETIC.toSet()
     private const val TEST_PREFIX = "test "
 
+    /** The outline's groups that only gather rows, whose children the overview lists as its own (R11). */
+    private val WRAPPERS = setOf(ItemKind.FORMATTING_GROUP, ItemKind.UNCERTAIN_GROUP, ItemKind.UNANALYZED_GROUP)
+
     /** The overview of [set], with each summarized file's rows marked reviewed against [marksOf] (R6). */
     fun build(set: ChangeSet, totals: ChangeSetTotals, marksOf: (ChangeSetFile) -> List<ReviewedMark>): Overview {
-        val files = OverviewGroup.entries.associateWith { mutableListOf<OverviewFile>() }
+        val found = OverviewGroup.entries.associateWith { mutableListOf<Found>() }
         val notSummarized = mutableListOf<NotSummarizedFile>()
         var summarized = 0
         set.files.forEachIndexed { at, file ->
             val summary = file.summary
+            val review = summary?.review
             when {
                 file.pending -> notSummarized += NotSummarizedFile(at, file.path, file.name, COMPUTING)
                 summary == null -> notSummarized += NotSummarizedFile(at, file.path, file.name, NO_SUMMARY)
-                file.generated || summary.review == null -> notSummarized += NotSummarizedFile(at, file.path, file.name, summary.text)
+                file.generated || review == null -> notSummarized += NotSummarizedFile(at, file.path, file.name, summary.text)
                 else -> {
                     summarized++
-                    val items = ReviewProgress.of(summary.review, summary.items, marksOf(file)).items
+                    val items = ReviewProgress.of(review, summary.items, marksOf(file)).items
                     val markdown = MarkdownFiles.isMarkdown(file.name)
-                    val dropped = droppedContainer(file.name, items, markdown)
-                    val rows = OverviewGroup.entries.associateWith { mutableListOf<Pair<OverviewRow, List<String>>>() }
+                    val dropped = if (markdown) null else namedAsFile(file.name, items)
+                    val rows = OverviewGroup.entries.associateWith { mutableListOf<OverviewRow>() }
                     walk(items, emptyList(), emptyList()) { item, path, containers ->
                         val labels = labelsOf(item) ?: return@walk
-                        val group = if (markdown || isImports(item)) OverviewGroup.DOCS else groupOf(labels)
-                        val row = OverviewRow(at, file.path, file.name, nameOf(item, containers, dropped), item, OutlinePath.of(path))
-                        rows.getValue(group) += row to labels
+                        val group = if (markdown || OutlineModel.isImportsRow(item)) OverviewGroup.DOCS else groupOf(labels)
+                        rows.getValue(group) += OverviewRow(at, file.path, nameOf(item, containers, dropped), item, OutlinePath.of(path))
                     }
-                    for ((group, found) in rows) {
-                        if (found.isEmpty()) continue
-                        files.getValue(group) += OverviewFile(at, file.path, file.name, null, countsOf(found, markdown), found.map { it.first })
-                    }
+                    for ((group, list) in rows) if (list.isNotEmpty()) found.getValue(group) += Found(at, file, list, markdown, review)
                 }
             }
         }
         val groups = OverviewGroup.entries.mapNotNull { group ->
-            files.getValue(group).takeIf { it.isNotEmpty() }?.let { OverviewGroupRows(group, withFolders(it)) }
+            val files = found.getValue(group).takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val folders = folders(files.map { it.file })
+            OverviewGroupRows(group, files.map { it.toFile(folders[it.file.path]) })
         }
         return Overview(totals.treeText, totals.tooltip, groups, notSummarized, noChanges = summarized > 0 && groups.isEmpty())
+    }
+
+    /** A file's rows in one group, before its folder is known. */
+    private class Found(val at: Int, val file: ChangeSetFile, val rows: List<OverviewRow>, val markdown: Boolean, val review: ReviewIndex) {
+        fun toFile(folder: String?): OverviewFile {
+            // R6: a row that cannot be marked, such as an unanalyzed range, does not keep its file from being reviewed.
+            val markable = rows.filter { row -> row.item.node?.let { it in review.markable } == true }
+            val reviewed = markable.isNotEmpty() && markable.all { it.item.reviewed }
+            return OverviewFile(at, file.path, file.name, folder, countsOf(rows, markdown), rows, reviewed)
+        }
     }
 
     /**
@@ -138,7 +152,7 @@ object OverviewModel {
         for (item in items) {
             val here = path + item
             when (item.kind) {
-                ItemKind.FORMATTING_GROUP, ItemKind.UNCERTAIN_GROUP, ItemKind.UNANALYZED_GROUP -> walk(item.children, here, containers, visit)
+                in WRAPPERS -> walk(item.children, here, containers, visit)
                 ItemKind.UNANALYZED_RANGE -> visit(item, here, containers)
                 ItemKind.CHANGE, ItemKind.FILE_REGION -> {
                     if (item.tags.isNotEmpty() && !item.isContainerOnly) visit(item, here, containers)
@@ -148,8 +162,6 @@ object OverviewModel {
             }
         }
     }
-
-    private fun isImports(item: OutlineItem): Boolean = item.kind == ItemKind.FILE_REGION && item.title == OutlineModel.IMPORTS_TITLE
 
     /** The row's labels as the summary line counts them (R9), or null for a row the overview does not list (R10). */
     internal fun labelsOf(item: OutlineItem): List<String>? {
@@ -176,34 +188,40 @@ object OverviewModel {
      * A file's counts in one group, as the tree's file row counts them, such as `2 changed · 1 added` or `2 sections
      * changed` in a Markdown file, with `imports` after them for an imports row (R19).
      */
-    private fun countsOf(rows: List<Pair<OverviewRow, List<String>>>, markdown: Boolean): String {
-        val (imports, counted) = rows.partition { isImports(it.first.item) }
-        val counts = counted.flatMap { it.second }.groupingBy { it }.eachCount()
-            .map { (label, n) -> SummaryOrder.countText(n, label) }
-        val parts = if (counts.isEmpty()) emptyList() else TreeSummaryText.parts(counts.joinToString(SEPARATOR), fold = false, sections = markdown).map { it.text }
-        return (parts + listOfNotNull(IMPORTS.takeIf { imports.isNotEmpty() })).joinToString(SEPARATOR)
-    }
-
-    /** [files] with the folder of each whose name another file of the group has, from where their folders part (R19). */
-    private fun withFolders(files: List<OverviewFile>): List<OverviewFile> {
-        val folders = files.groupBy { it.name }.values.filter { it.size > 1 }.flatMap { same ->
-            val parents = same.map { it.path.substringBeforeLast('/', "").split('/') }
-            val shared = parents.first().indices.takeWhile { i -> parents.all { it.getOrNull(i) == parents.first()[i] } }.size
-            same.zip(parents) { file, parent -> file.path to parent.drop(shared).joinToString("/").ifEmpty { parent.joinToString("/") } }
-        }.toMap()
-        if (folders.isEmpty()) return files
-        return files.map { file -> folders[file.path]?.let { OverviewFile(file.file, file.path, file.name, it, file.counts, file.rows) } ?: file }
+    private fun countsOf(rows: List<OverviewRow>, markdown: Boolean): String {
+        val (imports, counted) = rows.partition { OutlineModel.isImportsRow(it.item) }
+        val parts = counted.flatMap { labelsOf(it.item).orEmpty() }.groupingBy { it }.eachCount().map { (label, n) ->
+            SummaryPart(SummaryOrder.countText(n, label), Tag.entries.firstOrNull { it.text == label })
+        }
+        val ordered = SummaryOrder.order(parts, fold = false).let { it.behaviour + it.minor + it.rest }
+        val shown = if (markdown) TreeSummaryText.withSections(ordered) else ordered
+        return (shown.map { it.text } + listOfNotNull(IMPORTS.takeIf { imports.isNotEmpty() })).joinToString(OutlineModel.SUMMARY_SEPARATOR)
     }
 
     /**
-     * The top-level declaration the file's change rows leave out of their names (R20): the one named as the file without
-     * its extension, or in a Markdown file its only top-level heading, as far as the file's summary shows its top level.
+     * The folder shown for each of [files] whose name another of them has, by path: the fewest of its last folders that no
+     * other file of that name has, such as `legacy` for `src/legacy/Cart.java` beside `src/Cart.java` (R19).
      */
-    private fun droppedContainer(fileName: String, items: List<OutlineItem>, markdown: Boolean): Subject.Declaration? {
-        val top = items.filter { it.kind == ItemKind.CHANGE }.mapNotNull { it.node?.subject as? Subject.Declaration }
-        if (markdown) return top.singleOrNull()
+    private fun folders(files: List<ChangeSetFile>): Map<String, String> =
+        files.groupBy { it.name }.values.filter { it.size > 1 }.flatMap { same ->
+            val parents = same.map { file -> file.path.substringBeforeLast('/', "").split('/').filter { it.isNotEmpty() } }
+            same.zip(parents) { file, parent ->
+                val others = parents.filter { it !== parent }
+                val depth = (1..parent.size).firstOrNull { k -> others.none { it.takeLast(k) == parent.takeLast(k) } } ?: 1
+                file.path to parent.takeLast(depth).joinToString("/")
+            }
+        }.toMap()
+
+    /**
+     * The top-level declaration named as the file without its extension, which the file's change rows leave out of their
+     * names (R20). The summary's groups, such as Uncertain, wrap top-level rows without being declarations themselves.
+     */
+    private fun namedAsFile(fileName: String, items: List<OutlineItem>): Subject.Declaration? {
         val base = fileName.substringBeforeLast('.')
-        return top.firstOrNull { it.receiver == null && it.name == base }
+        return items.flatMap { if (it.kind in WRAPPERS) it.children else listOf(it) }
+            .filter { it.kind == ItemKind.CHANGE }
+            .mapNotNull { it.node?.subject as? Subject.Declaration }
+            .firstOrNull { it.receiver == null && it.name == base }
     }
 
     /**
@@ -221,11 +239,8 @@ object OverviewModel {
     private fun declarationName(node: ChangeNode, renamed: Boolean): String? {
         val subject = node.subject as? Subject.Declaration ?: return null
         val from = (node.renamedFrom as? Subject.Declaration)?.takeIf { renamed }
-        return if (from != null) "${shortName(from)} → ${subject.name.removePrefix(TEST_PREFIX)}" else shortName(subject)
+        return if (from != null) "${shortName(from)} → ${shortName(subject.copy(receiver = null))}" else shortName(subject)
     }
 
-    private fun shortName(subject: Subject.Declaration): String =
-        (subject.receiver?.let { "$it." } ?: "") + subject.name.removePrefix(TEST_PREFIX)
-
-    private const val SEPARATOR = " · "
+    private fun shortName(subject: Subject.Declaration): String = OutlineModel.name(subject.copy(name = subject.name.removePrefix(TEST_PREFIX)))
 }

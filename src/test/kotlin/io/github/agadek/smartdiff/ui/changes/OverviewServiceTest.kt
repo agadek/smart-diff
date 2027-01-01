@@ -67,7 +67,7 @@ class OverviewServiceTest : BasePlatformTestCase() {
         PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
     }
 
-    private fun behaviour() = overview.overview?.groups?.firstOrNull { it.group == OverviewGroup.BEHAVIOUR }?.rows.orEmpty()
+    private fun behaviour() = overview.overview?.groups?.firstOrNull { it.group == OverviewGroup.BEHAVIOUR }?.files.orEmpty().flatMap { it.rows }
 
     private fun DefaultMutableTreeNode.child(at: Int) = getChildAt(at) as DefaultMutableTreeNode
 
@@ -84,7 +84,7 @@ class OverviewServiceTest : BasePlatformTestCase() {
         overview.show(OverviewService.ownerOf(project, first.tree)!!)
         settle()
         assertEquals("R20: the class named as its file is left out", listOf("total", "count", "Cart.total", "Cart.count"), behaviour().map { it.name })
-        assertEquals(listOf("Cart.java", "Cart.java", "Order.java", "Order.java"), behaviour().map { it.fileName })
+        assertEquals(listOf("Cart.java", "Cart.java", "Order.java", "Order.java"), behaviour().map { it.filePath.substringAfterLast('/') })
         assertEquals("commit", overview.kind)
         assertEquals("R17: the overview compares no file", read, reads(first))
 
@@ -95,11 +95,11 @@ class OverviewServiceTest : BasePlatformTestCase() {
 
         first.tree.showChanges(first.changes.take(1))
         settle()
-        assertEquals("R7: the tree's new set is shown", listOf("Cart.java"), behaviour().map { it.fileName }.distinct())
+        assertEquals("R7: the tree's new set is shown", listOf("Cart.java"), behaviour().map { it.filePath.substringAfterLast('/') }.distinct())
 
         overview.show(OverviewService.ownerOf(project, second.tree)!!)
         settle()
-        assertEquals("R14: another tree replaces the one shown", listOf("Tax.java"), behaviour().map { it.fileName }.distinct())
+        assertEquals("R14: another tree replaces the one shown", listOf("Tax.java"), behaviour().map { it.filePath.substringAfterLast('/') }.distinct())
     }
 
     fun `test changes-tree 17 R15 a closed tree and summaries turned off leave a message`() {
@@ -191,7 +191,7 @@ class OverviewServiceTest : BasePlatformTestCase() {
         overview.show(shown.tree)
         settle()
         val row = behaviour()[2]
-        assertEquals("Order.java", row.fileName)
+        assertTrue(row.filePath, row.filePath.endsWith("/Order.java"))
 
         val sets = ChangeSets.getInstance(project)
         sets.record(shown.tree, ChangeSet("commit", sets.of(shown.tree)!!.files.reversed()))
@@ -243,7 +243,7 @@ class OverviewServiceTest : BasePlatformTestCase() {
         assertTrue("the tree keeps the platform's rows", shown.tree.fileRows().none { it is ReviewSummaryNode })
         overview.show(shown.tree)
         settle()
-        val row = behaviour().first { it.fileName == "Order.java" }
+        val row = behaviour().first { it.filePath.endsWith("/Order.java") }
         assertTrue(overview.open(row))
         assertEquals(shown.changes[1], shown.adapter.opened.single().first)
     }
@@ -290,15 +290,16 @@ class OverviewServiceTest : BasePlatformTestCase() {
         assertTrue(window, window.contains("anchor=\"right\""))
     }
 
-    fun `test changes-tree 17 R4 the minor group starts collapsed`() {
-        // changes-tree/17-change-set-overview R4
+    fun `test changes-tree 17 R4 R8 the minor group starts collapsed and Not summarized expanded`() {
+        // changes-tree/17-change-set-overview R4, R8
         val file = ChangeSetFile(
             null, null, generated = false,
             summary = FileSummary("1 formatting-only", listOf(OutlineItem(ItemKind.CHANGE, "method a", listOf(Tag.FORMATTING_ONLY))), review = ReviewIndex(null, "l", emptySet(), emptyMap(), emptyMap())),
             change = ReviewTreeFixtures.modified("A.java"),
         )
         val owner = Any()
-        ChangeSets.getInstance(project).record(owner, ChangeSet("commit", listOf(file)))
+        val pending = ChangeSetFile(null, null, generated = false, pending = true, change = ReviewTreeFixtures.modified("Big.java"))
+        ChangeSets.getInstance(project).record(owner, ChangeSet("commit", listOf(file, pending)))
         overview.show(owner)
         settle()
         val panel = OverviewPanel(overview)
@@ -307,5 +308,8 @@ class OverviewServiceTest : BasePlatformTestCase() {
         assertEquals(OverviewGroup.MINOR.title, (group.userObject as OverviewPanel.GroupEntry).title)
         assertEquals("1 in 1 file", (group.userObject as OverviewPanel.GroupEntry).count)
         assertFalse(panel.tree.isExpanded(TreePath(group.path)))
+        val notSummarized = (panel.tree.model.root as DefaultMutableTreeNode).child(1)
+        assertEquals(OverviewModel.NOT_SUMMARIZED, (notSummarized.userObject as OverviewPanel.GroupEntry).title)
+        assertTrue("R8: Not summarized starts expanded", panel.tree.isExpanded(TreePath(notSummarized.path)))
     }
 }

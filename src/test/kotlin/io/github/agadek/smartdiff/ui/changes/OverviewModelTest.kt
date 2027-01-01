@@ -8,6 +8,7 @@ import io.github.agadek.smartdiff.engine.api.ChangeNode
 import io.github.agadek.smartdiff.engine.api.DeclarationKind
 import io.github.agadek.smartdiff.engine.api.Origin
 import io.github.agadek.smartdiff.engine.api.Presence
+import io.github.agadek.smartdiff.engine.api.RangePair
 import io.github.agadek.smartdiff.engine.api.Subject
 import io.github.agadek.smartdiff.engine.api.TextRange
 import io.github.agadek.smartdiff.ui.CrossFileFile
@@ -68,7 +69,14 @@ class OverviewModelTest : BasePlatformTestCase() {
 
     private fun Overview.group(group: OverviewGroup) = groups.firstOrNull { it.group == group }
 
+    private val OverviewGroupRows.rows get() = files.flatMap { it.rows }
+
     private fun Overview.names(group: OverviewGroup) = group(group)?.rows.orEmpty().map { it.name }
+
+    private fun imports() = OutlineItem(
+        ItemKind.FILE_REGION, OutlineModel.IMPORTS_TITLE, listOf(Tag.CHANGED),
+        node = ChangeNode(Subject.Region("imports"), null, null, Presence.MATCHED, importOnlyBlocks = listOf(RangePair(TextRange(0, 5), TextRange(0, 9)))),
+    )
 
     private fun Overview.files(group: OverviewGroup) = group(group)?.files.orEmpty()
 
@@ -104,18 +112,22 @@ class OverviewModelTest : BasePlatformTestCase() {
 
     fun `test changes-tree 17 R19 a file row counts its changes in the group as the tree does`() {
         // changes-tree/17-change-set-overview R19
-        val imports = OutlineItem(ItemKind.FILE_REGION, OutlineModel.IMPORTS_TITLE, listOf(Tag.CHANGED), node = ChangeNode(Subject.Region("imports"), null, null, Presence.MATCHED))
+        val imports = imports()
         val overview = build(
             file("app/Cart.java", row("added", Tag.ADDED), row("total", Tag.CHANGED), row("tax", Tag.CHANGED), row("pad", Tag.FORMATTING_ONLY)),
             file("lib/Cart.java", imports, row("fee", Tag.CHANGED)),
             file("guide.md", row("Setup", Tag.CHANGED, kind = DeclarationKind.SECTION, signature = null), row("Usage", Tag.CHANGED, kind = DeclarationKind.SECTION, signature = null)),
             file("docs/Note.kt", imports),
+            file("src/Fee.kt", row("rate", Tag.FORMATTING_ONLY)),
+            file("src/legacy/Fee.kt", row("rate", Tag.FORMATTING_ONLY)),
         )
         val behaviour = overview.files(OverviewGroup.BEHAVIOUR)
         assertEquals("changed before added, as the tree counts them", "2 changed · 1 added", behaviour[0].counts)
         assertEquals(listOf("app", "lib"), behaviour.map { it.folder })
-        assertEquals("1 formatting-only", overview.files(OverviewGroup.MINOR).single().counts)
-        assertNull("a name no other file of the group has shows no folder", overview.files(OverviewGroup.MINOR).single().folder)
+        val minor = overview.files(OverviewGroup.MINOR)
+        assertEquals("1 formatting-only", minor[0].counts)
+        assertNull("a name no other file of the group has shows no folder", minor[0].folder)
+        assertEquals("a folder inside the other's: the fewest last folders, never the whole path", listOf(null, "src", "legacy"), minor.map { it.folder })
         val docs = overview.files(OverviewGroup.DOCS)
         assertEquals(listOf("Cart.java", "guide.md", "Note.kt"), docs.map { it.name })
         assertEquals("an imports row has no number", "imports", docs[0].counts)
@@ -124,7 +136,7 @@ class OverviewModelTest : BasePlatformTestCase() {
 
     fun `test changes-tree 17 R18 imports and Markdown changes are docs and imports`() {
         // changes-tree/17-change-set-overview R18
-        val imports = OutlineItem(ItemKind.FILE_REGION, OutlineModel.IMPORTS_TITLE, listOf(Tag.CHANGED), node = ChangeNode(Subject.Region("imports"), null, null, Presence.MATCHED))
+        val imports = imports()
         val overview = build(
             file("A.java", imports, row("a", Tag.CHANGED)),
             file("README.md", row("Install", Tag.MOVED, kind = DeclarationKind.SECTION, signature = null), row("Build", Tag.ADDED, kind = DeclarationKind.SECTION, signature = null)),
@@ -148,17 +160,21 @@ class OverviewModelTest : BasePlatformTestCase() {
             file("A.kt", row("Outer", kind = DeclarationKind.CLASS, signature = null, children = listOf(row("sum", Tag.RENAME_CANDIDATE, signature = "Order", renamedFrom = "total")))),
             file("CartTest.kt", row("CartTest", kind = DeclarationKind.CLASS, signature = null, children = listOf(row("test total adds tax", Tag.ADDED)))),
             file("B.kt", OutlineItem(ItemKind.UNANALYZED_RANGE, "Unanalyzed source, new 3–4")),
+            file("Fee.kt", OutlineItem(ItemKind.UNCERTAIN_GROUP, "Uncertain (1)", children = listOf(row("Fee", kind = DeclarationKind.CLASS, signature = null, children = listOf(row("rate", Tag.UNCERTAIN)))))),
         )
         assertEquals(
-            listOf("SettingsState.treeSignature", "OrderService", "Outer.total → sum", "total adds tax", "Unanalyzed source, new 3–4"),
+            "a class named as its file is left out under the Uncertain group too",
+            listOf("SettingsState.treeSignature", "OrderService", "Outer.total → sum", "total adds tax", "Unanalyzed source, new 3–4", "rate"),
             overview.names(OverviewGroup.BEHAVIOUR),
         )
 
         val design = row("Design", kind = DeclarationKind.SECTION, signature = null, children = listOf(row("Per-file verdict", Tag.CHANGED, kind = DeclarationKind.SECTION, signature = null)))
-        val markdown = build(file("details.md", row("Refactoring-only commits: details", kind = DeclarationKind.SECTION, signature = null, children = listOf(design))))
-        assertEquals("the file's only top-level heading is left out", listOf("Design.Per-file verdict"), markdown.names(OverviewGroup.DOCS))
-        val two = build(file("notes.md", row("One", kind = DeclarationKind.SECTION, signature = null, children = listOf(row("a", Tag.CHANGED, kind = DeclarationKind.SECTION, signature = null))), row("Two", Tag.ADDED, kind = DeclarationKind.SECTION, signature = null)))
-        assertEquals("with two top-level headings both are kept", listOf("One.a", "Two"), two.names(OverviewGroup.DOCS))
+        val markdown = build(file("README.md", row("Install", kind = DeclarationKind.SECTION, signature = null, children = listOf(design))))
+        assertEquals(
+            "a Markdown heading is kept: the summary cannot tell an only top-level heading from one of several",
+            listOf("Install.Design.Per-file verdict"),
+            markdown.names(OverviewGroup.DOCS),
+        )
     }
 
     fun `test changes-tree 17 R10 R9 a cross-file move is one row, a behaviour change when it was edited`() {
@@ -242,6 +258,13 @@ class OverviewModelTest : BasePlatformTestCase() {
         assertEquals("a file is reviewed when all its changes are", listOf(false, false), overview.files(OverviewGroup.BEHAVIOUR).map { it.reviewed })
         val all = build(a, b) { if (it === a) listOf(ReviewedMark("k", "total", "f1"), ReviewedMark("k", "tax", "f2")) else emptyList() }
         assertEquals(listOf(true, false), all.files(OverviewGroup.BEHAVIOUR).map { it.reviewed })
+
+        // An unanalyzed range cannot be marked, so it does not keep its file from being reviewed.
+        val range = OutlineItem(ItemKind.UNANALYZED_RANGE, "Unanalyzed source, new 3–4")
+        val c = ChangeSetFile(marked, null, generated = false, summary = FileSummary("…", listOf(total, tax, range), review = marked, analyzed = true), change = change("C.java"))
+        val withRange = build(c) { listOf(ReviewedMark("k", "total", "f1"), ReviewedMark("k", "tax", "f2")) }
+        assertEquals(3, withRange.group(OverviewGroup.BEHAVIOUR)!!.rows.size)
+        assertTrue(withRange.files(OverviewGroup.BEHAVIOUR).single().reviewed)
     }
 
     fun `test changes-tree 17 R7 a row flagged for later is drawn again`() {
