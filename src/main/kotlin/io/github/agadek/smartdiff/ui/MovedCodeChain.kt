@@ -45,7 +45,8 @@ object MovedCodeChain {
         val found = mutableListOf<CrossFileLink>()
         fun visit(level: List<OutlineItem>) {
             for (item in level) {
-                found += item.crossFileLinks
+                // relationships/15: groups are not comparisons of the chain.
+                found += item.crossFileLinks.filterNot { it.kind.isExtractedType }
                 visit(item.children)
             }
         }
@@ -54,5 +55,5 @@ object MovedCodeChain {
     }
 
     /** Whether [items] or a row under them has a link, stopping at the first (R6). */
-    fun hasLinks(items: List<OutlineItem>): Boolean = items.any { it.crossFileLinks.isNotEmpty() || hasLinks(it.children) }
+    fun hasLinks(items: List<OutlineItem>): Boolean = items.any { item -> item.crossFileLinks.any { !it.kind.isExtractedType } || hasLinks(item.children) }
 }

@@ -1743,25 +1743,56 @@ class OutlineController internal constructor(
      * from the shown comparison; the other file's side is read off the event dispatch thread.
      */
     fun compareCrossFileMove(link: CrossFileLink) {
+        if (link.kind.isExtractedType) {
+            // relationships/15 R11 to R14: every file a member's code is cut from is read, so a missing one shows the
+            // balloon instead of failing later.
+            readThenShow(link, CompareWithOriginal.groupTexts(link)) { texts ->
+                val sides = CompareWithOriginal.groupSides(link, { texts[it to true] ?: "" }, { texts[it to false] ?: "" })
+                CompareWithOriginal.show(project, link, sides, viewer.component)
+            }
+            return
+        }
+        // The other end is removed when this end is added, so its text is the other file's old side.
+        val other = link.otherFile to !link.removed
+        readThenShow(link, listOf(link.ownFile to link.removed, other)) { texts ->
+            // relationships/12 R8: "Open in Diff Window" opens the chain of the change set at this move or extraction.
+            val own = texts.getValue(link.ownFile to link.removed)
+            CompareWithOriginal.show(project, link, own, texts.getValue(other), viewer.component, openInWindowFor(link))
+        }
+    }
+
+    /**
+     * Reads the texts [needed] by a comparison of [link], each a file and whether its old side is meant, off the event
+     * dispatch thread, then runs [show] with them on it. This file's texts come from the shown comparison. When one
+     * cannot be read, a balloon says so and [show] does not run (relationships/09 R15, relationships/15 details).
+     */
+    private fun readThenShow(link: CrossFileLink, needed: List<kotlin.Pair<Int, Boolean>>, show: (Map<kotlin.Pair<Int, Boolean>, CharSequence>) -> Unit) {
         val request = shownRequest ?: return
-        val ownText = if (link.removed) request.oldText else request.newText
         val modality = ModalityState.stateForComponent(viewer.component)
         ApplicationManager.getApplication().executeOnPooledThread {
-            val otherText = try {
-                CrossFileMoveService.otherText(link)
-            } catch (e: Exception) {
-                if (e is ProcessCanceledException) throw e
-                thisLogger().warn("Cannot read ${link.otherName}", e)
-                null
+            val texts = HashMap<kotlin.Pair<Int, Boolean>, CharSequence>()
+            var missing: String? = null
+            for ((file, old) in needed.distinct()) {
+                val text = if (file == link.ownFile) {
+                    if (old) request.oldText else request.newText
+                } else {
+                    try {
+                        CrossFileMoveService.fileText(link.files, file, old)
+                    } catch (e: Exception) {
+                        if (e is ProcessCanceledException) throw e
+                        thisLogger().warn("Cannot read ${link.files[file].name}", e)
+                        null
+                    }
+                }
+                if (text == null) {
+                    missing = CrossFileMoves.nameOf(file, link.files)
+                    break
+                }
+                texts[file to old] = text
             }
             ApplicationManager.getApplication().invokeLater({
                 if (disposed) return@invokeLater
-                if (otherText == null) {
-                    panel.showMessageBalloon("Cannot read ${link.otherName}")
-                    return@invokeLater
-                }
-                // relationships/12 R8: "Open in Diff Window" opens the chain of the change set at this move or extraction.
-                CompareWithOriginal.show(project, link, ownText, otherText, viewer.component, openInWindowFor(link))
+                if (missing != null) panel.showMessageBalloon("Cannot read $missing") else show(texts)
             }, modality)
         }
     }

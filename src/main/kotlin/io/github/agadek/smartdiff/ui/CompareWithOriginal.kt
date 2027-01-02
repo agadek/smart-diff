@@ -20,6 +20,7 @@ import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.util.UserDataHolder
 import com.intellij.util.ui.JBUI
+import io.github.agadek.smartdiff.engine.api.TextRange
 import java.awt.BorderLayout
 import java.awt.FlowLayout
 import javax.swing.JButton
@@ -40,23 +41,52 @@ internal object CompareWithOriginal {
     /** What the popup compares: each side's code and title. */
     class Sides(val oldCode: String, val oldTitle: String, val newCode: String, val newTitle: String, val fileName: String)
 
+    /** The code of [range] in [text], and its title: the file's [name] and the lines. */
+    private fun side(text: CharSequence, range: TextRange, name: String): kotlin.Pair<String, String> =
+        CrossFileMoves.code(text, range) to "$name, ${CrossFileMoves.lines(text, range)}"
+
     /** The two sides of [link], given the texts of the side of its own file and of the other file where each end is. */
     fun sides(link: CrossFileLink, ownText: CharSequence, otherText: CharSequence): Sides {
-        val ownName = link.files[link.ownFile].name
-        val otherName = link.files[link.otherFile].name
         // relationships/10 R13: an extraction's source side is the extracted lines, not the whole declaration.
-        val own = CrossFileMoves.code(ownText, link.ownRange) to "$ownName, ${CrossFileMoves.lines(ownText, link.ownRange)}"
-        val other = CrossFileMoves.code(otherText, link.otherRange) to "$otherName, ${CrossFileMoves.lines(otherText, link.otherRange)}"
+        val own = side(ownText, link.ownRange, link.files[link.ownFile].name)
+        val other = side(otherText, link.otherRange, link.files[link.otherFile].name)
         val (old, new) = if (link.removed) own to other else other to own
         return Sides(old.first, old.second, new.first, new.second, link.files[link.addedFile].name)
     }
 
-    /** The popup's title, such as `findByCustomer: OrderService.java → OrderRepository.java`. */
-    fun title(link: CrossFileLink): String {
-        val from = link.files[link.removedFile].name
-        val to = link.files[link.addedFile].name
-        return "${link.addedName}: $from → $to"
+    /**
+     * The two sides of a group's [link] (relationships/15 R11 to R14): on the left the old code of the members it took,
+     * from the start of their first lines and joined by one blank line, only those of the link's source when it is a
+     * source's; on the right the new declaration. [oldText] and [newText] give a file's old and new text.
+     */
+    fun groupSides(link: CrossFileLink, oldText: (Int) -> CharSequence, newText: (Int) -> CharSequence): Sides {
+        val left = groupMembers(link).joinToString("\n\n") { CrossFileMoves.code(oldText(it.file), it.range) }
+        val targetName = link.files[link.addedFile].name
+        val (code, title) = side(newText(link.addedFile), link.addedEnd.range, targetName)
+        return Sides(left, sourceFileNames(link), code, title, targetName)
     }
+
+    /** The files a group's popup reads the old code from: the link's own file for a source, else each source's, in file order. */
+    private fun groupSourceFiles(link: CrossFileLink): List<Int> =
+        if (link.removed) listOf(link.ownFile) else link.group?.sources.orEmpty().map { it.file }.distinct()
+
+    /** The names of the files the left side comes from: a group's sources' (R14), or the removed end's. */
+    private fun sourceFileNames(link: CrossFileLink): String =
+        if (link.kind.isExtractedType) groupSourceFiles(link).joinToString(", ") { link.files[it].name } else link.files[link.removedFile].name
+
+    /**
+     * Every file whose text a group's popup needs, with whether its old side is read: the old side of each source and
+     * member file, and the new side of the target's file.
+     */
+    fun groupTexts(link: CrossFileLink): List<kotlin.Pair<Int, Boolean>> =
+        (groupSourceFiles(link) + groupMembers(link).map { it.file }).distinct().map { it to true } + (link.addedFile to false)
+
+    /** The members a group's popup stacks: all of them from the target, only its own source's from a source (relationships/15 R13). */
+    private fun groupMembers(link: CrossFileLink): List<GroupMember> =
+        link.group?.members.orEmpty().filter { !link.removed || (it.file == link.ownFile && it.source.oldRange == link.own.range) }
+
+    /** The popup's title, such as `findByCustomer: OrderService.java → OrderRepository.java`. */
+    fun title(link: CrossFileLink): String = "${link.addedName}: ${sourceFileNames(link)} → ${link.files[link.addedFile].name}"
 
     private fun request(project: Project, link: CrossFileLink, sides: Sides): SimpleDiffRequest {
         val fileType = FileTypeManager.getInstance().getFileTypeByFileName(sides.fileName)
@@ -81,8 +111,10 @@ internal object CompareWithOriginal {
         otherText: CharSequence,
         anchor: JComponent,
         openInWindow: (() -> Unit)? = null,
-    ): JBPopup {
-        val sides = sides(link, ownText, otherText)
+    ): JBPopup = show(project, link, sides(link, ownText, otherText), anchor, openInWindow)
+
+    /** Shows the popup of [link] with the given [sides], such as a group's stacked members (relationships/15 R11). */
+    fun show(project: Project, link: CrossFileLink, sides: Sides, anchor: JComponent, openInWindow: (() -> Unit)? = null): JBPopup {
         val disposable = Disposer.newDisposable("SMART Diff Compare with Original")
         val diffPanel = DiffManager.getInstance().createRequestPanel(project, disposable, null)
         diffPanel.setRequest(request(project, link, sides).also { it.putUserData(NO_OUTLINE, true) })

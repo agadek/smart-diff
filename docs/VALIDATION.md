@@ -37,6 +37,24 @@ The Tree-sitter languages have their own run, with the same list format and the 
 
 Its report is written to `build/reports/smartdiff-treesitter-validation/`.
 
+## 2027-01-02: cross-file benchmark with grouped moves
+
+The [cross-file benchmark](specs/relationships/13-cross-file-benchmark.md) rerun with [grouped moves across files](specs/relationships/15-grouped-moves-across-files.md), re-recorded as the gate baseline `src/test/testData/cross-file-baseline/report.json`. Rerun as below.
+
+Engine version 31 (251.26927.53; Scala 2025.1.32), corpus revision `ef3b186003c9`: the same 120 cases, median 3 ms, slowest 67 ms.
+
+| Kind | Found | Wrong | Missed | Precision | Recall |
+|---|---|---|---|---|---|
+| MOVE | 108 | 0 | 12 | 1.000 | 0.900 |
+| EXTRACT | 12 | 0 | 0 | 1.000 | 1.000 |
+| PULL_UP | 44 | 0 | 0 | 1.000 | 1.000 |
+| PUSH_DOWN | 16 | 0 | 0 | 1.000 | 1.000 |
+| EXTRACTED_CLASS | 12 | 0 | 0 | 1.000 | 1.000 |
+| EXTRACTED_SUPERCLASS | 12 | 0 | 0 | 1.000 | 1.000 |
+| EXTRACTED_INTERFACE | 12 | 0 | 0 | 1.000 | 1.000 |
+
+No wrong links, kinds or groups, and every corpus scores the same. Every `extract-class`, `extract-superclass` and `extract-interface` group is found with its kind and sources, 8 of each on the held-out cases. The links are as in the run below; the 12 missed moves are the moves with a rename.
+
 ## 2027-01-01: cross-file benchmark with pull up and push down
 
 The [cross-file benchmark](specs/relationships/13-cross-file-benchmark.md) rerun with [pull up and push down](specs/relationships/14-pull-up-and-push-down.md), re-recorded as the gate baseline `src/test/testData/cross-file-baseline/report.json`. Rerun as below.
