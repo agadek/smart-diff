@@ -10,6 +10,7 @@ import com.intellij.openapi.project.ProjectManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBCheckBox
+import com.intellij.ui.components.JBRadioButton
 import com.intellij.util.ui.ThreeStateCheckBox
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
@@ -208,7 +209,7 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
         try {
             val panel = configurable.createComponent()!!
             configurable.reset()
-            val radios = UIUtil.findComponentsOfType(panel, com.intellij.ui.components.JBRadioButton::class.java)
+            val radios = UIUtil.findComponentsOfType(panel, JBRadioButton::class.java)
             val texts = radios.map { it.text }
             val choices = listOf("Right of the code", "Left of the code", "Below the code")
             val first = texts.indexOf(choices.first())

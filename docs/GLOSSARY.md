@@ -515,7 +515,7 @@ _Avoid_: outline switch, show outline button
 
 ### Minimized outline
 
-The structural outline reduced to a thin strip at the right edge of a diff; it keeps its result and comes back when the strip is clicked.
+The structural outline reduced to a thin strip at the edge of a diff where its panel sat; it keeps its result and comes back when the strip is clicked.
 _Avoid_: collapsed outline, hidden outline
 
 ### Review bar

@@ -36,6 +36,7 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.SimpleColoredComponent
+import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
@@ -49,6 +50,8 @@ import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
 import io.github.agadek.smartdiff.ui.ChangeType
 import io.github.agadek.smartdiff.ui.DiffContents
 import io.github.agadek.smartdiff.ui.OutlinePanel
+import io.github.agadek.smartdiff.ui.OutlinePosition
+import io.github.agadek.smartdiff.ui.OutlineSplitter
 import io.github.agadek.smartdiff.ui.Tag
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.ToggleOutlineAction
@@ -168,13 +171,15 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
 
     fun `test outline 65 R4 the merge outline sits below the code`() {
         // outline/65-outline-position R4
-        settings.outlinePosition = io.github.agadek.smartdiff.ui.OutlinePosition.BELOW
+        settings.outlinePosition = OutlinePosition.BELOW
         val outline = open().awaitShown()
 
-        val splitter = outline.panel.parent as io.github.agadek.smartdiff.ui.OutlineSplitter
+        val splitter = outline.panel.parent as OutlineSplitter
         assertTrue("the editors and the outline are stacked", splitter.orientation)
         assertSame(outline.panel, splitter.secondComponent)
         assertTrue(UIUtil.isAncestor(viewer(outline).component, splitter))
+        // outline/65 R12: below the code the merge outline can be made short too.
+        assertTrue(outline.panel.minimumSize.height <= JBUI.scale(100))
     }
 
     fun `test the container layout and the merge filter rebuild the rows`() {

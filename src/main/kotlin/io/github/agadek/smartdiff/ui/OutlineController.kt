@@ -901,11 +901,11 @@ class OutlineController internal constructor(
     }
 
     /**
-     * Adds the strip to the viewer's edge on the outline's side (outline/65 R8) while the splitter keeps its proportion, so restoring the panel returns
+     * Adds the strip at the outline's edge of the splitter's holder (outline/65 R8) while the splitter keeps its proportion, so restoring the panel returns
      * it to the width the user last chose (outline/02 R9, R10, R14).
      */
     private fun addStrip() {
-        val container = viewer.component as? JPanel ?: return
+        val container = splitter.host
         if (strip.parent !== container) container.add(strip, splitter.position.stripEdge)
     }
 

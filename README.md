@@ -42,7 +42,7 @@ is faint, so what needs reading stands out. On a modified line only the code tha
 line. The sides are titled Before and After, labels such as `moved` sit as chips
 at the end of their declaration's line, and *Fold Minor Declarations in Editors* folds what only moved or was
 reformatted. Pick the viewer in the diff's viewer menu; the outline offers it the first time a diff opens in the native
-viewer. In narrow windows the outline starts minimized to a strip at the right edge that counts what is left.
+viewer. The outline sits right of the code, or left of it or below it with *Outline position*. In narrow windows a side outline starts minimized to a strip at its edge that counts what is left.
 
 ### Review loop
 

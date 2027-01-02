@@ -106,6 +106,7 @@ import io.github.agadek.smartdiff.references.ReferencePass
 import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Container
+import java.awt.Dimension
 import java.awt.Rectangle
 import java.awt.event.ActionEvent
 import java.awt.event.FocusEvent
@@ -1378,8 +1379,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
                 assertTrue("the editors stay in the splitter", UIUtil.isAncestor(splitter.editors!!, outline.newEditor!!.component))
 
                 outline.setMinimised(true)
-                val container = outline.viewer.component as JPanel
-                assertSame("the strip sits at the outline's edge", outline.strip, (container.layout as BorderLayout).getLayoutComponent(edge))
+                val host = splitter.host
+                assertSame("the strip sits at the outline's edge", outline.strip, (host.layout as BorderLayout).getLayoutComponent(edge))
                 assertNull(splitter.outline)
                 outline.setMinimised(false)
                 assertSame(outline.panel, splitter.outline)
@@ -1387,6 +1388,45 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         } finally {
             settings.outlineMinimised = false
         }
+    }
+
+    fun `test outline 65 R8 the strip leaves the viewer's bottom panel in place`() {
+        // outline/65-outline-position R8
+        try {
+            settings.outlinePosition = OutlinePosition.BELOW
+            val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            val layout = (outline.viewer.component as JPanel).layout as BorderLayout
+            val south = layout.getLayoutComponent(BorderLayout.SOUTH)
+            val center = layout.getLayoutComponent(BorderLayout.CENTER)
+            assertSame("the splitter's holder takes the viewer's centre", outline.splitter.host, center)
+
+            outline.setMinimised(true)
+            assertSame("minimizing keeps the viewer's own bottom panel", south, layout.getLayoutComponent(BorderLayout.SOUTH))
+            assertTrue(UIUtil.isAncestor(outline.viewer.component, outline.strip))
+            outline.setMinimised(false)
+            assertSame("restoring keeps it too", south, layout.getLayoutComponent(BorderLayout.SOUTH))
+            assertNull("the strip is gone", outline.strip.parent)
+        } finally {
+            settings.outlineMinimised = false
+        }
+    }
+
+    fun `test outline 65 R12 below the code the outline can be made short`() {
+        // outline/65-outline-position R12
+        val tall = Dimension(50, JBUI.scale(400))
+        val below = OutlineSplitter(OutlinePosition.BELOW, "smartdiff.test.below")
+        val panel = JPanel()
+        below.outline = panel
+        assertEquals(JBUI.scale(100), outlineMinimumSize(panel, tall).height)
+        assertEquals("the minimum width still holds", outlineMinimumWidth(), outlineMinimumSize(panel, tall).width)
+
+        val side = OutlineSplitter(OutlinePosition.LEFT, "smartdiff.test.left")
+        side.outline = panel
+        assertEquals("beside the code the height is as computed", JBUI.scale(400), outlineMinimumSize(panel, tall).height)
+
+        settings.outlinePosition = OutlinePosition.BELOW
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        assertTrue("the outline panel asks for at most 100 px", outline.panel.minimumSize.height <= JBUI.scale(100))
     }
 
     fun `test outline 65 R5 a new position applies to the next file`() {

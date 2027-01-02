@@ -35,17 +35,17 @@ internal class OutlineStrip(
     init {
         name = "smartdiff.outline.strip"
         isOpaque = false
-        val horizontal = position.vertical
-        preferredSize = if (horizontal) Dimension(0, JBUI.scale(WIDTH)) else Dimension(JBUI.scale(WIDTH), 0)
+        val alongBottom = position.vertical
+        preferredSize = if (alongBottom) Dimension(0, JBUI.scale(WIDTH)) else Dimension(JBUI.scale(WIDTH), 0)
         minimumSize = preferredSize
-        maximumSize = if (horizontal) Dimension(Int.MAX_VALUE, JBUI.scale(WIDTH)) else Dimension(JBUI.scale(WIDTH), Int.MAX_VALUE)
+        maximumSize = if (alongBottom) Dimension(Int.MAX_VALUE, JBUI.scale(WIDTH)) else Dimension(JBUI.scale(WIDTH), Int.MAX_VALUE)
 
         restoreButton.apply {
             isContentAreaFilled = false
             isBorderPainted = true
             isFocusPainted = false
             border = idleBorder
-            if (horizontal) {
+            if (alongBottom) {
                 // outline/65 R9: along the bottom edge the count sits beside the icon, at the strip's start.
                 horizontalAlignment = SwingConstants.LEFT
                 verticalTextPosition = SwingConstants.CENTER

@@ -39,7 +39,7 @@ import io.github.agadek.smartdiff.ui.LabelColors
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
 import io.github.agadek.smartdiff.ui.Tag
 import io.github.agadek.smartdiff.ui.changeKind
-import io.github.agadek.smartdiff.ui.outlineMinimumWidth
+import io.github.agadek.smartdiff.ui.outlineMinimumSize
 import io.github.agadek.smartdiff.ui.readableOn
 import io.github.agadek.smartdiff.ui.secondaryAttributes
 import io.github.agadek.smartdiff.ui.tagAttributes
@@ -495,8 +495,7 @@ class MergeOutlinePanel internal constructor(private val controller: MergeOutlin
 
     /** The merge outline keeps the two-sided outline's minimum width, so its rows stay readable (outline/09 R4). */
     override fun getMinimumSize(): Dimension {
-        val computed = super.getMinimumSize()
-        return Dimension(maxOf(computed.width, outlineMinimumWidth()), computed.height)
+        return outlineMinimumSize(this, super.getMinimumSize())
     }
 
     private class Renderer : ColoredTreeCellRenderer() {

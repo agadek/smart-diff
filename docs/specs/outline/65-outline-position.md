@@ -19,6 +19,7 @@ Status: implemented, 2027-01-02
 - **R9** Below the code, the strip runs along the bottom edge and shows its icon and its count side by side.
 - **R10** Below the code, a narrow diff window does not minimize the outline ([outline/38](38-minimised-outline-in-narrow-windows.md)), because the outline takes no width from the editors.
 - **R11** The settings presets ([settings/05](../settings/05-calmer-settings.md)) do not change the position.
+- **R12** Below the code, the outline panel can be dragged down to 100 px high, scaled, however tall its header is.
 
 ## Out of scope
 

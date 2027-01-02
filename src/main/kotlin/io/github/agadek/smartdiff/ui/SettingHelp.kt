@@ -95,7 +95,7 @@ object SettingHelp {
             off = "The SMART Diff viewer highlights changed lines and words as the native diff does.",
         ),
         "Minimize the outline in narrow diff windows" to ToggleHelp(
-            on = "A diff narrower than about 1600 pixels, such as one on a laptop screen, opens with the outline minimized to the strip at the right edge, which shows how many changes are left to review. Click the strip to open the outline; it then stays open in that window. Wide diffs open as before.",
+            on = "A diff narrower than about 1600 pixels, such as one on a laptop screen, opens with the outline minimized to the strip at its edge, which shows how many changes are left to review. Click the strip to open the outline; it then stays open in that window. Wide diffs, and an outline below the code, open as before.",
             off = "The outline opens docked or minimized as you last left it, whatever the window's width.",
         ),
         "Quieter outline rows" to ToggleHelp(

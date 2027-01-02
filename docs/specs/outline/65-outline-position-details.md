@@ -28,15 +28,17 @@ The position is read when the viewer is built, so a viewer that exists keeps its
 
 ### The strip (R8, R9)
 
-`OutlineSplitter.stripEdge` is `BorderLayout.EAST`, `WEST` or `SOUTH`. `OutlineController.addStrip` adds the strip there. `OutlineStrip` takes the position: below the code it is 24 px high and fills the width, with the count to the right of the icon; otherwise it is 24 px wide, with the count under the icon.
+`OutlinePosition.stripEdge` is `BorderLayout.EAST`, `WEST` or `SOUTH`. `insertOutlineSplitter` puts the splitter in its own `host` panel, which takes the viewer's centre, and `OutlineController.addStrip` adds the strip at that edge of `host`. The platform panel's own edges stay as they were: `DiffPanelBase` keeps its bottom panel at `SOUTH`, which the strip below the code would otherwise replace. `OutlineStrip` takes the position: below the code it is 24 px high and fills the width, with the count to the right of the icon; otherwise it is 24 px wide, with the count under the icon.
 
 ### Narrow windows (R10)
 
 `OutlineController.diffShown` returns at once when the splitter is stacked.
 
-### Minimum size
+### Minimum size (R12)
 
 The outline panel keeps its minimum width (outline/09) in every position. Below the code, the width is the diff's own, so the minimum only matters while the window is narrower than 200 px.
+
+`OutlinePanel` and `MergeOutlinePanel` report their minimum through `outlineMinimumSize`. When the panel's parent is a stacked `OutlineSplitter`, the height is capped at 100 px, scaled, because the splitter honors the minimum and the header, find field and status lines together can be taller than 30 percent of a short window. 100 px leaves the header and a few rows.
 
 ## Tests
 
@@ -50,3 +52,5 @@ The outline panel keeps its minimum width (outline/09) in every position. Below 
 | R6 | `OutlineSplitterTest` `test outline 65 R6 each position remembers its own size` |
 | R9 | `OutlineIntegrationTest` `test outline 65 R9 the strip below the code is a horizontal bar` |
 | R10 | `OutlineIntegrationTest` `test outline 65 R10 a narrow diff keeps the outline below the code` |
+| R8 | `OutlineIntegrationTest` `test outline 65 R8 the strip leaves the viewer's bottom panel in place` |
+| R12 | `OutlineIntegrationTest` `test outline 65 R12 below the code the outline can be made short`; `MergeOutlineIntegrationTest` `test outline 65 R4 the merge outline sits below the code` |

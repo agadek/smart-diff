@@ -1,6 +1,6 @@
 # Minimized outline in narrow windows
 
-Status: implemented, 2026-12-23; waiting until the outline has been used (R9) implemented 2026-12-24
+Status: implemented, 2026-12-23; waiting until the outline has been used (R9) implemented 2026-12-24; R2 amended with [outline position](65-outline-position.md), 2027-01-02
 
 **Description:** A diff window narrower than about 1600 pixels opens with the [structural outline](../../GLOSSARY.md#structural-outline) [minimized](../../GLOSSARY.md#minimized-outline) to its strip ([outline/02](02-outline-toggle.md) R8), so the editors get the width. The strip shows how many changes are left to review. Until the reviewer has used the outline once, it opens in full, so a new user sees it. A setting turns it off.
 
@@ -9,7 +9,7 @@ Status: implemented, 2026-12-23; waiting until the outline has been used (R9) im
 ## Requirements
 
 - **R1** "Minimize the outline in narrow diff windows", first on the "Outline" settings page, is on by default.
-- **R2** While it is on, and once the outline has been used (R9), a diff whose area is narrower than 1600 pixels, scaled for the screen, when it first shows, starts with the outline minimized to its strip.
+- **R2** While it is on, and once the outline has been used (R9), a diff whose area is narrower than 1600 pixels, scaled for the screen, when it first shows, starts with the outline minimized to its strip, unless the outline sits below the code ([outline/65](65-outline-position.md) R10).
 - **R3** It applies only while the outline is visible and not minimized already, and not to a diff opened to show a row of the outline (outline/02 details).
 - **R4** Clicking the strip restores the panel as before (outline/02 R10), and the outline then stays open for the next files of that diff window.
 - **R5** Minimizing for the width does not change the remembered minimized state ([outline/02](02-outline-toggle.md) R14), so a wide window opens as the reviewer last left it.
