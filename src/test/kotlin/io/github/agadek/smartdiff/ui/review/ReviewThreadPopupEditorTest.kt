@@ -413,10 +413,17 @@ class ReviewThreadPopupEditorTest : BasePlatformTestCase() {
         val y = bounds.y + bounds.height / 2
         val x = (bounds.x until bounds.x + bounds.width).firstOrNull { outline.panel.commentMarkAt(Point(it, y)) != null }
             ?: error("no comment mark on $title")
+        // The tree's Swing UI throws HeadlessException on a press in a headless JVM, as on CI, so the clicks go only to
+        // the outline's own listeners and the platform's click listener, which double-click detection uses.
+        val listeners = tree.mouseListeners.filter {
+            it.javaClass.name.startsWith("io.github.agadek.") || it.javaClass.name.startsWith("com.intellij.ui.ClickListener")
+        }
         for (count in 1..clicks) {
-            for (id in listOf(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED, MouseEvent.MOUSE_CLICKED)) {
-                tree.dispatchEvent(MouseEvent(tree, id, System.currentTimeMillis(), 0, x, y, count, false, MouseEvent.BUTTON1))
-            }
+            val time = System.currentTimeMillis()
+            fun event(id: Int) = MouseEvent(tree, id, time, 0, x, y, count, false, MouseEvent.BUTTON1)
+            listeners.forEach { it.mousePressed(event(MouseEvent.MOUSE_PRESSED)) }
+            listeners.forEach { it.mouseReleased(event(MouseEvent.MOUSE_RELEASED)) }
+            listeners.forEach { it.mouseClicked(event(MouseEvent.MOUSE_CLICKED)) }
         }
     }
 
