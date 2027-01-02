@@ -1,6 +1,6 @@
 # Comment marks in the outline
 
-Status: implemented, 2026-12-14
+Status: implemented, 2026-12-14; R13 amended with [outline/64](64-reply-and-resolve-review-threads.md) R1, 2027-01-02 (proposed)
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff), each outline row whose code has [review threads](../../GLOSSARY.md#review-thread) gets a [comment mark](../../GLOSSARY.md#comment-mark), kept up to date while threads are added or hidden. "Next Commented Change" and "Previous Commented Change" step through those rows, and "Show Review Threads" shows or hides a row's threads in the editor, where the reviewer replies and resolves them.
 
@@ -20,7 +20,7 @@ Status: implemented, 2026-12-14
 - **R10** They skip rows the [change type filter](../../GLOSSARY.md#change-type-filter), Hide Reviewed or the find field hides.
 - **R11** After selecting a row they bring the row's first line with a review thread into view in its editor.
 - **R12** "Show Review Threads" on a row with a comment mark shows or hides the threads on each of the row's commented lines in the editor, as a click on the plugin's gutter icon of each line does.
-- **R13** Double-clicking a row's comment mark runs "Show Review Threads" on that row.
+- **R13** Without thread details ([outline/29](29-review-thread-details.md) R22), double-clicking a row's comment mark runs "Show Review Threads" on that row; with them, a click opens the [thread popup](../../GLOSSARY.md#thread-popup) ([outline/64](64-reply-and-resolve-review-threads.md) R1).
 - **R14** The three actions are in the outline's context menu and in Keymap under SMART Diff, without default shortcuts, and are shown only in a review diff.
 - **R15** They work the same way in the [container tree](../../GLOSSARY.md#container-tree) and the [refactorings view](../../GLOSSARY.md#refactorings-view), and from either editor.
 - **R16** Comment marks never change the rows' order, labels, counts, filter or [reviewed marks](../../GLOSSARY.md#reviewed-mark).
@@ -33,7 +33,7 @@ Status: implemented, 2026-12-14
 - Resolved or unresolved state, the number of threads or comments, the authors and the comment text: the plugins share none of them through a public or plugin-neutral API ([ADR 0017](../../adr/0017-review-comments-through-the-collaboration-tools-editor-model.md)); [outline/29](29-review-thread-details.md) adds them through each plugin's own classes.
 - A "with comments" option in the change type filter; [outline/29](29-review-thread-details.md) R15 adds "Show Only Unresolved Comments".
 - Comment marks in the Changes tree and the review trees, and on the other file of a [cross-file move](../../GLOSSARY.md#cross-file-move).
-- SMART Diff's own comment popup for reading, replying and resolving.
+- SMART Diff's own comment popup for reading, replying and resolving: [outline/64](64-reply-and-resolve-review-threads.md).
 - The unified diff viewer, the merge window and three-sided diffs.
 
 ## References

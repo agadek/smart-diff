@@ -1,6 +1,6 @@
 # Review thread details in the outline
 
-Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24; R1 and R2 retired and R3 amended with [calmer settings](../settings/05-calmer-settings.md) R10, 2026-12-24
+Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24; R1 and R2 retired and R3 amended with [calmer settings](../settings/05-calmer-settings.md) R10, 2026-12-24; R21 amended with [outline/64](64-reply-and-resolve-review-threads.md), 2027-01-02 (proposed)
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff), each [comment mark](../../GLOSSARY.md#comment-mark) counts the row's [review threads](../../GLOSSARY.md#review-thread), stands out while any of them is an [unresolved thread](../../GLOSSARY.md#unresolved-thread), and previews the threads in its tooltip. "Next Unresolved Comment" and "Previous Unresolved Comment" step through the rows with unresolved threads, and "Show Only Unresolved Comments" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu hides every other row.
 
@@ -28,7 +28,7 @@ Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24; R1 and R2 retir
 - **R18** While "Show Only Unresolved Comments" is on and no row has an unresolved thread, the outline says "No unresolved comments".
 - **R19** The two navigation actions are in the outline's context menu after "Show Review Threads" and in Keymap under SMART Diff, without default shortcuts, and are shown only in a review diff with thread details.
 - **R20** They work the same way in the [container tree](../../GLOSSARY.md#container-tree) and the [refactorings view](../../GLOSSARY.md#refactorings-view), and from either editor.
-- **R21** Thread details never change the rows' order, labels, counts or [reviewed marks](../../GLOSSARY.md#reviewed-mark), and never resolve, reply to or post a thread.
+- **R21** Thread details never change the rows' order, labels, counts or [reviewed marks](../../GLOSSARY.md#reviewed-mark), and never resolve, reply to or post a thread on their own; only the buttons of [outline/64](64-reply-and-resolve-review-threads.md) do.
 - **R22** With "Show review comments in the outline" off, or when the plugin's thread classes are missing or changed, comment marks, their actions and the status line are those of [outline/28](28-comment-marks.md).
 - **R23** Changing "Show review comments in the outline" updates open outlines without comparing again.
 - **R24** The plugin loads, and every other feature is unchanged, when the GitHub and GitLab plugins are missing or disabled, or when their thread classes change.
@@ -36,7 +36,7 @@ Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24; R1 and R2 retir
 
 ## Out of scope
 
-- Resolving, replying to or posting a thread from SMART Diff, and SMART Diff's own comment popup: they stay in the plugins' inline threads ([outline/27](27-comment-on-a-change.md), [outline/28](28-comment-marks.md) R12).
+- Resolving, replying to or posting a thread from SMART Diff, and SMART Diff's own comment popup: [outline/64](64-reply-and-resolve-review-threads.md) adds resolving, reopening and starting a reply.
 - Comment text filled in from the change, such as `applyDiscount: signature changed`.
 - Comment marks and thread details in the Changes tree and the review trees, and on the other file of a [cross-file move](../../GLOSSARY.md#cross-file-move).
 - Threads on lines outside every shown change row, beyond the counts of the status line.
