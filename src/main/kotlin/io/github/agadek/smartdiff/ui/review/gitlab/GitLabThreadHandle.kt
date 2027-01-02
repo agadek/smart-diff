@@ -28,6 +28,7 @@ internal class GitLabThreadHandle private constructor(
 
     override fun startReply() = guarded(Unit) {
         vm.replyVm.value?.startWriting()
+        Unit
     }
 
     override fun equals(other: Any?): Boolean = other is GitLabThreadHandle && other.vm === vm
