@@ -5,6 +5,7 @@ import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
 import io.github.agadek.smartdiff.ui.review.ReviewInlay
+import io.github.agadek.smartdiff.ui.review.ReviewThreadHandle
 import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
 import io.github.agadek.smartdiff.ui.review.ReviewThreadSource
 import io.github.agadek.smartdiff.ui.review.ReviewThreadText
@@ -16,7 +17,8 @@ import org.jetbrains.plugins.github.pullrequest.ui.comment.GHPRReviewThreadComme
  * The review threads of a pull request diff, from the GitHub plugin's thread view models (outline/29 R3 to R5, R9;
  * details §1 to §3, ADR 0018). Registered in `smartdiff-github.xml`, so it is loaded only with the GitHub plugin (R24).
  * It runs inside [ApiGuard.run] for [GuardedFeature.REVIEW_THREADS_GITHUB], and reads the text inside a nested guard for
- * [GuardedFeature.REVIEW_THREAD_TEXT], so a changed body class leaves only the text out. It only reads (R21).
+ * [GuardedFeature.REVIEW_THREAD_TEXT], so a changed body class leaves only the text out. It only reads (R21); the
+ * writes of outline/64 are [GitHubThreadHandle]'s, under [GuardedFeature.REVIEW_THREAD_ACTIONS_GITHUB].
  */
 class GitHubReviewThreads : ReviewThreadSource {
 
@@ -31,7 +33,7 @@ class GitHubReviewThreads : ReviewThreadSource {
             if (inlays.isNotEmpty() && inlays.none { GitHubThreadInlays.isGitHubInlay(it.model) }) return null
             return inlays.mapNotNull { inlay ->
                 val line = inlay.line ?: return@mapNotNull null
-                GitHubThreadInlays.thread(inlay.model)?.let { info(it, line) }
+                GitHubThreadInlays.thread(inlay.model)?.let { info(it, line)?.let { info -> GitHubThreadHandle.withActions(info, it, inlay) } }
             }
         }
 

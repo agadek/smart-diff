@@ -56,6 +56,7 @@ import io.github.agadek.smartdiff.ui.merge.ConflictSummaries
 import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
 import io.github.agadek.smartdiff.ui.review.ReviewInlay
 import io.github.agadek.smartdiff.ui.review.ThreadInlayFakes
+import io.github.agadek.smartdiff.ui.review.WITHOUT_WRITING_MEMBERS
 import io.github.agadek.smartdiff.ui.review.fake
 import io.github.agadek.smartdiff.ui.review.github.GitHubReviewThreads
 import io.github.agadek.smartdiff.ui.review.gitlab.GitLabReviewThreads
@@ -257,6 +258,25 @@ class GuardedFeatureSmokeTest : BasePlatformTestCase() {
         assertEquals("REVIEW_THREAD_TEXT: the first line of the comment", listOf("Why not `parse`?"), threads.orEmpty().map { it.firstLine })
     }
 
+    fun `test REVIEW_THREAD_ACTIONS_GITHUB`() {
+        val vm = gitHubThread(
+            "getCanChangeResolvedState" to MutableStateFlow(true), "isBusy" to MutableStateFlow(false), "getCanCreateReplies" to MutableStateFlow(true),
+        )
+        val threads = GitHubReviewThreads.read(listOf(ReviewInlay(ThreadInlayFakes.gitHubThread(vm, 3), 3)))
+        assertOn(GuardedFeature.REVIEW_THREAD_ACTIONS_GITHUB)
+        assertNotNull("REVIEW_THREAD_ACTIONS_GITHUB: the thread can be resolved and answered", threads.orEmpty().single().handle)
+    }
+
+    fun `test REVIEW_THREAD_ACTIONS_GITLAB`() {
+        val vm = gitLabDiscussion(
+            "Looks off",
+            "getCanChangeResolvedState" to MutableStateFlow(true), "isBusy" to MutableStateFlow(false), "getReplyVm" to MutableStateFlow(null),
+        )
+        val threads = GitLabReviewThreads.read(listOf(ReviewInlay(ThreadInlayFakes.gitLabDiscussion(vm, 4), 4)))
+        assertOn(GuardedFeature.REVIEW_THREAD_ACTIONS_GITLAB)
+        assertNotNull("REVIEW_THREAD_ACTIONS_GITLAB: the discussion can be resolved", threads.orEmpty().single().handle)
+    }
+
     fun `test CONFLICTS_DIALOG`() {
         // The dialog's file tree, which the summaries find by its class name (merge/10 R8).
         val table = Class.forName("com.intellij.openapi.vcs.merge.MergeConflictsTreeTable", false, javaClass.classLoader)
@@ -352,7 +372,7 @@ class GuardedFeatureSmokeTest : BasePlatformTestCase() {
             it.updateRequest()
         }
 
-    private fun gitHubThread(): GHPRCompactReviewThreadViewModel {
+    private fun gitHubThread(vararg more: Pair<String, Any?>): GHPRCompactReviewThreadViewModel {
         val comment = CommentItem.Comment(
             fake(
                 GHPRReviewThreadCommentViewModel::class.java,
@@ -361,11 +381,11 @@ class GuardedFeatureSmokeTest : BasePlatformTestCase() {
         )
         return fake(
             GHPRCompactReviewThreadViewModel::class.java,
-            mapOf("getId" to "thread-1", "getComments" to MutableStateFlow(listOf(comment)), "isResolved" to MutableStateFlow(false)),
+            mapOf("getId" to "thread-1", "getComments" to MutableStateFlow(listOf(comment)), "isResolved" to MutableStateFlow(false)) + WITHOUT_WRITING_MEMBERS + more,
         )
     }
 
-    private fun gitLabDiscussion(body: String): GitLabMergeRequestDiscussionViewModel {
+    private fun gitLabDiscussion(body: String, vararg more: Pair<String, Any?>): GitLabMergeRequestDiscussionViewModel {
         val note = fake(
             GitLabNoteViewModel::class.java,
             mapOf(
@@ -377,7 +397,7 @@ class GuardedFeatureSmokeTest : BasePlatformTestCase() {
         )
         return fake(
             GitLabMergeRequestDiscussionViewModel::class.java,
-            mapOf("getId" to GitLabRestIdData("1"), "getNotes" to MutableStateFlow(listOf<NoteItem>(NoteItem.Note(note))), "isResolved" to MutableStateFlow(false)),
+            mapOf("getId" to GitLabRestIdData("1"), "getNotes" to MutableStateFlow(listOf<NoteItem>(NoteItem.Note(note))), "isResolved" to MutableStateFlow(false)) + WITHOUT_WRITING_MEMBERS + more,
         )
     }
 

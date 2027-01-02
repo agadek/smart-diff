@@ -1,6 +1,6 @@
 # Comment marks in the outline
 
-Status: implemented, 2026-12-14; R13 amended with [outline/64](64-reply-and-resolve-review-threads.md) R1, 2027-01-02 (proposed)
+Status: implemented, 2026-12-14; R13 amended with [outline/64](64-reply-and-resolve-review-threads.md) R1, 2027-01-02
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff), each outline row whose code has [review threads](../../GLOSSARY.md#review-thread) gets a [comment mark](../../GLOSSARY.md#comment-mark), kept up to date while threads are added or hidden. "Next Commented Change" and "Previous Commented Change" step through those rows, and "Show Review Threads" shows or hides a row's threads in the editor, where the reviewer replies and resolves them.
 

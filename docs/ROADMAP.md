@@ -55,7 +55,7 @@ Moves of whole declarations ([relationships/09](specs/relationships/09-moves-acr
 
 ### Pull request comments
 
-Comment on a change ([outline/27](specs/outline/27-comment-on-a-change.md)) and comment marks ([outline/28](specs/outline/28-comment-marks.md)) shipped in 0.6.0, and review thread details ([outline/29](specs/outline/29-review-thread-details.md)) shipped in 0.7.0. A thread popup on the comment mark that resolves, reopens and starts a reply in the plugin's own reply editor is proposed as [outline/64](specs/outline/64-reply-and-resolve-review-threads.md), through each plugin's thread view models ([ADR 0019](adr/0019-resolve-and-reply-through-each-plugins-thread-view-models.md)). Comment text filled in from the change and marks in the review trees stay open.
+Comment on a change ([outline/27](specs/outline/27-comment-on-a-change.md)) and comment marks ([outline/28](specs/outline/28-comment-marks.md)) shipped in 0.6.0, and review thread details ([outline/29](specs/outline/29-review-thread-details.md)) shipped in 0.7.0. A thread popup on the comment mark that resolves, reopens and starts a reply in the plugin's own reply editor, [outline/64](specs/outline/64-reply-and-resolve-review-threads.md), ships in the next release, through each plugin's thread view models ([ADR 0019](adr/0019-resolve-and-reply-through-each-plugins-thread-view-models.md)). Comment text filled in from the change and marks in the review trees stay open.
 
 ### Overview by change type across files
 

@@ -360,7 +360,8 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     internal val reviewedActionGroup = DefaultActionGroup(
         markReviewedAction, unmarkReviewedAction, ActionManager.getInstance().getAction(REVIEW_LATER_ACTION),
         ActionManager.getInstance().getAction(REMOVE_REVIEW_LATER_ACTION), ActionManager.getInstance().getAction(COMMENT_ON_CHANGE_ACTION),
-        ActionManager.getInstance().getAction(SHOW_REVIEW_THREADS_ACTION), expandDeclarationAction,
+        ActionManager.getInstance().getAction(SHOW_REVIEW_THREADS_ACTION), ActionManager.getInstance().getAction(REPLY_OR_RESOLVE_ACTION),
+        expandDeclarationAction,
         Separator.getInstance(),
         goToCrossFileMoveAction, compareCrossFileMoveAction, compareMovedCodeAction,
         Separator.getInstance(),
@@ -625,6 +626,14 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         // outline/38 R9: a click or key press in the tree is the reviewer's own use of the outline.
         tree.addMouseListener(object : MouseAdapter() {
             override fun mousePressed(e: MouseEvent) = controller.outlineUsed()
+
+            // outline/64 R1, R20: with thread details, a click on a comment mark opens the row's thread popup.
+            override fun mouseClicked(e: MouseEvent) {
+                if (e.clickCount != 1 || !SwingUtilities.isLeftMouseButton(e) || !controller.showsThreadDetails) return
+                val item = commentMarkAt(e.point) ?: return
+                selectRow(item)
+                controller.showThreadPopup(item, markPoint(item, e.x) ?: RelativePoint(e))
+            }
         })
         tree.addKeyListener(object : KeyAdapter() {
             override fun keyPressed(e: KeyEvent) {
@@ -657,9 +666,10 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         PopupHandler.installPopupMenu(tree, reviewedActionGroup, "SmartDiffOutlineReviewed")
         object : DoubleClickListener() {
             override fun onDoubleClick(event: MouseEvent): Boolean {
-                // outline/28 R13: a double-click on a row's comment mark shows or hides its threads instead.
+                // outline/28 R13: a double-click on a row's comment mark shows or hides its threads instead; with thread
+                // details its first click has opened the thread popup, so the second does nothing (outline/64 R1).
                 commentMarkAt(event.point)?.let {
-                    controller.showReviewThreads(it)
+                    if (!controller.showsThreadDetails) controller.showReviewThreads(it)
                     return true
                 }
                 val item = selectedItem() ?: return false
@@ -784,6 +794,16 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         ) as? Renderer ?: return null
         renderer.setBounds(0, 0, bounds.width, bounds.height)
         return item.takeIf { renderer.isOnMark(point.x - bounds.x, point.y - bounds.y) }
+    }
+
+    /**
+     * Where the thread popup of [item] opens: below the row, at [x] of the tree or at the row's start, or null when the
+     * tree does not show the row (outline/64 R1, R2).
+     */
+    internal fun markPoint(item: OutlineItem, x: Int? = null): RelativePoint? {
+        val index = ReviewNavigation.find(changeRows(), item) ?: return null
+        val bounds = tree.getPathBounds(TreePath(rowNodes()[index].path)) ?: return null
+        return RelativePoint(tree, Point(x ?: bounds.x, bounds.y + bounds.height))
     }
 
     /** Whether the outline shows a row the review navigation stops at (outline/16 R12, R14). */
@@ -1968,6 +1988,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
         const val REVIEW_COMMENTS_GROUP = "SmartDiff.ReviewComments"
         const val COMMENT_ON_CHANGE_ACTION = "SmartDiff.CommentOnChange"
         const val SHOW_REVIEW_THREADS_ACTION = "SmartDiff.ShowReviewThreads"
+        const val REPLY_OR_RESOLVE_ACTION = "SmartDiff.ReplyOrResolveThreads"
         const val GO_TO_MENU = "Go To"
 
         /** The context menu's last entry, which asks before it clears (outline/54 R15). */

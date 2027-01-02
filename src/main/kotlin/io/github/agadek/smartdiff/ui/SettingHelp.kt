@@ -168,7 +168,7 @@ object SettingHelp {
             off = "Rows show no buttons, as before this feature. Space and the context menu still mark and flag changes.",
         ),
         "Show review comments in the outline" to ToggleHelp(
-            on = "In a diff opened from a GitHub pull request or a GitLab merge request, each outline row whose code has review threads ends with a comment icon. Where the plugin gives thread details, the icon counts the threads, resolved ones included, shows the number of unresolved ones in the accent color and lists each thread's author and first line in its tooltip; otherwise it counts the commented lines. The status line counts them. \"Next Commented Change\", \"Previous Commented Change\", \"Next Unresolved Comment\", \"Show Review Threads\" and the filter menu's \"Show Only Unresolved Comments\" use them.",
+            on = "In a diff opened from a GitHub pull request or a GitLab merge request, each outline row whose code has review threads ends with a comment icon. Where the plugin gives thread details, the icon counts the threads, resolved ones included, shows the number of unresolved ones in the accent color and lists each thread's author and first line in its tooltip, and a click on the icon opens a popup to resolve, reopen or reply to each thread; otherwise it counts the commented lines. The status line counts them. \"Next Commented Change\", \"Previous Commented Change\", \"Next Unresolved Comment\", \"Show Review Threads\", \"Reply or Resolve Threads\" and the filter menu's \"Show Only Unresolved Comments\" use them.",
             off = "The outline shows no comment marks and no comment actions, as before this feature.",
         ),
         "Mark refactoring-only commits in the Git log" to ToggleHelp(

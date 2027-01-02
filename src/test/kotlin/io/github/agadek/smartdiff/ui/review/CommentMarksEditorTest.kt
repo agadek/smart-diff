@@ -402,7 +402,7 @@ class CommentMarksEditorTest : BasePlatformTestCase() {
         val inlay: CodeReviewInlayModel = ThreadInlayFakes.gitHubThread(
             fake(
                 GHPRCompactReviewThreadViewModel::class.java,
-                mapOf("getId" to "thread-${ids++}", "getComments" to comments, "isResolved" to this.resolved),
+                mapOf("getId" to "thread-${ids++}", "getComments" to comments, "isResolved" to this.resolved) + WITHOUT_WRITING_MEMBERS,
             ),
             line,
         )

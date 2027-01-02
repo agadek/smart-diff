@@ -117,7 +117,39 @@ class ArchitectureTest {
         checkPlatformRule("org.jetbrains.plugins.gitlab..")
     }
 
-    // outline/29-review-thread-details R21
+    // platform/01-platform-api-stability R7, outline/64-reply-and-resolve-review-threads R12, R24
+    @Test
+    fun `platform 01 R7 only the review comments adapter uses Hideable`() = checkPlatformRule("com.intellij.collaboration.util.Hideable")
+
+    // outline/64-reply-and-resolve-review-threads R13 (ADR 0019)
+    @Test
+    fun `outline 64 R13 the thread handles resolve and start a reply only, and nothing reads or sends a reply's text`() {
+        val allowed = setOf("changeResolvedState", "startWritingReply", "getReplyVm", "startWriting", "setHidden")
+        val never = setOf(
+            "submit", "submitAsDraft", "getNewReplyVm", "getNewNoteVm", "editBody", "delete", "stopWritingReply",
+            "stopWriting", "applySuggestionLocally", "commitSuggestion",
+        )
+        fun plugins(owner: String) =
+            owner.startsWith("org.jetbrains.plugins.github") || owner.startsWith("org.jetbrains.plugins.gitlab") || owner.startsWith("com.intellij.collaboration")
+        val sending = DescribedPredicate.describe<JavaMethodCall>("a method that reads or sends a reply's text, edits or deletes") { call ->
+            call.target.name in never && plugins(call.target.owner.packageName)
+        }
+        noClasses().that().resideInAPackage("io.github.agadek.smartdiff..")
+            .should().callMethodWhere(sending)
+            .because("the reply is written and posted in the plugin's own reply editor (outline/64 R13, ADR 0019)")
+            .check(mainClasses())
+        val writing = DescribedPredicate.describe<JavaMethodCall>("a writing method of the plugins") { call ->
+            call.target.name in allowed && plugins(call.target.owner.packageName)
+        }
+        noClasses().that().resideInAPackage("io.github.agadek.smartdiff..")
+            .and().haveNameNotMatching(".*\\.(GitHub|GitLab)ThreadHandle(\\$.*)?")
+            .and().haveNameNotMatching(".*\\.ReviewCommentsAdapter(\\$.*)?")
+            .should().callMethodWhere(writing)
+            .because("only the thread handles and the adapter's show write, when the user presses a button (outline/64 R8, R12)")
+            .check(mainClasses())
+    }
+
+    // outline/29-review-thread-details R21, amended by outline/64
     @Test
     fun `outline 29 R21 the thread sources call no method that resolves, replies, edits or posts`() {
         val writing = setOf(
@@ -131,6 +163,8 @@ class ArchitectureTest {
             }
         }
         noClasses().that().resideInAnyPackage("io.github.agadek.smartdiff.ui.review.github..", "io.github.agadek.smartdiff.ui.review.gitlab..")
+            // outline/64 R8, R12: the handles write only when the user presses a button of the thread popup.
+            .and().haveNameNotMatching(".*\\.(GitHub|GitLab)ThreadHandle(\\$.*)?")
             .should().callMethodWhere(target)
             .because("thread details never resolve, reply to or post a thread (outline/29 R21)")
             .check(mainClasses())

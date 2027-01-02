@@ -99,6 +99,8 @@ class ArchitectureRules(private val root: String) {
         "com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsModel.ControlsState" to listOf("$root.ui.review.ReviewCommentsAdapter"),
         "com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorInlaysModel" to listOf("$root.ui.review.ReviewCommentsAdapter"),
         "com.intellij.collaboration.ui.codereview.editor.CodeReviewInlayModel" to listOf("$root.ui.review.ReviewCommentsAdapter"),
+        // outline/64 R12, R24 (ADR 0019): whether a thread was hidden with its gutter icon, and showing it again.
+        "com.intellij.collaboration.util.Hideable" to listOf("$root.ui.review.ReviewCommentsAdapter"),
         // outline/29 R21, R24 (ADR 0018): only each plugin's thread source and its Java accessor name the plugin's classes.
         "org.jetbrains.plugins.github.." to listOf("$root.ui.review.github.."),
         "org.jetbrains.plugins.gitlab.." to listOf("$root.ui.review.gitlab.."),

@@ -1,6 +1,6 @@
 # Review thread details in the outline
 
-Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24; R1 and R2 retired and R3 amended with [calmer settings](../settings/05-calmer-settings.md) R10, 2026-12-24; R21 amended with [outline/64](64-reply-and-resolve-review-threads.md), 2027-01-02 (proposed)
+Status: implemented, 2026-12-21; R15 and R25 amended 2026-12-24; R1 and R2 retired and R3 amended with [calmer settings](../settings/05-calmer-settings.md) R10, 2026-12-24; R21 amended with [outline/64](64-reply-and-resolve-review-threads.md), 2027-01-02
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff), each [comment mark](../../GLOSSARY.md#comment-mark) counts the row's [review threads](../../GLOSSARY.md#review-thread), stands out while any of them is an [unresolved thread](../../GLOSSARY.md#unresolved-thread), and previews the threads in its tooltip. "Next Unresolved Comment" and "Previous Unresolved Comment" step through the rows with unresolved threads, and "Show Only Unresolved Comments" in the [change type filter](../../GLOSSARY.md#change-type-filter) menu hides every other row.
 

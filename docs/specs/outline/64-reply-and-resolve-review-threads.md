@@ -1,6 +1,6 @@
 # Reply to and resolve review threads
 
-Status: proposed, 2027-01-02
+Status: implemented, 2027-01-02
 
 **Description:** In a [review diff](../../GLOSSARY.md#review-diff) with thread details, a click on a row's [comment mark](../../GLOSSARY.md#comment-mark) opens the [thread popup](../../GLOSSARY.md#thread-popup): a short list of the row's [review threads](../../GLOSSARY.md#review-thread), where each one can be resolved or reopened, and answered in the GitHub or GitLab plugin's own reply editor. From the popup the reviewer steps to the next row with an [unresolved thread](../../GLOSSARY.md#unresolved-thread).
 
@@ -10,7 +10,7 @@ Status: proposed, 2027-01-02
 
 - **R1** While the outline has thread details ([outline/29](29-review-thread-details.md) R3), a click on a row's comment mark selects the row and opens the thread popup for it, below the mark.
 - **R2** "Reply or Resolve Threads" opens the thread popup for the selected row, or for the row at the caret of the editor it is used in, when that row has a comment mark.
-- **R3** "Reply or Resolve Threads" is in the outline's context menu after "Previous Unresolved Comment" ([outline/29](29-review-thread-details.md) R19) and in Keymap under SMART Diff, without a default shortcut, and is shown only in a review diff with thread details.
+- **R3** "Reply or Resolve Threads" is in the outline's context menu among the row's own actions, right after "Show Review Threads" ([outline/33](33-shorter-outline-context-menu.md) R1, R4), and in Keymap under SMART Diff after "Previous Unresolved Comment", without a default shortcut, and is shown only in a review diff with thread details.
 - **R4** The popup's title is the row's name and `K unresolved`, or `all resolved`.
 - **R5** The popup lists every thread of the row, first in the order of the mark's tooltip (outline/29 R9): the author, `line N` on its side, counted from 1, the first line of its first comment, and `resolved` and `+N replies` when they apply.
 - **R6** The popup shows at most 6 threads at once and scrolls to the others.

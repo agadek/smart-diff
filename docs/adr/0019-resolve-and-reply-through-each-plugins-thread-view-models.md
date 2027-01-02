@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Resolve and reply through each plugin's thread view models
