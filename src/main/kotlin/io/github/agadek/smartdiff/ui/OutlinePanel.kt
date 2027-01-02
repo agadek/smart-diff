@@ -169,7 +169,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
     /** Minimises the outline to its strip without stopping the comparison (outline/02 R8). */
     internal val minimiseAction = object : DumbAwareAction(
         "Minimize",
-        "Minimize the outline to a strip at the right edge",
+        "Minimize the outline to a strip at the edge of the diff",
         AllIcons.General.CollapseComponent,
     ) {
         override fun actionPerformed(e: AnActionEvent) = controller.setMinimised(true)
@@ -724,8 +724,7 @@ class OutlinePanel internal constructor(private val controller: OutlineControlle
      * splitter honors this minimum, so the header and rows stay readable (outline/09 R1 to R3).
      */
     override fun getMinimumSize(): Dimension {
-        val computed = super.getMinimumSize()
-        return Dimension(maxOf(computed.width, outlineMinimumWidth()), computed.height)
+        return outlineMinimumSize(this, super.getMinimumSize())
     }
 
     /** Colors the summary again after the editor color scheme changed (outline/15 R5). */

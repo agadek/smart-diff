@@ -164,6 +164,7 @@ The summary counts every change, hidden or not, and ends with how many are hidde
 | [62 Joined word highlights](outline/62-joined-word-highlights.md) | implemented, 2026-12-31 |
 | [63 Snippet comparisons](outline/63-snippet-comparisons.md) | implemented, 2026-12-31 |
 | [64 Reply to and resolve review threads](outline/64-reply-and-resolve-review-threads.md) | implemented, 2027-01-02 |
+| [65 Outline position](outline/65-outline-position.md) | implemented, 2027-01-02 |
 
 ## Changes tree
 

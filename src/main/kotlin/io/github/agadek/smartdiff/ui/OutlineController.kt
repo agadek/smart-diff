@@ -23,7 +23,6 @@ import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.ui.OnePixelSplitter
 import com.intellij.ui.awt.RelativePoint
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.Cancellation
@@ -65,7 +64,6 @@ import com.intellij.openapi.vcs.changes.Change
 import io.github.agadek.smartdiff.references.ReferencePass
 import org.jetbrains.annotations.TestOnly
 import com.intellij.util.ui.JBUI
-import java.awt.BorderLayout
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.awt.event.HierarchyEvent
@@ -116,7 +114,7 @@ class OutlineController internal constructor(
     internal val project: Project,
     val viewer: FrameDiffTool.DiffViewer,
     private val context: DiffContext,
-    internal val splitter: OnePixelSplitter,
+    internal val splitter: OutlineSplitter,
     private val languageId: String,
     private val fileName: String?,
     /** The diff's new-side file, or its old-side file when the new side has none; null keeps the engine's result (R3). */
@@ -148,7 +146,7 @@ class OutlineController internal constructor(
         // outline/58 R1, R2: codeLabels is set by the time a row can be selected.
         { item -> if (!disposed) codeLabels.frame(item) },
     )
-    internal val strip = OutlineStrip { setMinimised(false) }
+    internal val strip = OutlineStrip(splitter.position) { setMinimised(false) }
     internal val usageHighlights = RelationshipHighlights(viewer)
     internal val reviewedFades = ReviewedFades(viewer)
     internal val movedMarkers = MovedCodeMarkers(viewer, ::revealFromMarker).also { markers ->
@@ -842,6 +840,8 @@ class OutlineController internal constructor(
      */
     internal fun diffShown(width: Int) {
         if (disposed || reveal != null || !isOutlineVisible || isMinimised) return
+        // outline/65 R10: below the code the outline takes no width from the editors.
+        if (splitter.position.vertical) return
         if (!SmartDiffSettings.getInstance().minimiseOutlineWhenNarrow) return
         // outline/38 R9: until the reviewer has used an outline, it opens in full, so a new user sees it.
         if (!SmartDiffSettings.getInstance().outlineUsed) return
@@ -868,12 +868,12 @@ class OutlineController internal constructor(
         if (!isOutlineVisible) {
             hideOutline()
         } else if (isMinimised) {
-            splitter.secondComponent = null
+            splitter.outline = null
             addStrip()
             strip.show(stripDetail(state), stripCount(state))
         } else {
             removeStrip()
-            splitter.secondComponent = panel
+            splitter.outline = panel
         }
         // outline/54 R10: the editors' review buttons show only while the outline is minimized.
         editorButtons.outlineChanged()
@@ -896,17 +896,17 @@ class OutlineController internal constructor(
         quietFolds.clear()
         (viewer as? FilteringDiffViewer)?.hide(HiddenLines.NONE)
         removeStrip()
-        splitter.secondComponent = null
+        splitter.outline = null
         show(OutlineState.Hidden)
     }
 
     /**
-     * Adds the strip to the viewer's right edge while the splitter keeps its proportion, so restoring the panel returns
+     * Adds the strip at the outline's edge of the splitter's holder (outline/65 R8) while the splitter keeps its proportion, so restoring the panel returns
      * it to the width the user last chose (outline/02 R9, R10, R14).
      */
     private fun addStrip() {
-        val container = viewer.component as? JPanel ?: return
-        if (strip.parent !== container) container.add(strip, BorderLayout.EAST)
+        val container = splitter.host
+        if (strip.parent !== container) container.add(strip, splitter.position.stripEdge)
     }
 
     private fun removeStrip() {

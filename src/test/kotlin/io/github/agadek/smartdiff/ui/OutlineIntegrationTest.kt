@@ -103,8 +103,10 @@ import io.github.agadek.smartdiff.engine.lines.TestLineEngineFactory
 import io.github.agadek.smartdiff.engine.registry.ComparisonEngineFactory
 import io.github.agadek.smartdiff.engine.registry.EngineDefaults
 import io.github.agadek.smartdiff.references.ReferencePass
+import java.awt.BorderLayout
 import java.awt.Component
 import java.awt.Container
+import java.awt.Dimension
 import java.awt.Rectangle
 import java.awt.event.ActionEvent
 import java.awt.event.FocusEvent
@@ -115,8 +117,10 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.JComponent
+import javax.swing.JPanel
 import javax.swing.JScrollPane
 import javax.swing.KeyStroke
+import javax.swing.SwingConstants
 import javax.swing.SwingUtilities
 import javax.swing.plaf.basic.BasicHTML
 import javax.swing.text.Position
@@ -1359,6 +1363,118 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
         strip.show(null)
         assertTrue(strip.restoreButton.text.isNullOrEmpty())
         assertEquals("the tooltip is as before", "Structural outline, minimized", strip.toolTipText)
+    }
+
+    fun `test outline 65 R3 R4 R8 the outline and its strip follow the position`() {
+        // outline/65-outline-position R3, R4, R8
+        try {
+            for ((position, edge) in listOf(OutlinePosition.LEFT to BorderLayout.WEST, OutlinePosition.BELOW to BorderLayout.SOUTH)) {
+                settings.outlinePosition = position
+                val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+                val splitter = outline.splitter
+                assertEquals(position, splitter.position)
+                assertEquals("below stacks the editors and the outline", position == OutlinePosition.BELOW, splitter.orientation)
+                assertSame(outline.panel, splitter.outline)
+                assertSame(outline.panel, if (position == OutlinePosition.LEFT) splitter.firstComponent else splitter.secondComponent)
+                assertTrue("the editors stay in the splitter", UIUtil.isAncestor(splitter.editors!!, outline.newEditor!!.component))
+
+                outline.setMinimised(true)
+                val host = splitter.host
+                assertSame("the strip sits at the outline's edge", outline.strip, (host.layout as BorderLayout).getLayoutComponent(edge))
+                assertNull(splitter.outline)
+                outline.setMinimised(false)
+                assertSame(outline.panel, splitter.outline)
+            }
+        } finally {
+            settings.outlineMinimised = false
+        }
+    }
+
+    fun `test outline 65 R8 the strip leaves the viewer's bottom panel in place`() {
+        // outline/65-outline-position R8
+        try {
+            settings.outlinePosition = OutlinePosition.BELOW
+            val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            val layout = (outline.viewer.component as JPanel).layout as BorderLayout
+            val south = layout.getLayoutComponent(BorderLayout.SOUTH)
+            val center = layout.getLayoutComponent(BorderLayout.CENTER)
+            assertSame("the splitter's holder takes the viewer's centre", outline.splitter.host, center)
+
+            outline.setMinimised(true)
+            assertSame("minimizing keeps the viewer's own bottom panel", south, layout.getLayoutComponent(BorderLayout.SOUTH))
+            assertTrue(UIUtil.isAncestor(outline.viewer.component, outline.strip))
+            outline.setMinimised(false)
+            assertSame("restoring keeps it too", south, layout.getLayoutComponent(BorderLayout.SOUTH))
+            assertNull("the strip is gone", outline.strip.parent)
+        } finally {
+            settings.outlineMinimised = false
+        }
+    }
+
+    fun `test outline 65 R12 below the code the outline can be made short`() {
+        // outline/65-outline-position R12
+        val tall = Dimension(50, JBUI.scale(400))
+        val below = OutlineSplitter(OutlinePosition.BELOW, "smartdiff.test.below")
+        val panel = JPanel()
+        below.outline = panel
+        assertEquals(JBUI.scale(100), outlineMinimumSize(panel, tall).height)
+        assertEquals("the minimum width still holds", outlineMinimumWidth(), outlineMinimumSize(panel, tall).width)
+
+        val side = OutlineSplitter(OutlinePosition.LEFT, "smartdiff.test.left")
+        side.outline = panel
+        assertEquals("beside the code the height is as computed", JBUI.scale(400), outlineMinimumSize(panel, tall).height)
+
+        settings.outlinePosition = OutlinePosition.BELOW
+        val outline = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+        assertTrue("the outline panel asks for at most 100 px", outline.panel.minimumSize.height <= JBUI.scale(100))
+    }
+
+    fun `test outline 65 R5 a new position applies to the next file`() {
+        // outline/65-outline-position R5
+        val shown = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java"))
+        val outline = shown.awaitResult()
+        assertEquals("R2: the right by default", OutlinePosition.RIGHT, outline.splitter.position)
+
+        settings.outlinePosition = OutlinePosition.LEFT
+        assertEquals("the open file keeps its layout", OutlinePosition.RIGHT, outline.splitter.position)
+        assertSame(outline.panel, outline.splitter.secondComponent)
+
+        val next = shown.show(history(KOTLIN_OLD, KOTLIN_NEW, "Greeter.kt"))
+        next.awaitResult()
+        assertEquals("the next file uses the new position", OutlinePosition.LEFT, next.outline.splitter.position)
+        assertSame(next.outline.panel, next.outline.splitter.firstComponent)
+    }
+
+    fun `test outline 65 R10 a narrow diff keeps the outline below the code`() {
+        // outline/65-outline-position R10
+        try {
+            settings.outlinePosition = OutlinePosition.BELOW
+            val below = open(history(JAVA_OLD, JAVA_NEW, "Greeter.java")).awaitResult()
+            below.diffShown(JBUI.scale(1200))
+            assertFalse("below the code a narrow diff keeps the panel", below.isMinimised)
+
+            settings.outlinePosition = OutlinePosition.LEFT
+            val left = open(history(JAVA_OLD, JAVA_NEW, "Other.java")).awaitResult()
+            left.diffShown(JBUI.scale(1200))
+            assertTrue("on the left a narrow diff still minimizes", left.isMinimised)
+        } finally {
+            settings.outlineMinimised = false
+        }
+    }
+
+    fun `test outline 65 R9 the strip below the code is a horizontal bar`() {
+        // outline/65-outline-position R9
+        val strip = OutlineStrip(OutlinePosition.BELOW) {}
+        assertEquals("it fills the width", Int.MAX_VALUE, strip.maximumSize.width)
+        assertEquals(strip.preferredSize.height, strip.maximumSize.height)
+        assertTrue("it is a thin bar", strip.preferredSize.height in 1..JBUI.scale(32))
+        assertEquals("the count sits beside the icon", SwingConstants.RIGHT, strip.restoreButton.horizontalTextPosition)
+        strip.show("1 changed", 7)
+        assertEquals("7", strip.restoreButton.text)
+
+        val side = OutlineStrip(OutlinePosition.LEFT) {}
+        assertEquals("a side strip fills the height", Int.MAX_VALUE, side.maximumSize.height)
+        assertEquals("the count sits under the icon", SwingConstants.BOTTOM, side.restoreButton.verticalTextPosition)
     }
 
     fun `test outline 09 R1 the outline panel stops at its minimum width`() {

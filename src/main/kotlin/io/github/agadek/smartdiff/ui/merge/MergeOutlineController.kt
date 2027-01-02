@@ -14,7 +14,6 @@ import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.UserDataHolder
-import com.intellij.ui.OnePixelSplitter
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ComparisonEngine
 import io.github.agadek.smartdiff.engine.api.EngineId
@@ -28,6 +27,7 @@ import io.github.agadek.smartdiff.merge.MergeComparison
 import io.github.agadek.smartdiff.merge.MergeSide
 import io.github.agadek.smartdiff.merge.MergeTexts
 import io.github.agadek.smartdiff.ui.ChangeType
+import io.github.agadek.smartdiff.ui.OutlineSplitter
 import io.github.agadek.smartdiff.ui.OutlineToggleTarget
 import io.github.agadek.smartdiff.ui.OutlineVisibility
 import io.github.agadek.smartdiff.ui.SmartDiffSettings
@@ -75,7 +75,7 @@ class MergeOutlineController private constructor(
     private val project: Project,
     private val component: JComponent,
     private val context: UserDataHolder,
-    private val splitter: OnePixelSplitter,
+    private val splitter: OutlineSplitter,
     private val languageId: String,
     private val fileName: String?,
     private val baseDocument: Document,
@@ -203,13 +203,13 @@ class MergeOutlineController private constructor(
 
     private fun applyVisibility() {
         if (isOutlineVisible) {
-            splitter.secondComponent = panel
+            splitter.outline = panel
             // The merge window's result is computed once, even while hidden, so showing it again does not compare again.
             if (mergeWindow && state is MergeOutlineState.Shown) panel.show(state) else refresh()
         } else {
             cancel()
             selection.clear()
-            splitter.secondComponent = null
+            splitter.outline = null
             if (!mergeWindow) show(MergeOutlineState.Hidden)
         }
         splitter.revalidate()
@@ -517,7 +517,7 @@ class MergeOutlineController private constructor(
             project: Project,
             viewer: ThreesideTextDiffViewer,
             context: DiffContext,
-            splitter: OnePixelSplitter,
+            splitter: OutlineSplitter,
             languageId: String,
             fileName: String?,
             baseDocument: Document,
@@ -547,7 +547,7 @@ class MergeOutlineController private constructor(
             project: Project,
             viewer: MergeTool.MergeViewer,
             context: UserDataHolder,
-            splitter: OnePixelSplitter,
+            splitter: OutlineSplitter,
             languageId: String,
             fileName: String?,
             baseDocument: Document,

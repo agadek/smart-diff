@@ -1,6 +1,6 @@
 # Consistent action names
 
-Status: implemented, 2026-12-22
+Status: implemented, 2026-12-22; R1 amended with [outline position](65-outline-position.md), 2027-01-02
 
 **Description:** Every SMART Diff action and menu is named in title case with American spelling, the longest action name is shortened, and Insert Refactorings has an icon of its own.
 
@@ -8,7 +8,7 @@ Status: implemented, 2026-12-22
 
 ## Requirements
 
-- **R1** The outline's Minimise action is named "Minimize", with the description "Minimize the outline to a strip at the right edge"; text that names it, in tooltips, help and comments on the settings page, uses the same spelling.
+- **R1** The outline's Minimise action is named "Minimize", with the description "Minimize the outline to a strip at the edge of the diff"; text that names it, in tooltips, help and comments on the settings page, uses the same spelling.
 - **R2** "Mark Reviewed and Go to Next Unreviewed" is named "Mark Reviewed and Next"; its description still says what it does in full, and every text that names the action uses the new name.
 - **R3** Stored settings, action ids and shortcuts do not change.
 - **R4** "Insert Refactorings" in the commit message toolbar shows the plugin's outline icon with a plus, in a light and a dark version.

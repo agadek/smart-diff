@@ -1,6 +1,6 @@
 # Outline toggle: details
 
-Status: implemented, 2026-11-05
+Status: implemented, 2026-11-05; the strip rows amended with [outline position](65-outline-position.md), 2027-01-02
 
 Feature: [Outline toggle](02-outline-toggle.md)
 
@@ -29,7 +29,7 @@ Feature: [Outline toggle](02-outline-toggle.md)
 | --- | --- | --- | --- |
 | Hidden | neither the panel nor the strip | canceled; no comparison runs (R3) | editors unchanged (R2) |
 | Visible, full | the panel is the splitter's second component | runs and reruns after edits | editors keep their splitter width |
-| Visible, minimized | the strip is at the viewer's right edge; the splitter has no second component | stays computed; edits still rerun it (R11) | editors take the panel's width |
+| Visible, minimized | the strip is at the outline's edge of the splitter's holder (outline/65 R8); the splitter has no outline component | stays computed; edits still rerun it (R11) | editors take the panel's width |
 
 The toolbar toggle is checked in both visible states. Turning it off from either state hides the outline; turning it on shows the last visible mode, full or minimized.
 
@@ -85,7 +85,7 @@ The toggle is added to `Diff.ViewerToolbar` with `anchor="first"` instead of `an
 | Requirement | Steps |
 | --- | --- |
 | R7 | Open a Java diff with the outline. Hover the header's Hide button and check the platform Hide icon and description. Click it: the panel disappears, both editors stay, the toolbar toggle is off, and the next file in the same window starts hidden. Open another diff and check its outline is still shown. |
-| R8, R9 | Open a diff with a result. Click the header's Minimize button: a thin strip with the outline icon remains at the right edge, and its tooltip shows the summary line. Minimize a diff whose analysis fails: the tooltip shows `Analysis failed` and its reason, not `No structural changes`. Check the icon's accessible name in the UI inspector if available. |
+| R8, R9 | Open a diff with a result. Click the header's Minimize button: a thin strip with the outline icon remains at the edge where the panel sat, and its tooltip shows the summary line. Minimize a diff whose analysis fails: the tooltip shows `Analysis failed` and its reason, not `No structural changes`. Check the icon's accessible name in the UI inspector if available. |
 | R10, R11 | Drag the splitter to a distinctive width, minimize, and click the strip. The panel returns at that width. The rows are already there; there is no `Comparing…` state. Repeat with the keyboard: Tab to the strip and check the focus border, then press Space or Enter. |
 | R12 | Open `Settings → Keymap`, search for `Structural Outline`, and check the shortcut `Ctrl+Alt+Shift+G` (`Cmd+Option+Shift+G` on macOS) is listed under SMART Diff. Press it in a diff: the outline toggles. Check another action does not have the same shortcut. |
 | R13 | Narrow a diff window until the toolbar shows `>>`. Check the Structural Outline button is the first toolbar action and, when the window is too narrow for it, the button is in the `>>` overflow. |

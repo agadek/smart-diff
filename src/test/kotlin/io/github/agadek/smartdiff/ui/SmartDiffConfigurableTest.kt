@@ -10,6 +10,7 @@ import com.intellij.openapi.project.ProjectManager
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.components.ActionLink
 import com.intellij.ui.components.JBCheckBox
+import com.intellij.ui.components.JBRadioButton
 import com.intellij.util.ui.ThreeStateCheckBox
 import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.EquivalenceRule
@@ -197,6 +198,33 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             configurable.apply()
             assertFalse("applying stores the setting", settings.reviewAcrossFiles)
             assertTrue(settings.reviewNavigation)
+        } finally {
+            configurable.disposeUIResources()
+        }
+    }
+
+    fun `test outline 65 R1 the position buttons follow the first checkbox and store the setting`() {
+        // outline/65-outline-position R1; settings/01-settings-page R64; settings/04-settings-pages R3
+        val configurable = AllSettingsPages()
+        try {
+            val panel = configurable.createComponent()!!
+            configurable.reset()
+            val radios = UIUtil.findComponentsOfType(panel, JBRadioButton::class.java)
+            val texts = radios.map { it.text }
+            val choices = listOf("Right of the code", "Left of the code", "Below the code")
+            val first = texts.indexOf(choices.first())
+            assertTrue(
+                "the position buttons come before the formatting-only ones: $texts",
+                first >= 0 && first < texts.indexOf("Collapsed in a group"),
+            )
+            assertEquals(choices, texts.subList(first, first + 3))
+            assertTrue("the right is chosen by default", radios[first].isSelected)
+            assertFalse(configurable.isModified)
+
+            radios[first + 2].doClick()
+            assertTrue("isModified follows the buttons", configurable.isModified)
+            configurable.apply()
+            assertEquals("applying stores the setting", OutlinePosition.BELOW, settings.outlinePosition)
         } finally {
             configurable.disposeUIResources()
         }
