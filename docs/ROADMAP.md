@@ -1,8 +1,8 @@
 # SMART Diff Roadmap
 
-Status: 2027-01-01. What each release contains is in the [changelog](../CHANGELOG.md), and the requirements are in the [feature specifications](specs/README.md).
+Status: 2027-01-02. What each release contains is in the [changelog](../CHANGELOG.md), and the requirements are in the [feature specifications](specs/README.md).
 
-The latest release is 0.8.0, a minor release published on 2027-01-01 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). The manual checks of 0.7.0 and 0.6.0 are still open ([Close the open manual checks](#close-the-open-manual-checks)). 0.9.0-rc.1, a release candidate with the change set overview, pull up and push down across files, extracted classes, superclasses and interfaces, and replying to and resolving review threads from the outline, is pending its [manual check](releases/0.9.0-rc.1-manual-check.md).
+The latest release is 0.8.0, a minor release published on 2027-01-01 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). The manual checks of 0.7.0 and 0.6.0 are still open ([Close the open manual checks](#close-the-open-manual-checks)). 0.9.0-rc.1, a release candidate, is pending its [manual check](releases/0.9.0-rc.1-manual-check.md).
 
 ## Releases
 
