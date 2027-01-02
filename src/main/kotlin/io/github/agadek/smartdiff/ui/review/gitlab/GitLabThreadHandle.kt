@@ -45,15 +45,11 @@ internal class GitLabThreadHandle private constructor(
         fun withActions(info: ReviewThreadInfo, vm: GitLabMergeRequestDiscussionViewModel, inlay: ReviewInlay): ReviewThreadInfo {
             val read = info.copy(visibility = inlay.visibility)
             return guarded(read) {
-                try {
-                    read.copy(
-                        canChangeState = vm.canChangeResolvedState.value && !vm.isBusy.value,
-                        canReply = vm.replyVm.value != null,
-                        handle = GitLabThreadHandle(vm, inlay.model),
-                    )
-                } catch (_: RuntimeException) {
-                    read
-                }
+                read.copy(
+                    canChangeState = vm.canChangeResolvedState.value && !vm.isBusy.value,
+                    canReply = vm.replyVm.value != null,
+                    handle = GitLabThreadHandle(vm, inlay.model),
+                )
             }
         }
 

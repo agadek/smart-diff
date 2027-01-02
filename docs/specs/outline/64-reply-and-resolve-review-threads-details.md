@@ -59,7 +59,7 @@ Two new guarded features, `REVIEW_THREAD_ACTIONS_GITHUB` ("resolving and replyin
 
 - The header: the row's name and `K unresolved` or `all resolved` (R4), and a "Next Unresolved" link on the right (R14).
 - A thread panel: `author · line N` in bold, where N is `ReviewThreadInfo.line + 1`, `old line N` for a thread on the [old side](../../GLOSSARY.md#old-side), then the first line, then `resolved` and `+N replies` in grey, and the buttons "Resolve" or "Reopen", and "Reply", as small `JButton`s (R5, R7, R11). A thread without text shows its author only.
-- Up and Down move the focus between thread panels, Tab between the buttons of the focused one (R15). Escape closes the popup, and the popup's focus return puts the focus back where it was.
+- Up and Down move the focus between thread panels, Tab between the buttons of the focused one (R15). Escape, bound on the popup's content, closes the popup, and the popup's focus return puts the focus back where it was.
 - Each button's accessible name is `Resolve thread by <author>`, `Reopen thread by <author>` or `Reply to thread by <author>`, and `Review thread` stands in for a missing author (R16).
 
 The panels come from a new pure function, `ReviewThreadPopupModel.of(row, threads, previousOrder)`, not from `ReviewThreadPreview.lines`, which stops at 5 threads and joins the author and the text: it takes `ReviewThreadPreview.ordered` for the first order, keeps every thread, and gives each its header, text and notes separately (R5, R6). It also returns the order it used, so the next update keeps it (R25, §5). What the popup shows is that model, `(title, threads, next)`, so the texts and the enabled states are tested without a UI. The popup adds nothing to the outline rows and changes none of their state (R22).
@@ -91,13 +91,13 @@ The link calls `goToCommentedChange(forward = true, unresolvedOnly = true, from 
 | R25 | `ReviewThreadPopupModelTest` `test outline 64 R25 the order stays after resolving and a new thread goes last`; `ReviewThreadPopupEditorTest` `test outline 64 R25 the focus stays on the pressed button` |
 | R12, R13 | `test outline 64 R12 reply shows a thread hidden with its gutter icon, scrolls to it and starts the plugin's reply`, with another thread on the line still shown; `ArchitectureTest` `test outline 64 R13 no class reads or sends a reply's text` |
 | R14 | `test outline 64 R14 next unresolved selects the next row and opens its popup`, from a shown and a hidden row, disabled at the last one |
-| R15 | `test outline 64 R15 up and down move between threads and escape closes` |
+| R15 | `test outline 64 R15 up and down move between threads, tab between buttons and escape closes`: the bindings, the buttons' focus order, and Escape closing the popup. That the focus returns to its owner is the platform popup's own, and the manual check covers it |
 | R17, R18 | `test outline 64 R17 the popup closes with the file and when its threads are gone`; `test outline 64 R18 the popup stays when the filter hides its row` |
 | R21 | `test outline 64 R21 the popup opens from the container tree and the refactorings view` |
 | R22 | `test outline 64 R22 the rows are the same with the popup open` |
 | R23 | `OptionalDescriptorTest`, `PluginLoadingTest` |
 
-Manual check, with the pull and merge request of [outline/29](29-review-thread-details-details.md#tests): click `1/2`, resolve the open thread and see the mark turn grey, reopen it, reply to it and see the plugin's reply editor open with the focus in it, post the reply and see `+1 replies`, step with "Next Unresolved". Repeat with the plugin showing only unresolved threads, and see Reply disabled on the resolved one, and on GitLab with a draft reply. Run it on 2025.1 and on the newest release.
+Manual check, with the pull and merge request of [outline/29](29-review-thread-details-details.md#tests): click `1/2`, resolve the open thread and see the mark turn grey, reopen it, reply to it and see the plugin's reply editor open with the focus in it, post the reply and see `+1 replies`, step with "Next Unresolved", press Escape and see the focus back in the outline, and double-click a mark and check that the popup stays open. Repeat with the plugin showing only unresolved threads, and see Reply disabled on the resolved one, and on GitLab with a draft reply. Run it on 2025.1 and on the newest release.
 
 ## Open questions
 

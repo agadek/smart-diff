@@ -8,6 +8,7 @@ import io.github.agadek.smartdiff.ui.review.ReviewInlay
 import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
 import io.github.agadek.smartdiff.ui.review.ReviewThreadVisibility
 import io.github.agadek.smartdiff.ui.review.ThreadInlayFakes
+import io.github.agadek.smartdiff.ui.review.WITHOUT_WRITING_MEMBERS
 import io.github.agadek.smartdiff.ui.review.fake
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.plugins.gitlab.api.GitLabRestIdData
@@ -57,7 +58,7 @@ class GitLabReviewThreadsTest {
     private fun discussion(resolved: Boolean, vararg notes: NoteItem): GitLabMergeRequestDiscussionViewModel = fake(
         GitLabMergeRequestDiscussionViewModel::class.java,
         // The inlay's key is the discussion's id, read when the inlay is made.
-        mapOf("getId" to GitLabRestIdData("${ids++}"), "getNotes" to MutableStateFlow(notes.toList()), "isResolved" to MutableStateFlow(resolved)),
+        mapOf("getId" to GitLabRestIdData("${ids++}"), "getNotes" to MutableStateFlow(notes.toList()), "isResolved" to MutableStateFlow(resolved)) + WITHOUT_WRITING_MEMBERS,
     )
 
     @Test

@@ -570,7 +570,7 @@ class OutlineController internal constructor(
         if (entry.thread.visibility == ReviewThreadVisibility.HIDDEN_BY_VIEW || handle in hiddenByView) return
         if (entry.thread.visibility == ReviewThreadVisibility.HIDDEN_BY_TOGGLE && !handle.show()) {
             hiddenByView += handle
-            threadPopupItem?.let { item -> threadPopupModel(item, threadPopup?.model?.order)?.let { threadPopup?.update(it) } }
+            updateThreadPopup()
             return
         }
         closeThreadPopup()

@@ -56,6 +56,7 @@ import io.github.agadek.smartdiff.ui.merge.ConflictSummaries
 import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
 import io.github.agadek.smartdiff.ui.review.ReviewInlay
 import io.github.agadek.smartdiff.ui.review.ThreadInlayFakes
+import io.github.agadek.smartdiff.ui.review.WITHOUT_WRITING_MEMBERS
 import io.github.agadek.smartdiff.ui.review.fake
 import io.github.agadek.smartdiff.ui.review.github.GitHubReviewThreads
 import io.github.agadek.smartdiff.ui.review.gitlab.GitLabReviewThreads
@@ -380,7 +381,7 @@ class GuardedFeatureSmokeTest : BasePlatformTestCase() {
         )
         return fake(
             GHPRCompactReviewThreadViewModel::class.java,
-            mapOf("getId" to "thread-1", "getComments" to MutableStateFlow(listOf(comment)), "isResolved" to MutableStateFlow(false)) + more,
+            mapOf("getId" to "thread-1", "getComments" to MutableStateFlow(listOf(comment)), "isResolved" to MutableStateFlow(false)) + WITHOUT_WRITING_MEMBERS + more,
         )
     }
 
@@ -396,7 +397,7 @@ class GuardedFeatureSmokeTest : BasePlatformTestCase() {
         )
         return fake(
             GitLabMergeRequestDiscussionViewModel::class.java,
-            mapOf("getId" to GitLabRestIdData("1"), "getNotes" to MutableStateFlow(listOf<NoteItem>(NoteItem.Note(note))), "isResolved" to MutableStateFlow(false)) + more,
+            mapOf("getId" to GitLabRestIdData("1"), "getNotes" to MutableStateFlow(listOf<NoteItem>(NoteItem.Note(note))), "isResolved" to MutableStateFlow(false)) + WITHOUT_WRITING_MEMBERS + more,
         )
     }
 

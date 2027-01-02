@@ -43,16 +43,11 @@ internal class GitHubThreadHandle private constructor(
         fun withActions(info: ReviewThreadInfo, vm: GHPRCompactReviewThreadViewModel, inlay: ReviewInlay): ReviewThreadInfo {
             val read = info.copy(visibility = inlay.visibility)
             return guarded(read) {
-                try {
-                    read.copy(
-                        canChangeState = vm.canChangeResolvedState.value && !vm.isBusy.value,
-                        canReply = vm.canCreateReplies.value,
-                        handle = GitHubThreadHandle(vm, inlay.model),
-                    )
-                } catch (_: RuntimeException) {
-                    // A view model that gives no such state: the popup lists the thread without buttons.
-                    read
-                }
+                read.copy(
+                    canChangeState = vm.canChangeResolvedState.value && !vm.isBusy.value,
+                    canReply = vm.canCreateReplies.value,
+                    handle = GitHubThreadHandle(vm, inlay.model),
+                )
             }
         }
 

@@ -8,6 +8,7 @@ import io.github.agadek.smartdiff.ui.review.ReviewInlay
 import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
 import io.github.agadek.smartdiff.ui.review.ReviewThreadVisibility
 import io.github.agadek.smartdiff.ui.review.ThreadInlayFakes
+import io.github.agadek.smartdiff.ui.review.WITHOUT_WRITING_MEMBERS
 import io.github.agadek.smartdiff.ui.review.fake
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.plugins.github.api.data.GHActor
@@ -52,7 +53,7 @@ class GitHubReviewThreadsTest {
     private fun thread(resolved: Boolean, vararg comments: CommentItem): GHPRCompactReviewThreadViewModel = fake(
         GHPRCompactReviewThreadViewModel::class.java,
         // The inlay's key is the thread's id, read when the inlay is made.
-        mapOf("getId" to "thread-${ids++}", "getComments" to MutableStateFlow(comments.toList()), "isResolved" to MutableStateFlow(resolved)),
+        mapOf("getId" to "thread-${ids++}", "getComments" to MutableStateFlow(comments.toList()), "isResolved" to MutableStateFlow(resolved)) + WITHOUT_WRITING_MEMBERS,
     )
 
     private var ids = 0

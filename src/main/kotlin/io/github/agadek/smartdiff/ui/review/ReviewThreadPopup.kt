@@ -66,6 +66,8 @@ internal class ReviewThreadPopup(
 
     init {
         fill()
+        // R15: Escape closes the popup; the popup gives the focus back to where it was.
+        bind(component, KeyEvent.VK_ESCAPE) { close() }
     }
 
     /** Shows the popup at [point] with the focus on the first thread (R15). */
@@ -85,14 +87,12 @@ internal class ReviewThreadPopup(
         created.show(point)
     }
 
-    /** Closes the popup, as Escape does (R15, R17). */
+    /** Closes the popup, as Escape does (R15, R17); the popup's listener, or this call when it was never shown, tells the owner. */
     fun close() {
-        val shown = popup ?: return
+        val shown = popup
         popup = null
-        shown.cancel()
+        if (shown != null) shown.cancel() else closed(this)
     }
-
-    val isOpen: Boolean get() = popup?.let { it.isVisible && !it.isDisposed } ?: false
 
     /** Draws [newModel], keeping the focus on the same button or thread (R9, R25). */
     fun update(newModel: ReviewThreadPopupModel) {

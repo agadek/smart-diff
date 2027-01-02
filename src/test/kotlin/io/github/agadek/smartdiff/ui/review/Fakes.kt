@@ -20,3 +20,10 @@ internal fun <T> fake(type: Class<T>, answers: Map<String, Any?>): T = type.cast
 
 /** An answer of [fake] that runs [block] on each call, for the writing methods outline/64 calls. */
 internal class FakeCall(val block: () -> Any?)
+
+/**
+ * Answers for a thread or discussion of a plugin version without the members outline/64 resolves and replies with: the
+ * first one it reads is missing, so the actions guard turns off and the thread has no handle (outline/64 R19).
+ */
+internal val WITHOUT_WRITING_MEMBERS: Map<String, Any?> =
+    mapOf("getCanChangeResolvedState" to FakeCall { throw NoSuchMethodError("getCanChangeResolvedState") })

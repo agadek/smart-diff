@@ -24,6 +24,7 @@ import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.TestActionEvent
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.ui.SimpleColoredComponent
+import com.intellij.util.ui.UIUtil
 import io.github.agadek.smartdiff.engine.api.ApiGuard
 import io.github.agadek.smartdiff.engine.api.GuardedFeature
 import io.github.agadek.smartdiff.ui.DiffContents
@@ -41,8 +42,10 @@ import org.jetbrains.plugins.github.pullrequest.ui.comment.GHPRCompactReviewThre
 import org.jetbrains.plugins.github.pullrequest.ui.comment.GHPRCompactReviewThreadViewModel.CommentItem
 import org.jetbrains.plugins.github.pullrequest.ui.comment.GHPRReviewThreadCommentViewModel
 import java.awt.Point
+import java.awt.event.ActionEvent
 import java.awt.event.KeyEvent
 import java.awt.event.MouseEvent
+import javax.swing.JButton
 import javax.swing.JComponent
 import javax.swing.KeyStroke
 import javax.swing.tree.DefaultMutableTreeNode
@@ -212,7 +215,7 @@ class ReviewThreadPopupEditorTest : BasePlatformTestCase() {
         assertFalse("nothing after the last one", popup.model.hasNext)
     }
 
-    fun `test outline 64 R15 up and down move between threads`() {
+    fun `test outline 64 R15 up and down move between threads, tab between buttons and escape closes`() {
         // outline/64-reply-and-resolve-review-threads R15
         val (viewer, outline) = open()
         viewer.editor2.putUserData(CodeReviewCommentableEditorModel.KEY, FakeThreadsModel(setOf(3), listOf(FakeThread(3), FakeThread(3))))
@@ -224,6 +227,18 @@ class ReviewThreadPopupEditorTest : BasePlatformTestCase() {
             assertNotNull("a binding for $key", panel.actionMap.get(name))
         }
         assertTrue("each thread can take the focus", popup.entryPanels.all { it.isFocusable })
+
+        // Tab follows Swing's focus order, which is the order of the buttons in the thread's panel.
+        val first = popup.entryPanels.first()
+        val (state, reply) = popup.buttons.first()
+        assertEquals(listOf("Resolve", "Reply"), listOf(state.text, reply.text))
+        assertTrue("both buttons take the focus", state.isFocusable && reply.isFocusable)
+        assertEquals("Tab goes from the state button to Reply", listOf(state, reply), UIUtil.findComponentsOfType(first, JButton::class.java))
+
+        val escape = popup.component.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).get(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0))
+        assertNotNull("a binding for Escape", escape)
+        popup.component.actionMap.get(escape).actionPerformed(ActionEvent(first, ActionEvent.ACTION_PERFORMED, null))
+        assertNull("Escape closes the popup", outline.openThreadPopup)
     }
 
     fun `test outline 64 R17 the popup closes with the file and when its threads are gone`() {
