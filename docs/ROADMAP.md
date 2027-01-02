@@ -1,8 +1,8 @@
 # SMART Diff Roadmap
 
-Status: 2027-01-01. What each release contains is in the [changelog](../CHANGELOG.md), and the requirements are in the [feature specifications](specs/README.md).
+Status: 2027-01-02. What each release contains is in the [changelog](../CHANGELOG.md), and the requirements are in the [feature specifications](specs/README.md).
 
-The latest release is 0.8.0, a minor release published on 2027-01-01 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). The manual checks of 0.7.0 and 0.6.0 are still open ([Close the open manual checks](#close-the-open-manual-checks)).
+The latest release is 0.8.0, a minor release published on 2027-01-01 on GitHub and on the [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/36327-smart-diff). The manual checks of 0.7.0 and 0.6.0 are still open ([Close the open manual checks](#close-the-open-manual-checks)). 0.9.0-rc.1, a release candidate, is pending its [manual check](releases/0.9.0-rc.1-manual-check.md).
 
 ## Releases
 
@@ -34,6 +34,7 @@ Several physical IDE rows are recorded as partial, inconclusive or pending. The 
 - **The 0.4.0 and 0.5.0 physical checks** on IC 2025.1.3 and IU 2026.3.
 - **The 0.6.0 checks:** [rc.1](releases/0.6.0-rc.1-manual-check.md), [rc.2](releases/0.6.0-rc.2-manual-check.md) and [0.6.0](releases/0.6.0-manual-check.md), and the corpus validation and relationship benchmark that were not run before the release ([RELEASING.md](RELEASING.md) step 3).
 - **The [0.7.0 manual check](releases/0.7.0-manual-check.md):** the changed defaults after an update, the review keys pressed by hand in the outline and the editors, and conflict stepping in the merge window. The corpus validation and the relationship benchmark were not run for 0.7.0 either.
+- **The [0.9.0-rc.1 manual check](releases/0.9.0-rc.1-manual-check.md):** the change set overview, pull up and push down, extracted groups across files, and replying to and resolving review threads, none tried in a running IDE yet.
 
 Re-run them, fix any real failure, and move the rows that can be driven through the real action path into UI tests.
 

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0-rc.1] - 2027-01-02
+
 ### Added
 
 - In a GitHub pull request or GitLab merge request diff, a click on a row's comment mark in the outline, or "Reply or Resolve Threads" in its context menu, opens a small popup of that row's review threads. Each thread has Resolve or Reopen, which work as the plugin's own buttons, and Reply, which opens the plugin's own reply box on the thread with the focus in it. "Next Unresolved" in the popup moves on to the next row with an open thread.
@@ -293,7 +295,8 @@ Upgrading from 0.6.0: Space now marks the change reviewed and goes to the next u
 - Scala 2 and Scala 3 support, when the Scala plugin is installed: classes, traits, objects, enums, methods, values, type aliases, givens and extension methods, with Scala 3 indentation changes never shown as formatting-only.
 - Unsupported, malformed or oversized files fall back to the native diff with the reason shown.
 
-[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/agadek/smart-diff/compare/v0.9.0-rc.1...HEAD
+[0.9.0-rc.1]: https://github.com/agadek/smart-diff/compare/v0.8.0...v0.9.0-rc.1
 [0.8.0]: https://github.com/agadek/smart-diff/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/agadek/smart-diff/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/agadek/smart-diff/compare/v0.7.0...v0.7.1

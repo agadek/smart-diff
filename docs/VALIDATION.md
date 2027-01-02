@@ -55,6 +55,53 @@ Engine version 31 (251.26927.53; Scala 2025.1.32), corpus revision `ef3b186003c9
 
 No wrong links, kinds or groups, and every corpus scores the same. Every `extract-class`, `extract-superclass` and `extract-interface` group is found with its kind and sources, 8 of each on the held-out cases. The links are as in the run below; the 12 missed moves are the moves with a rename.
 
+## 2027-01-02: 0.9.0-rc.1 release validation
+
+The release checks of [RELEASING.md](RELEASING.md) step 3 and 4 on `chore/release-0.9.0-rc.1`, cut from main at `e019576e`. PRs #402 and #403 change matching: pull up and push down, and grouped moves across files. The commit corpora score and flag the same as 0.8.0.
+
+### Versions and corpus
+
+- Engine: `smartdiff.declarations` **31**; Tree-sitter engine `smartdiff.treesitter` **5** (tree-sitter v0.25.3; swift 0.7.4-with-generated-files; c-sharp v0.23.1; c v0.23.2; cpp v0.23.4). Reference pass: **3**. Scala plugin **2025.1.32**.
+- IDE builds checked by Plugin Verifier: the 14 builds of [0.8.0](#2027-01-01-080-release-validation), `IC-251.26927.53` to `DB-263.9005.88`.
+- Full benchmark corpus revision: **`ce456d70c6dd`**, as in 0.8.0. The two-sided and merge corpora use the same lists, with every clone's HEAD at the same pins (okhttp `2b6399483639`, guava `b157643c41f9`, commons-lang `b9b30efb01e8`, Exposed `09f814c61c22`, moshi `889013ec2edb`, spring-petclinic `500158f73241`, cats `e28985fe2a0d`, zio `df4c5b29ddaa`, scala3 `3e003afbf385`).
+
+### Benchmark
+
+`RelationshipBenchmarkTest` on `relationships-corpus-full.txt` with `no-new-wrong-pairs` against the checked-in baseline: **666 cases**, precision **1.000**, recall **0.980**, 389 reported pairs of 397 labelled, **0 wrong and 0 forced pairs**; the gate **passes**. Held-out precision 1.000 and recall 0.960, tuning precision and recall 1.000. Usages 79 reported, 79 matched, 0 wrong. Reference evidence: `GROUPED=27`, `NOT_GROUPED=633`, `NONE=6`, usage median 0 ms / p95 7 ms / slowest 552 ms of the 1000 ms budget.
+
+| | 0.8.0 | 0.9.0-rc.1 |
+| --- | --- | --- |
+| Cases | 666 | 666 |
+| Precision | 1.000 | 1.000 |
+| Recall | 0.980 (389 of 397) | 0.980 (389 of 397) |
+| Held-out recall | 0.960 | 0.960 |
+| Wrong / forced pairs | 0 / 0 | 0 / 0 |
+
+The cross-file kinds are measured by the [cross-file benchmark](#2027-01-02-cross-file-benchmark-with-grouped-moves) above.
+
+### Two-sided corpus
+
+`CorpusValidationTest` with every clone's HEAD pinned:
+
+- Java and Kotlin list: **5114 files** from 234 commits; 5109 `ANALYZED`, 1 `TOO_LARGE` and 4 `UNSUPPORTED`, no `hidden` or `empty` flag. 139 flagged, as in 0.8.0: 3 extraction, 3 extraction-near-miss, 99 noisy, 7 rename, 24 rename-candidate, 1 same-name, 1 slow (the generated Exposed HTML file, 1809 ms, under the 5000 ms limit), 5 status and 1 uncertain.
+- Scala list: **509 files** from 159 commits; 502 `ANALYZED`, 1 `PARTIAL` and 6 `UNSUPPORTED`. 39 flagged, as in 0.8.0: 4 extraction, 3 extraction-near-miss, 14 noisy, 13 rename, 7 rename-candidate, 2 same-name and 7 status. No `hidden` or `empty` flag.
+
+### Merge validation
+
+`CorpusValidationTest` in merge mode on the 2026-11-02 list with the same pinned HEADs: **275 files from 121 merge commits**, 2 files missing from a parent or the base, no skipped merge commit. Flags: 47 `both-sides-clean`, 12 `conflict-one-side`, 6 `status`; coverage Java 50, Kotlin 67, Scala 2 117, Scala 3 41, all as in 0.8.0. There is **no `join-mismatch`** and no `hidden` flag; the report says `not ready` only because the flagged files require review, as before. Median merge comparison 35 ms against 29 ms for one base-side comparison, within the twice-the-side limit.
+
+### Build and Plugin Verifier
+
+- `./gradlew buildPlugin check` **passed**; `build/distributions/smart-diff-0.9.0-rc.1.zip`.
+- `./gradlew testNewestIde` **passed**.
+- `./gradlew verifyPlugin` **passed**, all families in one run: all 14 IDE builds `Compatible`.
+- `./gradlew checkPlatformApiInventory` **passed** after the verifier run.
+- The latest [early-access verifier run](https://github.com/agadek/smart-diff/actions/runs/52296708043) is **green** (2026-12-28, scheduled, on `5a79d16`).
+
+### Manual checks
+
+The [0.9.0-rc.1 manual check](releases/0.9.0-rc.1-manual-check.md) is **pending, maintainer**. No manual result is claimed here.
+
 ## 2027-01-01: cross-file benchmark with pull up and push down
 
 The [cross-file benchmark](specs/relationships/13-cross-file-benchmark.md) rerun with [pull up and push down](specs/relationships/14-pull-up-and-push-down.md), re-recorded as the gate baseline `src/test/testData/cross-file-baseline/report.json`. Rerun as below.
