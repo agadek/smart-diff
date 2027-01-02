@@ -15,7 +15,8 @@ import org.jetbrains.plugins.gitlab.ui.comment.GitLabNoteViewModel
  * The review threads of a merge request diff, from the GitLab plugin's discussion view models (outline/29 R3 to R5, R9;
  * details §1 to §3, ADR 0018). Registered in `smartdiff-gitlab.xml`, so it is loaded only with the GitLab plugin (R24).
  * It runs inside [ApiGuard.run] for [GuardedFeature.REVIEW_THREADS_GITLAB], and reads the text inside a nested guard for
- * [GuardedFeature.REVIEW_THREAD_TEXT], so a changed body class leaves only the text out. It only reads (R21).
+ * [GuardedFeature.REVIEW_THREAD_TEXT], so a changed body class leaves only the text out. It only reads (R21); the
+ * writes of outline/64 are [GitLabThreadHandle]'s, under [GuardedFeature.REVIEW_THREAD_ACTIONS_GITLAB].
  */
 class GitLabReviewThreads : ReviewThreadSource {
 
@@ -30,7 +31,7 @@ class GitLabReviewThreads : ReviewThreadSource {
             if (inlays.isNotEmpty() && inlays.none { GitLabThreadInlays.isGitLabInlay(it.model) }) return null
             return inlays.mapNotNull { inlay ->
                 val line = inlay.line ?: return@mapNotNull null
-                GitLabThreadInlays.discussion(inlay.model)?.let { info(it, line) }
+                GitLabThreadInlays.discussion(inlay.model)?.let { info(it, line)?.let { info -> GitLabThreadHandle.withActions(info, it, inlay) } }
             }
         }
 

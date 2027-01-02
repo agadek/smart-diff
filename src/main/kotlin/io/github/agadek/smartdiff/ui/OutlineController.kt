@@ -24,6 +24,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.OnePixelSplitter
+import com.intellij.ui.awt.RelativePoint
 import io.github.agadek.smartdiff.engine.api.AnalysisNote
 import io.github.agadek.smartdiff.engine.api.Cancellation
 import io.github.agadek.smartdiff.engine.api.ChangeNode
@@ -46,7 +47,11 @@ import io.github.agadek.smartdiff.generated.GeneratedFiles
 import io.github.agadek.smartdiff.ui.review.CommentMarks
 import io.github.agadek.smartdiff.ui.review.CommentOnChangeAction
 import io.github.agadek.smartdiff.ui.review.ReviewCommentsAdapter
+import io.github.agadek.smartdiff.ui.review.ReviewThreadHandle
 import io.github.agadek.smartdiff.ui.review.ReviewThreadInfo
+import io.github.agadek.smartdiff.ui.review.ReviewThreadPopup
+import io.github.agadek.smartdiff.ui.review.ReviewThreadPopupModel
+import io.github.agadek.smartdiff.ui.review.ReviewThreadVisibility
 import io.github.agadek.smartdiff.ui.review.ReviewThreadsAdapter
 import io.github.agadek.smartdiff.ui.changes.CrossFileMoveService
 import io.github.agadek.smartdiff.ui.changes.ChangeSet
@@ -406,6 +411,7 @@ class OutlineController internal constructor(
         // outline/29 R16: the rows with unresolved threads changed, so the filtered rows are built again from the kept result.
         if (filterChanges) rebuild()
         panel.commentMarksChanged()
+        updateThreadPopup()
     }
 
     /**
@@ -448,17 +454,138 @@ class OutlineController internal constructor(
      * brings the row's first line with one into view (outline/29 R13, R14; details §7).
      */
     fun goToCommentedChange(forward: Boolean, unresolvedOnly: Boolean) {
+        goToCommentedChange(forward, unresolvedOnly, from = null)
+    }
+
+    /**
+     * As [goToCommentedChange], from [from] instead of the selected row when it is given, and returns the row it selected
+     * (outline/64 R14; details §7).
+     */
+    private fun goToCommentedChange(forward: Boolean, unresolvedOnly: Boolean, from: OutlineItem?): OutlineItem? {
         val marks = panel.commentMarks()
         val rows = panel.changeRows()
-        val from = panel.selectedItem()?.let { ReviewNavigation.find(rows, it) }
-        val marked = { item: OutlineItem -> if (unresolvedOnly) marks.unresolved(item) > 0 else marks.count(item) > 0 }
-        val to = (if (forward) ReviewNavigation.next(rows, from, marked) else ReviewNavigation.previous(rows, from, marked)) ?: return
+        val to = commentedTarget(rows, marks, forward, unresolvedOnly, from) ?: return null
         val item = rows[to].item
         panel.selectRow(item)
-        val lines = marks.rows[item] ?: return
-        val (side, line) = (if (unresolvedOnly) lines.firstUnresolved else lines.first) ?: return
-        val editor = (if (side == CommentMarks.Side.NEW) newEditor else oldEditor) ?: return
+        val lines = marks.rows[item] ?: return item
+        val (side, line) = (if (unresolvedOnly) lines.firstUnresolved else lines.first) ?: return item
+        val editor = (if (side == CommentMarks.Side.NEW) newEditor else oldEditor) ?: return item
         withSuppressedCaretFollow { navigator.withSyncDisabled { DiffUtil.scrollEditor(editor, line, false) } }
+        return item
+    }
+
+    /** The index in [rows] of the next or previous marked row after [from], or after the selected row without it. */
+    private fun commentedTarget(
+        rows: List<ReviewNavigation.Row>,
+        marks: CommentMarks.Result,
+        forward: Boolean,
+        unresolvedOnly: Boolean,
+        from: OutlineItem?,
+    ): Int? {
+        val origin = if (from == null) panel.selectedItem()?.let { ReviewNavigation.find(rows, it) } else originIndex(rows, from)
+        val marked = { item: OutlineItem -> if (unresolvedOnly) marks.unresolved(item) > 0 else marks.count(item) > 0 }
+        return if (forward) ReviewNavigation.next(rows, origin, marked) else ReviewNavigation.previous(rows, origin, marked)
+    }
+
+    /**
+     * [from]'s index in [rows], or for a row the filter hides the last shown row that starts at or before it, so the
+     * reviewer goes on from where they were (outline/64 R18; details §7).
+     */
+    private fun originIndex(rows: List<ReviewNavigation.Row>, from: OutlineItem): Int? {
+        ReviewNavigation.find(rows, from)?.let { return it }
+        fun start(item: OutlineItem): Int? = (item.newRange ?: item.oldRange)?.start
+        val start = start(from) ?: return null
+        return rows.indexOfLast { row -> start(row.item)?.let { it <= start } == true }.takeIf { it >= 0 }
+    }
+
+    /** The open thread popup and its row (outline/64 details §3 to §7). */
+    private var threadPopup: ReviewThreadPopup? = null
+    private var threadPopupItem: OutlineItem? = null
+
+    /** The threads whose "Reply" found the plugin's view option hiding them (outline/64 R24; details §6). */
+    private val hiddenByView = mutableSetOf<ReviewThreadHandle>()
+
+    /** Shows the thread popup; tests replace it to keep the popup off the screen. */
+    internal var threadPopupShower: (ReviewThreadPopup, RelativePoint) -> Unit = { popup, point -> popup.show(point) }
+
+    /** The open thread popup, for the tests. */
+    internal val openThreadPopup: ReviewThreadPopup? get() = threadPopup
+
+    /** Opens the thread popup of [item] at [point] (outline/64 R1, R2). */
+    fun showThreadPopup(item: OutlineItem, point: RelativePoint) {
+        closeThreadPopup()
+        if (!showsThreadDetails) return
+        val model = threadPopupModel(item, previousOrder = null) ?: return
+        val popup = ReviewThreadPopup(model, ::changeThreadState, ::replyToThread, ::nextUnresolvedFromPopup) { popup ->
+            if (threadPopup === popup) closeThreadPopup()
+        }
+        threadPopup = popup
+        threadPopupItem = item
+        threadPopupShower(popup, point)
+    }
+
+    /** Closes the thread popup (outline/64 R15, R17). */
+    internal fun closeThreadPopup() {
+        val popup = threadPopup ?: return
+        threadPopup = null
+        threadPopupItem = null
+        popup.close()
+    }
+
+    /**
+     * The popup's model for [item]: its threads are read from the row itself, not from the rows the tree shows, so a row
+     * the filter hides keeps its popup (outline/64 R18; details §5). Null when the row has no thread.
+     */
+    private fun threadPopupModel(item: OutlineItem, previousOrder: List<Any>?): ReviewThreadPopupModel? {
+        val lines = commentedLines ?: return null
+        val threads = reviewThreads ?: return null
+        fun node(row: OutlineItem): CommentMarks.Node = CommentMarks.Node(row, row.children.map(::node))
+        val marks = CommentMarks.count(listOf(node(item)), lines.first, lines.second, threads.first, threads.second, ::lineRange)
+        val row = marks.rows[item]?.takeIf { it.threads.isNotEmpty() } ?: return null
+        val hasNext = commentedTarget(panel.changeRows(), panel.commentMarks(), forward = true, unresolvedOnly = true, from = item) != null
+        return ReviewThreadPopupModel.of(item.title, row.oldThreads, row.newThreads, hasNext, previousOrder, hiddenByView)
+    }
+
+    /** Redraws the open popup from the threads just read, keeping its order, or closes it when its row has none (R9, R17, R25). */
+    private fun updateThreadPopup() {
+        val popup = threadPopup ?: return
+        val item = threadPopupItem ?: return
+        if (!showsThreadDetails) return closeThreadPopup()
+        val model = threadPopupModel(item, popup.model.order) ?: return closeThreadPopup()
+        popup.update(model)
+    }
+
+    /** "Resolve" or "Reopen": the plugin changes the state, and the next poll shows it (outline/64 R8 to R10). */
+    private fun changeThreadState(entry: ReviewThreadPopupModel.Entry) {
+        entry.thread.handle?.changeResolvedState()
+        pollComments()
+    }
+
+    /**
+     * "Reply": shows a thread hidden with its gutter icon, brings it into view and opens the plugin's reply editor, or
+     * keeps the popup open with "Reply" disabled when the plugin's view option hides it (outline/64 R12, R24; details §6).
+     */
+    private fun replyToThread(entry: ReviewThreadPopupModel.Entry) {
+        val handle = entry.thread.handle ?: return
+        if (entry.thread.visibility == ReviewThreadVisibility.HIDDEN_BY_VIEW || handle in hiddenByView) return
+        if (entry.thread.visibility == ReviewThreadVisibility.HIDDEN_BY_TOGGLE && !handle.show()) {
+            hiddenByView += handle
+            threadPopupItem?.let { item -> threadPopupModel(item, threadPopup?.model?.order)?.let { threadPopup?.update(it) } }
+            return
+        }
+        closeThreadPopup()
+        val editor = (if (entry.side == CommentMarks.Side.NEW) newEditor else oldEditor) ?: return
+        withSuppressedCaretFollow { navigator.withSyncDisabled { DiffUtil.scrollEditor(editor, entry.thread.line, false) } }
+        handle.startReply()
+    }
+
+    /** "Next Unresolved": selects the next row with an unresolved thread after the popup's own row and shows its threads (R14). */
+    private fun nextUnresolvedFromPopup() {
+        val from = threadPopupItem ?: return
+        val item = goToCommentedChange(forward = true, unresolvedOnly = true, from = from) ?: return
+        val model = threadPopupModel(item, previousOrder = null) ?: return
+        threadPopupItem = item
+        threadPopup?.update(model)
     }
 
     /** Shows or hides the review threads on each commented line of [item], on both sides, as their gutter icons do (outline/28 R12). */
@@ -2025,6 +2152,7 @@ class OutlineController internal constructor(
     override fun dispose() {
         disposed = true
         commentWatch.stop()
+        closeThreadPopup()
         panel.stopStatusMessage()
         caretDebounce.stop()
         cancel()

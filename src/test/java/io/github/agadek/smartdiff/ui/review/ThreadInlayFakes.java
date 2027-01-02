@@ -1,6 +1,7 @@
 package io.github.agadek.smartdiff.ui.review;
 
 import com.intellij.collaboration.ui.codereview.editor.CodeReviewInlayModel;
+import com.intellij.collaboration.async.CoroutineUtilKt;
 import kotlinx.coroutines.flow.MutableStateFlow;
 import kotlinx.coroutines.flow.StateFlow;
 import kotlinx.coroutines.flow.StateFlowKt;
@@ -33,6 +34,39 @@ public final class ThreadInlayFakes {
             @Override
             public StateFlow<Boolean> isVisible() {
                 return StateFlowKt.MutableStateFlow(true);
+            }
+        };
+    }
+
+    /**
+     * A GitHub thread inlay on {@code line} whose {@code isVisible} is, as in the plugin, the view option {@code view} and
+     * not the inlay's own hidden state (outline/64 details §1).
+     */
+    public static CodeReviewInlayModel gitHubThread(GHPRCompactReviewThreadViewModel vm, int line, MutableStateFlow<Boolean> view) {
+        return new GHPREditorMappedComponentModel.Thread<>(vm) {
+            @Override
+            public StateFlow<Integer> getLine() {
+                return StateFlowKt.MutableStateFlow(line);
+            }
+
+            @Override
+            public StateFlow<Boolean> isVisible() {
+                return CoroutineUtilKt.combineState(view, getHiddenState(), (visible, hidden) -> visible && !hidden);
+            }
+        };
+    }
+
+    /** A GitLab discussion inlay on {@code line}, visible as {@link #gitHubThread(GHPRCompactReviewThreadViewModel, int, MutableStateFlow)} is. */
+    public static CodeReviewInlayModel gitLabDiscussion(GitLabMergeRequestDiscussionViewModel vm, int line, MutableStateFlow<Boolean> view) {
+        return new GitLabMergeRequestEditorMappedComponentModel.Discussion<>(vm) {
+            @Override
+            public StateFlow<Integer> getLine() {
+                return StateFlowKt.MutableStateFlow(line);
+            }
+
+            @Override
+            public StateFlow<Boolean> isVisible() {
+                return CoroutineUtilKt.combineState(view, getHiddenState(), (visible, hidden) -> visible && !hidden);
             }
         };
     }

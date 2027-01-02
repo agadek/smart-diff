@@ -3,6 +3,8 @@ package io.github.agadek.smartdiff.ui.review
 import com.intellij.collaboration.ui.codereview.editor.CodeReviewCommentableEditorModel
 import com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsModel
 import com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorInlaysModel
+import com.intellij.collaboration.ui.codereview.editor.CodeReviewInlayModel
+import com.intellij.collaboration.util.Hideable
 import com.intellij.diff.util.LineRange
 import com.intellij.ide.plugins.PluginManagerCore
 import com.intellij.openapi.editor.Editor
@@ -65,6 +67,16 @@ internal object ReviewCommentsAdapter {
         return ApiGuard.run(feature, fallback = { null }) { Models.inlays(editor) }
     }
 
+    /**
+     * Shows the one thread of [inlay], the plugin's own inlay object, when it was hidden with its gutter icon, and tells
+     * whether the plugin shows it now; false when the plugin's view options hide it too (outline/64 R12, R24; details §6).
+     * It runs under the writing feature of the thread's plugin, so a changed inlay turns off only the popup's buttons.
+     */
+    fun show(inlay: Any, feature: GuardedFeature): Boolean {
+        if (!reviewPluginEnabled()) return false
+        return ApiGuard.run(feature, fallback = { false }) { Models.show(inlay) }
+    }
+
     /** Shows the review threads on [line] of [editor] when they are hidden and hides them otherwise, as their gutter icon does (outline/28 R12). */
     fun toggleThreads(editor: Editor, line: Int) = guarded(Unit) { Models.toggle(editor, line) }
 
@@ -89,7 +101,30 @@ internal object ReviewCommentsAdapter {
 
         fun inlays(editor: Editor): List<ReviewInlay>? {
             val model = model(editor) as? CodeReviewEditorInlaysModel<*> ?: return null
-            return model.inlays.value.map { ReviewInlay(it, it.line.value) }
+            return model.inlays.value.map { ReviewInlay(it, it.line.value, visibility(it)) }
+        }
+
+        /**
+         * `isVisible` is false both when the plugin's view option hides the thread and when its `hiddenState` is true,
+         * which the gutter icon flips (outline/64 details §1, §2).
+         */
+        private fun visibility(inlay: CodeReviewInlayModel): ReviewThreadVisibility = when {
+            inlay.isVisible.value -> ReviewThreadVisibility.SHOWN
+            (inlay as? Hideable)?.hiddenState?.value == true -> ReviewThreadVisibility.HIDDEN_BY_TOGGLE
+            else -> ReviewThreadVisibility.HIDDEN_BY_VIEW
+        }
+
+        /** Unhides only this inlay, not the line's others as `toggleComments` would; hides it again when the view option hides it too. */
+        fun show(inlay: Any): Boolean {
+            val model = inlay as? CodeReviewInlayModel ?: return false
+            if (model.isVisible.value) return true
+            val hideable = model as? Hideable ?: return false
+            // Hidden by the view option alone: nothing to unhide.
+            if (!hideable.hiddenState.value) return false
+            hideable.setHidden(false)
+            if (model.isVisible.value) return true
+            hideable.setHidden(true)
+            return false
         }
 
         fun toggle(editor: Editor, line: Int) {
@@ -122,5 +157,8 @@ internal object ReviewCommentsAdapter {
     }
 }
 
-/** One inlay of a review editor: the plugin's own inlay [model], and its 0-based [line], null while it is not mapped to the editor. */
-class ReviewInlay(val model: Any, val line: Int?)
+/**
+ * One inlay of a review editor: the plugin's own inlay [model], its 0-based [line], null while it is not mapped to the
+ * editor, and whether the plugin shows it (outline/64 details §2).
+ */
+class ReviewInlay(val model: Any, val line: Int?, val visibility: ReviewThreadVisibility = ReviewThreadVisibility.SHOWN)

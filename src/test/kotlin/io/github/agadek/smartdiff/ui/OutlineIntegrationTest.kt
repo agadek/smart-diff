@@ -2089,8 +2089,8 @@ class OutlineIntegrationTest : BasePlatformTestCase() {
             listOf(
                 outline.panel.markReviewedAction, outline.panel.unmarkReviewedAction, actions.getAction(OutlinePanel.REVIEW_LATER_ACTION),
                 actions.getAction(OutlinePanel.REMOVE_REVIEW_LATER_ACTION), actions.getAction(OutlinePanel.COMMENT_ON_CHANGE_ACTION),
-                actions.getAction(OutlinePanel.SHOW_REVIEW_THREADS_ACTION), outline.panel.expandDeclarationAction,
-                outline.panel.goToCrossFileMoveAction, outline.panel.compareCrossFileMoveAction, outline.panel.compareMovedCodeAction,
+                actions.getAction(OutlinePanel.SHOW_REVIEW_THREADS_ACTION), actions.getAction(OutlinePanel.REPLY_OR_RESOLVE_ACTION),
+                outline.panel.expandDeclarationAction, outline.panel.goToCrossFileMoveAction, outline.panel.compareCrossFileMoveAction, outline.panel.compareMovedCodeAction,
                 outline.panel.goToGroup, outline.panel.copySummaryAction, outline.panel.clearReviewedAction,
                 outline.panel.startReviewOverAction,
             ),

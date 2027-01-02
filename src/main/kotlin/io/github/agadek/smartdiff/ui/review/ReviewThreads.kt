@@ -19,7 +19,41 @@ data class ReviewThreadInfo(
     val firstLine: String?,
     /** The published comments after the first, collapsed ones included (R5, R9). */
     val replies: Int,
+    /** Whether the plugin shows the thread in the editor, or why not (outline/64 R12, R24; details §2). */
+    val visibility: ReviewThreadVisibility = ReviewThreadVisibility.SHOWN,
+    /** Whether the plugin lets the user resolve or reopen the thread now: allowed and not busy (outline/64 R7). */
+    val canChangeState: Boolean = false,
+    /** Whether the plugin lets the user reply to the thread (outline/64 R11). */
+    val canReply: Boolean = false,
+    /** What resolves, shows and starts a reply, or null when the plugin's writing members are missing (outline/64 R19). */
+    val handle: ReviewThreadHandle? = null,
 )
+
+/** Whether the plugin shows a thread in its editor (outline/64 details §1, §2). */
+enum class ReviewThreadVisibility {
+    SHOWN,
+
+    /** Hidden with the gutter icon or "Show Review Threads": showing it again shows it. */
+    HIDDEN_BY_TOGGLE,
+
+    /** Hidden by the plugin's own view options, such as resolved threads while it shows only unresolved ones (R24). */
+    HIDDEN_BY_VIEW,
+}
+
+/**
+ * The writes one thread allows, through the plugin's own view model and inlay (outline/64 R8, R12; details §2, ADR 0019).
+ * A handle equals another only for the same view model, so a poll that reads the same threads stays equal.
+ */
+interface ReviewThreadHandle {
+    /** Resolves an unresolved thread or reopens a resolved one, as the plugin's own button does (R8). */
+    fun changeResolvedState()
+
+    /** Shows the thread when it was hidden with its gutter icon, and tells whether the plugin now shows it (R12, R24). */
+    fun show(): Boolean
+
+    /** Opens the plugin's own reply editor on the thread, which asks for the focus (R12, R13). */
+    fun startReply()
+}
 
 /**
  * Reads the review threads of one plugin from an editor (outline/29 details §2, ADR 0018). One implementation each is

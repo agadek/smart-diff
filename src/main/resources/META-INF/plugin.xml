@@ -283,6 +283,11 @@
                     class="io.github.agadek.smartdiff.ui.review.PreviousUnresolvedCommentAction"
                     text="Previous Unresolved Comment"
                     description="Show the previous change of the structural outline that has an unresolved review thread"/>
+            <!-- Thread popup (outline/64 R3): no default shortcut; shown only while the outline has thread details. -->
+            <action id="SmartDiff.ReplyOrResolveThreads"
+                    class="io.github.agadek.smartdiff.ui.review.ReplyOrResolveThreadsAction"
+                    text="Reply or Resolve Threads"
+                    description="Open a popup of the selected change's review threads to resolve, reopen or reply to each"/>
         </group>
     </actions>
 

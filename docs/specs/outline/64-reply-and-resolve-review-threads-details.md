@@ -1,6 +1,6 @@
 # Reply to and resolve review threads: details
 
-Status: proposed, 2027-01-02
+Status: implemented, 2027-01-02
 
 **Feature:** [Reply to and resolve review threads](64-reply-and-resolve-review-threads.md)
 
@@ -51,7 +51,7 @@ Two new guarded features, `REVIEW_THREAD_ACTIONS_GITHUB` ("resolving and replyin
 
 `OutlinePanel` listens for single clicks: a click whose point `commentMarkAt(point)` finds a mark, while `controller.showsThreadDetails`, selects the row and calls `controller.showThreadPopup(item)` below the mark's cell bounds (R1). The double-click of [outline/28](28-comment-marks.md) R13 runs "Show Review Threads" only without thread details (outline/28 R13 is amended), so the first click of a double-click opens the popup and nothing toggles underneath it. Without details a single click does nothing new (R20).
 
-"Reply or Resolve Threads", id `SmartDiff.ReplyOrResolveThreads`, is a `CommentMarkAction` with `needsThreadDetails = true`, after "Previous Unresolved Comment" in the `SmartDiff.ReviewComments` group, without a shortcut (R3). It finds the row as `ShowReviewThreadsAction` does, the selected row or the row at the caret (R2), and from an editor shows the popup at the caret. The container tree and the refactorings view share the panel's mouse handling and the action, so R21 needs nothing more.
+"Reply or Resolve Threads", id `SmartDiff.ReplyOrResolveThreads`, is a `CommentMarkAction` with `needsThreadDetails = true`, after "Previous Unresolved Comment" in the `SmartDiff.ReviewComments` group, without a shortcut, and in `OutlinePanel.reviewedActionGroup` right after "Show Review Threads", since the navigation actions are in the "Go To" submenu (outline/33 R2, R4) (R3). It finds the row as `ShowReviewThreadsAction` does, the selected row or the row at the caret (R2), and from an editor shows the popup at the caret. The container tree and the refactorings view share the panel's mouse handling and the action, so R21 needs nothing more.
 
 ### 4. The popup (R4 to R6, R15, R16, R22)
 
