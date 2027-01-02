@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- "Outline position" on the Outline settings page puts the structural outline on the right of the code, on its left or below it, in diff and merge windows. Each position remembers its own size, and a minimized outline shows its strip at that edge.
+
 ## [0.9.0-rc.1] - 2027-01-02
 
 ### Added
