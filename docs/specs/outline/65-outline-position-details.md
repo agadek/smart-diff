@@ -48,5 +48,5 @@ The outline panel keeps its minimum width (outline/09) in every position. Below 
 | R4 | `MergeOutlineIntegrationTest` `test outline 65 R4 the merge outline sits below the code` |
 | R5 | `OutlineIntegrationTest` `test outline 65 R5 a new position applies to the next file` |
 | R6 | `OutlineSplitterTest` `test outline 65 R6 each position remembers its own size` |
-| R9 | `OutlineStripTest` `test outline 65 R9 the strip below the code is a horizontal bar` |
+| R9 | `OutlineIntegrationTest` `test outline 65 R9 the strip below the code is a horizontal bar` |
 | R10 | `OutlineIntegrationTest` `test outline 65 R10 a narrow diff keeps the outline below the code` |

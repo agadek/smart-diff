@@ -10,7 +10,7 @@ import com.intellij.openapi.application.ModalityState
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.util.Condition
 import com.intellij.openapi.util.Disposer
-import com.intellij.ui.OnePixelSplitter
+import io.github.agadek.smartdiff.ui.OutlineSplitter
 import io.github.agadek.smartdiff.ui.insertOutlineSplitter
 import io.github.agadek.smartdiff.ui.removeOutlineSplitter
 
@@ -42,7 +42,7 @@ class MergeOutlineTool : MergeTool {
     private fun attach(context: MergeContext, request: TextMergeRequest, viewer: MergeTool.MergeViewer) {
         val project = context.project ?: ProjectManager.getInstance().defaultProject
         val languageId = MergeWindowSupport.languageId(project, request.contents) ?: return
-        var splitter: OnePixelSplitter? = null
+        var splitter: OutlineSplitter? = null
         var controller: MergeOutlineController? = null
         var result: MergeResultPane? = null
         try {

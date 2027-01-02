@@ -191,6 +191,9 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         /** The [OutlineView] name the outline starts in (relationships/06 R2); `CONTAINER_TREE` by default. */
         var outlineView: String = OutlineView.CONTAINER_TREE.name
 
+        /** The [OutlinePosition] name: where the outline sits next to the code (outline/65 R1); `RIGHT` by default. */
+        var outlinePosition: String = OutlinePosition.RIGHT.name
+
         /** The [RelationshipKind] names hidden from the refactorings view, comma-separated (relationships/06 R14). */
         var hiddenRelationshipKinds: String = ""
 
@@ -592,6 +595,11 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
         get() = OutlineView.entries.firstOrNull { it.name == current.outlineView } ?: OutlineView.CONTAINER_TREE
         set(value) = update { outlineView = value.name }
 
+    /** Where the outline sits next to the code, read when a diff is built (outline/65 R1, R5). No new comparison. */
+    var outlinePosition: OutlinePosition
+        get() = OutlinePosition.entries.firstOrNull { it.name == current.outlinePosition } ?: OutlinePosition.RIGHT
+        set(value) = update { outlinePosition = value.name }
+
     /** The relationship kinds hidden from the refactorings view; a stored name that is no longer a kind is ignored. */
     var hiddenRelationshipKinds: Set<RelationshipKind>
         get() = parseNames<RelationshipKind>(current.hiddenRelationshipKinds)
@@ -751,6 +759,7 @@ class SmartDiffSettings : PersistentStateComponent<SmartDiffSettings.SettingsSta
             it.mergeHiddenChangeTypes = old.mergeHiddenChangeTypes
             it.hiddenChangesTreeChangeTypes = old.hiddenChangesTreeChangeTypes
             it.outlineView = old.outlineView
+            it.outlinePosition = old.outlinePosition
             it.hiddenRelationshipKinds = old.hiddenRelationshipKinds
             it.useStructureViewFallback = old.useStructureViewFallback
             it.compareLinesWithoutEngine = old.compareLinesWithoutEngine

@@ -91,6 +91,13 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
                 .bindSelected(settings::riskiestChangesFirst)
                 .comment("Inside each class or other container, the outline lists behavior changes (changed, signature changed, added, removed, rename candidate) before moved, formatting-only, rewrite-only and comment-only ones.")
         }
+        // settings/01 R64, outline/65 R1: read when a diff opens, so open files keep their layout (outline/65 R5).
+        buttonsGroup("Outline position:") {
+            row { radioButton("Right of the code", OutlinePosition.RIGHT) }
+            row { radioButton("Left of the code", OutlinePosition.LEFT) }
+            row { radioButton("Below the code", OutlinePosition.BELOW) }
+            row { comment("Applies to the diffs and files you open next. Each position remembers its own size.") }
+        }.bind(settings::outlinePosition)
         buttonsGroup("Formatting-only changes:") {
             row { radioButton("Collapsed in a group", false) }
             row { radioButton("Inline", true) }
@@ -149,7 +156,7 @@ class OutlineSettingsPage : SmartDiffSettingsPage(TITLE) {
             row {
                 toggle("Minimize the outline in narrow diff windows")
                     .bindSelected(settings::minimiseOutlineWhenNarrow)
-                    .comment("A diff narrower than about 1600 pixels opens with the outline as a strip at the right edge, so the code has the width. Click the strip to open it.")
+                    .comment("A diff narrower than about 1600 pixels opens with the outline as a strip at its edge, so the code has the width. It does not apply below the code. Click the strip to open it.")
             }
             row {
                 toggle("Quieter outline rows")

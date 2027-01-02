@@ -51,6 +51,26 @@ class SmartDiffSettingsTest : BasePlatformTestCase() {
         assertFalse("a stored false value is read back", settings.minimiseOutlineWhenNarrow)
     }
 
+    // outline/65-outline-position R1; settings/01-settings-page R64
+    fun `test outline 65 R1 the position defaults to the right and survives a reload`() {
+        settings.loadState(SmartDiffSettings.SettingsState())
+        assertEquals(OutlinePosition.RIGHT, settings.outlinePosition)
+        val analysis = settings.analysisRevision
+        val tree = settings.treeRevision
+
+        settings.outlinePosition = OutlinePosition.BELOW
+
+        assertEquals("BELOW", settings.state.outlinePosition)
+        assertEquals("it does not compare files again", analysis, settings.analysisRevision)
+        assertEquals("it does not rebuild the Changes tree", tree, settings.treeRevision)
+        settings.showOutline = !settings.showOutline
+        assertEquals("changing another setting keeps it", OutlinePosition.BELOW, settings.outlinePosition)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { outlinePosition = "LEFT" })
+        assertEquals("a stored value is read back", OutlinePosition.LEFT, settings.outlinePosition)
+        settings.loadState(SmartDiffSettings.SettingsState().apply { outlinePosition = "TOP" })
+        assertEquals("an unknown value reads as the right", OutlinePosition.RIGHT, settings.outlinePosition)
+    }
+
     // outline/37-reviewed-code-fades R1, R8; settings/01-settings-page R51
     fun `test outline 37 R1 reviewed code fades by default`() {
         settings.loadState(SmartDiffSettings.SettingsState())

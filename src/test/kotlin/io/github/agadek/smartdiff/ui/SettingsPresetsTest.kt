@@ -71,6 +71,15 @@ class SettingsPresetsTest : BasePlatformTestCase() {
         assertNull("one changed switch matches no preset", SettingsPresets.matching(settings))
     }
 
+    fun `test outline 65 R11 presets keep the position`() {
+        // outline/65-outline-position R11
+        settings.outlinePosition = OutlinePosition.LEFT
+        for (preset in SettingsPreset.entries) {
+            SettingsPresets.apply(settings, preset)
+            assertEquals(preset.name, OutlinePosition.LEFT, settings.outlinePosition)
+        }
+    }
+
     fun `test settings 05 R1 to R4 the buttons apply a preset to every open page, and Undo puts it back`() {
         // settings/05-calmer-settings R1, R2, R3, R4
         var told = 0

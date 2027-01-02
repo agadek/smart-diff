@@ -166,6 +166,17 @@ class MergeOutlineIntegrationTest : BasePlatformTestCase() {
         )
     }
 
+    fun `test outline 65 R4 the merge outline sits below the code`() {
+        // outline/65-outline-position R4
+        settings.outlinePosition = io.github.agadek.smartdiff.ui.OutlinePosition.BELOW
+        val outline = open().awaitShown()
+
+        val splitter = outline.panel.parent as io.github.agadek.smartdiff.ui.OutlineSplitter
+        assertTrue("the editors and the outline are stacked", splitter.orientation)
+        assertSame(outline.panel, splitter.secondComponent)
+        assertTrue(UIUtil.isAncestor(viewer(outline).component, splitter))
+    }
+
     fun `test the container layout and the merge filter rebuild the rows`() {
         // merge/02-merge-outline R2, R3, R13, R14, R15
         val outline = open().awaitShown()
