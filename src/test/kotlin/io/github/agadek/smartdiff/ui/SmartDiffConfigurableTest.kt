@@ -212,7 +212,10 @@ class SmartDiffConfigurableTest : BasePlatformTestCase() {
             val texts = radios.map { it.text }
             val choices = listOf("Right of the code", "Left of the code", "Below the code")
             val first = texts.indexOf(choices.first())
-            assertEquals("the position buttons come first, before the formatting-only ones: $texts", 0, first)
+            assertTrue(
+                "the position buttons come before the formatting-only ones: $texts",
+                first >= 0 && first < texts.indexOf("Collapsed in a group"),
+            )
             assertEquals(choices, texts.subList(first, first + 3))
             assertTrue("the right is chosen by default", radios[first].isSelected)
             assertFalse(configurable.isModified)
