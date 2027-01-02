@@ -572,3 +572,8 @@ _Avoid_: comment badge, comment counter, bubble
 
 A [review thread](#review-thread) that nobody has resolved yet in the pull or merge request ([outline/29](specs/outline/29-review-thread-details.md)).
 _Avoid_: open comment, active discussion, pending thread
+
+### Thread popup
+
+SMART Diff's popup that lists an outline row's [review threads](#review-thread) with buttons to resolve, reopen and reply to each ([outline/64](specs/outline/64-reply-and-resolve-review-threads.md)).
+_Avoid_: comment popup, thread dialog, discussion panel
