@@ -21,7 +21,7 @@ Both plugins run `changeResolvedState()` in their own coroutine scope, and on a 
 
 SMART Diff never touches `newReplyVm`, `newNoteVm`, `text`, `submit()` or `submitAsDraft()` (R13).
 
-An inlay's `isVisible` is, in both plugins, the plugin's view option for the thread and not `hiddenState`, where `hiddenState` is the collaboration tools' experimental `Hideable` interface of the inlay, which the gutter icon and "Show Review Threads" flip (`toggleComments` calls `setHidden` on the line's inlays). So a thread with `isVisible` false and `hiddenState` false is hidden by the view option, such as a resolved thread under "unresolved only" or every thread under "don't show", and no toggle can show it (R24).
+In both plugins an inlay's `isVisible` is false when the plugin's view option hides the thread or when the inlay's `hiddenState` is true; `hiddenState` is from the collaboration tools' experimental `Hideable` interface, and the gutter icon and "Show Review Threads" flip it (`toggleComments` calls `setHidden` on the line's inlays). So a thread with `isVisible` false and `hiddenState` false is hidden by the view option, such as a resolved thread under "unresolved only" or every thread under "don't show", and no toggle can show it (R24).
 
 ### 2. Adapters (R19, R23)
 
