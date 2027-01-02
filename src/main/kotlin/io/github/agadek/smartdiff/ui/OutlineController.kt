@@ -514,6 +514,8 @@ class OutlineController internal constructor(
     /** Opens the thread popup of [item] at [point] (outline/64 R1, R2). */
     fun showThreadPopup(item: OutlineItem, point: RelativePoint) {
         closeThreadPopup()
+        // A new popup tries Reply again, since the view option may have changed since the last one (R24).
+        hiddenByView.clear()
         if (!showsThreadDetails) return
         val model = threadPopupModel(item, previousOrder = null) ?: return
         val popup = ReviewThreadPopup(model, ::changeThreadState, ::replyToThread, ::nextUnresolvedFromPopup) { popup ->

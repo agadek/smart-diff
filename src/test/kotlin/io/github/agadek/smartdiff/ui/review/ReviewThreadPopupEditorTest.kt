@@ -191,6 +191,13 @@ class ReviewThreadPopupEditorTest : BasePlatformTestCase() {
         assertTrue("the thread is hidden again", (both.inlay as Hideable).hiddenState.value)
         assertFalse(entry(popup, both).reply!!.enabled)
         assertEquals(emptyList<String>(), both.calls)
+
+        both.view.value = true
+        outline.pollComments()
+        val again = openPopup(outline, "count()")
+        assertTrue("the next popup tries again once the option shows it", entry(again, both).reply!!.enabled)
+        press(again, both, "Reply")
+        assertEquals(listOf("startWritingReply"), both.calls)
     }
 
     fun `test outline 64 R14 next unresolved starts from the popup's row and shows the next row's threads`() {
